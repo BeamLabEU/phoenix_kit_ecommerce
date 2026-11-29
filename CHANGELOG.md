@@ -4,15 +4,61 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.16.0 - 2026-11-29
 
-**Upgrade note (storefront CSP).** The sidebar's per-filter clear button and the product
-image fallback no longer use inline handlers; they run from
-`priv/static/assets/phoenix_kit_ecommerce.js`, which reaches the page only through core's
-`:phoenix_kit_js_sources` compiler (`phoenix_kit_modules.js` in the root layout). A host
-without it sees a clear button that also folds its section, and broken-image icons.
+PRs #124–#127, the storefront CSP fix and a review of all of it. **Adds migration V7**
+(`phoenix_kit_shop_shipments`): run `mix phoenix_kit.update` after upgrading. V7 only creates
+the table and its indexes; no existing table changes. Same dependency requirements as 0.15.0.
+
+**Upgrade notes**
+
+- **Storefront CSP.** The sidebar's per-filter clear button and the product image fallback no
+  longer use inline handlers. They run from `priv/static/assets/phoenix_kit_ecommerce.js`, which
+  reaches the page only through core's `:phoenix_kit_js_sources` compiler
+  (`phoenix_kit_modules.js` in the root layout). Without it, a clear button also folds its
+  section and broken images show the browser's icon. Core warns at compile time when the
+  compiler is missing.
+- **Hosts that ran V7 from `main` before this release** keep `varchar(255)` for the shipments'
+  `tracking_number`, `carrier_ref` and `carrier_label`, because V7 only creates what is missing.
+  `ALTER TABLE phoenix_kit_shop_shipments ALTER COLUMN … TYPE text` for each of the three brings
+  them in line. Hosts on Hex releases are not affected.
+- The shipments' tracking cron (`ShipmentTrackingWorker`, `7,37 * * * *`) and the shipped email
+  run on `default`, which every host already runs.
+
+### Added
+
+- **Shipments** with the carriers of the shipping providers. A paid order's shipment is
+  registered with its carrier, from the Shipments admin page (`/admin/shop/shipments`) or, with
+  `shop_shipping_auto_create` on (default off), automatically when billing reports the order
+  paid. Registration is idempotent per attempt, and an answer that never arrives is recovered as
+  `unknown` for the admin rather than sent twice.
+- **The Shipments page:** orders to ship, open shipments and those that need attention, filtered
+  by carrier and status. It has an editor for the parcels, the recipient and the destination
+  before registering or retrying, batch registration, cancel, close, a manually entered tracking
+  number, and label printing (`GET /shop-shipments/labels`, paper size `shop_shipping_label_format`:
+  A4 by default, A5 or A6). It is behind the new `shop.manage_shipments` permission, which
+  includes the recipients' contact details.
+- **Tracking:** a half-hourly run sweeps shipments stuck in `creating` and asks each carrier
+  group for news. A status never moves backwards, and "tracking failing since" shows on the page.
+- **The buyer's shipped email**, once per shipment (`shop_order_email_shipped`, default on), and
+  the shipments with their tracking links on the buyer's order list, order page and
+  confirmation page.
+- **The shipping provider behaviour** gains `create_shipment/2`, `cancel_shipment/2`,
+  `print_labels/3` and `track/2`, with `ShipmentRequest`, `ShipmentResult`, `ShipmentRef`,
+  `LabelOptions` and `TrackingUpdate`. Recipient phones are sent in E.164, and carrier text is
+  masked before it is logged or stored in events.
+- **`shop_show_index_breadcrumbs`** (default on): the shop index's one-crumb breadcrumb row can be
+  turned off; the storefront bar then renders alone, right-aligned (#124).
+
+### Changed
+
+- The storefront works under a nonce Content-Security-Policy: no inline event handlers remain.
+  The per-filter clear button now clears its filter; the old handler stopped the click from
+  reaching LiveView.
+- `priv/static` ships in the package.
 
 ### Fixed (review of the changes since 0.15.0)
+
 
 - A carrier answer with a long, non-text, NUL or invalid-UTF-8 value no longer loses a
   registration: V7's `tracking_number`, `carrier_ref` and `carrier_label` are `text`, and
