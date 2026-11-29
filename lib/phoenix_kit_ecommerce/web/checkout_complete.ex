@@ -533,7 +533,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
                   <% end %>
                 </p>
               </div>
-              <div id="order-status-badge" class="badge badge-warning badge-lg capitalize">{StatusLabels.order(@display_status)}</div>
+              <div id="order-status-badge" class={"badge #{StatusLabels.order_badge_class(@display_status)} badge-lg capitalize"}>{StatusLabels.order(@display_status)}</div>
             </div>
             <div :if={@shipments != []} class="border-t border-base-200 pt-4 mt-4">
               <ShippingDisplay.order_shipments shipments={@shipments} />

@@ -104,6 +104,13 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
   def handle_async(:localities, _failed, socket),
     do: {:noreply, assign(socket, localities_state: :error, lookup_error: lookup_error())}
 
+  # A lookup cancelled by `change_locality`, or an answer for a city the admin
+  # has left meanwhile: its points are not offered.
+  def handle_async(:points, {:exit, {:shutdown, :cancel}}, socket), do: {:noreply, socket}
+
+  def handle_async(:points, _result, %{assigns: %{locality: nil}} = socket),
+    do: {:noreply, socket}
+
   def handle_async(:points, {:ok, {:ok, points}}, socket) do
     points = Enum.filter(points, &filled?(&1.id))
 
@@ -130,8 +137,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
   defp load_points(socket) do
     %{context: ctx, locality: locality, point_query: query} = socket.assigns
 
+    # The points of the previous lookup are not clickable while this one runs.
     socket
-    |> assign(points_state: :loading, points_truncated?: false, lookup_error: nil)
+    |> assign(points: [], points_state: :loading, points_truncated?: false, lookup_error: nil)
     |> start_async(:points, fn -> Shipping.list_pickup_points(ctx, locality, query) end)
   end
 
@@ -184,7 +192,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
 
   defp editor_event("change_locality", _params, socket) do
     {:noreply,
-     assign(socket,
+     socket
+     |> cancel_async(:points)
+     |> assign(
        locality: nil,
        points: [],
        points_truncated?: false,

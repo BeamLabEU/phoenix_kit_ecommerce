@@ -231,5 +231,45 @@ defmodule PhoenixKitEcommerce.Web.ShipmentLabelsControllerTest do
     assert conn.status == 200
     assert [disposition] = get_resp_header(conn, "content-disposition")
     assert disposition =~ ".png"
+    assert [content_type] = get_resp_header(conn, "content-type")
+    assert content_type =~ "image/png"
+    assert get_resp_header(conn, "x-content-type-options") == ["nosniff"]
+  end
+
+  test "a ZPL label keeps its type and extension", %{conn: conn} do
+    shipment = shipment!()
+
+    StubProvider.put(%{
+      labels: {:ok, %{content_type: "application/zpl", body: "^XA^XZ"}},
+      notify: self()
+    })
+
+    conn = labels(conn, [shipment.uuid])
+
+    assert conn.status == 200
+    assert [disposition] = get_resp_header(conn, "content-disposition")
+    assert disposition =~ ".zpl"
+  end
+
+  test "a content type that is not a label format is answered as an opaque download", %{
+    conn: conn
+  } do
+    shipment = shipment!()
+
+    StubProvider.put(%{
+      labels: {:ok, %{content_type: "text/html; charset=utf-8", body: "<script>x()</script>"}},
+      notify: self()
+    })
+
+    conn = labels(conn, [shipment.uuid])
+
+    assert conn.status == 200
+    assert [content_type] = get_resp_header(conn, "content-type")
+    assert content_type =~ "application/octet-stream"
+    refute content_type =~ "html"
+    assert [disposition] = get_resp_header(conn, "content-disposition")
+    assert disposition =~ "attachment"
+    assert disposition =~ ".bin"
+    assert get_resp_header(conn, "x-content-type-options") == ["nosniff"]
   end
 end

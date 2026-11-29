@@ -22,7 +22,7 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
   @schema_token "__SCHEMA__"
   @name_marker_exempt "__PK_NAME_EXEMPT__"
   @name_marker_always "__PK_NAME_ALWAYS__"
-  @chain_hash "241a7ad33e8c5ad49cb758f87f8d757ee6e411d07605c39f8211605e0028402a"
+  @chain_hash "f587bf3e2ebe65d6cb45591b2fe129d8edf6acd93fdf74d81552086898b41c3f"
 
   def objects(prefix) do
     prefix = normalize_prefix!(prefix)
@@ -2585,12 +2585,10 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
           {:catalog,
            %{table: "phoenix_kit_shop_shipments", column: "carrier_label", kind: :column}},
         create:
-          "ALTER TABLE __SCHEMA__.phoenix_kit_shop_shipments ADD COLUMN IF NOT EXISTS \"carrier_label\" character varying(255)",
+          "ALTER TABLE __SCHEMA__.phoenix_kit_shop_shipments ADD COLUMN IF NOT EXISTS \"carrier_label\" text",
         since: 1,
         class: :column,
-        revisions: [
-          {1, %{default: nil, type: "character varying(255)", pos: 15, not_null: false}}
-        ],
+        revisions: [{1, %{default: nil, type: "text", pos: 15, not_null: false}}],
         presence: :required,
         backfill: nil
       },
@@ -2600,12 +2598,10 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
         check:
           {:catalog, %{table: "phoenix_kit_shop_shipments", column: "carrier_ref", kind: :column}},
         create:
-          "ALTER TABLE __SCHEMA__.phoenix_kit_shop_shipments ADD COLUMN IF NOT EXISTS \"carrier_ref\" character varying(255)",
+          "ALTER TABLE __SCHEMA__.phoenix_kit_shop_shipments ADD COLUMN IF NOT EXISTS \"carrier_ref\" text",
         since: 1,
         class: :column,
-        revisions: [
-          {1, %{default: nil, type: "character varying(255)", pos: 14, not_null: false}}
-        ],
+        revisions: [{1, %{default: nil, type: "text", pos: 14, not_null: false}}],
         presence: :required,
         backfill: nil
       },
@@ -2846,12 +2842,10 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
           {:catalog,
            %{table: "phoenix_kit_shop_shipments", column: "tracking_number", kind: :column}},
         create:
-          "ALTER TABLE __SCHEMA__.phoenix_kit_shop_shipments ADD COLUMN IF NOT EXISTS \"tracking_number\" character varying(255)",
+          "ALTER TABLE __SCHEMA__.phoenix_kit_shop_shipments ADD COLUMN IF NOT EXISTS \"tracking_number\" text",
         since: 1,
         class: :column,
-        revisions: [
-          {1, %{default: nil, type: "character varying(255)", pos: 12, not_null: false}}
-        ],
+        revisions: [{1, %{default: nil, type: "text", pos: 12, not_null: false}}],
         presence: :required,
         backfill: nil
       },
@@ -3812,9 +3806,9 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
              table: "phoenix_kit_shop_shipments",
              keys: ["order_uuid"],
              unique: true,
+             method: "btree",
              definition:
                "CREATE UNIQUE INDEX idx_shop_shipments_live_order ON __SCHEMA__.phoenix_kit_shop_shipments USING btree (order_uuid) WHERE ((status)::text = ANY ((ARRAY['creating'::character varying, 'unknown'::character varying, 'created'::character varying, 'in_transit'::character varying, 'ready_for_pickup'::character varying])::text[]))",
-             method: "btree",
              predicate:
                "((status)::text = ANY ((ARRAY['creating'::character varying, 'unknown'::character varying, 'created'::character varying, 'in_transit'::character varying, 'ready_for_pickup'::character varying])::text[]))",
              opclasses: ["uuid_ops"],
@@ -3844,9 +3838,9 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
              table: "phoenix_kit_shop_shipments",
              keys: ["order_uuid"],
              unique: false,
+             method: "btree",
              definition:
                "CREATE INDEX idx_shop_shipments_order_uuid ON __SCHEMA__.phoenix_kit_shop_shipments USING btree (order_uuid)",
-             method: "btree",
              predicate: nil,
              opclasses: ["uuid_ops"],
              name_template: nil
@@ -3866,7 +3860,7 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
              kind: :index
            }},
         create:
-          "CREATE INDEX IF NOT EXISTS idx_shop_shipments_status_last_tracked_at ON __SCHEMA__.phoenix_kit_shop_shipments USING btree (status, last_tracked_at)",
+          "CREATE INDEX IF NOT EXISTS idx_shop_shipments_status_last_tracked_at ON __SCHEMA__.phoenix_kit_shop_shipments USING btree (status, last_tracked_at NULLS FIRST)",
         since: 1,
         class: :index,
         revisions: [
@@ -3875,42 +3869,11 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
              table: "phoenix_kit_shop_shipments",
              keys: ["status", "last_tracked_at"],
              unique: false,
-             definition:
-               "CREATE INDEX idx_shop_shipments_status_last_tracked_at ON __SCHEMA__.phoenix_kit_shop_shipments USING btree (status, last_tracked_at)",
              method: "btree",
+             definition:
+               "CREATE INDEX idx_shop_shipments_status_last_tracked_at ON __SCHEMA__.phoenix_kit_shop_shipments USING btree (status, last_tracked_at NULLS FIRST)",
              predicate: nil,
              opclasses: ["text_ops", "timestamptz_ops"],
-             name_template: nil
-           }}
-        ],
-        presence: :required,
-        backfill: nil
-      },
-      %{
-        id: "index:idx_shop_shipments_tracking_number",
-        owner: :phoenix_kit_ecommerce,
-        check:
-          {:catalog,
-           %{
-             name: "idx_shop_shipments_tracking_number",
-             table: "phoenix_kit_shop_shipments",
-             kind: :index
-           }},
-        create:
-          "CREATE INDEX IF NOT EXISTS idx_shop_shipments_tracking_number ON __SCHEMA__.phoenix_kit_shop_shipments USING btree (tracking_number)",
-        since: 1,
-        class: :index,
-        revisions: [
-          {1,
-           %{
-             table: "phoenix_kit_shop_shipments",
-             keys: ["tracking_number"],
-             unique: false,
-             definition:
-               "CREATE INDEX idx_shop_shipments_tracking_number ON __SCHEMA__.phoenix_kit_shop_shipments USING btree (tracking_number)",
-             method: "btree",
-             predicate: nil,
-             opclasses: ["text_ops"],
              name_template: nil
            }}
         ],
@@ -5166,11 +5129,11 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
              type: "p",
              columns: ["uuid"],
              definition: "PRIMARY KEY (uuid)",
-             on_delete: nil,
-             on_update: nil,
              name_template: nil,
              foreign_table: nil,
-             foreign_columns: nil
+             foreign_columns: nil,
+             on_delete: nil,
+             on_update: nil
            }}
         ],
         presence: :required,
@@ -5659,11 +5622,11 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
              columns: ["method_uuid"],
              definition:
                "FOREIGN KEY (method_uuid) REFERENCES __SCHEMA__.phoenix_kit_shop_shipping_methods(uuid) ON DELETE SET NULL",
-             on_delete: "n",
-             on_update: "a",
              name_template: nil,
              foreign_table: "phoenix_kit_shop_shipping_methods",
-             foreign_columns: ["uuid"]
+             foreign_columns: ["uuid"],
+             on_delete: "n",
+             on_update: "a"
            }}
         ],
         presence: :required,
@@ -5690,11 +5653,11 @@ defmodule PhoenixKitEcommerce.ExpectedSchema do
              columns: ["order_uuid"],
              definition:
                "FOREIGN KEY (order_uuid) REFERENCES __SCHEMA__.phoenix_kit_orders(uuid) ON DELETE CASCADE",
-             on_delete: "c",
-             on_update: "a",
              name_template: nil,
              foreign_table: "phoenix_kit_orders",
-             foreign_columns: ["uuid"]
+             foreign_columns: ["uuid"],
+             on_delete: "c",
+             on_update: "a"
            }}
         ],
         presence: :required,

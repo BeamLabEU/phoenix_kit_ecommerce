@@ -156,6 +156,36 @@ defmodule PhoenixKitEcommerce.OrderEmailsShippedTest do
     assert marks(order) == %{"buyer_shipped:#{shipment.uuid}" => true}
   end
 
+  test "a job that completed with nothing to send does not keep a later one out",
+       %{order: order} do
+    # Queued while the switch was off: the job completes and sends nothing.
+    {:ok, false} = OrderEmails.set_shipped_emails_enabled(false)
+    shipment = shipment!(order)
+
+    assert :ok = OrderEmails.shipment_shipped(shipment)
+    assert [first] = jobs(order)
+    assert :ok = OrderEmailWorker.perform(first)
+    Repo.update_all(from(j in Oban.Job, where: j.id == ^first.id), set: [state: "completed"])
+    assert_no_email_sent()
+
+    # The parcel is delivered with the switch on again: a new job, and it sends.
+    {:ok, true} = OrderEmails.set_shipped_emails_enabled(true)
+    assert :ok = OrderEmails.shipment_shipped(shipment)
+    assert [_, _] = jobs = jobs(order)
+    second = Enum.find(jobs, &(&1.id != first.id))
+    assert :ok = OrderEmailWorker.perform(second)
+    assert_received {:email, _mail}
+
+    # Queued once more after that one completed too: inserted, never sent again.
+    Repo.update_all(from(j in Oban.Job, where: j.id == ^second.id), set: [state: "completed"])
+    assert :ok = OrderEmails.shipment_shipped(shipment)
+    assert [_, _, _] = jobs = jobs(order)
+    Enum.each(jobs, &(:ok = OrderEmailWorker.perform(&1)))
+
+    refute_received {:email, _}
+    assert marks(order) == %{"buyer_shipped:#{shipment.uuid}" => true}
+  end
+
   test "a second shipment of the order gets its own email", %{order: order} do
     first = shipment!(order, %{status: "delivered"})
     second = shipment!(order)

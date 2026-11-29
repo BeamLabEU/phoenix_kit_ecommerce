@@ -30,6 +30,13 @@ defmodule PhoenixKitEcommerce.ShipmentsTest do
 
   alias PhoenixKitEcommerce.Test.Shipping.StubProvider
 
+  defmodule RaisingExtra do
+    @moduledoc false
+    # Its serialisation raises, like a write the database refuses.
+    defstruct []
+    def to_map(_extra), do: raise("the store refused it")
+  end
+
   defmodule ExitingExtra do
     @moduledoc false
     # Its serialisation exits, like a write whose connection goes away.
@@ -511,9 +518,8 @@ defmodule PhoenixKitEcommerce.ShipmentsTest do
 
     test "an answer that cannot be written is logged as an error with its tracking number" do
       order = paid_order!(method!())
-      # Longer than the column takes: the write raises.
-      number = "TOO-LONG-" <> String.duplicate("9", 300)
-      stub(%{create: %ShipmentResult{tracking_number: number}})
+      number = "REFUSED-1"
+      stub(%{create: %ShipmentResult{tracking_number: number, extra: %{"x" => %RaisingExtra{}}}})
 
       log =
         capture_log(fn ->
@@ -1050,6 +1056,186 @@ defmodule PhoenixKitEcommerce.ShipmentsTest do
       message -> flush_messages([message | acc])
     after
       0 -> Enum.reverse(acc)
+    end
+  end
+
+  describe "what is stored is storable" do
+    test "a carrier's answer with a NUL, bytes that are not UTF-8 or a long value is stored" do
+      order = paid_order!(method!())
+      long = String.duplicate("L", 300)
+
+      stub(%{
+        create: %ShipmentResult{
+          tracking_number: " CE\u0000123EE ",
+          carrier_ref: <<"C-", 0xFF, "7">>,
+          carrier_label: long,
+          tracking_url: "https://track.example/\u0000x\n",
+          extra: %{"note" => "a\u0000b", <<0xFF>> => ["x\u0000"], "n" => 1}
+        }
+      })
+
+      assert {:ok, %Shipment{status: "created"}} =
+               capture_log_result(fn -> Shipments.register(order) end)
+
+      assert %Shipment{
+               status: "created",
+               tracking_number: "CE123EE",
+               carrier_ref: "C-\uFFFD7",
+               carrier_label: ^long,
+               tracking_url: "https://track.example/x",
+               extra: %{"note" => "ab", "\uFFFD" => ["x"], "n" => 1}
+             } = order |> rows() |> hd()
+    end
+
+    test "a number is the carrier's id written as one; blank or anything else is no answer" do
+      order = paid_order!(method!())
+      stub(%{create: %ShipmentResult{tracking_number: 4_711, carrier_ref: %{"id" => 1}}})
+
+      assert {:ok, %Shipment{status: "created", tracking_number: "4711", carrier_ref: nil}} =
+               Shipments.register(order)
+
+      blank = paid_order!(method!())
+      stub(%{create: %ShipmentResult{tracking_number: "  ", carrier_ref: "\u0000"}})
+
+      assert {:ok, %Shipment{status: "unknown", error: "unexpected answer: " <> _}} =
+               capture_log_result(fn -> Shipments.register(blank) end)
+    end
+
+    test "the admin's tracking number and carrier reference are cleaned, and capped" do
+      method = method!()
+      one = unknown!(paid_order!(method))
+
+      assert {:error, :invalid_tracking_number} =
+               Shipments.enter_tracking_number(one, String.duplicate("9", 256))
+
+      assert {:error, :tracking_number_required} =
+               Shipments.enter_tracking_number(one, " \u0000 ")
+
+      assert {:error, :invalid_tracking_url} =
+               Shipments.enter_tracking_number(one, "CE1EE",
+                 tracking_url: "https://t.example/a\u0000b"
+               )
+
+      assert {:ok, %Shipment{tracking_number: "CE1EE", carrier_ref: "R-\uFFFD1"}} =
+               Shipments.enter_tracking_number(one, " CE\u00001EE ",
+                 carrier_ref: <<"R-", 0xFF, "1">>
+               )
+
+      two = unknown!(paid_order!(method))
+
+      assert {:ok, %Shipment{tracking_number: tracking_number}} =
+               Shipments.enter_tracking_number(two, String.duplicate("é", 255))
+
+      assert String.length(tracking_number) == 255
+    end
+
+    test "a recipient or destination correction with a NUL or bytes that are not UTF-8" do
+      order = paid_order!(method!())
+      destination = %{branch() | address: %Address{street: "Pikk\u0000 1"}}
+      stub(%{points: [StubProvider.point("P1")]})
+
+      assert {:ok, %Shipment{status: "created"} = shipment} =
+               Shipments.register(order,
+                 recipient: %{"name" => "Jaan\u0000 Tamm", "company" => <<"Kask ", 0xFF>>},
+                 destination: destination
+               )
+
+      assert %{"name" => "Jaan Tamm", "company" => "Kask \uFFFD"} = shipment.recipient
+      assert %{"address" => %{"street" => "Pikk 1"}} = shipment.destination
+    end
+  end
+
+  describe "the carrier's context" do
+    test "is in the buyer's checkout language, not the admin's" do
+      method = method!()
+      order = paid_order!(method)
+      set_order!(order, metadata: Map.put(order.metadata, "checkout_language", "et"))
+      Gettext.put_locale(PhoenixKitEcommerce.Gettext, "ru")
+
+      assert {:ok, shipment} = Shipments.begin_shipment(order)
+
+      assert shipment.context_snapshot["locale"] ==
+               PhoenixKitEcommerce.Notifications.buyer_language("et")
+
+      # An order placed without one keeps the process's locale.
+      assert {:ok, other} = Shipments.begin_shipment(paid_order!(method))
+      assert other.context_snapshot["locale"] == "ru"
+    end
+  end
+
+  describe "begin_shipment/2 and retry_shipment/2 inside a transaction" do
+    test "are refused before they ask the carrier or write" do
+      order = paid_order!(method!())
+      flush_stub_calls()
+
+      assert_raise ArgumentError, ~r/begin_shipment\/2 .*inside a transaction/, fn ->
+        Repo.transaction(fn -> Shipments.begin_shipment(order) end)
+      end
+
+      refute_received {:stub_called, _, _}
+      assert rows(order) == []
+
+      stub(%{create: {:error, {:rejected, "no"}}})
+
+      {:ok, failed} =
+        capture_log_result(fn -> Shipments.register(paid_order!(method!())) end)
+
+      assert failed.status == "failed"
+      flush_stub_calls()
+
+      assert_raise ArgumentError, ~r/retry_shipment\/2 .*inside a transaction/, fn ->
+        Repo.transaction(fn -> Shipments.retry_shipment(failed) end)
+      end
+
+      refute_received {:stub_called, _, _}
+      assert %Shipment{status: "failed"} = Shipments.get_shipment(failed.uuid)
+    end
+  end
+
+  describe "a cancellation the carrier confirmed but the shipment changed meanwhile" do
+    test "is not reported as a plain conflict, and its event is kept" do
+      {:ok, created} = Shipments.register(paid_order!(method!()))
+      actor = Ecto.UUID.generate()
+
+      # Tracking moves the shipment while the carrier cancels it.
+      stub(%{
+        cancel: fn _ref, _ctx ->
+          set!(created, status: "delivered")
+          :ok
+        end
+      })
+
+      log =
+        capture_log(fn ->
+          assert {:error, :cancelled_at_carrier_not_recorded} =
+                   Shipments.cancel_shipment(created, actor_uuid: actor)
+        end)
+
+      assert log =~ "the carrier cancelled it, but it changed meanwhile"
+      refute log =~ "Maasikas"
+
+      assert %Shipment{status: "delivered", events: events} = Shipments.get_shipment(created.uuid)
+
+      assert %{"action" => "cancelled", "status" => "delivered", "actor_uuid" => ^actor} =
+               List.last(events)
+    end
+
+    test "one another writer cancelled meanwhile is what was asked" do
+      {:ok, created} = Shipments.register(paid_order!(method!()))
+
+      stub(%{
+        cancel: fn _ref, _ctx ->
+          {:ok, _} = Shipments.mark_cancelled_at_carrier(created)
+          :ok
+        end
+      })
+
+      assert {:ok, %Shipment{status: "cancelled"}} = Shipments.cancel_shipment(created)
+
+      assert %Shipment{events: events} = Shipments.get_shipment(created.uuid)
+
+      assert ["cancelled_at_carrier", "cancelled"] =
+               events |> Enum.take(-2) |> Enum.map(& &1["action"])
     end
   end
 

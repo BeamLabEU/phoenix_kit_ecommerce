@@ -102,7 +102,8 @@ defmodule PhoenixKitEcommerce.Migrations do
   (ON DELETE CASCADE) and its method (ON DELETE SET NULL), the provider, the
   service, the connection and a `context_snapshot` of the method settings;
   the parcels, recipient and destination that were sent; the carrier's
-  answer; the status; the last 50 events and the last error, both masked;
+  answer (its identifiers as `text`, since a carrier sets no length on
+  them); the status; the last 50 events and the last error, both masked;
   who created it, when it was last tracked, and when the current attempt was
   handed to the carrier (`submitted_at`, the claim that lets one attempt
   reach the carrier once). A partial unique index on
@@ -542,10 +543,10 @@ defmodule PhoenixKitEcommerce.Migrations do
         "recipient" jsonb DEFAULT '{}'::jsonb NOT NULL,
         "destination" jsonb DEFAULT '{}'::jsonb NOT NULL,
         "status" character varying(32) NOT NULL,
-        "tracking_number" character varying(255),
+        "tracking_number" text,
         "tracking_url" text,
-        "carrier_ref" character varying(255),
-        "carrier_label" character varying(255),
+        "carrier_ref" text,
+        "carrier_label" text,
         "extra" jsonb DEFAULT '{}'::jsonb NOT NULL,
         "events" jsonb DEFAULT '[]'::jsonb NOT NULL,
         "error" text,
@@ -566,13 +567,7 @@ defmodule PhoenixKitEcommerce.Migrations do
         p,
         "idx_shop_shipments_status_last_tracked_at",
         "phoenix_kit_shop_shipments",
-        "btree (status, last_tracked_at)"
-      ),
-      idx(
-        p,
-        "idx_shop_shipments_tracking_number",
-        "phoenix_kit_shop_shipments",
-        "btree (tracking_number)"
+        "btree (status, last_tracked_at NULLS FIRST)"
       ),
       unique_idx(
         p,

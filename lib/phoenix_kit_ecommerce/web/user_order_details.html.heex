@@ -27,7 +27,7 @@
                 </div>
               </div>
               <div class="flex-shrink-0 ml-4">
-                <span id="order-status-badge" class={"badge #{status_badge_class(@display_status)} badge-lg capitalize"}>
+                <span id="order-status-badge" class={"badge #{StatusLabels.order_badge_class(@display_status)} badge-lg capitalize"}>
                   {StatusLabels.order(@display_status)}
                 </span>
               </div>
@@ -203,7 +203,7 @@
             <div class="mb-4">
               <span class="text-sm text-base-content/70">{gettext("Status")}</span>
               <div class="mt-1">
-                <span id="order-summary-status" class={"badge #{status_badge_class(@display_status)} capitalize"}>
+                <span id="order-summary-status" class={"badge #{StatusLabels.order_badge_class(@display_status)} capitalize"}>
                   {StatusLabels.order(@display_status)}
                 </span>
               </div>

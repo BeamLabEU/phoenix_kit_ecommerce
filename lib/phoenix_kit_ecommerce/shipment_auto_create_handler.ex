@@ -2,8 +2,9 @@ defmodule PhoenixKitEcommerce.ShipmentAutoCreateHandler do
   @moduledoc """
   Billing's durable order-event handler that registers a paid order's shipment
   with the carrier on its own (`PhoenixKitBilling.OrderEvents`, declared by
-  `PhoenixKitEcommerce.billing_order_event_handlers/0`), while
-  `PhoenixKitEcommerce.shipping_auto_create?/0` is on (off by default).
+  `PhoenixKitEcommerce.billing_order_event_handlers/0`), while the shop module
+  is enabled and `PhoenixKitEcommerce.shipping_auto_create?/0` is on (off by
+  default).
 
   On `:paid` it reads the order again and does nothing unless it is still
   `paid`, its shipping method's provider can register shipments
@@ -48,7 +49,7 @@ defmodule PhoenixKitEcommerce.ShipmentAutoCreateHandler do
         :paid,
         %{status: "paid", metadata: %{"source" => "shop_checkout"}} = order
       ) do
-    if Shop.shipping_auto_create?(), do: register(order.uuid), else: :ok
+    if Shop.enabled?() and Shop.shipping_auto_create?(), do: register(order.uuid), else: :ok
   end
 
   def handle_order_event(_event, _order), do: :ok

@@ -15,6 +15,24 @@ defmodule PhoenixKitEcommerce.Web.StatusLabels do
   use Gettext, backend: PhoenixKitEcommerce.Gettext
 
   @doc """
+  daisyUI badge class for an order status as the buyer reads it (the order's
+  own status, or `"shipped"` / `"delivered"` from its shipment). The buyer's
+  order list, order page and confirmation page share it so one status never
+  reads in two colours.
+  """
+  @spec order_badge_class(term()) :: String.t()
+  def order_badge_class("pending"), do: "badge-warning"
+  def order_badge_class("confirmed"), do: "badge-info"
+  def order_badge_class("paid"), do: "badge-success"
+  def order_badge_class("processing"), do: "badge-info"
+  def order_badge_class("completed"), do: "badge-success"
+  def order_badge_class("shipped"), do: "badge-info"
+  def order_badge_class("delivered"), do: "badge-success"
+  def order_badge_class("cancelled"), do: "badge-error"
+  def order_badge_class("refunded"), do: "badge-neutral"
+  def order_badge_class(_), do: "badge-ghost"
+
+  @doc """
   Label for a billing order status. Billing's own `Order.status_label/1`
   returns untranslated English, so the storefront keeps its own clauses.
   """

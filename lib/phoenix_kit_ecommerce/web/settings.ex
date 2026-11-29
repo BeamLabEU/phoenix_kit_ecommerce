@@ -2381,7 +2381,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
         Activity.log("shop.shipping_auto_create_changed",
           actor_uuid: Activity.actor_uuid(socket),
           actor_role: Activity.actor_role(socket),
-          resource_type: "settings",
+          resource_type: "setting",
           metadata: %{"enabled" => enabled}
         )
 

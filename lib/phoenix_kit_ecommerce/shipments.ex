@@ -89,10 +89,13 @@ defmodule PhoenixKitEcommerce.Shipments do
 
   ## Callers
 
-  `submit_shipment/2` and `register/2` must not be called inside a
-  transaction (they raise `ArgumentError`): the attempt runs in its own
-  process, which would wait for the rows the caller's transaction holds, and
-  the carrier call must not sit inside a transaction.
+  `submit_shipment/2`, `register/2`, `begin_shipment/2` and
+  `retry_shipment/2` must not be called inside a transaction (they raise
+  `ArgumentError`): they call the carrier, which must not sit inside a
+  transaction; the attempt runs in its own process, which would wait for the
+  rows the caller's transaction holds; and a refused insert is answered as
+  `{:error, :live_shipment_exists}`, after it has aborted the caller's
+  transaction.
 
   Every function that changes a shipment takes `:actor_uuid` (who did it; it
   is recorded on the events, and as `created_by_uuid` on a new shipment).
@@ -106,7 +109,7 @@ defmodule PhoenixKitEcommerce.Shipments do
   require Logger
 
   alias PhoenixKitBilling.Order
-  alias PhoenixKitEcommerce.{OrderEmails, Shipment, ShippingMethod}
+  alias PhoenixKitEcommerce.{Notifications, OrderEmails, Shipment, ShippingMethod}
   alias PhoenixKitEcommerce.Shipments.Mask
   alias PhoenixKitEcommerce.Shipping
   alias PhoenixKitEcommerce.Shipping.{CartQuote, Codec, Context, Destination, LabelOptions}
@@ -129,6 +132,7 @@ defmodule PhoenixKitEcommerce.Shipments do
   @list_limit 200
   @max_labels 50
   @max_url_length 2048
+  @max_tracking_number_length 255
   @shipped_statuses ["in_transit", "ready_for_pickup", "delivered"]
   @buyer_statuses ["created" | @shipped_statuses] ++ ["returned"]
   @tracking_days 60
@@ -156,6 +160,7 @@ defmodule PhoenixKitEcommerce.Shipments do
           | :cancel_not_supported
           | {:cancel_refused, String.t()}
           | {:cancel_unconfirmed, String.t()}
+          | :cancelled_at_carrier_not_recorded
           | :invalid_destination
           | :pickup_point_unavailable
           | {:destination_rejected, String.t()}
@@ -166,6 +171,7 @@ defmodule PhoenixKitEcommerce.Shipments do
           | :connection_changed
           | :connection_environment_changed
           | :tracking_number_required
+          | :invalid_tracking_number
           | :invalid_recipient
           | :invalid_tracking_url
           | :order_not_closed
@@ -312,13 +318,16 @@ defmodule PhoenixKitEcommerce.Shipments do
   @doc """
   `value` trimmed when it is an `http` or `https` address with a host, at
   most #{@max_url_length} characters long, otherwise `nil`. A tracking link is stored and rendered only through it, so
-  a `javascript:` or `data:` link never reaches a page.
+  a `javascript:` or `data:` link never reaches a page. One that is not
+  UTF-8 or holds a control character (a NUL, a line break) is not a link
+  either: the column would refuse it, and a page would print it.
   """
   @spec web_url(term()) :: String.t() | nil
   def web_url(value) when is_binary(value) do
     url = String.trim(value)
 
-    case String.length(url) <= @max_url_length and URI.parse(url) do
+    case String.valid?(url) and not String.match?(url, ~r/[[:cntrl:]]/u) and
+           String.length(url) <= @max_url_length and URI.parse(url) do
       %URI{scheme: scheme, host: host}
       when is_binary(scheme) and is_binary(host) and host != "" ->
         if String.downcase(scheme) in ["http", "https"], do: url
@@ -653,7 +662,7 @@ defmodule PhoenixKitEcommerce.Shipments do
   """
   @spec register(Order.t() | String.t(), keyword()) :: {:ok, Shipment.t()} | {:error, error()}
   def register(order, opts \\ []) do
-    refuse_transaction!()
+    refuse_transaction!("register/2")
     with {:ok, shipment} <- begin_shipment(order, opts), do: submit_shipment(shipment, opts)
   end
 
@@ -669,6 +678,11 @@ defmodule PhoenixKitEcommerce.Shipments do
   @spec begin_shipment(Order.t() | String.t(), keyword()) ::
           {:ok, Shipment.t()} | {:error, error()}
   def begin_shipment(order, opts \\ []) do
+    # It asks the carrier (the services, the pickup point), and a refused
+    # insert is answered, not raised: neither belongs inside a caller's
+    # transaction, which the refusal would also have aborted.
+    refuse_transaction!("begin_shipment/2")
+
     with :ok <- valid_corrections(opts),
          {:ok, order} <- fetch_paid_order(order),
          {:ok, ctx} <- order_context(order, opts),
@@ -712,7 +726,7 @@ defmodule PhoenixKitEcommerce.Shipments do
     # The attempt runs in its own process: it would wait for the rows this
     # transaction holds while this transaction waits for it, and the carrier
     # call would sit inside the transaction.
-    refuse_transaction!()
+    refuse_transaction!("submit_shipment/2")
 
     task = Task.Supervisor.async_nolink(@task_supervisor, fn -> attempt(uuid, opts) end)
 
@@ -726,10 +740,10 @@ defmodule PhoenixKitEcommerce.Shipments do
     end
   end
 
-  defp refuse_transaction! do
+  defp refuse_transaction!(function) do
     if repo().in_transaction?() do
       raise ArgumentError,
-            "Shipments.submit_shipment/2 (and register/2) must not run inside a transaction"
+            "Shipments.#{function} calls the carrier and must not run inside a transaction"
     end
   end
 
@@ -841,6 +855,9 @@ defmodule PhoenixKitEcommerce.Shipments do
   """
   @spec retry_shipment(Shipment.t(), keyword()) :: {:ok, Shipment.t()} | {:error, error()}
   def retry_shipment(%Shipment{} = shipment, opts \\ []) do
+    # As `begin_shipment/2`.
+    refuse_transaction!("retry_shipment/2")
+
     with :ok <- valid_corrections(opts),
          %Shipment{status: "failed"} = shipment <- get_shipment(shipment.uuid) || :not_found,
          {:ok, order} <- fetch_paid_order(shipment.order_uuid),
@@ -885,6 +902,10 @@ defmodule PhoenixKitEcommerce.Shipments do
   Records the tracking number the admin found in the carrier's portal for an
   `unknown` shipment (or one stuck in `creating` for 10 minutes): `created`.
 
+  The tracking number and the carrier reference are stored trimmed, without
+  a NUL or bytes that are not UTF-8; a tracking number longer than
+  #{@max_tracking_number_length} characters is `{:error, :invalid_tracking_number}`.
+
   Options: `:actor_uuid`, `:tracking_url` (a web address, `web_url/1`, or
   blank; anything else is `{:error, :invalid_tracking_url}`), `:carrier_ref`.
   """
@@ -892,20 +913,25 @@ defmodule PhoenixKitEcommerce.Shipments do
           {:ok, Shipment.t()} | {:error, error()}
   def enter_tracking_number(%Shipment{} = shipment, tracking_number, opts \\ []) do
     url = opts |> Keyword.get(:tracking_url) |> Codec.string() |> blank_to_nil()
+    web_url = url && web_url(url)
+    number = Codec.text(tracking_number)
 
-    case {tracking_number |> Codec.string() |> blank_to_nil(), url && web_url(url)} do
-      {nil, _url} ->
+    cond do
+      is_nil(number) ->
         {:error, :tracking_number_required}
 
-      {_number, nil} when not is_nil(url) ->
+      String.length(number) > @max_tracking_number_length ->
+        {:error, :invalid_tracking_number}
+
+      not is_nil(url) and is_nil(web_url) ->
         {:error, :invalid_tracking_url}
 
-      {number, web_url} ->
+      true ->
         changes = [
           error: nil,
           tracking_number: number,
           tracking_url: web_url,
-          carrier_ref: opts |> Keyword.get(:carrier_ref) |> Codec.string() |> blank_to_nil()
+          carrier_ref: opts |> Keyword.get(:carrier_ref) |> Codec.text()
         ]
 
         shipment
@@ -971,7 +997,10 @@ defmodule PhoenixKitEcommerce.Shipments do
   `Shipping.definite_failure?/1`) is `{:error, {:cancel_refused, text}}`, a
   call whose outcome is not known (a timeout, a crash, HTTP 5xx...) is
   `{:error, {:cancel_unconfirmed, text}}`; the text is masked like a stored
-  error.
+  error. A shipment the carrier cancelled but that changed meanwhile (it
+  left those statuses before the write) is not marked `cancelled`: the
+  carrier's cancellation is appended to its events and the answer is
+  `{:error, :cancelled_at_carrier_not_recorded}`, for the admin to resolve.
 
   Options: `:actor_uuid`, `:context_opts`.
   """
@@ -986,7 +1015,53 @@ defmodule PhoenixKitEcommerce.Shipments do
              else: {:error, :cancel_not_supported}
            ),
          :ok <- cancel_at_carrier(ctx, shipment) do
-      resolve(shipment, @cancellable_statuses, false, "cancelled", "cancelled", [], opts)
+      case resolve(shipment, @cancellable_statuses, false, "cancelled", "cancelled", [], opts) do
+        {:error, :shipment_changed} -> cancelled_not_recorded(shipment, opts)
+        result -> result
+      end
+    end
+  end
+
+  # The carrier has cancelled the shipment, but it changed between the read
+  # and the write (tracking moved it, another admin resolved it), so it is not
+  # `cancelled` here. Reloading and trying again would ask the carrier to
+  # cancel it twice: the admin is told instead, and the carrier's cancellation
+  # is appended to its events as it is now (an append changes no status, so
+  # it needs no condition). One another writer cancelled meanwhile is what
+  # was asked.
+  defp cancelled_not_recorded(shipment, opts) do
+    with %Shipment{status: status} <- get_shipment(shipment.uuid),
+         %Shipment{} = current <-
+           append_unconditionally(shipment, event("cancelled", status, opts[:actor_uuid], nil)) do
+      if current.status == "cancelled" do
+        {:ok, current}
+      else
+        Logger.warning(
+          "Shipment #{shipment.uuid}: the carrier cancelled it, but it changed meanwhile " <>
+            "(now #{inspect(current.status)}); not recorded as cancelled"
+        )
+
+        {:error, :cancelled_at_carrier_not_recorded}
+      end
+    else
+      nil ->
+        Logger.warning(
+          "Shipment #{shipment.uuid}: the carrier cancelled it, but it is gone; not recorded"
+        )
+
+        {:error, :cancelled_at_carrier_not_recorded}
+    end
+  end
+
+  defp append_unconditionally(shipment, event) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    from(s in Shipment, where: s.uuid == ^shipment.uuid, select: s)
+    |> append_event(event)
+    |> repo().update_all(set: [updated_at: now])
+    |> case do
+      {1, [appended]} -> appended
+      {0, _none} -> nil
     end
   end
 
@@ -1058,7 +1133,8 @@ defmodule PhoenixKitEcommerce.Shipments do
       status, and is stored on the event.
     * The write is conditional on the status the update was weighed
       against, and appends the event: the carrier's text masked, and its
-      time.
+      time. A write that misses (the shipment moved meanwhile) reads the
+      shipment again and weighs the updates once more against it.
 
   Options: `:context_opts`. Returns how many groups were asked, how many of
   them failed and how many shipments changed.
@@ -1246,7 +1322,10 @@ defmodule PhoenixKitEcommerce.Shipments do
   defp track_one(shipment, updates) do
     case best_update(shipment, updates) do
       %TrackingUpdate{} = update ->
-        store_tracking(shipment, Atom.to_string(update.status), update)
+        case store_tracking(shipment, update) do
+          :changed -> reweigh(shipment, updates)
+          result -> result
+        end
 
       nil ->
         :unchanged
@@ -1273,6 +1352,21 @@ defmodule PhoenixKitEcommerce.Shipments do
     |> Enum.max_by(&{rank(&1.status), unix(&1.occurred_at)}, fn -> nil end)
   end
 
+  # The shipment moved between the read and the write (the admin, or a run
+  # that overlaps): the updates are weighed once more against it as it is
+  # now, and stored when one still ranks above it. Once: a row that keeps
+  # changing is left to the next run.
+  defp reweigh(shipment, updates) do
+    with %Shipment{status: status} = current when status in @cancellable_statuses <-
+           get_shipment(shipment.uuid),
+         %TrackingUpdate{} = update <- best_update(current, updates),
+         :updated <- store_tracking(current, update) do
+      :updated
+    else
+      _moved_on -> :unchanged
+    end
+  end
+
   defp unix(%DateTime{} = at), do: {1, DateTime.to_unix(at, :microsecond)}
   defp unix(_no_time), do: {0, 0}
 
@@ -1289,8 +1383,10 @@ defmodule PhoenixKitEcommerce.Shipments do
   defp rank(status), do: Map.get(@rank, status, -1)
 
   # The status and its e-mail commit together: an e-mail that cannot be
-  # queued leaves the status for the next run to find again.
-  defp store_tracking(shipment, status, update) do
+  # queued leaves the status for the next run to find again. `:changed` when
+  # the shipment is no longer in the status the update was weighed against.
+  defp store_tracking(shipment, update) do
+    status = Atom.to_string(update.status)
     message = shipment |> masked(Codec.string(update.description)) |> cut()
 
     tracked =
@@ -1309,7 +1405,7 @@ defmodule PhoenixKitEcommerce.Shipments do
         :updated
 
       {:error, :shipment_changed} ->
-        :unchanged
+        :changed
     end
   end
 
@@ -1482,7 +1578,8 @@ defmodule PhoenixKitEcommerce.Shipments do
              present(
                service: Codec.string(Codec.get(stored, :service)),
                country: order_country(order),
-               currency: order.currency
+               currency: order.currency,
+               locale: checkout_locale(metadata)
              ) ++ context_opts(opts)
            ),
          :ok <- same_provider(ctx, Codec.string(Codec.get(stored, :provider))) do
@@ -1517,6 +1614,20 @@ defmodule PhoenixKitEcommerce.Shipments do
     if provider.key() == stored, do: :ok, else: {:error, :provider_changed}
   end
 
+  # The carrier is told the buyer's language, the one of the checkout (as the
+  # buyer's e-mails are), never the admin's who registers the shipment: it is
+  # frozen into the context snapshot. An order placed without one keeps the
+  # process's locale.
+  defp checkout_locale(metadata) do
+    case Codec.get(metadata, :checkout_language) do
+      language when is_binary(language) and language != "" ->
+        Notifications.buyer_language(language)
+
+      _none ->
+        nil
+    end
+  end
+
   defp order_country(order) do
     Codec.country(Codec.get(order.metadata || %{}, :shipping_country)) ||
       Codec.country(Codec.get(order.billing_snapshot || %{}, :country))
@@ -1548,9 +1659,12 @@ defmodule PhoenixKitEcommerce.Shipments do
         |> Keyword.get_lazy(:parcels, fn -> Codec.get(metadata, :shipping_parcels) end)
         |> Codec.list(&Codec.struct_from(&1, Parcel))
         |> Enum.map(&Parcel.to_map/1),
+      # What the admin typed may hold a NUL or bytes that are not UTF-8: the
+      # JSONB columns would refuse them, the phone patterns raise on them.
       recipient:
         (recipient || billing_recipient(order.billing_snapshot))
-        |> corrected(Keyword.get(opts, :recipient))
+        |> Codec.storable()
+        |> corrected(opts |> Keyword.get(:recipient) |> Codec.storable())
         |> recipient_map(country),
       destination:
         opts
@@ -1558,6 +1672,7 @@ defmodule PhoenixKitEcommerce.Shipments do
         |> Codec.struct_from(Destination)
         |> Kernel.||(%Destination{})
         |> Destination.to_map()
+        |> Codec.storable()
     }
   end
 
@@ -1762,7 +1877,7 @@ defmodule PhoenixKitEcommerce.Shipments do
       tracking_url: carrier_tracking_url(shipment, result.tracking_url),
       carrier_ref: result.carrier_ref,
       carrier_label: result.carrier_label,
-      extra: Codec.string_map(Codec.dump(result.extra)),
+      extra: result.extra |> Codec.dump() |> Codec.string_map() |> Codec.storable(),
       error: nil
     ]
 

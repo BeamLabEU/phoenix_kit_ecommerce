@@ -68,6 +68,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
        selected_shipments: [],
        labels_check: nil,
        editor: nil,
+       submitted_editor: nil,
        editor_loading: false,
        tracking: nil,
        confirm: nil,
@@ -177,7 +178,11 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
   defp gated_event("filter", params, socket) do
     {:noreply,
      push_patch(socket,
-       to: url(socket.assigns, provider: params["provider"], status: params["status"])
+       to:
+         url(socket.assigns,
+           provider: string_param(params["provider"]),
+           status: string_param(params["status"])
+         )
      )}
   end
 
@@ -194,7 +199,8 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
   defp gated_event("open_register", %{"uuid" => uuid}, socket) do
     open_editor(socket, fn ->
-      with %Order{} = order <-
+      with {:ok, uuid} <- uuid_param(uuid),
+           %Order{} = order <-
              PhoenixKitBilling.get_order(uuid, preload: []) || {:error, :not_found},
            {:ok, draft} <- Shipments.shipment_draft(order),
            do: {:ok, editor(:register, uuid, order, draft)}
@@ -203,7 +209,8 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
   defp gated_event("open_retry", %{"uuid" => uuid}, socket) do
     open_editor(socket, fn ->
-      with %Shipment{status: "failed"} = shipment <-
+      with {:ok, uuid} <- uuid_param(uuid),
+           %Shipment{status: "failed"} = shipment <-
              Shipments.get_shipment(uuid) || {:error, :not_found},
            %Order{} = order <-
              PhoenixKitBilling.get_order(shipment.order_uuid, preload: []) ||
@@ -239,9 +246,10 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
          "remove_parcel",
          %{"index" => index},
          %{assigns: %{editor: %{} = editor}} = socket
-       ) do
+       )
+       when is_binary(index) do
     parcels =
-      case Integer.parse(to_string(index)) do
+      case Integer.parse(index) do
         {i, ""} when length(editor.parcels) > 1 -> List.delete_at(editor.parcels, i)
         _ -> editor.parcels
       end
@@ -261,9 +269,11 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
         destination: editor.destination
       ]
 
+      # Kept while the carrier call runs: a refusal of what the admin
+      # entered reopens the form as it was (`reopen_editor/2`).
       {:noreply,
        socket
-       |> assign(editor: nil)
+       |> assign(editor: nil, submitted_editor: editor)
        |> run(editor.kind, editor.uuid, editor.order_number, corrections)}
     else
       {:error, :busy} -> {:noreply, put_flash(socket, :error, busy_message())}
@@ -434,6 +444,17 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
   defp uuids_param(_other), do: []
 
+  defp uuid_param(value) do
+    case Ecto.UUID.cast(value) do
+      {:ok, uuid} -> {:ok, uuid}
+      :error -> {:error, :not_found}
+    end
+  end
+
+  # A filter value is a string; anything else is no filter.
+  defp string_param(value) when is_binary(value), do: value
+  defp string_param(_value), do: nil
+
   # A local resolution: no carrier call.
   defp resolve(socket, uuid, action, fun) do
     with %Shipment{} = shipment <- Shipments.get_shipment(uuid) || {:error, :not_found},
@@ -457,15 +478,21 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
   # -- carrier calls ----------------------------------------------------------
 
+  # `Shipments.register/2` in its two steps: a submit that ends in an error
+  # after `begin_shipment/2` wrote the row is logged too (`logged/3`).
   defp run(socket, :register, order_uuid, number, opts) do
     running = %{kind: :register, uuid: order_uuid, number: number || order_number_of(order_uuid)}
-    call(socket, running, fn -> Shipments.register(order_uuid, opts) end)
+
+    call(socket, running, fn ->
+      with {:ok, shipment} <- Shipments.begin_shipment(order_uuid, opts),
+           do: {:submitted, shipment, Shipments.submit_shipment(shipment, opts)}
+    end)
   end
 
   defp run(socket, :retry, shipment_uuid, number, opts) do
     call(socket, %{kind: :retry, uuid: shipment_uuid, number: number}, fn ->
       with {:ok, shipment} <- Shipments.retry_shipment(%Shipment{uuid: shipment_uuid}, opts),
-           do: Shipments.submit_shipment(shipment, opts)
+           do: {:submitted, shipment, Shipments.submit_shipment(shipment, opts)}
     end)
   end
 
@@ -503,12 +530,26 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
     end)
   end
 
+  defp logged(actor, kind, {:submitted, _begun, {:ok, %Shipment{}} = result}),
+    do: logged(actor, kind, result)
+
+  # The row was written (`creating`), the submit then ended in an error: the
+  # entry says so, with the error's tag only.
+  defp logged(actor, kind, {:submitted, %Shipment{} = begun, {:error, reason} = error}) do
+    log(actor, action(kind), begun, %{"outcome" => error_tag(reason)})
+    error
+  end
+
   defp logged(actor, kind, {:ok, %Shipment{} = shipment} = result) do
     log(actor, action(kind), shipment)
     result
   end
 
   defp logged(_actor, _kind, result), do: result
+
+  defp error_tag(reason) when is_atom(reason), do: Atom.to_string(reason)
+  defp error_tag({tag, _detail}) when is_atom(tag), do: Atom.to_string(tag)
+  defp error_tag(_reason), do: "error"
 
   # Closing the editor while it loads cancels the draft: neither the
   # cancellation nor a draft that was already on its way opens anything.
@@ -522,8 +563,12 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
     socket = assign(socket, editor_loading: false)
 
     case result do
+      # The editor shows the recipient's contact details: not without the
+      # key (a scope can lose it while the draft loads).
       {:ok, {:ok, editor}} ->
-        {:noreply, assign(socket, editor: editor)}
+        if Authz.can?(socket, :manage_shipments),
+          do: {:noreply, assign(socket, editor: editor)},
+          else: {:noreply, Authz.deny(socket)}
 
       {:ok, {:error, reason}} ->
         {:noreply, put_flash(socket, :error, Errors.message(reason))}
@@ -537,12 +582,37 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
   def handle_async(kind, result, socket) when kind in [:register, :retry, :cancel] do
     running = socket.assigns.running
     result = carrier_result(kind, result)
+    submitted = socket.assigns.submitted_editor
+    socket = assign(socket, running: nil, submitted_editor: nil)
 
+    case result do
+      {:error, reason} when not is_nil(submitted) ->
+        if local_refusal?(reason) and Authz.can?(socket, :manage_shipments) do
+          {:noreply, assign(socket, editor: %{submitted | error: Errors.message(reason)})}
+        else
+          finish(socket, running, result)
+        end
+
+      _result ->
+        finish(socket, running, result)
+    end
+  end
+
+  defp finish(socket, running, result) do
     socket
-    |> assign(running: nil, outcomes: socket.assigns.outcomes ++ [outcome(running, result)])
+    |> assign(outcomes: socket.assigns.outcomes ++ [outcome(running, result)])
     |> next_in_batch()
     |> then(&{:noreply, &1})
   end
+
+  # Refused before any row was written, over what the admin entered: the
+  # editor reopens with it, to be corrected.
+  defp local_refusal?(reason)
+       when reason in [:invalid_recipient, :invalid_destination, :pickup_point_unavailable],
+       do: true
+
+  defp local_refusal?({:destination_rejected, _message}), do: true
+  defp local_refusal?(_reason), do: false
 
   defp carrier_result(_kind, {:ok, {:ok, %Shipment{}} = ok}), do: ok
   defp carrier_result(_kind, {:ok, {:error, _reason} = error}), do: error
@@ -550,7 +620,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
   # The task died (the shipment attempt itself is not linked to it): what the
   # carrier did is not known.
   defp carrier_result(:cancel, {:exit, _reason}),
-    do: {:error, {:cancel_unconfirmed, "interrupted"}}
+    do: {:error, :cancel_interrupted}
 
   defp carrier_result(_kind, {:exit, _reason}), do: {:error, :submit_crashed}
 
@@ -613,14 +683,14 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
   defp actor(socket), do: %{uuid: Activity.actor_uuid(socket), role: Activity.actor_role(socket)}
 
-  defp log(%{uuid: uuid, role: role}, action, %Shipment{} = shipment) do
+  defp log(actor, action, %Shipment{} = shipment, extra \\ %{}) do
     Activity.log(action,
-      actor_uuid: uuid,
-      actor_role: role,
+      actor_uuid: actor.uuid,
+      actor_role: actor.role,
       resource_type: "shipment",
       resource_uuid: shipment.uuid,
       target_uuid: shipment.order_uuid,
-      metadata: %{"status" => shipment.status, "provider" => shipment.provider}
+      metadata: Map.merge(%{"status" => shipment.status, "provider" => shipment.provider}, extra)
     )
   end
 

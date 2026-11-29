@@ -4,6 +4,36 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+**Upgrade note (storefront CSP).** The sidebar's per-filter clear button and the product
+image fallback no longer use inline handlers; they run from
+`priv/static/assets/phoenix_kit_ecommerce.js`, which reaches the page only through core's
+`:phoenix_kit_js_sources` compiler (`phoenix_kit_modules.js` in the root layout). A host
+without it sees a clear button that also folds its section, and broken-image icons.
+
+### Fixed (review of the changes since 0.15.0)
+
+- A carrier answer with a long, non-text, NUL or invalid-UTF-8 value no longer loses a
+  registration: V7's `tracking_number`, `carrier_ref` and `carrier_label` are `text`, and
+  carrier strings and `extra` are cleaned before they are stored. Admin-typed tracking numbers
+  and recipient corrections are cleaned too; a tracking number over 255 characters is refused.
+- A tracking update is no longer lost when two runs meet: a missed write weighs the update again,
+  and the tracking worker is unique while a run waits or runs.
+- A completed no-op shipped-email job no longer blocks the one queued later.
+- Automatic registration does nothing while the shop is disabled.
+- The carrier context carries the buyer's checkout language, not the admin's.
+- A cancel the carrier confirmed but that could not be recorded says so
+  (`:cancelled_at_carrier_not_recorded`) and leaves an event.
+- Shipments page: a local refusal reopens the editor with what was typed; a register or retry
+  whose row was written but whose submit failed is logged; the editor no longer opens after the
+  key is revoked; crafted params and non-UUID ids no longer crash it; a late pickup-point list of
+  another city is ignored.
+- The label download allowlists label content types (anything else is
+  `application/octet-stream`, `.bin`) and sends `x-content-type-options: nosniff`.
+- The order confirmation page's status badge takes its colour from the status; a blank
+  tracking number renders no label.
+
 ## 0.15.0 - 2026-11-24
 
 PR #123. Needs phoenix_kit 3.7.0 or later for the layout hand-off (`LayoutWrapper.app_layout`'s

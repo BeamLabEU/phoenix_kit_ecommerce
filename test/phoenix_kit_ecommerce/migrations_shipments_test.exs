@@ -9,7 +9,7 @@ defmodule PhoenixKitEcommerce.MigrationsShipmentsTest do
 
   alias PhoenixKitEcommerce.{Migrations, Shipment}
 
-  test "shipments_statements creates the table with its keys inline, then four guarded indexes" do
+  test "shipments_statements creates the table with its keys inline, then three guarded indexes" do
     assert [table | indexes] = Migrations.shipments_statements("public")
 
     assert table =~ "CREATE TABLE IF NOT EXISTS public.phoenix_kit_shop_shipments ("
@@ -19,13 +19,24 @@ defmodule PhoenixKitEcommerce.MigrationsShipmentsTest do
     assert table =~ ~s|"context_snapshot" jsonb DEFAULT '{}'::jsonb NOT NULL|
     assert table =~ ~s|"events" jsonb DEFAULT '[]'::jsonb NOT NULL|
     assert table =~ ~s|"submitted_at" timestamp with time zone,|
+
+    # A carrier sets no length on its identifiers: a longer one must not make
+    # the write of a registration it has raise.
+    for column <- ~w(tracking_number carrier_ref carrier_label),
+        do: assert(table =~ ~s|"#{column}" text,|)
+
     assert table =~ ~s|REFERENCES public.phoenix_kit_orders("uuid") ON DELETE CASCADE|
 
     assert table =~
              ~s|REFERENCES public.phoenix_kit_shop_shipping_methods("uuid") ON DELETE SET NULL|
 
-    assert length(indexes) == 4
+    assert length(indexes) == 3
     assert Enum.all?(indexes, &(&1 =~ ~r/^CREATE (UNIQUE )?INDEX IF NOT EXISTS /))
+
+    # The tracking run reads the shipments never asked first.
+    assert Enum.any?(indexes, &(&1 =~ "btree (status, last_tracked_at NULLS FIRST)"))
+    # Nothing looks a shipment up by its tracking number.
+    refute Enum.any?(indexes, &(&1 =~ "tracking_number"))
 
     assert [live] = Enum.filter(indexes, &(&1 =~ "UNIQUE"))
     assert live =~ "idx_shop_shipments_live_order ON public.phoenix_kit_shop_shipments"
@@ -54,7 +65,8 @@ defmodule PhoenixKitEcommerce.MigrationsShipmentsTest do
   end
 
   # Fixed once released, like every version of the chain (V7 is not released
-  # yet: `submitted_at` was added to it in review).
+  # yet: `submitted_at` was added to it in review, the carrier's identifiers
+  # became `text` and the tracking number's index was dropped).
   test "the SQL of V7 is pinned, in the public schema and under a prefix" do
     digest = fn statements ->
       statements
@@ -64,10 +76,10 @@ defmodule PhoenixKitEcommerce.MigrationsShipmentsTest do
     end
 
     assert digest.(Migrations.shipments_statements("public")) ==
-             "28a1b70cc82e4669e907d1772741e09a719d15be9dca78665b501c6383630bac"
+             "a5e7ca2ef62c913579845b05083afab9638d10642a7bf8a901a8d0add1e48fca"
 
     assert digest.(Migrations.shipments_statements("tenant_x")) ==
-             "9c728389ac90da02e8f9dbd62e109d9783347221df907ca8ae669f9fb95f09f1"
+             "4d42eacb7286862d5e4e8b945d3921dfa30eabfb7f4763a3f66e756b95b3eddb"
   end
 
   test "the prefix is validated before it reaches DDL" do

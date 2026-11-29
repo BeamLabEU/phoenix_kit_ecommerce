@@ -113,6 +113,39 @@ defmodule PhoenixKitEcommerce.Shipping.Codec do
   def string(value) when is_atom(value), do: Atom.to_string(value)
   def string(_other), do: nil
 
+  @doc """
+  `string/1`, made storable and trimmed: valid UTF-8 (`String.replace_invalid/1`),
+  without NUL (PostgreSQL text and JSONB reject it even in valid UTF-8). Blank
+  is `nil`.
+  """
+  @spec text(term()) :: String.t() | nil
+  def text(value) do
+    case value |> string() |> storable() do
+      nil -> nil
+      text -> blank_to_nil(String.trim(text))
+    end
+  end
+
+  @doc """
+  `value` with every string in it (map keys included, at any depth) made
+  storable as `text/1` does, but neither trimmed nor dropped when blank: what
+  a JSONB column takes. Anything else is left as it is.
+  """
+  @spec storable(term()) :: term()
+  def storable(value) when is_binary(value),
+    do: value |> String.replace_invalid() |> String.replace(<<0>>, "")
+
+  def storable(%{__struct__: _} = struct), do: struct
+
+  def storable(value) when is_map(value),
+    do: Map.new(value, fn {key, item} -> {storable(key), storable(item)} end)
+
+  def storable(value) when is_list(value), do: Enum.map(value, &storable/1)
+  def storable(value), do: value
+
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(text), do: text
+
   @doc "Normalises an ISO 3166-1 alpha-2 country code: two letters in upper case, else `nil`."
   @spec country(term()) :: String.t() | nil
   def country(value) when is_binary(value) do

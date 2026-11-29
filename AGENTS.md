@@ -239,7 +239,8 @@ Repo-local aliases:
   short, scheduled through `oban_crons/0`, and must not wait behind an import;
   `OrderEmailWorker`, also on `default`, for the same reason;
   `ShipmentTrackingWorker`, on `default` every 30 minutes, NOT short: one
-  `track/2` call per carrier group, up to 60 s each, in a row.
+  `track/2` call per carrier group, up to 60 s each, in a row; unique
+  while incomplete so two runs never overlap.
   The Shopify sync runs ONE kind at a
   time: on a catalogue that does not honour `data_owned_paths`, images and
   variants each write an item's whole `data` map from a read taken when the

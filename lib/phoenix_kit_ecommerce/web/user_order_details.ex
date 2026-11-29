@@ -99,15 +99,6 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
 
   # View helpers
 
-  defp status_badge_class("pending"), do: "badge-warning"
-  defp status_badge_class("processing"), do: "badge-info"
-  defp status_badge_class("completed"), do: "badge-success"
-  defp status_badge_class("shipped"), do: "badge-info"
-  defp status_badge_class("delivered"), do: "badge-success"
-  defp status_badge_class("cancelled"), do: "badge-error"
-  defp status_badge_class("refunded"), do: "badge-neutral"
-  defp status_badge_class(_), do: "badge-ghost"
-
   defp format_date(nil), do: "-"
 
   defp format_date(%DateTime{} = dt) do

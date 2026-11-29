@@ -98,7 +98,7 @@
                   </p>
                 </div>
                 <div class="ml-4 flex-shrink-0 text-right">
-                  <span id={"order-status-#{order.uuid}"} class={"badge #{status_badge_class(display_status(@display_statuses, order))} capitalize"}>
+                  <span id={"order-status-#{order.uuid}"} class={"badge #{StatusLabels.order_badge_class(display_status(@display_statuses, order))} capitalize"}>
                     {StatusLabels.order(display_status(@display_statuses, order))}
                   </span>
                   <div class="text-lg font-bold mt-1">

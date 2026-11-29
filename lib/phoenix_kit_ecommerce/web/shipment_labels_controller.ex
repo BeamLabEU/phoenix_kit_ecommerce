@@ -46,11 +46,13 @@ defmodule PhoenixKitEcommerce.Web.ShipmentLabelsController do
     case Shipments.print_labels(ids, format: format) do
       {:ok, %{content_type: content_type, body: body, shipments: shipments}} ->
         log_print(conn, shipments, format)
+        {content_type, extension} = label_type(content_type)
 
         conn
         |> put_resp_header("cache-control", "no-store")
+        |> put_resp_header("x-content-type-options", "nosniff")
         |> send_download({:binary, body},
-          filename: "shipment-labels-#{Date.utc_today()}.#{extension(content_type)}",
+          filename: "shipment-labels-#{Date.utc_today()}.#{extension}",
           content_type: content_type,
           disposition: :attachment
         )
@@ -69,7 +71,25 @@ defmodule PhoenixKitEcommerce.Web.ShipmentLabelsController do
   defp label_ids(%{"ids" => ids}) when is_list(ids), do: ids
   defp label_ids(_params), do: []
 
-  defp extension(content_type) do
+  # The carrier's content type is not trusted: only the label formats a
+  # carrier hands out are answered as themselves (and name the file's
+  # extension), anything else is an opaque download.
+  @label_types %{
+    "application/pdf" => "pdf",
+    "image/png" => "png",
+    "image/gif" => "gif",
+    "image/jpeg" => "jpg",
+    "application/zpl" => "zpl",
+    "application/x-zpl" => "zpl",
+    "x-application/zpl" => "zpl",
+    "application/epl" => "epl",
+    "application/x-epl" => "epl",
+    "x-application/epl" => "epl",
+    "text/plain" => "txt",
+    "application/octet-stream" => "bin"
+  }
+
+  defp label_type(content_type) do
     mime =
       content_type
       |> String.split(";", parts: 2)
@@ -77,9 +97,9 @@ defmodule PhoenixKitEcommerce.Web.ShipmentLabelsController do
       |> String.trim()
       |> String.downcase()
 
-    case MIME.extensions(mime) do
-      [extension | _] -> extension
-      [] -> "pdf"
+    case Map.fetch(@label_types, mime) do
+      {:ok, extension} -> {mime, extension}
+      :error -> {"application/octet-stream", "bin"}
     end
   end
 

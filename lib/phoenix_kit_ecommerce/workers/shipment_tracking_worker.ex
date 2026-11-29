@@ -9,13 +9,22 @@ defmodule PhoenixKitEcommerce.Workers.ShipmentTrackingWorker do
   import; unlike them it is not short. The carrier groups are asked one after
   the other, each `track/2` call bounded by its 60-second facade timeout, so a
   run holds one `default` slot for about a minute per slow carrier (seconds
-  when they answer). Two runs that overlap are harmless: every write is
-  conditional and the shipped email is unique per shipment. One attempt: the
-  next run asks again, and a carrier that failed is asked again then. Does
-  nothing while the shop module is disabled.
+  when they answer). Runs do not overlap: the job is unique while one waits
+  or runs, so the cron's next insert is skipped while a slow run still holds
+  its slot. The window is six hours rather than for ever: a run orphaned in
+  `executing` by a node that died (and no `Oban.Plugins.Lifeline` to rescue it)
+  stops tracking for six hours at most, not for good. Should two meet anyway (a second node's cron, a job inserted by
+  hand), every write is conditional, a write that misses weighs its update
+  again against the shipment as it is now, and the shipped email goes once
+  per shipment. One attempt: the next run asks again, and a carrier that
+  failed is asked again then. Does nothing while the shop module is
+  disabled.
   """
 
-  use Oban.Worker, queue: :default, max_attempts: 1
+  use Oban.Worker,
+    queue: :default,
+    max_attempts: 1,
+    unique: [period: 6 * 60 * 60, states: :incomplete]
 
   require Logger
 

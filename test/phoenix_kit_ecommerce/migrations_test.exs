@@ -71,9 +71,9 @@ defmodule PhoenixKitEcommerce.MigrationsTest do
     # + 4 V2 `DROP DEFAULT`s + 1 V3 Shopify-default step
     # + 7 V4 search-index statements
     # + 1 V5 claims table + 3 V5 claim indexes + 1 V5 analytics step
-    # + 3 V6 base-currency columns + 1 V7 shipments table + 4 V7 shipment indexes
+    # + 3 V6 base-currency columns + 1 V7 shipments table + 3 V7 shipment indexes
     # + 1 marker
-    assert length(stmts) == 102
+    assert length(stmts) == 101
 
     for name <- ~w(
           idx_shop_config_key
@@ -135,8 +135,8 @@ defmodule PhoenixKitEcommerce.MigrationsTest do
 
     # 39 + the 4 guarded indexes of the search table + the trigram index
     # (created inside a DO block, behind the extension check)
-    # + the 3 indexes of the V5 claims table + the 4 of the V7 shipments table
-    assert length(names) == 51
+    # + the 3 indexes of the V5 claims table + the 3 of the V7 shipments table
+    assert length(names) == 50
 
     assert names |> Enum.filter(&String.starts_with?(&1, "tenant_x_")) |> Enum.sort() ==
              @exempt_uuid_indexes |> Enum.map(&("tenant_x_" <> &1)) |> Enum.sort()

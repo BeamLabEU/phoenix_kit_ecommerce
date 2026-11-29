@@ -140,6 +140,17 @@ defmodule PhoenixKitEcommerce.ShipmentAutoCreateHandlerTest do
     assert entry.actor_uuid == nil
   end
 
+  test "does nothing while the shop module is disabled" do
+    auto_create!(true)
+    order = order!(method!("stub")) |> paid!()
+    {:ok, _} = PhoenixKit.Settings.update_setting("shop_enabled", "false")
+
+    assert :ok = OrderEventWorker.perform(paid_job(order))
+
+    assert rows(order) == []
+    refute_received {:stub_called, :create_shipment, _}
+  end
+
   test "a retried delivery calls the carrier once" do
     auto_create!(true)
     order = order!(method!("stub")) |> paid!()

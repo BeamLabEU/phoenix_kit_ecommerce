@@ -485,6 +485,41 @@ defmodule PhoenixKitEcommerce.ShipmentsTrackingTest do
       assert %Shipment{status: "cancelled", events: []} = reload(shipment)
     end
 
+    test "a write that misses weighs the update again against the shipment as it is now" do
+      shipment = shipment!(%{})
+
+      track(fn _refs, _ctx ->
+        # A run that overlaps moves it on while this one waits for the carrier.
+        Repo.update_all(from(s in Shipment, where: s.uuid == ^shipment.uuid),
+          set: [status: "in_transit"]
+        )
+
+        {:ok, [report(shipment, :delivered)]}
+      end)
+
+      assert %{updated: 1} = Shipments.track_shipments()
+
+      assert %Shipment{status: "delivered", events: [%{"action" => "tracked"} = tracked]} =
+               reload(shipment)
+
+      assert tracked["status"] == "delivered"
+    end
+
+    test "an update that no longer ranks above the shipment as it is now is dropped" do
+      shipment = shipment!(%{})
+
+      track(fn _refs, _ctx ->
+        Repo.update_all(from(s in Shipment, where: s.uuid == ^shipment.uuid),
+          set: [status: "delivered"]
+        )
+
+        {:ok, [report(shipment, :in_transit)]}
+      end)
+
+      assert %{updated: 0} = Shipments.track_shipments()
+      assert %Shipment{status: "delivered", events: []} = reload(shipment)
+    end
+
     test "a shipment the answer says nothing about has no news: it is stamped, and the count logged" do
       answered = shipment!(%{})
       silent = shipment!(%{})
@@ -661,6 +696,19 @@ defmodule PhoenixKitEcommerce.ShipmentsTrackingTest do
       refute_received {:stub_called, :track, _}
       assert reload(stuck).status == "creating"
       assert reload(open).status == "created"
+    end
+
+    test "a run is not queued while another waits or runs" do
+      assert {:ok, %Oban.Job{conflict?: false} = first} =
+               Oban.insert(ShipmentTrackingWorker.new(%{}))
+
+      assert {:ok, %Oban.Job{conflict?: true}} = Oban.insert(ShipmentTrackingWorker.new(%{}))
+
+      Repo.update_all(from(j in Oban.Job, where: j.id == ^first.id), set: [state: "executing"])
+      assert {:ok, %Oban.Job{conflict?: true}} = Oban.insert(ShipmentTrackingWorker.new(%{}))
+
+      Repo.update_all(from(j in Oban.Job, where: j.id == ^first.id), set: [state: "completed"])
+      assert {:ok, %Oban.Job{conflict?: false}} = Oban.insert(ShipmentTrackingWorker.new(%{}))
     end
 
     test "runs every 30 minutes from the module's crons" do

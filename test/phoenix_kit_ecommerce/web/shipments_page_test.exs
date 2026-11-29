@@ -454,6 +454,88 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
                )
     end
 
+    test "a refusal of what the admin entered reopens the editor as it was", %{conn: conn} do
+      order = order!(method!())
+
+      {:ok, view, _html} = live(conn, @page)
+      view |> element("#to-ship-register-#{order.uuid}") |> render_click()
+      settle(view)
+
+      # The order's point has left the carrier's list meanwhile.
+      stub(%{points: [%{StubProvider.point("P2") | name: "Locker 2"}]})
+
+      view
+      |> form("#shipment-editor-form", %{
+        "recipient" => %{"name" => "Jaan Tamm"},
+        "parcels" => %{"0" => %{"weight_g" => "900"}}
+      })
+      |> render_submit()
+
+      settle(view)
+
+      assert has_element?(view, "#shipment-editor-name[value='Jaan Tamm']")
+      assert has_element?(view, "#shipment-editor-parcel-0-weight[value='900']")
+      assert has_element?(view, "#shipment-editor-error", "no longer available")
+      refute has_element?(view, "#shipments-outcomes")
+      refute has_element?(view, "#shipments-running")
+      refute_received {:stub_called, :create_shipment, _args}
+      assert rows(order) == []
+    end
+
+    test "an error after the shipment row was written is logged with its outcome", %{
+      conn: conn,
+      actor_uuid: actor_uuid
+    } do
+      order = order!(method!())
+
+      # The row leaves `creating` while the carrier answers: the answer is
+      # not stored and the submit ends in `:shipment_changed`.
+      moved = fn request, _ctx ->
+        Repo.update_all(from(s in Shipment, where: s.order_uuid == ^request.order_uuid),
+          set: [status: "unknown"]
+        )
+
+        {:ok, %ShipmentResult{carrier_ref: "C", tracking_number: "GONE1"}}
+      end
+
+      stub(%{create: moved})
+      {:ok, view, _html} = live(conn, @page)
+      view |> element("#to-ship-register-#{order.uuid}") |> render_click()
+      settle(view)
+
+      ExUnit.CaptureLog.capture_log(fn ->
+        view |> form("#shipment-editor-form") |> render_submit()
+        settle(view)
+      end)
+
+      assert has_element?(view, "#shipments-outcomes", "changed in the meantime")
+      assert [%Shipment{} = shipment] = rows(order)
+
+      row =
+        assert_activity_logged("shop.shipment_created",
+          resource_uuid: shipment.uuid,
+          actor_uuid: actor_uuid,
+          metadata_has: %{"status" => "creating", "outcome" => "shipment_changed"}
+        )
+
+      refute Map.has_key?(row.metadata, "recipient")
+    end
+
+    test "an id that is not a UUID is not found, not a carrier failure", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @page)
+
+      render_click(view, "open_register", %{"uuid" => "not-a-uuid"})
+      settle(view)
+      assert render(view) =~ "The requested record was not found."
+      refute render(view) =~ "did not answer"
+      refute has_element?(view, "#shipment-editor")
+
+      render_click(view, "open_retry", %{"uuid" => "1 OR 1=1"})
+      settle(view)
+      refute render(view) =~ "did not answer"
+      refute has_element?(view, "#shipment-editor")
+    end
+
     test "a parcel weight that is not a number is refused in the editor", %{conn: conn} do
       order = order!(method!())
 
@@ -655,6 +737,27 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
 
       refute has_element?(view, "#shipment-editor-destination-editor")
       refute_received {:stub_called, :list_pickup_points, _args}
+    end
+
+    test "a draft that arrives after the key is gone does not open the editor" do
+      socket = %Phoenix.LiveView.Socket{
+        assigns: %{
+          __changed__: %{},
+          flash: %{},
+          editor: nil,
+          editor_loading: true,
+          phoenix_kit_current_scope: without_shipments()
+        }
+      }
+
+      assert {:noreply, %{assigns: %{editor: nil, editor_loading: false, flash: flash}}} =
+               PhoenixKitEcommerce.Web.Shipments.handle_async(
+                 :draft,
+                 {:ok, {:ok, %{kind: :register, recipient: %{"name" => "Mari"}}}},
+                 socket
+               )
+
+      assert flash["error"] =~ "permission"
     end
 
     test "a batch takes at most 50 orders", %{conn: conn} do
@@ -876,6 +979,25 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
       )
     end
 
+    test "a cancellation whose task died says so in a sentence of its own" do
+      socket = %Phoenix.LiveView.Socket{
+        assigns: %{
+          __changed__: %{},
+          flash: %{},
+          running: %{kind: :cancel, uuid: Ecto.UUID.generate(), number: "N-1"},
+          submitted_editor: nil,
+          batch: nil,
+          outcomes: []
+        }
+      }
+
+      assert {:noreply, %{assigns: %{running: nil, outcomes: [outcome]}}} =
+               PhoenixKitEcommerce.Web.Shipments.handle_async(:cancel, {:exit, :killed}, socket)
+
+      assert outcome.text == PhoenixKitEcommerce.Errors.message(:cancel_interrupted)
+      refute outcome.text =~ "(interrupted)"
+    end
+
     test "a carrier that refuses the cancellation changes nothing", %{conn: conn} do
       shipment = shipment!(method!(), "created")
       stub(%{cancel: {:error, {:rejected, "Already handed over"}}})
@@ -1090,5 +1212,63 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
     })
 
     assert has_element?(view, "#shipment-editor-destination-editor")
+  end
+
+  test "crafted filter and parcel values do not crash the page", %{conn: conn} do
+    order = order!(method!())
+    {:ok, view, _html} = live(conn, @page)
+
+    render_change(view, "filter", %{"provider" => %{"a" => "b"}, "status" => ["x"]})
+    assert has_element?(view, "#shipments-sections")
+
+    view |> element("#to-ship-register-#{order.uuid}") |> render_click()
+    settle(view)
+    view |> element("#shipment-editor-add-parcel") |> render_click()
+
+    render_click(view, "remove_parcel", %{"index" => %{"0" => "x"}})
+    assert has_element?(view, "#shipment-editor-parcel-1")
+
+    render_click(view, "remove_parcel", %{"index" => "1"})
+    refute has_element?(view, "#shipment-editor-parcel-1")
+  end
+
+  test "a city's late point list is not offered once the admin has left the city", %{
+    conn: conn
+  } do
+    tartu = %Locality{id: "L2", name: "Tartu", country: "EE"}
+    test = self()
+
+    gated = fn locality, _service, _query ->
+      send(test, {:points_waiting, self(), locality.id})
+
+      receive do
+        :answer -> {:ok, [StubProvider.point("P1")]}
+      end
+    end
+
+    order = order!(method!())
+    {:ok, view, _html} = live(conn, @page)
+    view |> element("#to-ship-register-#{order.uuid}") |> render_click()
+    settle(view)
+
+    stub(%{points: gated, localities: [@tallinn, tartu]})
+    view |> element("#shipment-editor-destination-change") |> render_click()
+    assert_receive {:points_waiting, tallinn_lookup, "L1"}, 5_000
+
+    view |> element("#shipment-editor-destination-locality-change") |> render_click()
+    send(tallinn_lookup, :answer)
+    _ = :sys.get_state(view.pid)
+
+    view
+    |> form("#shipment-editor-destination-locality-form", %{"q" => "Tar"})
+    |> render_change()
+
+    settle(view)
+    view |> element("#shipment-editor-destination-locality-option-#{dom("L2")}") |> render_click()
+    assert_receive {:points_waiting, _tartu_lookup, "L2"}, 5_000
+    _ = :sys.get_state(view.pid)
+
+    assert has_element?(view, "#shipment-editor-destination-locality-selected", "Tartu")
+    refute has_element?(view, "#shipment-editor-destination-point-#{dom("P1")}")
   end
 end

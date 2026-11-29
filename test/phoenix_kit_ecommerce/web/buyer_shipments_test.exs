@@ -148,6 +148,27 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
       assert has_element?(view, "#order-shipment-#{shipment.uuid}-tracking")
       assert has_element?(view, "#order-status-badge", "Shipped")
     end
+
+    test "the badge's colour follows the label, not a fixed warning", %{
+      conn: conn,
+      order: order
+    } do
+      shipment!(order, %{status: "delivered"})
+
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      assert has_element?(view, "#order-status-badge.badge-success", "Delivered")
+      refute has_element?(view, "#order-status-badge.badge-warning")
+    end
+
+    test "a blank tracking number renders no label", %{conn: conn, order: order} do
+      shipment = shipment!(order, %{status: "created", tracking_number: "  "})
+
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      assert has_element?(view, "#order-shipment-#{shipment.uuid}")
+      refute has_element?(view, "#order-shipment-#{shipment.uuid}", "Tracking number")
+    end
   end
 
   describe "the account's order list" do

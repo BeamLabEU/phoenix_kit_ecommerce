@@ -131,7 +131,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
             <span class="font-medium">{Shipments.carrier_name(shipment)}</span>
             <span class="badge badge-ghost badge-sm">{StatusLabels.shipment(shipment.status)}</span>
           </div>
-          <div :if={shipment.tracking_number} class="text-base-content/70">
+          <div :if={tracking_number?(shipment)} class="text-base-content/70">
             {gettext("Tracking number")}:
             <span class="font-mono break-all">{shipment.tracking_number}</span>
           </div>
@@ -141,6 +141,13 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
     </div>
     """
   end
+
+  # A carrier's result is stored as it comes, so a blank number is possible;
+  # it must not render the label with nothing after it.
+  defp tracking_number?(%{tracking_number: number}) when is_binary(number),
+    do: String.trim(number) != ""
+
+  defp tracking_number?(_shipment), do: false
 
   attr :shipment, :map, required: true
 

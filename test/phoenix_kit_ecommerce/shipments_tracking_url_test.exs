@@ -87,7 +87,13 @@ defmodule PhoenixKitEcommerce.ShipmentsTrackingUrlTest do
             "",
             nil,
             42,
-            "https://track.example/" <> String.duplicate("a", 2048)
+            "https://track.example/" <> String.duplicate("a", 2048),
+            # The column would refuse a NUL, a page would print a control
+            # character, and the patterns raise on bytes that are not UTF-8.
+            "https://track.example/CE1\u0000",
+            "https://track.example/C\nE1",
+            "https://track.example/C\u0085E1",
+            <<"https://track.example/C", 0xFF, "E1">>
           ] do
         assert Shipments.web_url(bad) == nil, inspect(bad)
       end

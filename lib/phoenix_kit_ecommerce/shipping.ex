@@ -524,10 +524,12 @@ defmodule PhoenixKitEcommerce.Shipping do
   Registers a shipment with the carrier (the provider's `create_shipment/2`).
 
   Never cached, and run in the isolated worker like `quote/2`, with its own
-  timeout: `ctx.opts[:timeout]`, else #{div(@create_timeout, 1000)} seconds. A
-  result without a `carrier_ref` or a `tracking_number` is
-  `{:error, {:bad_return, _}}`. See `definite_failure?/1` for what an error
-  means.
+  timeout: `ctx.opts[:timeout]`, else #{div(@create_timeout, 1000)} seconds.
+  The result's strings come back storable (`carrier_ref`, `tracking_number`,
+  `tracking_url`, `carrier_label`: valid UTF-8, no NUL, trimmed, a number as
+  its text, blank or anything else `nil`). A result without a `carrier_ref`
+  or a `tracking_number` is then `{:error, {:bad_return, _}}`. See
+  `definite_failure?/1` for what an error means.
   """
   @spec create_shipment(Context.t(), ShipmentRequest.t()) :: result(ShipmentResult.t())
   def create_shipment(%Context{} = ctx, %ShipmentRequest{} = request) do
@@ -686,8 +688,10 @@ defmodule PhoenixKitEcommerce.Shipping do
   end
 
   defp normalize(:shipment, {:ok, %ShipmentResult{} = result} = ok) do
+    result = storable_result(result)
+
     if filled?(result.carrier_ref) or filled?(result.tracking_number),
-      do: ok,
+      do: {:ok, result},
       else: bad_return(ok)
   end
 
@@ -701,7 +705,22 @@ defmodule PhoenixKitEcommerce.Shipping do
   defp normalize(_kind, {:error, _reason} = error), do: error
   defp normalize(_kind, other), do: bad_return(other)
 
-  defp filled?(value), do: is_binary(value) and value != ""
+  defp filled?(value), do: is_binary(value) and String.trim(value) != ""
+
+  # The answer is stored as it comes: a NUL, bytes that are not UTF-8 or a
+  # value that is not a string would make that write raise and lose a
+  # shipment the carrier has. A number is the carrier's id written as one;
+  # anything else is no answer. `extra` is made storable where it is
+  # serialised, by the store.
+  defp storable_result(%ShipmentResult{} = result) do
+    %ShipmentResult{
+      result
+      | carrier_ref: Codec.text(result.carrier_ref),
+        tracking_number: Codec.text(result.tracking_number),
+        tracking_url: Codec.text(result.tracking_url),
+        carrier_label: Codec.text(result.carrier_label)
+    }
+  end
 
   # A list of anything else would be cached and then crash its readers (the
   # service check, the picker) outside the isolated worker.

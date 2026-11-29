@@ -33,9 +33,11 @@ defmodule PhoenixKitEcommerce.Errors do
           :all_downloads_failed
           | :all_urls_invalid
           | :already_migrated
+          | :cancel_interrupted
           | :cancel_not_supported
           | {:cancel_refused, String.t()}
           | {:cancel_unconfirmed, String.t()}
+          | :cancelled_at_carrier_not_recorded
           | :cart_already_converting
           | :cart_base_unavailable
           | :cart_empty
@@ -62,6 +64,7 @@ defmodule PhoenixKitEcommerce.Errors do
           | {:labels_failed, term()}
           | :invalid_scheme
           | :invalid_shipment_ids
+          | :invalid_tracking_number
           | :invalid_tracking_url
           | :live_shipment_exists
           | :missing_base_currency
@@ -230,6 +233,18 @@ defmodule PhoenixKitEcommerce.Errors do
         reason: label(reason)
       )
 
+  def message(:cancel_interrupted),
+    do:
+      gettext(
+        "The cancellation was interrupted, and the carrier may have cancelled the shipment. Check the carrier's portal."
+      )
+
+  def message(:cancelled_at_carrier_not_recorded),
+    do:
+      gettext(
+        "The carrier cancelled the shipment, but it changed here in the meantime and is not marked cancelled. Do not cancel it again: reload it, and record it as cancelled at the carrier if it still shows otherwise."
+      )
+
   def message(:pickup_point_unavailable),
     do: gettext("The chosen pickup point is no longer available. Choose another one.")
 
@@ -265,6 +280,10 @@ defmodule PhoenixKitEcommerce.Errors do
       )
 
   def message(:tracking_number_required), do: gettext("Enter the tracking number.")
+
+  def message(:invalid_tracking_number),
+    do: gettext("The tracking number can be at most 255 characters long.")
+
   def message(:invalid_recipient), do: gettext("The recipient details are not valid.")
   def message(:unknown_provider), do: gettext("This carrier is not configured any more.")
 

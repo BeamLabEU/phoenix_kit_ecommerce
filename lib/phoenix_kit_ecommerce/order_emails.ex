@@ -31,9 +31,10 @@ defmodule PhoenixKitEcommerce.OrderEmails do
   (`PhoenixKitEcommerce.OrderEmailHandler`), so no mail server is ever waited for
   at the checkout and a failure retries on its own.
 
-  Once per order: a job is unique per order and email, and a sent email is marked
-  in `metadata["_shop_emails"]`, which outlives the job row and changes neither
-  the order's revision nor `updated_at`. A delivery first claims the email under
+  Once per order: a job is unique per order and email while it waits or runs,
+  and a sent email is marked in `metadata["_shop_emails"]`, which outlives the
+  job row and changes neither the order's revision nor `updated_at`; the mark,
+  not the job, is what keeps an email from going twice. A delivery first claims the email under
   the order's row lock, reading the stored mark and status there, and commits
   the claim before it sends. Cancelled and refunded orders send nothing. A second
   delivery that finds a claim sends nothing and answers `{:snooze, seconds}`, so

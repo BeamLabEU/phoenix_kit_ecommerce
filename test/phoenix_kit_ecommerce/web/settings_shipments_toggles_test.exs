@@ -23,9 +23,13 @@ defmodule PhoenixKitEcommerce.Web.SettingsShipmentsTogglesTest do
     assert Shop.shipping_auto_create?()
     assert has_element?(view, "#toggle-shipping-auto-create[checked]")
 
-    assert_activity_logged("shop.shipping_auto_create_changed",
-      metadata_has: %{"enabled" => true}
-    )
+    row =
+      assert_activity_logged("shop.shipping_auto_create_changed",
+        metadata_has: %{"enabled" => true}
+      )
+
+    # The resource type every other settings row carries.
+    assert row.resource_type == "setting"
 
     view |> element("#toggle-shipping-auto-create") |> render_click()
     refute Shop.shipping_auto_create?()

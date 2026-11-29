@@ -10,12 +10,19 @@ defmodule PhoenixKitEcommerce.Workers.OrderEmailWorker do
 
   The shipped email's job also carries the shipment (`"shipment_uuid"`), which is
   part of its unique key: each shipment of an order gets its own.
+
+  A job is unique only while it waits or runs (`:incomplete`): one queued
+  again then is the same job. A completed job does not block a later one, which
+  may have something to send that the first had not (a shipped email whose
+  first job found the shipment not on its way yet, or the switch off); an
+  email that went is never sent again, because the delivery reads its mark
+  (`OrderEmails.deliver/3`).
   """
 
   use Oban.Worker,
     queue: :default,
     max_attempts: 10,
-    unique: [keys: [:order_uuid, :email, :shipment_uuid], period: :infinity]
+    unique: [keys: [:order_uuid, :email, :shipment_uuid], period: :infinity, states: :incomplete]
 
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce.OrderEmails
