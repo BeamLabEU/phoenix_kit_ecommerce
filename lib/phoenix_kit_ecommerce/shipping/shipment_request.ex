@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.Shipping.ShipmentRequest do
   @moduledoc """
   A request to register one shipment with the carrier
-  (`PhoenixKitEcommerce.Shipping.Provider.create_shipment/2`).
+  (`c:PhoenixKitEcommerce.Shipping.Provider.create_shipment/2`).
 
     * `order_uuid` / `reference` - the order and its number
     * `service` - the service key of the order

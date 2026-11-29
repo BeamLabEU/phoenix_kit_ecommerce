@@ -288,8 +288,23 @@ defmodule PhoenixKitEcommerce.MixProject do
            String.ends_with?(name, "Worker"))
   end
 
-  # Keeps backticked mentions of hidden modules as plain code, not dead links.
+  # Mentioned in moduledocs on purpose but not on HexDocs: `@doc false`
+  # functions and modules of this package, a private core function, and one
+  # function a moduledoc says does not exist.
+  @unlinked_references ~w(
+    PhoenixKitEcommerce.children/0
+    PhoenixKitEcommerce.integration_providers/0
+    PhoenixKitEcommerce.API.confirmation_available?/0
+    PhoenixKitEcommerce.ExpectedSchema
+    PhoenixKitEcommerce.ProductSource.Legacy.list_products_by_ids/1
+    PhoenixKit.Integrations.do_validate/2
+    PhoenixKitEntities.update_entity_data/2
+  )
+
+  # Keeps backticked mentions of hidden modules and functions as plain code,
+  # not dead links (and keeps `mix docs` free of warnings).
   defp skip_autolink?(reference) do
-    Enum.any?(@undocumented_prefixes, &String.starts_with?(reference, &1))
+    reference in @unlinked_references or
+      Enum.any?(@undocumented_prefixes, &String.starts_with?(reference, &1))
   end
 end
