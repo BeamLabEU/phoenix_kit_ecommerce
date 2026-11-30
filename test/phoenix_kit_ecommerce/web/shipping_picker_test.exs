@@ -1888,6 +1888,65 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert destination.address == nil
     end
 
+    test "an address service offers the address again on the second visit of the step",
+         %{conn: conn} do
+      stub!(%{
+        services: [courier(:search)],
+        localities: fn _query -> {:ok, [@springfield]} end
+      })
+
+      {conn, cart, _method} = cart_session(conn, service: "courier")
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      billing = %{"city" => "Springfield", "address_line1" => "Hauptstraße 5a"}
+      to_shipping_step_with(view, billing)
+      settle(view)
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      # The city is on the cart; the address was never stored, so it is offered.
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, "#{ps("address-house")}[value='5a']")
+      assert has_element?(view, ps("suggestion-hint"))
+      assert cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:address) == nil
+    end
+
+    test "a city carried over from another service still gets the address offered",
+         %{conn: conn} do
+      branch_service = %Service{
+        key: "branch",
+        label: "To a branch",
+        destination: :pickup_point,
+        lookup: :search
+      }
+
+      stub!(%{services: [branch_service, courier(:search)]})
+
+      {conn, cart, _method} =
+        cart_session(conn,
+          services: ["branch", "courier"],
+          destination: %Destination{locality: @springfield}
+        )
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield", "address_line1" => "Hauptstraße 5a"})
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      refute has_element?(view, ps("suggestion-hint"))
+
+      view |> element(ps("service-courier")) |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, ps("suggestion-hint"))
+      assert reload(cart).metadata["shipping_service"] == "courier"
+    end
+
     test "a pickup point typed in gets the city", %{conn: conn} do
       stub!(%{services: [manual_branch()]})
       {conn, cart, _method} = cart_session(conn)

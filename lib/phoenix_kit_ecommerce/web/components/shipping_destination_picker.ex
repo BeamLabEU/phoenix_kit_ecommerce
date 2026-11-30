@@ -256,29 +256,29 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     |> apply_suggestion(destination)
   end
 
-  # The billing address, offered where the cart holds no place yet: the city
-  # into the search (its answer may choose it, see `suggested_locality/2`), the
-  # address into the fields that are still blank. Whatever is stored wins, and
-  # nothing is submitted.
+  # The billing address, offered into what the cart does not hold yet: the city
+  # where no part of a place is stored (into the search, whose answer may choose
+  # it, see `suggested_locality/2`, or into the city field), the address where no
+  # address is stored (also beside a city that is). It only fills what is
+  # blank, and nothing is submitted.
   defp apply_suggestion(socket, destination) do
-    %{suggestion: suggestion, service: service} = socket.assigns
+    %{suggestion: suggestion, service: service, form: form} = socket.assigns
 
-    with %DestinationSuggestion{} <- suggestion,
-         false <- stored?(destination),
-         true <- service.destination != :none do
-      suggest(socket, suggestion, service)
+    if match?(%DestinationSuggestion{}, suggestion) and service.destination != :none do
+      city_wanted? = not stored?(destination)
+      city = if city_wanted? and service.lookup == :search, do: suggestion.city
+
+      offered =
+        form
+        |> suggested_city_field(suggestion, service, city_wanted?)
+        |> suggested_address_fields(suggestion, service, destination)
+
+      socket
+      |> assign(form: offered, suggestion_hint?: offered != form or not is_nil(city))
+      |> suggest_search(city)
     else
-      _nothing_to_offer -> socket
+      socket
     end
-  end
-
-  defp suggest(socket, suggestion, service) do
-    form = suggested_form(socket.assigns.form, suggestion, service)
-    city = if service.lookup == :search, do: suggestion.city
-
-    socket
-    |> assign(form: form, suggestion_hint?: form != socket.assigns.form or not is_nil(city))
-    |> suggest_search(city)
   end
 
   defp suggest_search(socket, nil), do: socket
@@ -291,23 +291,29 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
       else: socket
   end
 
-  defp suggested_form(
+  defp suggested_city_field(form, suggestion, %Shipping.Service{lookup: :manual}, true),
+    do: fill(form, "locality", suggestion.city)
+
+  defp suggested_city_field(form, _suggestion, _service, _city_wanted?), do: form
+
+  defp suggested_address_fields(
          form,
          suggestion,
-         %Shipping.Service{destination: :pickup_point, lookup: :manual}
-       ),
-       do: fill(form, "locality", suggestion.city)
-
-  defp suggested_form(form, suggestion, %Shipping.Service{destination: :address, lookup: lookup}) do
-    form
-    |> fill("street", suggestion.street)
-    |> fill("house", suggestion.house)
-    |> fill("apartment", suggestion.apartment)
-    |> fill("postcode", suggestion.postcode)
-    |> fill("locality", if(lookup == :manual, do: suggestion.city))
+         %Shipping.Service{destination: :address},
+         destination
+       ) do
+    if address_of(destination) do
+      form
+    else
+      form
+      |> fill("street", suggestion.street)
+      |> fill("house", suggestion.house)
+      |> fill("apartment", suggestion.apartment)
+      |> fill("postcode", suggestion.postcode)
+    end
   end
 
-  defp suggested_form(form, _suggestion, _service), do: form
+  defp suggested_address_fields(form, _suggestion, _service, _destination), do: form
 
   defp fill(form, _key, nil), do: form
 
