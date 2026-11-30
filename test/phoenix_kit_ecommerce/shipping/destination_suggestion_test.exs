@@ -1,0 +1,214 @@
+defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
+  @moduledoc """
+  The billing address, read as a place to deliver to: from the data a shopper
+  typed into the checkout form and from a saved billing profile.
+  """
+
+  use ExUnit.Case, async: true
+
+  alias PhoenixKitBilling.BillingProfile
+  alias PhoenixKitEcommerce.Shipping.DestinationSuggestion
+
+  defp from_line(line1, line2 \\ nil) do
+    DestinationSuggestion.from_billing_data(%{
+      "city" => "Tallinn",
+      "address_line1" => line1,
+      "address_line2" => line2
+    })
+  end
+
+  describe "from_billing_data/1" do
+    test "reads the city, the postcode and the address of the form" do
+      assert %DestinationSuggestion{
+               city: "Tallinn",
+               postcode: "10145",
+               street: "Paldiski mnt",
+               house: "167",
+               apartment: "6"
+             } =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => "Tallinn",
+                 "postal_code" => "10145",
+                 "address_line1" => "Paldiski mnt 167-6",
+                 "country" => "EE"
+               })
+    end
+
+    test "trims every text" do
+      assert %DestinationSuggestion{city: "Tallinn", postcode: "10145", street: "Pärnu mnt"} =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => "  Tallinn ",
+                 "postal_code" => " 10145  ",
+                 "address_line1" => "  Pärnu mnt  "
+               })
+    end
+
+    test "blank texts are absent" do
+      assert %DestinationSuggestion{city: nil, postcode: nil, street: "Pärnu mnt", house: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => "   ",
+                 "postal_code" => "",
+                 "address_line1" => "Pärnu mnt",
+                 "address_line2" => " "
+               })
+    end
+
+    test "a city alone is enough, an address line alone too" do
+      assert %DestinationSuggestion{city: "Tallinn", street: nil} =
+               DestinationSuggestion.from_billing_data(%{"city" => "Tallinn"})
+
+      assert %DestinationSuggestion{city: nil, street: "Pärnu mnt"} =
+               DestinationSuggestion.from_billing_data(%{"address_line1" => "Pärnu mnt"})
+    end
+
+    test "no city and no address line is no suggestion, whatever else is there" do
+      assert DestinationSuggestion.from_billing_data(%{
+               "city" => " ",
+               "address_line1" => "",
+               "address_line2" => "Flat 4",
+               "postal_code" => "10145",
+               "country" => "EE"
+             }) == nil
+    end
+
+    test "nothing, or something that is not billing data, is no suggestion" do
+      assert DestinationSuggestion.from_billing_data(nil) == nil
+      assert DestinationSuggestion.from_billing_data(%{}) == nil
+      assert DestinationSuggestion.from_billing_data("Tallinn") == nil
+      assert DestinationSuggestion.from_billing_data(%{"city" => 5, "address_line1" => []}) == nil
+    end
+
+    test "the city is capped like the search box, the other texts like the form fields" do
+      suggestion =
+        DestinationSuggestion.from_billing_data(%{
+          "city" => String.duplicate("c", 100),
+          "postal_code" => String.duplicate("9", 300),
+          "address_line1" => String.duplicate("s", 300),
+          "address_line2" => String.duplicate("a", 300)
+        })
+
+      assert String.length(suggestion.city) == 64
+      assert String.length(suggestion.postcode) == 255
+      assert String.length(suggestion.street) == 255
+      assert suggestion.house == nil
+      assert String.length(suggestion.apartment) == 255
+    end
+
+    test "a text is trimmed again after it is cut" do
+      suggestion =
+        DestinationSuggestion.from_billing_data(%{"city" => String.duplicate("c", 63) <> " d"})
+
+      assert suggestion.city == String.duplicate("c", 63)
+    end
+  end
+
+  describe "from_profile/1" do
+    test "reads the saved billing profile" do
+      assert %DestinationSuggestion{
+               city: "Tartu",
+               postcode: "50090",
+               street: "Riia",
+               house: "12",
+               apartment: "3"
+             } =
+               DestinationSuggestion.from_profile(%BillingProfile{
+                 address_line1: "Riia 12-3",
+                 city: "Tartu",
+                 postal_code: "50090",
+                 country: "EE"
+               })
+    end
+
+    test "a profile with no address is no suggestion" do
+      assert DestinationSuggestion.from_profile(%BillingProfile{
+               city: nil,
+               address_line1: nil,
+               postal_code: "50090"
+             }) == nil
+
+      assert DestinationSuggestion.from_profile(%BillingProfile{city: "", address_line1: " "}) ==
+               nil
+    end
+
+    test "no profile is no suggestion" do
+      assert DestinationSuggestion.from_profile(nil) == nil
+    end
+
+    test "the second address line is the apartment, as in the form" do
+      assert %DestinationSuggestion{street: "Riia", house: "12", apartment: "Flat 3"} =
+               DestinationSuggestion.from_profile(%BillingProfile{
+                 address_line1: "Riia 12",
+                 address_line2: "Flat 3",
+                 city: "Tartu"
+               })
+    end
+  end
+
+  describe "the address line, split into street, house and apartment" do
+    test "a trailing house number with an apartment" do
+      assert %{street: "Paldiski mnt", house: "167", apartment: "6"} =
+               from_line("Paldiski mnt 167-6")
+
+      assert %{street: "Paldiski mnt", house: "167", apartment: "6"} =
+               from_line("Paldiski mnt 167 - 6")
+    end
+
+    test "a trailing house number with a letter" do
+      assert %{street: "Hauptstraße", house: "5a", apartment: nil} = from_line("Hauptstraße 5a")
+
+      assert %{street: "Rue de Rivoli", house: "12", apartment: nil} =
+               from_line("Rue de Rivoli 12")
+    end
+
+    test "a leading house number" do
+      assert %{street: "Main St", house: "123", apartment: nil} = from_line("123 Main St")
+
+      assert %{street: "Baker Street", house: "221B", apartment: nil} =
+               from_line("221B Baker Street")
+    end
+
+    test "only a street name: the whole line is the street, never an invented house" do
+      assert %{street: "Pärnu maantee", house: nil, apartment: nil} = from_line("Pärnu maantee")
+    end
+
+    test "a line that cannot be split stays whole" do
+      assert %{street: "Brīvības iela 100 k-2 - 12", house: nil, apartment: nil} =
+               from_line("Brīvības iela 100 k-2 - 12")
+
+      assert %{street: "Aleja 3 Maja 12", house: nil} = from_line("Aleja 3 Maja 12")
+    end
+
+    test "a comma: the part before it is the address, the part after it an apartment" do
+      assert %{street: "Tartu mnt", house: "12", apartment: "krt 4"} =
+               from_line("Tartu mnt 12, krt 4")
+
+      assert %{street: "Tartu mnt", house: "12", apartment: "4"} = from_line("Tartu mnt 12, 4")
+    end
+
+    test "a comma followed by something that is not an apartment leaves the line whole" do
+      assert %{street: "Main St 5, Springfield", house: nil, apartment: nil} =
+               from_line("Main St 5, Springfield")
+    end
+
+    test "the second line is the apartment only when the first one gave none" do
+      assert %{street: "Paldiski mnt", house: "167", apartment: "6"} =
+               from_line("Paldiski mnt 167-6", "Floor 2")
+
+      assert %{street: "Paldiski mnt", house: "167", apartment: "Floor 2"} =
+               from_line("Paldiski mnt 167", "Floor 2")
+
+      assert %{street: "Pärnu maantee", house: nil, apartment: "Floor 2"} =
+               from_line("Pärnu maantee", "Floor 2")
+    end
+
+    test "a second line with no first one is no suggestion, and no apartment of a city alone" do
+      assert DestinationSuggestion.from_billing_data(%{"address_line2" => "Floor 2"}) == nil
+
+      assert %DestinationSuggestion{city: "Tallinn", apartment: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => "Tallinn",
+                 "address_line2" => "Floor 2"
+               })
+    end
+  end
+end

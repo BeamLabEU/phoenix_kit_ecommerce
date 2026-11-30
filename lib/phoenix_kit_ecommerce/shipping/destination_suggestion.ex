@@ -1,0 +1,139 @@
+defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
+  @moduledoc """
+  The billing address, read as a place to deliver to.
+
+  The checkout hands it to the destination picker so the shopper does not
+  type the same city and street twice. It is only a suggestion: the picker
+  shows it in its fields, the shopper changes whatever is wrong, and nothing
+  is stored until the shopper submits the form or picks a point.
+
+  Built from either source of the billing address: the form data of a guest
+  or of "new details" (`from_billing_data/1`, string keys) and a saved
+  `PhoenixKitBilling.BillingProfile` (`from_profile/1`). Both give `nil` when
+  there is no city and no address line. Texts are trimmed, blank ones are
+  absent, and they are capped like the picker's own inputs.
+
+  The address line is split into street, house and apartment on a best-effort
+  basis, and the shopper sees the result in the form. A house number is taken
+  only at the very end of the line (`"Paldiski mnt 167-6"`, `"Hauptstraße 5a"`)
+  or at its very start (`"123 Main St"`) and only when the rest has no digit
+  of its own; a line that does not fit stays whole as the street, with no
+  house. A house is never invented.
+  """
+
+  alias PhoenixKitBilling.BillingProfile
+
+  # The caps of the picker: its search box (`@query_length`) and its form
+  # fields (`@field_length`).
+  @city_length 64
+  @field_length 255
+
+  # The house number, then optionally the apartment after a dash.
+  @trailing ~r/^(?<street>[^\d]*[^\d\s])\s+(?<house>\d+[[:alpha:]]?)(?:\s*-\s*(?<apartment>\d+[[:alpha:]]?))?$/u
+  @leading ~r/^(?<house>\d+[[:alpha:]]?)\s+(?<street>[^\d]*[^\d\s])$/u
+  # What may follow the comma of "Tartu mnt 12, krt 4": a number, with a short
+  # word before it at most.
+  @apartment_after_comma ~r/^[[:alpha:].# ]{0,12}\d+[[:alpha:]]?$/u
+
+  defstruct [:city, :postcode, :street, :house, :apartment]
+
+  @type t :: %__MODULE__{
+          city: String.t() | nil,
+          postcode: String.t() | nil,
+          street: String.t() | nil,
+          house: String.t() | nil,
+          apartment: String.t() | nil
+        }
+
+  @doc """
+  The suggestion of the checkout's billing form data (string keys), or `nil`.
+  """
+  @spec from_billing_data(term()) :: t() | nil
+  def from_billing_data(%{} = data) do
+    build(
+      Map.get(data, "city"),
+      Map.get(data, "postal_code"),
+      Map.get(data, "address_line1"),
+      Map.get(data, "address_line2")
+    )
+  end
+
+  def from_billing_data(_other), do: nil
+
+  @doc """
+  The suggestion of a saved billing profile, or `nil`.
+  """
+  @spec from_profile(term()) :: t() | nil
+  def from_profile(%BillingProfile{} = profile) do
+    build(profile.city, profile.postal_code, profile.address_line1, profile.address_line2)
+  end
+
+  def from_profile(_other), do: nil
+
+  defp build(city, postcode, line1, line2) do
+    city = clean(city, @city_length)
+    line1 = clean(line1, @field_length)
+
+    if is_nil(city) and is_nil(line1) do
+      nil
+    else
+      {street, house, apartment} = split(line1, clean(line2, @field_length))
+
+      %__MODULE__{
+        city: city,
+        postcode: clean(postcode, @field_length),
+        street: street,
+        house: house,
+        apartment: apartment
+      }
+    end
+  end
+
+  # A trimmed, capped text; blank, or anything but a string, is absent.
+  defp clean(value, length) when is_binary(value) do
+    case value |> String.slice(0, length) |> String.trim() do
+      "" -> nil
+      text -> text
+    end
+  end
+
+  defp clean(_value, _length), do: nil
+
+  defp split(nil, _line2), do: {nil, nil, nil}
+
+  defp split(line, line2) do
+    {street, house, apartment} = split_line(line)
+    {street, house, apartment || line2}
+  end
+
+  defp split_line(line) do
+    case String.split(line, ",", parts: 2) do
+      [head, tail] -> split_before_comma(line, String.trim(head), String.trim(tail))
+      [_whole] -> split_house(line)
+    end
+  end
+
+  # "Tartu mnt 12, krt 4": the address, then the apartment. Anything else
+  # after a comma (a city, a floor, a second street) is not guessed at.
+  defp split_before_comma(line, head, tail) do
+    with {street, house, nil} when is_binary(house) <- split_house(head),
+         true <- Regex.match?(@apartment_after_comma, tail) do
+      {street, house, tail}
+    else
+      _no_split -> {line, nil, nil}
+    end
+  end
+
+  defp split_house(text) do
+    case Regex.named_captures(@trailing, text) || Regex.named_captures(@leading, text) do
+      %{"street" => street, "house" => house} = captures ->
+        {street, house, blank_to_nil(Map.get(captures, "apartment"))}
+
+      nil ->
+        {text, nil, nil}
+    end
+  end
+
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(value), do: value
+end
