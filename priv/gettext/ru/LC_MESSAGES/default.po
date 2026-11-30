@@ -6733,6 +6733,11 @@ msgstr "Размер и вес, которые принимаются для т�
 msgid "Start typing a city"
 msgstr "Начните вводить город"
 
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1040
+#, elixir-autogen, elixir-format
+msgid "From your billing address. Change it if the delivery goes elsewhere."
+msgstr "Из вашего платёжного адреса. Измените, если доставка в другое место."
+
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1139
 #, elixir-autogen, elixir-format
 msgid "Start typing the name of your city"

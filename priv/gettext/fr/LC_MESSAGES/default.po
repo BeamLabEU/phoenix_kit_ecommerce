@@ -6678,6 +6678,11 @@ msgstr "Dimensions et poids supposés pour les produits de cette catégorie qui 
 msgid "Start typing a city"
 msgstr "Commencez à saisir une ville"
 
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1040
+#, elixir-autogen, elixir-format
+msgid "From your billing address. Change it if the delivery goes elsewhere."
+msgstr "D'après votre adresse de facturation. Modifiez-la si la livraison est ailleurs."
+
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1139
 #, elixir-autogen, elixir-format
 msgid "Start typing the name of your city"
