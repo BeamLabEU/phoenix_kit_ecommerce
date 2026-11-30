@@ -288,8 +288,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   defp apply_suggestion(socket, destination) do
     %{suggestion: suggestion, service: service, form: form} = socket.assigns
 
-    # A refused place can open the editor of a service that asks for none:
-    # there is nothing to fill, and no reason to search.
+    # A service that asks for no place has no editor to show (only a crafted
+    # `change` event opens one): there is nothing to fill and no reason to search.
     if match?(%DestinationSuggestion{}, suggestion) and service.destination != :none do
       city_wanted? = not stored?(destination)
       city = if city_wanted? and service.lookup == :search, do: suggestion.city
@@ -749,10 +749,11 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   def handle_event("choose_service", %{"service" => key}, socket) when is_binary(key) do
     %{snapshot: snapshot} = socket.assigns
 
-    # Not throttled and not compared with the service shown: it asks the
-    # carrier nothing itself (the editor session that follows may start the
-    # suggested search, which keeps the lookup interval), a click that is dropped leaves the browser's radio on a
-    # service the server never took, and choosing the one in effect is cheap.
+    # Not throttled and not compared with the service shown: it asks the carrier
+    # nothing itself (the editor session that follows may start the suggested
+    # search, which keeps the lookup interval), a click that is dropped leaves the
+    # browser's radio on a service the server never took, and choosing the one in
+    # effect is cheap.
     if Enum.any?(snapshot.choices, &(&1.key == key)),
       do: choose_service(socket, key),
       else: {:noreply, socket}
