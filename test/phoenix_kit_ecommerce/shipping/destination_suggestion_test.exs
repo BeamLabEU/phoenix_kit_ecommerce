@@ -211,4 +211,69 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
                })
     end
   end
+
+  describe "lines that must not give a wrong house or apartment" do
+    @whole [
+      # a postcode first or last is no house
+      "10111 Tallinn",
+      "10115 Berlin",
+      "75001 Paris",
+      "Kuusiku küla Rapla vald 79401",
+      # a postcode or a district after the comma is no apartment
+      "Tartu mnt 12, 10145",
+      "Hauptstraße 5, 10117",
+      "Rävala pst 8, 10143",
+      "Rue Victor Hugo 12, 75016",
+      "Baker Street 12, NW1",
+      "1 Infinite Loop, Cupertino 95014",
+      "Invalidenstr. 5, 10115 Berlin",
+      # digits in the street: not guessed at
+      "12 5th Avenue",
+      "5th Avenue 12",
+      "Aleja 3 Maja 12",
+      "Straße des 17. Juni 112",
+      "Rue du 8 Mai 1945 3",
+      "Calle 5 de Mayo, 12",
+      "Brīvības iela 100 k-2 - 12",
+      "Kalnciema iela 10 k-1",
+      "Pärnu mnt 15 korter 4",
+      # a house that is not a number and a letter
+      "Pirita tee 20 A",
+      "Mustamäe tee 4/2",
+      "Via Roma 12/3",
+      "Mannerheimintie 12 B 5",
+      # something else after the comma
+      "Flat 2, 14 High Street",
+      "Unit 7, 22 Baker Street",
+      "Calle Mayor 5, 2º B"
+    ]
+
+    for line <- @whole do
+      test "#{line} stays whole, with no house" do
+        line = unquote(line)
+        assert %{street: ^line, house: nil, apartment: nil} = from_line(line)
+      end
+    end
+
+    @split [
+      {"Narva mnt 5", "Narva mnt", "5", nil},
+      {"Tamme talu 5", "Tamme talu", "5", nil},
+      {"Sõpruse pst 12-45", "Sõpruse pst", "12", "45"},
+      {"Gedimino pr. 12", "Gedimino pr.", "12", nil},
+      {"Žalgirio g. 120-45", "Žalgirio g.", "120", "45"},
+      {"Lenkų g. 5A-12", "Lenkų g.", "5A", "12"},
+      {"Laisvės al. 3, 44", "Laisvės al.", "3", "44"},
+      {"Bahnhofstr. 12a", "Bahnhofstr.", "12a", nil},
+      {"12 rue de Rivoli", "rue de Rivoli", "12", nil},
+      {"10 Downing Street, Flat 2", "Downing Street", "10", "Flat 2"},
+      {"Tartu mnt 12, apt. 4B", "Tartu mnt", "12", "apt. 4B"}
+    ]
+
+    for {line, street, house, apartment} <- @split do
+      test "#{line} is split" do
+        assert %{street: unquote(street), house: unquote(house), apartment: unquote(apartment)} =
+                 from_line(unquote(line))
+      end
+    end
+  end
 end

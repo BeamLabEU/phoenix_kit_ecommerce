@@ -14,11 +14,23 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   absent, and they are capped like the picker's own inputs.
 
   The address line is split into street, house and apartment on a best-effort
-  basis, and the shopper sees the result in the form. A house number is taken
-  only at the very end of the line (`"Paldiski mnt 167-6"`, `"Hauptstraße 5a"`)
-  or at its very start (`"123 Main St"`) and only when the rest has no digit
-  of its own; a line that does not fit stays whole as the street, with no
-  house. A house is never invented.
+  basis, and the shopper sees the result in the form:
+
+    * a house number is taken only at the very end of the line
+      (`"Paldiski mnt 167-6"`, `"Hauptstraße 5a"`) or at its very start
+      (`"123 Main St"`), and only when the rest has no digit of its own. It is
+      up to four digits and a letter: a longer run is a postcode
+      (`"10115 Berlin"` stays whole). A dash after it gives the apartment;
+    * after a comma, what follows is the apartment only when it is a number of
+      up to four digits with one short word before it at most (`"Tartu mnt 12,
+      krt 4"`, `"10 Downing Street, Flat 2"`); a postcode, a district or a city
+      there (`"Hauptstraße 5, 10117"`) leaves the whole line as the street;
+    * a line that does not fit stays whole as the street, with no house. A house
+      is never invented from a postcode.
+
+  It stays a guess: `"PO Box 123"` and `"Highway 61"` give a house, a range
+  (`"Hauptstraße 5-7"`) reads as house and apartment, and `"12 bis rue de la
+  Paix"` keeps "bis" in the street.
   """
 
   alias PhoenixKitBilling.BillingProfile
@@ -28,12 +40,15 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   @city_length 64
   @field_length 255
 
+  # A house or apartment number: up to four digits and at most one letter. A
+  # longer run of digits is a postcode, not a house.
+  @number "\\d{1,4}[[:alpha:]]?"
   # The house number, then optionally the apartment after a dash.
-  @trailing ~r/^(?<street>[^\d]*[^\d\s])\s+(?<house>\d+[[:alpha:]]?)(?:\s*-\s*(?<apartment>\d+[[:alpha:]]?))?$/u
-  @leading ~r/^(?<house>\d+[[:alpha:]]?)\s+(?<street>[^\d]*[^\d\s])$/u
-  # What may follow the comma of "Tartu mnt 12, krt 4": a number, with a short
-  # word before it at most.
-  @apartment_after_comma ~r/^[[:alpha:].# ]{0,12}\d+[[:alpha:]]?$/u
+  @trailing ~r/^(?<street>[^\d]*[^\d\s])\s+(?<house>#{@number})(?:\s*-\s*(?<apartment>#{@number}))?$/u
+  @leading ~r/^(?<house>#{@number})\s+(?<street>[^\d]*[^\d\s])$/u
+  # What may follow the comma of "Tartu mnt 12, krt 4": a number, with one short
+  # word before it at most. A postcode or a district ("NW1") is not one.
+  @apartment_after_comma ~r/^(?:[[:alpha:]]{1,10}\.?\s+|#)?#{@number}$/u
 
   defstruct [:city, :postcode, :street, :house, :apartment]
 
