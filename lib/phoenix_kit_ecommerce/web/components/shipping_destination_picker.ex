@@ -264,7 +264,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     %{suggestion: suggestion, service: service} = socket.assigns
 
     with %DestinationSuggestion{} <- suggestion,
-         nil <- locality_of(destination),
+         false <- stored?(destination),
          true <- service.destination != :none do
       suggest(socket, suggestion, service)
     else
@@ -324,14 +324,14 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   end
 
   # The one city the carrier knows by the suggested name, when the answer is
-  # to the suggested search, nobody has typed since and no place has reached
-  # the cart meanwhile.
+  # to the suggested search, nobody has typed since and no place (or part of
+  # one) has reached the cart meanwhile.
   defp suggested_locality(socket, localities) do
     %{suggested_query: suggested, locality_query: query, destination: destination} =
       socket.assigns
 
     with true <- is_binary(suggested) and String.trim(query) == suggested,
-         nil <- locality_of(destination),
+         false <- stored?(destination),
          [locality] <- Enum.filter(localities, &same_name?(&1.name, suggested)) do
       locality
     else
@@ -370,6 +370,11 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     [field(address, :postcode), if(lookup == :search, do: field(locality, :postcode))]
     |> Enum.find("", &(is_binary(&1) and &1 != ""))
   end
+
+  # Any part of a place on the cart: what is stored always wins over a suggestion.
+  defp stored?(%Destination{locality: nil, pickup_point: nil, address: nil}), do: false
+  defp stored?(%Destination{}), do: true
+  defp stored?(_destination), do: false
 
   defp locality_of(%Destination{locality: locality}), do: locality
   defp locality_of(_destination), do: nil

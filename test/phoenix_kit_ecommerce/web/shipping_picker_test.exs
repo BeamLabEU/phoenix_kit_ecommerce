@@ -1912,6 +1912,27 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert count_calls(:search_localities) == 0
     end
 
+    test "a point or an address on the cart, with no city, wins too", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      stored = %Destination{pickup_point: %PickupPoint{id: "P2", name: "Locker 2"}}
+      {conn, cart, _method} = cart_session(conn, destination: stored)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      billing = Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => "Springfield"})
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      render_hook(view, "back_to_shipping", %{})
+      settle(view)
+      view |> element(ps("change")) |> render_click()
+      settle(view)
+
+      refute has_element?(view, ps("suggestion-hint"))
+      assert count_calls(:search_localities) == 0
+      destination = cart |> reload() |> Shop.cart_shipping_destination()
+      assert %PickupPoint{id: "P2"} = destination.pickup_point
+      assert destination.locality == nil
+    end
+
     test "after the shopper changes the city, it is not offered again", %{conn: conn} do
       stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
       {conn, _cart, _method} = cart_session(conn)
