@@ -94,6 +94,30 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       assert suggestion.apartment == nil
     end
 
+    test "a text that is not valid UTF-8 counts as absent, and raises nothing" do
+      bad = "Tall" <> <<0xFF>>
+
+      assert %DestinationSuggestion{city: nil, postcode: nil, street: "Pärnu mnt", house: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => bad,
+                 "postal_code" => bad,
+                 "address_line1" => "Pärnu mnt",
+                 "address_line2" => bad
+               })
+
+      assert DestinationSuggestion.from_billing_data(%{"city" => bad, "address_line1" => bad}) ==
+               nil
+
+      assert DestinationSuggestion.from_profile(%BillingProfile{city: bad, address_line1: bad}) ==
+               nil
+
+      assert %DestinationSuggestion{city: "Tallinn", street: nil} =
+               DestinationSuggestion.from_profile(%BillingProfile{
+                 city: "Tallinn",
+                 address_line1: <<0xFF, 0xFE>>
+               })
+    end
+
     test "a text is trimmed again after it is cut" do
       suggestion =
         DestinationSuggestion.from_billing_data(%{"city" => String.duplicate("c", 63) <> " d"})
