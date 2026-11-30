@@ -306,6 +306,13 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       refute DestinationSuggestion.same_city?(nil, "Tallinn")
     end
 
+    test "a name that is not valid text equals nothing, and raises nothing" do
+      refute DestinationSuggestion.same_city?(<<0xFF, 0xFE>>, "Tallinn")
+      refute DestinationSuggestion.same_city?("Tallinn", <<0xFF, 0xFE>>)
+      refute DestinationSuggestion.same_city?(<<0xFF, 0xFE>>, <<0xFF, 0xFE>>)
+      refute DestinationSuggestion.same_city?("Rīga" <> <<0xFF>>, "Riga")
+    end
+
     test "a name no transliteration reaches still equals itself" do
       assert DestinationSuggestion.same_city?("北京", "北京")
       refute DestinationSuggestion.same_city?("北京", "上海")

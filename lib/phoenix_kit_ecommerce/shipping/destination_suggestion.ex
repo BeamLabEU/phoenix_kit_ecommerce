@@ -90,22 +90,26 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
 
   @doc """
   Whether two names are one city: equal without regard to case, surrounding
-  blanks and diacritics (`"Riga"` and `"Rīga"`). A name with nothing in it, or
-  of symbols only, equals no other; a name the transliteration cannot read
-  (another script) is compared as it is.
+  blanks and diacritics (`"Riga"` and `"Rīga"`). A name with nothing in it, of
+  symbols only, or that is not valid text equals no other; a name the
+  transliteration cannot read (another script) is compared as it is.
   """
   @spec same_city?(term(), term()) :: boolean()
   def same_city?(first, second) when is_binary(first) and is_binary(second) do
-    {first, second} = {String.trim(first), String.trim(second)}
+    if String.valid?(first) and String.valid?(second),
+      do: same_trimmed_city?(String.trim(first), String.trim(second)),
+      else: false
+  end
 
+  def same_city?(_first, _second), do: false
+
+  defp same_trimmed_city?(first, second) do
     cond do
       first == "" or second == "" -> false
       String.downcase(first) == String.downcase(second) -> true
       true -> same_slug?(slug(first), slug(second))
     end
   end
-
-  def same_city?(_first, _second), do: false
 
   defp slug(name), do: Slug.slugify(name, transliterate: true)
 
