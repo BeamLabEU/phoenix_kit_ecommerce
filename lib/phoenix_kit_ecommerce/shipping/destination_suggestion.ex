@@ -37,9 +37,11 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
       (`"8001 Zürich"` with the postcode `8001`) is the postcode, so the line
       stays whole too.
 
-  It stays a guess: `"PO Box 123"` and `"Highway 61"` give a house, a range
-  (`"Hauptstraße 5-7"`) reads as house and apartment, and `"12 bis rue de la
-  Paix"` keeps "bis" in the street.
+  It stays a guess. Any line that is a word and then a number (`"PO Box 123"`,
+  `"Postfach 1234"`, `"Route 66"`, `"Suite 200"`) gives that number as the
+  house, a range (`"Hauptstraße 5-7"`) reads as house and apartment, and `"12
+  bis rue de la Paix"` keeps "bis" in the street. The shopper sees and edits
+  the result before anything is saved.
   """
 
   alias PhoenixKit.Utils.Slug
