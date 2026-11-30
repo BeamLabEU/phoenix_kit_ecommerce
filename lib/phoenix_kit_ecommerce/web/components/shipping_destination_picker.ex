@@ -22,10 +22,12 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     * `currency` - the cart currency struct, for the amounts
     * `suggestion` - optional, a `PhoenixKitEcommerce.Shipping.DestinationSuggestion`
       (the checkout passes the billing address, the cart page nothing). The
-      editor opens with it only when the cart holds no place yet: the city goes
-      into the search (and is chosen when the carrier knows exactly one city of
-      that name) or into the city field, the address into the address form.
-      It is applied once per editor session and never saved by itself
+      city is offered only when the cart holds no part of a place: it goes into
+      the search (and is chosen when the carrier's whole answer holds exactly
+      one city of that name) or into the city field. The address is offered
+      into the address form whenever no address is stored, also beside a stored
+      city. It is applied once per editor session, fills only blank fields and
+      is never saved by itself
 
   The picker does not keep a cart of its own: what it saves goes to the
   database, the shipping broadcast reaches the parent, and the parent passes
