@@ -24,7 +24,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.SelectedSpecs
   alias PhoenixKitEcommerce.Shipping.CartQuote
+  alias PhoenixKitEcommerce.Shipping.Destination
   alias PhoenixKitEcommerce.Shipping.DestinationSuggestion
+  alias PhoenixKitEcommerce.Shipping.Locality
   alias PhoenixKitEcommerce.ShippingMethod
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
@@ -1009,13 +1011,41 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
   end
 
+  # The billing city changed since the picker chose it for the shopper: the city
+  # still alone on the cart is the old suggestion's, not theirs, so it goes and
+  # the picker offers the new one. A point, an address or another city on the
+  # cart is the shopper's own and stays.
+  defp drop_stale_suggested_city(
+         cart,
+         %DestinationSuggestion{city: old},
+         %DestinationSuggestion{city: new}
+       ) do
+    with false <- DestinationSuggestion.same_city?(old, new),
+         %Destination{locality: %Locality{name: name}, pickup_point: nil, address: nil} <-
+           Shop.cart_shipping_destination(cart),
+         true <- DestinationSuggestion.same_city?(name, old),
+         {:ok, cleared} <- Shop.set_cart_shipping_destination(cart, nil) do
+      cleared
+    else
+      _keep -> cart
+    end
+  end
+
+  defp drop_stale_suggested_city(cart, _old, _new), do: cart
+
   defp assign_shipping_step(socket) do
-    cart = apply_billing_country(socket.assigns.cart, billing_country(socket))
+    suggestion = billing_suggestion(socket)
+
+    cart =
+      socket.assigns.cart
+      |> apply_billing_country(billing_country(socket))
+      |> drop_stale_suggested_city(socket.assigns.shipping_suggestion, suggestion)
+
     methods = Shop.get_available_shipping_methods(cart)
 
     socket
     |> assign_cart(cart)
-    |> assign(:shipping_suggestion, billing_suggestion(socket))
+    |> assign(:shipping_suggestion, suggestion)
     |> assign(:checkout_shipping_methods, methods)
     |> assign(:shipping_fallback, methods == [] and Shop.shipping_skip_mode() == :fallback)
     |> assign(:step, :shipping)

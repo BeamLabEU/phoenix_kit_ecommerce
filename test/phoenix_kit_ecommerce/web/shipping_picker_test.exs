@@ -1961,6 +1961,68 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert reload(cart).metadata["shipping_service"] == "courier"
     end
 
+    test "billing changed to another city: the city offered before gives way to the new one",
+         %{conn: conn} do
+      stub!(%{
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:ok, [@springfield]}
+        end
+      })
+
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      billing = Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => "Kyiv"})
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Kyiv")
+      assert has_element?(view, ps("suggestion-hint"))
+
+      assert %Locality{id: "L2"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "billing changed, but the shopper chose their own city: it stays", %{conn: conn} do
+      stub!(%{
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:ok, [@springfield]}
+        end
+      })
+
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      view |> element(ps("locality-change")) |> render_click()
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      view |> element(ps("locality-option-L2")) |> render_click()
+      flush_calls(:search_localities)
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      billing = Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => "Tartu"})
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Kyiv")
+      assert count_calls(:search_localities) == 0
+
+      assert %Locality{id: "L2"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
     test "a pickup point typed in gets the city", %{conn: conn} do
       stub!(%{services: [manual_branch()]})
       {conn, cart, _method} = cart_session(conn)
