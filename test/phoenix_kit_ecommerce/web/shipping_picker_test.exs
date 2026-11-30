@@ -2351,6 +2351,46 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert has_element?(view, ps("suggestion-hint"))
     end
 
+    test "quick service switches ask the carrier no faster than the lookup interval",
+         %{conn: conn} do
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_lookup_interval, 400)
+
+      branch_service = %Service{
+        key: "branch",
+        label: "To a branch",
+        destination: :pickup_point,
+        lookup: :search
+      }
+
+      other = %Locality{id: "L3", name: "Springfield", region: "Other region"}
+
+      stub!(%{
+        services: [branch_service, courier(:search)],
+        localities: fn _query -> {:ok, [@springfield, other]} end
+      })
+
+      {conn, _cart, _method} = cart_session(conn, services: ["branch", "courier"])
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      assert count_calls(:search_localities) == 1
+
+      for key <- ~w(courier branch courier branch courier) do
+        view |> element(ps("service-#{key}")) |> render_click()
+      end
+
+      # Five new editor sessions inside one interval: none asked at once.
+      assert count_calls(:search_localities) == 0
+
+      # The last one still gets its search, once the interval has passed.
+      assert_receive {:stub_called, :search_localities, ["Springfield"]}, 3_000
+      settle(view)
+      assert has_element?(view, ps("locality-option-L1"))
+      assert has_element?(view, ps("locality-option-L3"))
+      assert count_calls(:search_localities) == 0
+    end
+
     test "a payment that asks for no billing address offers none", %{conn: conn} do
       stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
 

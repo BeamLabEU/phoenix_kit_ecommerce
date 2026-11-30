@@ -60,11 +60,15 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   A quote is requested by itself while the cart's quote is `:missing` or
   `:stale` (see `PhoenixKitEcommerce.Web.ShippingRequote`: once per state of
   the cart, at most three times in a row). Every other call to the carrier is
-  the shopper's, and bounded for a client that is not a browser: one search
-  or filter request in flight at a time, at least
+  the shopper's, apart from the one search a new editor session starts for a
+  `suggestion` (entering the step, choosing another service), and bounded for
+  a client that is not a browser: one search or filter request in flight at a
+  time, at least
   `config :phoenix_kit_ecommerce, :shipping_lookup_interval` milliseconds
-  (default 400) between two, the latest text wins; texts and form fields are
-  capped; events of an unexpected shape are ignored.
+  (default 400) between two, the latest text wins, and the clock survives a new
+  editor session, so the suggested search is delayed, not skipped, when it
+  comes too soon; texts and form fields are capped; events of an unexpected
+  shape are ignored.
 
   ## Messages to the parent
 
@@ -171,13 +175,23 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     else
       socket
       |> cancel_lookups()
-      |> assign(@editor_state)
+      |> reset_editor()
       |> assign(method_hash: key, editing: nil, quote_state: :idle, auto_key: nil, auto_streak: 0)
     end
   end
 
   defp service_key(%{service: %Shipping.Service{key: key}}), do: key
   defp service_key(_snapshot), do: nil
+
+  # A new editor session starts from nothing, except the clock of the lookups:
+  # the carrier is asked no faster than `lookup_interval/0` however often the
+  # editor starts over (a service switch, a step entered again).
+  defp reset_editor(socket) do
+    lookups =
+      Map.new(socket.assigns.lookups, fn {kind, lookup} -> {kind, %{lookup | pending: false}} end)
+
+    socket |> assign(@editor_state) |> assign(lookups: lookups)
+  end
 
   defp cancel_lookups(socket) do
     socket |> cancel_async(:localities) |> cancel_async(:points)
@@ -690,7 +704,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     %{snapshot: snapshot} = socket.assigns
 
     # Not throttled and not compared with the service shown: it asks the
-    # carrier nothing, a click that is dropped leaves the browser's radio on a
+    # carrier nothing itself (the editor session that follows may start the
+    # suggested search, which keeps the lookup interval), a click that is dropped leaves the browser's radio on a
     # service the server never took, and choosing the one in effect is cheap.
     if Enum.any?(snapshot.choices, &(&1.key == key)),
       do: choose_service(socket, key),
@@ -915,7 +930,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   end
 
   defp stop_editing(socket) do
-    socket |> cancel_lookups() |> assign(@editor_state) |> assign(editing: false)
+    socket |> cancel_lookups() |> reset_editor() |> assign(editing: false)
   end
 
   defp put_postcode(form, %Locality{postcode: postcode}) when is_binary(postcode) do
