@@ -281,6 +281,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   defp apply_suggestion(socket, destination) do
     %{suggestion: suggestion, service: service, form: form} = socket.assigns
 
+    # A refused place can open the editor of a service that asks for none:
+    # there is nothing to fill, and no reason to search.
     if match?(%DestinationSuggestion{}, suggestion) and service.destination != :none do
       city_wanted? = not stored?(destination)
       city = if city_wanted? and service.lookup == :search, do: suggestion.city
@@ -366,10 +368,12 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   # to the suggested search, nobody has typed since and no place (or part of
   # one) has reached the cart meanwhile.
   defp suggested_locality(socket, localities) do
-    %{suggested_query: suggested, locality_query: query, destination: destination} =
-      socket.assigns
+    %{suggested_query: suggested, destination: destination} = socket.assigns
 
-    with true <- is_binary(suggested) and String.trim(query) == suggested,
+    # The query must still be the suggested one: an answer to an earlier text
+    # must not choose a city for the shopper (typing already spends the
+    # suggestion; this is the second line of defence).
+    with true <- suggested_answer?(socket),
          false <- stored?(destination),
          [locality] <-
            Enum.filter(localities, &DestinationSuggestion.same_city?(&1.name, suggested)) do

@@ -1954,6 +1954,22 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       refute has_element?(view, ps("suggestion-hint"))
     end
 
+    test "the address fills only blank fields: the carrier's postcode of a stored city stays",
+         %{conn: conn} do
+      stub!(%{services: [courier(:search)]})
+      stored = %Destination{locality: %Locality{id: "L1", name: "Springfield", postcode: "62701"}}
+      {conn, _cart, _method} = cart_session(conn, service: "courier", destination: stored)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"address_line1" => "Hauptstraße 5a", "postal_code" => "10145"})
+
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, "#{ps("address-postcode")}[value='62701']")
+    end
+
     test "a city carried over from another service still gets the address offered",
          %{conn: conn} do
       branch_service = %Service{
