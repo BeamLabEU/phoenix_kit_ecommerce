@@ -2407,6 +2407,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert has_element?(view, ps("locality-option-L1"))
       assert has_element?(view, ps("locality-option-L3"))
       assert count_calls(:search_localities) == 0
+
+      # And no second, duplicate search follows it.
+      refute_receive {:stub_called, :search_localities, _}, 800
     end
 
     test "an error answer to the suggested search shows nothing; the shopper's own still does",
