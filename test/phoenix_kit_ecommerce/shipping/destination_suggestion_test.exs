@@ -276,4 +276,39 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       end
     end
   end
+
+  describe "same_city?/2" do
+    test "ignores case, surrounding blanks and diacritics" do
+      for {a, b} <- [
+            {"Tallinn", "tallinn"},
+            {" Tallinn ", "Tallinn"},
+            {"Riga", "Rīga"},
+            {"Parnu", "Pärnu"},
+            {"Siauliai", "Šiauliai"},
+            {"Köln", "Koln"}
+          ] do
+        assert DestinationSuggestion.same_city?(a, b), "#{a} and #{b} are one city"
+        assert DestinationSuggestion.same_city?(b, a)
+      end
+    end
+
+    test "other names are other cities" do
+      refute DestinationSuggestion.same_city?("Tartu", "Tallinn")
+      refute DestinationSuggestion.same_city?("Tartu", "Tartu mnt")
+      refute DestinationSuggestion.same_city?("Pärnu", "Pärnu-Jaagupi")
+    end
+
+    test "a name with nothing in it, or of nothing but symbols, equals no other" do
+      refute DestinationSuggestion.same_city?("", "")
+      refute DestinationSuggestion.same_city?("   ", " ")
+      refute DestinationSuggestion.same_city?("!!!", "???")
+      refute DestinationSuggestion.same_city?("---", "Tallinn")
+      refute DestinationSuggestion.same_city?(nil, "Tallinn")
+    end
+
+    test "a name no transliteration reaches still equals itself" do
+      assert DestinationSuggestion.same_city?("北京", "北京")
+      refute DestinationSuggestion.same_city?("北京", "上海")
+    end
+  end
 end

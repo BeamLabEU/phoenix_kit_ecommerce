@@ -1762,6 +1762,20 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert destination.pickup_point == nil
     end
 
+    test "the carrier's spelling with diacritics is the same city", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [%Locality{id: "R1", name: "Rīga"}]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Riga"})
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Rīga")
+
+      assert %Locality{id: "R1"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
     test "several cities of that name: the list is shown, with the city in the search box",
          %{conn: conn} do
       other = %Locality{id: "L3", name: "Springfield", region: "Other region"}

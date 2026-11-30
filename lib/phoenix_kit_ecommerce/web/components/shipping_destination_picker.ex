@@ -338,17 +338,13 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
     with true <- is_binary(suggested) and String.trim(query) == suggested,
          false <- stored?(destination),
-         [locality] <- Enum.filter(localities, &same_name?(&1.name, suggested)) do
+         [locality] <-
+           Enum.filter(localities, &DestinationSuggestion.same_city?(&1.name, suggested)) do
       locality
     else
       _no_single_match -> nil
     end
   end
-
-  defp same_name?(name, suggested) when is_binary(name),
-    do: String.downcase(String.trim(name)) == String.downcase(suggested)
-
-  defp same_name?(_name, _suggested), do: false
 
   defp form_from(%Shipping.Service{destination: :pickup_point}, destination) do
     %{

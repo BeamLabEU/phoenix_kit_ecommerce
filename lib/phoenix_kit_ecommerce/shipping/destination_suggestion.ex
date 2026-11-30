@@ -33,6 +33,7 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   Paix"` keeps "bis" in the street.
   """
 
+  alias PhoenixKit.Utils.Slug
   alias PhoenixKitBilling.BillingProfile
 
   # The caps of the picker: its search box (`@query_length`) and its form
@@ -84,6 +85,30 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   end
 
   def from_profile(_other), do: nil
+
+  @doc """
+  Whether two names are one city: equal without regard to case, surrounding
+  blanks and diacritics (`"Riga"` and `"Rīga"`). A name with nothing in it, or
+  of symbols only, equals no other; a name the transliteration cannot read
+  (another script) is compared as it is.
+  """
+  @spec same_city?(term(), term()) :: boolean()
+  def same_city?(first, second) when is_binary(first) and is_binary(second) do
+    {first, second} = {String.trim(first), String.trim(second)}
+
+    cond do
+      first == "" or second == "" -> false
+      String.downcase(first) == String.downcase(second) -> true
+      true -> same_slug?(slug(first), slug(second))
+    end
+  end
+
+  def same_city?(_first, _second), do: false
+
+  defp slug(name), do: Slug.slugify(name, transliterate: true)
+
+  defp same_slug?("", _second), do: false
+  defp same_slug?(first, second), do: first == second
 
   defp build(city, postcode, line1, line2) do
     city = clean(city, @city_length)
