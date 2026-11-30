@@ -311,4 +311,55 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       refute DestinationSuggestion.same_city?("北京", "上海")
     end
   end
+
+  describe "a number that is the billing postcode is no house or apartment" do
+    @postcoded [
+      {"8001 Zürich", "8001"},
+      {"1050 Brussels", "1050"},
+      {"1012 AB Amsterdam", "1012 AB"},
+      {"Bahnhofstrasse 10, 8001", "8001"},
+      {"Rue de la Loi 16, 1000", "1000"},
+      {"Strandgade 5, 1401", "1401"},
+      {"Brīvības iela 5, 1010", "LV-1010"}
+    ]
+
+    for {line, postcode} <- @postcoded do
+      test "#{line} with postcode #{postcode} stays whole, from the form" do
+        line = unquote(line)
+
+        assert %{street: ^line, house: nil, apartment: nil} =
+                 DestinationSuggestion.from_billing_data(%{
+                   "city" => "Zürich",
+                   "address_line1" => line,
+                   "postal_code" => unquote(postcode)
+                 })
+      end
+
+      test "#{line} with postcode #{postcode} stays whole, from a saved profile" do
+        line = unquote(line)
+
+        assert %{street: ^line, house: nil, apartment: nil} =
+                 DestinationSuggestion.from_profile(%BillingProfile{
+                   city: "Zürich",
+                   address_line1: line,
+                   postal_code: unquote(postcode)
+                 })
+      end
+    end
+
+    test "a house that is not the postcode is kept, and so is the same line without a postcode" do
+      assert %{street: "Bahnhofstrasse", house: "10", apartment: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => "Zürich",
+                 "address_line1" => "Bahnhofstrasse 10",
+                 "postal_code" => "8001"
+               })
+
+      assert %{street: "Bahnhofstrasse", house: "8001", apartment: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => "Zürich",
+                 "address_line1" => "Bahnhofstrasse 8001"
+               })
+    end
+  end
 end

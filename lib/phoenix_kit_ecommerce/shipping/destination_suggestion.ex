@@ -25,8 +25,10 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
       up to four digits with one short word before it at most (`"Tartu mnt 12,
       krt 4"`, `"10 Downing Street, Flat 2"`); a postcode, a district or a city
       there (`"Hauptstraße 5, 10117"`) leaves the whole line as the street;
-    * a line that does not fit stays whole as the street, with no house. A house
-      is never invented from a postcode.
+    * a line that does not fit stays whole as the street, with no house. A
+      house or apartment whose digits are those of the billing postcode
+      (`"8001 Zürich"` with the postcode `8001`) is the postcode, so the line
+      stays whole too.
 
   It stays a guess: `"PO Box 123"` and `"Highway 61"` give a house, a range
   (`"Hauptstraße 5-7"`) reads as house and apartment, and `"12 bis rue de la
@@ -113,15 +115,16 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   defp build(city, postcode, line1, line2) do
     city = clean(city, @city_length)
     line1 = clean(line1, @field_length)
+    postcode = clean(postcode, @field_length)
 
     if is_nil(city) and is_nil(line1) do
       nil
     else
-      {street, house, apartment} = split(line1, clean(line2, @field_length))
+      {street, house, apartment} = split(line1, clean(line2, @field_length), postcode)
 
       %__MODULE__{
         city: city,
-        postcode: clean(postcode, @field_length),
+        postcode: postcode,
         street: street,
         house: house,
         apartment: apartment
@@ -139,12 +142,29 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
 
   defp clean(_value, _length), do: nil
 
-  defp split(nil, _line2), do: {nil, nil, nil}
+  defp split(nil, _line2, _postcode), do: {nil, nil, nil}
 
-  defp split(line, line2) do
+  defp split(line, line2, postcode) do
     {street, house, apartment} = split_line(line)
-    {street, house, apartment || line2}
+
+    if postcode?(house, postcode) or postcode?(apartment, postcode),
+      do: {line, nil, line2},
+      else: {street, house, apartment || line2}
   end
+
+  # A number that is the billing postcode (by its digits: "LV-1010" is 1010,
+  # "1012 AB" is 1012) is the postcode, not a house or an apartment.
+  defp postcode?(number, postcode) when is_binary(number) and is_binary(postcode) do
+    case {digits(number), digits(postcode)} do
+      {"", _postcode_digits} -> false
+      {same, same} -> true
+      _other -> false
+    end
+  end
+
+  defp postcode?(_number, _postcode), do: false
+
+  defp digits(text), do: String.replace(text, ~r/\D/u, "")
 
   defp split_line(line) do
     case String.split(line, ",", parts: 2) do
