@@ -122,7 +122,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     form_errors: %{},
     save_error: nil,
     suggested_query: nil,
-    suggestion_hint?: false,
+    suggested_city?: false,
+    suggested_form?: false,
     lookups: %{
       localities: %{at: nil, pending: false, timer: false},
       points: %{at: nil, pending: false, timer: false}
@@ -290,7 +291,11 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
         |> suggested_address_fields(suggestion, service, destination)
 
       socket
-      |> assign(form: offered, suggestion_hint?: offered != form or not is_nil(city))
+      |> assign(
+        form: offered,
+        suggested_city?: not is_nil(city),
+        suggested_form?: offered != form
+      )
       |> suggest_search(city)
     else
       socket
@@ -337,13 +342,25 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     if Map.get(form, key) in [nil, ""], do: Map.put(form, key, value), else: form
   end
 
-  # Once the shopper has typed, or changed the city, the suggestion is spent:
-  # a search still on its way must not choose a city for them, and the note
-  # about the billing address stays only where its address fields do.
-  defp drop_suggestion(socket) do
-    hint? = socket.assigns[:suggestion_hint?] == true and serves?(socket, :address)
-    assign(socket, suggested_query: nil, suggestion_hint?: hint?)
-  end
+  # Once the shopper has typed, or changed the city, the suggestion is spent: a
+  # search still on its way must not choose a city for them, and the box or the
+  # chosen city no longer holds the billing city. Values the suggestion put into
+  # the form stay there.
+  defp drop_suggestion(socket), do: assign(socket, suggested_query: nil, suggested_city?: false)
+
+  # The note about the billing address is shown while something of the
+  # suggestion is on the page: the city in the box or chosen, or the form that
+  # holds suggested values (an address form behind a city search appears only
+  # once the city is chosen).
+  defp suggestion_note?(%{suggested_city?: true}), do: true
+  defp suggestion_note?(%{suggested_form?: true} = assigns), do: form_shown?(assigns)
+  defp suggestion_note?(_assigns), do: false
+
+  defp form_shown?(%{service: %Shipping.Service{destination: :address, lookup: :search}} = a),
+    do: not is_nil(a.locality)
+
+  defp form_shown?(%{service: %Shipping.Service{lookup: :manual}}), do: true
+  defp form_shown?(_assigns), do: false
 
   # The one city the carrier knows by the suggested name, when the answer is
   # to the suggested search, nobody has typed since and no place (or part of
@@ -1092,7 +1109,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
               )}
             </p>
 
-            <p :if={@suggestion_hint?} id={"#{@id}-suggestion-hint"} class="text-base-content/60">
+            <p :if={suggestion_note?(assigns)} id={"#{@id}-suggestion-hint"} class="text-base-content/60">
               {gettext("From your billing address. Change it if the delivery goes elsewhere.")}
             </p>
 

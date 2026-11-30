@@ -2441,6 +2441,44 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
     end
 
+    test "the note follows what of the suggestion is on the page (address service, city search)",
+         %{conn: conn} do
+      other = %Locality{id: "L3", name: "Springfield", region: "Other region"}
+
+      stub!(%{
+        services: [courier(:search)],
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:ok, [@springfield, other]}
+        end
+      })
+
+      {conn, _cart, _method} = cart_session(conn, service: "courier")
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield", "address_line1" => "Hauptstraße 5a"})
+      settle(view)
+
+      # The suggested city is in the search box.
+      assert has_element?(view, ps("suggestion-hint"))
+
+      # The shopper types their own city: the box no longer holds the suggestion,
+      # and the address form, with its suggested values, is not on the page yet.
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      refute has_element?(view, ps("suggestion-hint"))
+
+      # Choosing it brings the address form, holding the suggested street.
+      view |> element(ps("locality-option-L2")) |> render_click()
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, ps("suggestion-hint"))
+
+      # Changing the city takes the form away again.
+      view |> element(ps("locality-change")) |> render_click()
+      refute has_element?(view, ps("address-form"))
+      refute has_element?(view, ps("suggestion-hint"))
+    end
+
     test "a payment that asks for no billing address offers none", %{conn: conn} do
       stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
 
