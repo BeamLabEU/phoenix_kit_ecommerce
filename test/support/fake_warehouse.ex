@@ -7,6 +7,7 @@ defmodule PhoenixKitEcommerce.Test.FakeWarehouse do
   `reset/0`.
   """
 
+  alias PhoenixKitEcommerce.Test.FakeWarehouse.LineOptions
   alias PhoenixKitEcommerce.Test.FakeWarehouse.StockLedger
 
   @env_key :stock_tracking_modules
@@ -24,7 +25,8 @@ defmodule PhoenixKitEcommerce.Test.FakeWarehouse do
   def put_not_installed do
     Application.put_env(:phoenix_kit_ecommerce, @env_key,
       warehouse: PhoenixKitEcommerce.Test.WarehouseNotInstalled,
-      stock_ledger: PhoenixKitEcommerce.Test.WarehouseNotInstalled
+      stock_ledger: PhoenixKitEcommerce.Test.WarehouseNotInstalled,
+      line_options: PhoenixKitEcommerce.Test.WarehouseNotInstalled
     )
   end
 
@@ -36,7 +38,8 @@ defmodule PhoenixKitEcommerce.Test.FakeWarehouse do
   defp use_fake do
     Application.put_env(:phoenix_kit_ecommerce, @env_key,
       warehouse: __MODULE__,
-      stock_ledger: StockLedger
+      stock_ledger: StockLedger,
+      line_options: LineOptions
     )
   end
 
@@ -56,6 +59,17 @@ defmodule PhoenixKitEcommerce.Test.FakeWarehouse.StockLedger do
   alias PhoenixKitEcommerce.Test.FakeWarehouse
 
   def default_location_uuid, do: FakeWarehouse.state(:default_location, nil)
+end
+
+# What the shop asks of `PhoenixKitWarehouse.LineOptions`: the identity of a
+# line, its item and the key/value pairs of its options.
+defmodule PhoenixKitEcommerce.Test.FakeWarehouse.LineOptions do
+  @moduledoc false
+
+  def line_key(%{} = line) do
+    pairs = line |> Map.get("options", []) |> Enum.map(&{&1["key"], &1["value"]})
+    {line["item_uuid"], Enum.sort(pairs)}
+  end
 end
 
 defmodule PhoenixKitEcommerce.Test.RaisingStockLedger do

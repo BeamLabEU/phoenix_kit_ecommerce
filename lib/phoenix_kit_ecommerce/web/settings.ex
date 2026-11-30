@@ -515,6 +515,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
   end
 
   @impl true
+  def handle_event("toggle_shop_warehouse_lines_by_options", params, socket) do
+    Authz.authorize(socket, :manage_settings, fn ->
+      gated_event("toggle_shop_warehouse_lines_by_options", params, socket)
+    end)
+  end
+
+  @impl true
   def handle_event("update_category_icon", params, socket) do
     Authz.authorize(socket, :manage_settings, fn ->
       gated_event("update_category_icon", params, socket)
@@ -1197,6 +1204,40 @@ defmodule PhoenixKitEcommerce.Web.Settings do
               >
                 {@stock_tracking_hint.label}
               </.link>
+            </div>
+
+            <%!-- What lines an order gives Warehouse. Apart from the tracking
+                 switch: an internal order is built from a shop order without
+                 it. --%>
+            <div :if={@warehouse_status != :not_installed or @lines_by_options} class="mt-4">
+              <div class="fieldset">
+                <label class="label cursor-pointer justify-between">
+                  <span class="font-semibold whitespace-normal">
+                    {gettext("Separate warehouse lines by product options")}
+                  </span>
+                  <input
+                    id="toggle-shop-warehouse-lines-by-options"
+                    type="checkbox"
+                    class="toggle toggle-secondary"
+                    checked={@lines_by_options}
+                    disabled={not @lines_by_options and not @line_options_supported}
+                    aria-describedby="shop-warehouse-lines-by-options-hint"
+                    phx-click="toggle_shop_warehouse_lines_by_options"
+                  />
+                </label>
+              </div>
+              <p id="shop-warehouse-lines-by-options-hint" class="text-xs text-base-content/60">
+                <span :if={@line_options_supported}>
+                  {gettext(
+                    "When on, a shop order gives the warehouse one line per item and chosen options, so the keeper sees which size or colour to pick. Stock is still counted per item. When off, the quantities of an item are added into one line."
+                  )}
+                </span>
+                <span :if={not @line_options_supported}>
+                  {gettext(
+                    "This needs a newer version of the Warehouse module. Until then the quantities of an item are added into one line."
+                  )}
+                </span>
+              </p>
             </div>
 
             <div :if={@stock_tracking_enabled} class="mt-4 space-y-4">
@@ -2595,6 +2636,37 @@ defmodule PhoenixKitEcommerce.Web.Settings do
     end
   end
 
+  defp gated_event("toggle_shop_warehouse_lines_by_options", _params, socket) do
+    new_value = !StockTracking.lines_by_options?()
+
+    case StockTracking.set_lines_by_options(new_value) do
+      {:ok, _} ->
+        Activity.log("shop.warehouse_lines_by_options_changed",
+          actor_uuid: Activity.actor_uuid(socket),
+          actor_role: Activity.actor_role(socket),
+          resource_type: "setting",
+          metadata: %{"enabled" => new_value}
+        )
+
+        {:noreply,
+         socket
+         |> assign_stock_tracking()
+         |> put_flash(
+           :info,
+           if(new_value,
+             do: gettext("Separate warehouse lines turned on"),
+             else: gettext("Separate warehouse lines turned off")
+           )
+         )}
+
+      {:error, reason} ->
+        {:noreply,
+         socket
+         |> assign_stock_tracking()
+         |> put_flash(:error, Errors.message(reason))}
+    end
+  end
+
   defp gated_event("update_catalog_vocabulary", %{"vocabulary" => vocabulary}, socket) do
     if vocabulary in Vocabulary.options() do
       case Settings.update_setting(Vocabulary.setting_key(), vocabulary) do
@@ -3071,6 +3143,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
     |> assign(:stock_tracking_hint, stock_tracking_hint(status))
     |> assign(:stock_low_threshold, StockTracking.low_stock_threshold())
     |> assign(:stock_refund_action, StockTracking.refund_action())
+    |> assign(:lines_by_options, StockTracking.lines_by_options?())
+    |> assign(:line_options_supported, StockTracking.line_options_supported?())
   end
 
   defp stock_tracking_error(:warehouse_not_installed),

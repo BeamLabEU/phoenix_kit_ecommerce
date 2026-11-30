@@ -392,6 +392,94 @@ defmodule PhoenixKitEcommerce.OrderStockHandlerTest do
     end
   end
 
+  describe "with the warehouse lines kept by options" do
+    @describetag :warehouse_line_options
+
+    setup ctx do
+      {:ok, true} = StockTracking.set_lines_by_options(true)
+
+      on_exit(fn ->
+        PhoenixKit.Settings.update_boolean_setting_with_module(
+          "shop_warehouse_lines_by_options",
+          false,
+          "shop"
+        )
+      end)
+
+      %{keeper: keeper!(), lines: [sized(ctx.vase, 2, "M"), sized(ctx.vase, 1, "L")]}
+    end
+
+    defp sized(item, quantity, size) do
+      product_line(item, quantity, %{
+        "selected_specs" => %{"size" => size},
+        "selected_spec_keys" => %{"size" => String.downcase(size)}
+      })
+    end
+
+    defp options_of(lines), do: Enum.map(lines, &hd(&1["options"])["label"])
+
+    test "a paid order writes off a line per combination, stock per item", ctx do
+      assert :ok = Handler.handle_order_event(:paid, paid_order(ctx.user, ctx.lines))
+
+      assert [issue] = issues()
+      assert Enum.map(issue.lines, & &1["issued_quantity"]) == ["2", "1"]
+      assert options_of(issue.lines) == ["M", "L"]
+      assert Decimal.equal?(on_hand(ctx.vase.uuid), 2)
+    end
+
+    test "the refund receipt mirrors the lines, also after the setting is turned off", ctx do
+      {:ok, "receipt"} = StockTracking.set_refund_action("receipt")
+      order = paid_order(ctx.user, ctx.lines)
+      :ok = Handler.handle_order_event(:paid, order)
+      {:ok, false} = StockTracking.set_lines_by_options(false)
+      {:ok, refunded} = Billing.mark_order_refunded(Billing.get_order(order.uuid))
+
+      assert :ok = Handler.handle_order_event(:refunded, refunded)
+
+      assert [receipt] = receipts()
+      assert Enum.map(receipt.lines, & &1["received_quantity"]) == ["2", "1"]
+      assert options_of(receipt.lines) == ["M", "L"]
+      assert Decimal.equal?(on_hand(ctx.vase.uuid), 5)
+    end
+
+    test "the refund notice says which combination went out", ctx do
+      order = paid_order(ctx.user, ctx.lines)
+      :ok = Handler.handle_order_event(:paid, order)
+      {:ok, refunded} = Billing.mark_order_refunded(Billing.get_order(order.uuid))
+
+      assert :ok = Handler.handle_order_event(:refunded, refunded)
+
+      assert [text | _] = notification_texts_for_action(@refund_action)
+      assert text =~ "Vase (Size: M) × 2"
+      assert text =~ "Vase (Size: L) × 1"
+    end
+
+    test "a shortage is of the item, counting every combination", ctx do
+      put_stock!(ctx.vase.uuid, 2)
+
+      assert :ok = Handler.handle_order_event(:paid, paid_order(ctx.user, ctx.lines))
+
+      assert issues() == []
+      assert [text | _] = notification_texts_for_action(@action)
+      assert text =~ "Vase (needs 3, 2 on hand)"
+    end
+
+    test "the low-stock reminder stays one per item", ctx do
+      {:ok, _} = MinStockSettings.set_min_quantity(ctx.vase.uuid, 3)
+
+      assert :ok = Handler.handle_order_event(:paid, paid_order(ctx.user, ctx.lines))
+
+      assert [issue] = issues()
+
+      assert [%{item_uuid: item_uuid, on_hand: on_hand}] =
+               StockTracking.crossed_minimum(issue)
+
+      assert item_uuid == ctx.vase.uuid
+      assert Decimal.equal?(on_hand, 2)
+      assert [_text | _] = notification_texts_for_action(@low_action)
+    end
+  end
+
   describe "a write-off that reaches the minimum" do
     setup ctx do
       keeper = keeper!()

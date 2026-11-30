@@ -263,4 +263,90 @@ defmodule PhoenixKitEcommerce.Web.SettingsStockTrackingTest do
       assert PhoenixKitEcommerce.StockTracking.refund_action() == "receipt"
     end
   end
+
+  describe "warehouse lines by options" do
+    @split "#toggle-shop-warehouse-lines-by-options"
+    @split_hint "#shop-warehouse-lines-by-options-hint"
+
+    setup do
+      on_exit(fn ->
+        Settings.update_boolean_setting_with_module(
+          "shop_warehouse_lines_by_options",
+          false,
+          "shop"
+        )
+      end)
+
+      FakeWarehouse.put_state(enabled: true, default_location: "loc-1")
+    end
+
+    test "is off by default, explains itself and turns on and off", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @settings_path)
+
+      assert has_element?(view, @split)
+      refute has_element?(view, @split <> "[checked]")
+      refute has_element?(view, @split <> "[disabled]")
+      assert has_element?(view, @split_hint, "one line per item and chosen options")
+
+      render_click(element(view, @split))
+
+      assert has_element?(view, @split <> "[checked]")
+      assert Settings.get_boolean_setting("shop_warehouse_lines_by_options", false)
+
+      assert_activity_logged("shop.warehouse_lines_by_options_changed",
+        metadata_has: %{"enabled" => true}
+      )
+
+      render_click(element(view, @split))
+      refute Settings.get_boolean_setting("shop_warehouse_lines_by_options", false)
+    end
+
+    test "is disabled and says why for a Warehouse that cannot take options", %{conn: conn} do
+      Application.put_env(:phoenix_kit_ecommerce, :stock_tracking_modules,
+        warehouse: FakeWarehouse,
+        stock_ledger: FakeWarehouse.StockLedger,
+        line_options: PhoenixKitEcommerce.Test.WarehouseNotInstalled
+      )
+
+      {:ok, view, _html} = live(conn, @settings_path)
+
+      assert has_element?(view, @split <> "[disabled]")
+      assert has_element?(view, @split_hint, "needs a newer version of the Warehouse module")
+
+      render_hook(view, "toggle_shop_warehouse_lines_by_options", %{})
+      refute Settings.get_boolean_setting("shop_warehouse_lines_by_options", false)
+    end
+
+    test "can be turned off whatever the Warehouse is", %{conn: conn} do
+      {:ok, true} = PhoenixKitEcommerce.StockTracking.set_lines_by_options(true)
+      FakeWarehouse.put_not_installed()
+
+      {:ok, view, _html} = live(conn, @settings_path)
+      refute has_element?(view, @split <> "[disabled]")
+
+      render_click(element(view, @split))
+      refute Settings.get_boolean_setting("shop_warehouse_lines_by_options", false)
+    end
+
+    test "label and help are translated in every shop locale" do
+      msgids = [
+        "Separate warehouse lines by product options",
+        "When on, a shop order gives the warehouse one line per item and chosen options, so the keeper sees which size or colour to pick. Stock is still counted per item. When off, the quantities of an item are added into one line.",
+        "This needs a newer version of the Warehouse module. Until then the quantities of an item are added into one line.",
+        "Separate warehouse lines turned on",
+        "Separate warehouse lines turned off",
+        "Not turned on: the installed Warehouse module cannot keep product options on its lines."
+      ]
+
+      for locale <- ~w(et ru de fr uk), msgid <- msgids do
+        translated =
+          Gettext.with_locale(PhoenixKitEcommerce.Gettext, locale, fn ->
+            Gettext.gettext(PhoenixKitEcommerce.Gettext, msgid)
+          end)
+
+        refute translated == msgid, "#{locale}: #{msgid}"
+        refute translated == "", "#{locale}: #{msgid}"
+      end
+    end
+  end
 end

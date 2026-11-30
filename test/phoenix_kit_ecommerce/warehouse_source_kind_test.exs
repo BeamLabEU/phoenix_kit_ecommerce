@@ -229,6 +229,7 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKindTest do
 
       assert %{"item_uuid" => @item_a, "name" => "red", "sku" => "MUG-red"} = mug
       assert mug["required_quantity"] == "5"
+      refute Map.has_key?(mug, "options")
       assert %{"item_uuid" => @item_b, "required_quantity" => "4"} = plate
     end
 

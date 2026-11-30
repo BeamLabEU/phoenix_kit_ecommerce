@@ -243,6 +243,7 @@ catalogue_exclude =
 #   :old_catalogue     a catalogue WITHOUT it
 #   :no_catalogue      no phoenix_kit_catalogue at all
 #   :warehouse         phoenix_kit_warehouse with SourceKinds
+#   :warehouse_line_options  a Warehouse that keeps product options on lines
 catalogue_loaded? = Code.ensure_loaded?(PhoenixKitCatalogue)
 catalogue_api? = PhoenixKitEcommerce.API.Gate.catalogue_api_ready?()
 
@@ -251,7 +252,11 @@ admin_api_exclude =
     if(catalogue_api?, do: nil, else: :catalogue_api),
     if(catalogue_loaded? and not catalogue_api?, do: nil, else: :old_catalogue),
     if(catalogue_loaded?, do: :no_catalogue, else: nil),
-    if(Code.ensure_loaded?(PhoenixKitWarehouse.SourceKinds), do: nil, else: :warehouse)
+    if(Code.ensure_loaded?(PhoenixKitWarehouse.SourceKinds), do: nil, else: :warehouse),
+    if(Code.ensure_loaded?(PhoenixKitWarehouse.LineOptions),
+      do: nil,
+      else: :warehouse_line_options
+    )
   ]
   |> Enum.reject(&is_nil/1)
 

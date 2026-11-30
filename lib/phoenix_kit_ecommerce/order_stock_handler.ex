@@ -86,7 +86,8 @@ defmodule PhoenixKitEcommerce.OrderStockHandler do
   def handle_order_event(_event, _order), do: :ok
 
   # What does not ship is not goods; `item_lines/1` leaves out the rest of what
-  # no warehouse item stands for and sums the lines of an item.
+  # no warehouse item stands for, and sums the lines of an item (or of an item
+  # and its options, as the shop is set).
   defp goods_lines(order) do
     order.line_items
     |> List.wrap()
@@ -131,7 +132,10 @@ defmodule PhoenixKitEcommerce.OrderStockHandler do
   # Open product pages show the new stock; the reminder follows a fresh
   # write-off only.
   defp after_posting(document, change) do
-    Enum.each(document.lines, &broadcast_stock(&1["item_uuid"], change))
+    document.lines
+    |> Enum.map(& &1["item_uuid"])
+    |> Enum.uniq()
+    |> Enum.each(&broadcast_stock(&1, change))
 
     if change == :issued,
       do: document |> StockTracking.crossed_minimum() |> Notifications.stock_low()
@@ -176,7 +180,10 @@ defmodule PhoenixKitEcommerce.OrderStockHandler do
   end
 
   defp issued(issue) do
-    Enum.map(issue.lines, &%{name: &1["name"], quantity: units(&1["issued_quantity"])})
+    Enum.map(
+      issue.lines,
+      &%{name: StockTracking.line_name(&1), quantity: units(&1["issued_quantity"])}
+    )
   end
 
   defp tell_refund(order, what) do
