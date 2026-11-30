@@ -21,10 +21,13 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
       (`"123 Main St"`), and only when the rest has no digit of its own. It is
       up to four digits and a letter: a longer run is a postcode
       (`"10115 Berlin"` stays whole). A dash after it gives the apartment;
-    * after a comma, what follows is the apartment only when it is a number of
-      up to four digits with one short word before it at most (`"Tartu mnt 12,
-      krt 4"`, `"10 Downing Street, Flat 2"`); a postcode, a district or a city
-      there (`"Hauptstraße 5, 10117"`) leaves the whole line as the street;
+    * after a comma, what follows is the apartment only when it is a bare
+      number of up to three digits (`"Laisvės al. 3, 44"`) or one of the
+      apartment words (`apt`, `flat`, `unit`, `suite`, `krt`, `korter`, `kv`,
+      `wohnung`... see `@apartment_words`) and such a number (`"Tartu mnt 12,
+      krt 4"`, `"10 Downing Street, Flat 2"`). A city or district with a number
+      (`"Dublin 2"`, `"Praha 1"`), a postcode (`"1010"`) or anything else
+      there leaves the whole line as the street;
     * a line that does not fit stays whole as the street, with no house. A
       house or apartment whose digits are those of the billing postcode
       (`"8001 Zürich"` with the postcode `8001`) is the postcode, so the line
@@ -49,9 +52,11 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   # The house number, then optionally the apartment after a dash.
   @trailing ~r/^(?<street>[^\d]*[^\d\s])\s+(?<house>#{@number})(?:\s*-\s*(?<apartment>#{@number}))?$/u
   @leading ~r/^(?<house>#{@number})\s+(?<street>[^\d]*[^\d\s])$/u
-  # What may follow the comma of "Tartu mnt 12, krt 4": a number, with one short
-  # word before it at most. A postcode or a district ("NW1") is not one.
-  @apartment_after_comma ~r/^(?:[[:alpha:]]{1,10}\.?\s+|#)?#{@number}$/u
+  # What may follow the comma of "Tartu mnt 12, krt 4": a bare number of up to
+  # three digits, or an apartment word and such a number. A city or district
+  # with a number ("Dublin 2", "Praha 1"), a postcode or "NW1" is not one.
+  @apartment_words ~w(apt apartment appartement app flat unit suite krt korter kv dz but butas whg wohnung top lgh int bte ap)
+  @apartment_shape ~r/^(?:(?:#{Enum.join(@apartment_words, "|")})\.?\s*#?|#)?\d{1,3}[[:alpha:]]?$/iu
 
   defstruct [:city, :postcode, :street, :house, :apartment]
 
@@ -181,7 +186,7 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   # after a comma (a city, a floor, a second street) is not guessed at.
   defp split_before_comma(line, head, tail) do
     with {street, house, nil} when is_binary(house) <- split_house(head),
-         true <- Regex.match?(@apartment_after_comma, tail) do
+         true <- Regex.match?(@apartment_shape, tail) do
       {street, house, tail}
     else
       _no_split -> {line, nil, nil}

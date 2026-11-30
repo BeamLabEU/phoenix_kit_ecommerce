@@ -242,6 +242,13 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       "Mustamäe tee 4/2",
       "Via Roma 12/3",
       "Mannerheimintie 12 B 5",
+      # a city or district with a number after the comma is no apartment
+      "Main St 5, Dublin 2",
+      "Vodičkova 12, Praha 1",
+      "Rue Victor Hugo 12, Paris 16",
+      "Main St 5, London 5",
+      "Hauptstraße 5, 1010",
+      "Hauptstraße 5, 1234",
       # something else after the comma
       "Flat 2, 14 High Street",
       "Unit 7, 22 Baker Street",
@@ -266,8 +273,32 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       {"Bahnhofstr. 12a", "Bahnhofstr.", "12a", nil},
       {"12 rue de Rivoli", "rue de Rivoli", "12", nil},
       {"10 Downing Street, Flat 2", "Downing Street", "10", "Flat 2"},
-      {"Tartu mnt 12, apt. 4B", "Tartu mnt", "12", "apt. 4B"}
+      {"Tartu mnt 12, apt. 4B", "Tartu mnt", "12", "apt. 4B"},
+      {"Tartu mnt 12, #7", "Tartu mnt", "12", "#7"},
+      {"Tartu mnt 12, 120", "Tartu mnt", "12", "120"},
+      {"Main St 5, FLAT 2", "Main St", "5", "FLAT 2"}
     ]
+
+    @apartment_words ~w(apt apartment appartement app flat unit suite krt korter kv dz but butas whg wohnung top lgh int bte ap)
+
+    for word <- @apartment_words do
+      test "#{word} and a number after the comma is an apartment" do
+        assert %{street: "Main St", house: "5", apartment: apartment} =
+                 from_line("Main St 5, #{unquote(word)} 12")
+
+        assert apartment == "#{unquote(word)} 12"
+
+        assert %{house: "5", apartment: apartment} = from_line("Main St 5, #{unquote(word)}. 12")
+        assert apartment == "#{unquote(word)}. 12"
+      end
+    end
+
+    test "a number of four digits, or a word that is no apartment word, is no apartment" do
+      for tail <- ["1234", "Dublin 2", "Cupertino 95014", "NW1", "Road 12", "Floor 2"] do
+        line = "Main St 5, #{tail}"
+        assert %{street: ^line, house: nil, apartment: nil} = from_line(line)
+      end
+    end
 
     for {line, street, house, apartment} <- @split do
       test "#{line} is split" do
