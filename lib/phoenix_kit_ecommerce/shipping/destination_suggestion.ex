@@ -24,8 +24,8 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
     * after a comma, what follows is the apartment only when it is a bare
       number of up to three digits (`"Laisvės al. 3, 44"`) or one of the
       apartment words (`apt`, `flat`, `unit`, `suite`, `krt`, `korter`, `kv`,
-      `wohnung`... see `@apartment_words`) and such a number (`"Tartu mnt 12,
-      krt 4"`, `"10 Downing Street, Flat 2"`). A city or district with a number
+      `wohnung`... see `@apartment_words`) and a number of up to four digits
+      (`"Tartu mnt 12, krt 4"`, `"Main St 5, Suite 1200"`). A city or district with a number
       (`"Dublin 2"`, `"Praha 1"`), a postcode (`"1010"`) or anything else
       there leaves the whole line as the street;
     * the second address line is the apartment only when the first one gave
@@ -58,11 +58,14 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   # The house number, then optionally the apartment after a dash.
   @trailing ~r/^(?<street>[^\d]*[^\d\s])\s+(?<house>#{@number})(?:\s*-\s*(?<apartment>#{@number}))?$/u
   @leading ~r/^(?<house>#{@number})\s+(?<street>[^\d]*[^\d\s])$/u
-  # What may follow the comma of "Tartu mnt 12, krt 4": a bare number of up to
-  # three digits, or an apartment word and such a number. A city or district
-  # with a number ("Dublin 2", "Praha 1"), a postcode or "NW1" is not one.
-  @apartment_words ~w(apt apartment appartement app flat unit suite krt korter kv dz but butas whg wohnung top lgh int bte ap)
-  @apartment_shape ~r/^(?:(?:#{Enum.join(@apartment_words, "|")})\.?\s*#?|#)?\d{1,3}[[:alpha:]]?$/iu
+  # What may follow the comma of "Tartu mnt 12, krt 4" (and what the second
+  # address line may hold): a bare number of up to three digits, or an apartment
+  # word and a number of up to four digits ("Suite 1200"). A city or district
+  # with a number ("Dublin 2", "Praha 1"), a postcode or "NW1" is not one. "m"
+  # (Polish "m. 3") is left out on purpose: "M4" is a Manchester postcode
+  # district.
+  @apartment_words ~w(apt apartment appartement app appt appart apto flat unit suite krt korter kv dz but butas whg wohnung top lgh int bte ap lok mieszkanie bus)
+  @apartment_shape ~r/^(?:(?:#{Enum.join(@apartment_words, "|")})\.?\s*#?\d{1,4}[[:alpha:]]?|#?\d{1,3}[[:alpha:]]?)$/iu
 
   defstruct [:city, :postcode, :street, :house, :apartment]
 

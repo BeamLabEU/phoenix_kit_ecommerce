@@ -329,7 +329,7 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       {"Main St 5, FLAT 2", "Main St", "5", "FLAT 2"}
     ]
 
-    @apartment_words ~w(apt apartment appartement app flat unit suite krt korter kv dz but butas whg wohnung top lgh int bte ap)
+    @apartment_words ~w(apt apartment appartement app appt appart apto flat unit suite krt korter kv dz but butas whg wohnung top lgh int bte ap lok mieszkanie bus)
 
     for word <- @apartment_words do
       test "#{word} and a number after the comma is an apartment" do
@@ -341,6 +341,43 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
         assert %{house: "5", apartment: apartment} = from_line("Main St 5, #{unquote(word)}. 12")
         assert apartment == "#{unquote(word)}. 12"
       end
+    end
+
+    test "a word may be followed by up to four digits, a bare number by three at most" do
+      assert %{street: "Main St", house: "5", apartment: "Suite 1200"} =
+               from_line("Main St 5, Suite 1200")
+
+      assert %{street: "Main St", house: "5", apartment: "Apt 1204"} =
+               from_line("Main St 5, Apt 1204")
+
+      assert %{street: "Kungsgatan", house: "3", apartment: "lgh 1201"} =
+               from_line("Kungsgatan 3, lgh 1201")
+
+      assert %{street: "Main St 5, 1234", house: nil} = from_line("Main St 5, 1234")
+      assert %{street: "Main St 5, Apt 10115", house: nil} = from_line("Main St 5, Apt 10115")
+      assert %{street: "Baker Street 12, M4", house: nil} = from_line("Baker Street 12, M4")
+    end
+
+    test "the postcode wins over a word and a number" do
+      assert %{street: "Main St 5, Apt 1010", house: nil, apartment: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "address_line1" => "Main St 5, Apt 1010",
+                 "postal_code" => "1010"
+               })
+
+      assert %{house: "5", apartment: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "address_line1" => "Main St 5",
+                 "address_line2" => "Suite 1200",
+                 "postal_code" => "1200"
+               })
+
+      assert %{house: "5", apartment: "Suite 1200"} =
+               DestinationSuggestion.from_billing_data(%{
+                 "address_line1" => "Main St 5",
+                 "address_line2" => "Suite 1200",
+                 "postal_code" => "10115"
+               })
     end
 
     test "a number of four digits, or a word that is no apartment word, is no apartment" do
