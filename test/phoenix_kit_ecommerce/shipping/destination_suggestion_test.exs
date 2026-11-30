@@ -84,14 +84,14 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
           "city" => String.duplicate("c", 100),
           "postal_code" => String.duplicate("9", 300),
           "address_line1" => String.duplicate("s", 300),
-          "address_line2" => String.duplicate("a", 300)
+          "address_line2" => String.duplicate("1", 300)
         })
 
       assert String.length(suggestion.city) == 64
       assert String.length(suggestion.postcode) == 255
       assert String.length(suggestion.street) == 255
       assert suggestion.house == nil
-      assert String.length(suggestion.apartment) == 255
+      assert suggestion.apartment == nil
     end
 
     test "a text is trimmed again after it is cut" do
@@ -192,13 +192,39 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
 
     test "the second line is the apartment only when the first one gave none" do
       assert %{street: "Paldiski mnt", house: "167", apartment: "6"} =
-               from_line("Paldiski mnt 167-6", "Floor 2")
+               from_line("Paldiski mnt 167-6", "Flat 2")
 
-      assert %{street: "Paldiski mnt", house: "167", apartment: "Floor 2"} =
-               from_line("Paldiski mnt 167", "Floor 2")
+      assert %{street: "Paldiski mnt", house: "167", apartment: "Flat 2"} =
+               from_line("Paldiski mnt 167", "Flat 2")
 
-      assert %{street: "Pärnu maantee", house: nil, apartment: "Floor 2"} =
-               from_line("Pärnu maantee", "Floor 2")
+      assert %{street: "Pärnu maantee", house: nil, apartment: "krt 4"} =
+               from_line("Pärnu maantee", "krt 4")
+
+      assert %{apartment: "12"} = from_line("Pärnu maantee 5", "12")
+    end
+
+    test "the second line is no apartment unless it has the shape of one" do
+      for line2 <- ["c/o John Smith, back door", "Building B, 3rd floor", "Floor 2", "1010"] do
+        assert %{street: "Paldiski mnt", house: "167", apartment: nil} =
+                 from_line("Paldiski mnt 167", line2)
+      end
+    end
+
+    test "the second line that is the billing postcode is no apartment" do
+      assert %{street: "Paldiski mnt", house: "167", apartment: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => "Tallinn",
+                 "address_line1" => "Paldiski mnt 167",
+                 "address_line2" => "145",
+                 "postal_code" => "145"
+               })
+
+      assert %{street: "Pärnu 12", house: nil, apartment: nil} =
+               DestinationSuggestion.from_billing_data(%{
+                 "address_line1" => "Pärnu 12",
+                 "address_line2" => "12",
+                 "postal_code" => "12"
+               })
     end
 
     test "a second line with no first one is no suggestion, and no apartment of a city alone" do

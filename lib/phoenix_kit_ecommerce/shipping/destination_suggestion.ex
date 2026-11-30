@@ -28,6 +28,10 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
       krt 4"`, `"10 Downing Street, Flat 2"`). A city or district with a number
       (`"Dublin 2"`, `"Praha 1"`), a postcode (`"1010"`) or anything else
       there leaves the whole line as the street;
+    * the second address line is the apartment only when the first one gave
+      none and it has the same shape as what may follow a comma (a bare number
+      or an apartment word and a number, and not the billing postcode);
+      free text such as `"c/o John Smith"` is left out;
     * a line that does not fit stays whole as the street, with no house. A
       house or apartment whose digits are those of the billing postcode
       (`"8001 Zürich"` with the postcode `8001`) is the postcode, so the line
@@ -155,11 +159,15 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
 
   defp split(line, line2, postcode) do
     {street, house, apartment} = split_line(line)
+    line2 = if apartment_shape?(line2) and not postcode?(line2, postcode), do: line2
 
     if postcode?(house, postcode) or postcode?(apartment, postcode),
       do: {line, nil, line2},
       else: {street, house, apartment || line2}
   end
+
+  defp apartment_shape?(text) when is_binary(text), do: Regex.match?(@apartment_shape, text)
+  defp apartment_shape?(_text), do: false
 
   # A number that is the billing postcode (by its digits: "LV-1010" is 1010,
   # "1012 AB" is 1012) is the postcode, not a house or an apartment.
@@ -186,7 +194,7 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   # after a comma (a city, a floor, a second street) is not guessed at.
   defp split_before_comma(line, head, tail) do
     with {street, house, nil} when is_binary(house) <- split_house(head),
-         true <- Regex.match?(@apartment_shape, tail) do
+         true <- apartment_shape?(tail) do
       {street, house, tail}
     else
       _no_split -> {line, nil, nil}
