@@ -324,11 +324,14 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   end
 
   # The one city the carrier knows by the suggested name, when the answer is
-  # to the suggested search and nobody has typed since.
+  # to the suggested search, nobody has typed since and no place has reached
+  # the cart meanwhile.
   defp suggested_locality(socket, localities) do
-    %{suggested_query: suggested, locality_query: query} = socket.assigns
+    %{suggested_query: suggested, locality_query: query, destination: destination} =
+      socket.assigns
 
     with true <- is_binary(suggested) and String.trim(query) == suggested,
+         nil <- locality_of(destination),
          [locality] <- Enum.filter(localities, &same_name?(&1.name, suggested)) do
       locality
     else

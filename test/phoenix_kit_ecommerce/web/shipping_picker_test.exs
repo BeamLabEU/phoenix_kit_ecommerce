@@ -1959,6 +1959,27 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert cart |> reload() |> Shop.cart_shipping_destination() == nil
     end
 
+    test "the answer to the suggested search, after a place reached the cart, changes nothing",
+         %{conn: conn} do
+      stub!(%{localities: gated_localities(self())})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      assert_receive {:locality_search, worker, "Springfield"}
+
+      # Someone else (another tab) settles the place while the search is out.
+      {:ok, _cart} = Shop.set_cart_shipping_destination(reload(cart), branch("P2"))
+      send(view.pid, {:shipping_selected, reload_cart_of(view)})
+      _ = :sys.get_state(view.pid)
+
+      send(worker, :answer)
+      settle(view)
+
+      destination = cart |> reload() |> Shop.cart_shipping_destination()
+      assert %PickupPoint{id: "P2"} = destination.pickup_point
+    end
+
     test "the cart page offers nothing: it knows no billing address", %{conn: conn} do
       stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
       {conn, _cart, _method} = cart_session(conn)
