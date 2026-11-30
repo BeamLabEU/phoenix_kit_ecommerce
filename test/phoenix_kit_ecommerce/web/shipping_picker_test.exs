@@ -10,6 +10,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
 
   use PhoenixKitEcommerce.LiveCase, async: false
 
+  import Ecto.Query, only: [from: 2]
+
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Cart
@@ -2389,6 +2391,54 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert has_element?(view, ps("locality-option-L1"))
       assert has_element?(view, ps("locality-option-L3"))
       assert count_calls(:search_localities) == 0
+    end
+
+    test "an error answer to the suggested search shows nothing; the shopper's own still does",
+         %{conn: conn} do
+      stub!(%{
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:error, :rate_limited}
+        end
+      })
+
+      {conn, _cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
+      refute has_element?(view, ps("locality-results"), "busy")
+      refute has_element?(view, ps("locality-results"), "Nothing found")
+
+      # Typing works as usual, and a search of the shopper's that fails says so.
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      assert has_element?(view, ps("locality-option-L2"))
+
+      view |> form(ps("locality-form"), %{"q" => "Other"}) |> render_change()
+      settle(view)
+      assert has_element?(view, ps("locality-results"), "busy")
+    end
+
+    test "a failed automatic choice shows no error, only the list", %{conn: conn} do
+      stub!(%{localities: gated_localities(self())})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      assert_receive {:locality_search, worker, "Springfield"}
+
+      # The cart stops being active (converted in another tab) while it is out.
+      Repo.update_all(from(c in Cart, where: c.uuid == ^cart.uuid), set: [status: "converted"])
+
+      send(worker, :answer)
+      settle(view)
+
+      refute has_element?(view, ps("save-error"))
+      assert has_element?(view, ps("locality-option-L1"))
+      assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
     end
 
     test "a payment that asks for no billing address offers none", %{conn: conn} do

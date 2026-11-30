@@ -615,23 +615,15 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
     case suggested_locality(socket, answered) do
       nil -> {:noreply, socket |> assign(suggested_query: nil) |> after_lookup(:localities)}
-      locality -> pick_locality(assign(socket, suggested_query: nil), locality)
+      locality -> choose_suggested_locality(assign(socket, suggested_query: nil), locality)
     end
   end
 
-  def handle_async(:localities, {:ok, {:error, reason}}, socket) do
-    {:noreply,
-     socket
-     |> assign(localities_state: :error, localities_error: lookup_error(reason))
-     |> after_lookup(:localities)}
-  end
+  def handle_async(:localities, {:ok, {:error, reason}}, socket),
+    do: {:noreply, locality_lookup_failed(socket, lookup_error(reason))}
 
-  def handle_async(:localities, {:exit, _reason}, socket) do
-    {:noreply,
-     socket
-     |> assign(localities_state: :error, localities_error: lookup_error(nil))
-     |> after_lookup(:localities)}
-  end
+  def handle_async(:localities, {:exit, _reason}, socket),
+    do: {:noreply, locality_lookup_failed(socket, lookup_error(nil))}
 
   def handle_async(:points, {:exit, {:shutdown, :cancel}}, socket), do: {:noreply, socket}
 
@@ -662,6 +654,32 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
      socket
      |> assign(points_state: :error, points_error: lookup_error(nil))
      |> after_lookup(:points)}
+  end
+
+  # The shopper did not ask for the suggested search, so its failure is not
+  # shown (the box stays filled, typing works as usual); their own searches
+  # say what went wrong.
+  defp locality_lookup_failed(socket, message) do
+    socket =
+      if suggested_answer?(socket),
+        do: assign(socket, localities_state: :idle, localities_error: nil, suggested_query: nil),
+        else: assign(socket, localities_state: :error, localities_error: message)
+
+    after_lookup(socket, :localities)
+  end
+
+  defp suggested_answer?(socket) do
+    %{suggested_query: suggested, locality_query: query} = socket.assigns
+    is_binary(suggested) and String.trim(query) == suggested
+  end
+
+  # A failure to store the city is not shown either: the list stays, as for
+  # several matches, and the shopper clicks.
+  defp choose_suggested_locality(socket, locality) do
+    case store_locality(socket, locality) do
+      {:ok, socket} -> {:noreply, socket}
+      {:error, _reason} -> {:noreply, socket}
+    end
   end
 
   defp locality_with_id?(%Locality{id: id}), do: is_binary(id) and id != ""
@@ -895,9 +913,16 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   end
 
   defp pick_locality(socket, locality) do
+    case store_locality(socket, locality) do
+      {:ok, socket} -> {:noreply, socket}
+      {:error, reason} -> {:noreply, assign(socket, save_error: save_error(reason))}
+    end
+  end
+
+  defp store_locality(socket, locality) do
     case Shop.set_cart_shipping_destination(socket.assigns.cart, %Destination{locality: locality}) do
       {:ok, _cart} ->
-        {:noreply,
+        {:ok,
          socket
          |> cancel_lookups()
          |> assign(
@@ -916,7 +941,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
          |> maybe_load_points()}
 
       {:error, reason} ->
-        {:noreply, assign(socket, save_error: save_error(reason))}
+        {:error, reason}
     end
   end
 
