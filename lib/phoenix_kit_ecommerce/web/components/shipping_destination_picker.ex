@@ -61,14 +61,20 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   `:stale` (see `PhoenixKitEcommerce.Web.ShippingRequote`: once per state of
   the cart, at most three times in a row). Every other call to the carrier is
   the shopper's, apart from the one search a new editor session starts for a
-  `suggestion` (entering the step, choosing another service), and bounded for
-  a client that is not a browser: one search or filter request in flight at a
-  time, at least
+  `suggestion`, and bounded for a client that is not a browser: one search or
+  filter request in flight at a time, at least
   `config :phoenix_kit_ecommerce, :shipping_lookup_interval` milliseconds
-  (default 400) between two, the latest text wins, and the clock survives a new
-  editor session, so the suggested search is delayed, not skipped, when it
-  comes too soon; texts and form fields are capped; events of an unexpected
-  shape are ignored.
+  (default 400) between two, the latest text wins; texts and form fields are
+  capped; events of an unexpected shape are ignored.
+
+  The clock outlives the editor sessions of one mounted component, so choosing
+  another service makes the suggested search wait for the interval, not skip.
+  Entering the shipping step mounts the component anew: that one search is
+  covered by no per-component clock. What bounds it, as every lookup, is the
+  facade: answers are cached by the lowercased query, and the calls that reach a
+  provider are limited per provider for the whole node
+  (`PhoenixKitEcommerce.Shipping.RateLimit`, `:shipping_lookup_rate`, default 20
+  a second).
 
   ## Messages to the parent
 
@@ -184,9 +190,10 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   defp service_key(%{service: %Shipping.Service{key: key}}), do: key
   defp service_key(_snapshot), do: nil
 
-  # A new editor session starts from nothing, except the clock of the lookups:
-  # the carrier is asked no faster than `lookup_interval/0` however often the
-  # editor starts over (a service switch, a step entered again).
+  # A new editor session of this component starts from nothing, except the clock
+  # of the lookups: a service switch or a stopped editor does not make the carrier
+  # be asked faster than `lookup_interval/0`. A component that is mounted anew
+  # (the shipping step entered again) starts with no clock at all.
   defp reset_editor(socket) do
     lookups =
       Map.new(socket.assigns.lookups, fn {kind, lookup} -> {kind, %{lookup | pending: false}} end)
