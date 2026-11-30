@@ -1926,8 +1926,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert has_element?(view, "#{ps("locality-input")}[value='']")
       refute has_element?(view, ps("suggestion-hint"))
 
-      # The page around the picker moves on; the picker does not start over.
-      send(view.pid, {:shipping_selected, reload_cart_of(view)})
+      # The cart changes under the picker (the parent passes the new cart down);
+      # the picker does not start over.
+      {:ok, _cart} = Shop.add_to_cart(reload_cart_of(view), physical_product!(), 1)
       settle(view)
 
       assert has_element?(view, "#{ps("locality-input")}[value='']")
