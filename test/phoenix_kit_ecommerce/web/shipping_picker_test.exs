@@ -2479,6 +2479,46 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       refute has_element?(view, ps("suggestion-hint"))
     end
 
+    test "of two saved profiles, the one the shopper selected is offered", %{conn: conn} do
+      tartu = %Locality{id: "T1", name: "Tartu"}
+      narva = %Locality{id: "N1", name: "Narva"}
+
+      stub!(%{
+        localities: fn
+          "Narva" -> {:ok, [narva]}
+          _query -> {:ok, [tartu]}
+        end
+      })
+
+      {conn, cart, _method} = user_cart_session(conn, %{"city" => "Tartu"})
+      user = Process.get(:picker_user)
+
+      {:ok, second} =
+        Billing.create_billing_profile(user, %{
+          "first_name" => "Other",
+          "last_name" => "Person",
+          "email" => user.email,
+          "address_line1" => "2 Other Road",
+          "city" => "Narva",
+          "postal_code" => "20308",
+          "country" => "US"
+        })
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      settle(view)
+      assert has_element?(view, ps("locality-selected"), "Tartu")
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      render_click(view, "select_profile", %{"profile_uuid" => second.uuid})
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Narva")
+
+      assert %Locality{id: "N1"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
     test "a payment that asks for no billing address offers none", %{conn: conn} do
       stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
 
@@ -2774,6 +2814,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
 
     scope = fake_scope(user_uuid: user.uuid, email: user.email)
     Process.put(:picker_id, "shipping-picker-#{method.uuid}")
+    Process.put(:picker_user, user)
     {Plug.Test.init_test_session(conn, %{"phoenix_kit_test_scope" => scope}), cart, method}
   end
 
