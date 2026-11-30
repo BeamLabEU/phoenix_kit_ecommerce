@@ -13,7 +13,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Cart
-  alias PhoenixKitEcommerce.Shipping.{Destination, Locality, PickupPoint, Quote, Service}
+  alias PhoenixKitEcommerce.Shipping.{Address, Destination, Locality, PickupPoint, Quote, Service}
   alias PhoenixKitEcommerce.Test.Repo
   alias PhoenixKitEcommerce.Test.Shipping.StubProvider
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
@@ -1929,6 +1929,29 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:address) == nil
     end
 
+    test "a partly stored address gets no billing blanks", %{conn: conn} do
+      stub!(%{services: [courier(:manual)]})
+      stored = %Destination{address: %Address{street: "Old Street"}}
+      {conn, _cart, _method} = cart_session(conn, service: "courier", destination: stored)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      billing =
+        Map.merge(complete_billing("US", "checkout-shipping"), %{
+          "address_line1" => "Hauptstraße 5a",
+          "postal_code" => "10145"
+        })
+
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      render_hook(view, "back_to_shipping", %{})
+      view |> element(ps("change")) |> render_click()
+
+      assert has_element?(view, "#{ps("address-street")}[value='Old Street']")
+      assert has_element?(view, "#{ps("address-house")}[value='']")
+      assert has_element?(view, "#{ps("address-postcode")}[value='']")
+      refute has_element?(view, ps("suggestion-hint"))
+    end
+
     test "a city carried over from another service still gets the address offered",
          %{conn: conn} do
       branch_service = %Service{
@@ -1988,6 +2011,55 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
 
       assert %Locality{id: "L2"} =
                cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "billing changed to the same city, spelled otherwise: nothing is dropped or searched",
+         %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      flush_calls(:search_localities)
+
+      view |> element("#checkout-shipping-back") |> render_click()
+
+      billing =
+        Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => " SPRINGFIELD! "})
+
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert count_calls(:search_localities) == 0
+
+      assert %Locality{id: "L1"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "billing changed to another city: a point on the cart is the shopper's and stays",
+         %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      view |> element(ps("point-P1")) |> render_click()
+      settle(view)
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      billing = Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => "Kyiv"})
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      render_hook(view, "back_to_shipping", %{})
+      settle(view)
+
+      destination = cart |> reload() |> Shop.cart_shipping_destination()
+      assert %PickupPoint{id: "P1"} = destination.pickup_point
+      assert %Locality{id: "L1"} = destination.locality
     end
 
     test "billing changed, but the shopper chose their own city: it stays", %{conn: conn} do
