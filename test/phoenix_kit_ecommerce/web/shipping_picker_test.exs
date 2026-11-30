@@ -1780,6 +1780,22 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert cart |> reload() |> Shop.cart_shipping_destination() == nil
     end
 
+    test "a second city of that name beyond the cut of the list: still no choice", %{conn: conn} do
+      fillers = for n <- 1..14, do: %Locality{id: "F#{n}", name: "Springfield Fill #{n}"}
+      other = %Locality{id: "L9", name: "Springfield", region: "Other region"}
+      stub!(%{localities: fn _query -> {:ok, [@springfield] ++ fillers ++ [other]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      assert has_element?(view, ps("locality-option-L1"))
+      refute has_element?(view, ps("locality-option-L9"))
+      refute has_element?(view, ps("locality-selected"))
+      assert cart |> reload() |> Shop.cart_shipping_destination() == nil
+    end
+
     test "only a longer name found: the list is shown and nothing is chosen", %{conn: conn} do
       stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
       {conn, cart, _method} = cart_session(conn)

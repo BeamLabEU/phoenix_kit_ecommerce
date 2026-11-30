@@ -578,12 +578,16 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     do: {:noreply, socket}
 
   def handle_async(:localities, {:ok, {:ok, localities}}, socket) do
-    localities = localities |> Enum.filter(&locality_with_id?/1) |> Enum.take(@max_localities)
+    answered = Enum.filter(localities, &locality_with_id?/1)
 
     socket =
-      assign(socket, localities: localities, localities_state: :done, localities_error: nil)
+      assign(socket,
+        localities: Enum.take(answered, @max_localities),
+        localities_state: :done,
+        localities_error: nil
+      )
 
-    case suggested_locality(socket, localities) do
+    case suggested_locality(socket, answered) do
       nil -> {:noreply, socket |> assign(suggested_query: nil) |> after_lookup(:localities)}
       locality -> pick_locality(assign(socket, suggested_query: nil), locality)
     end
