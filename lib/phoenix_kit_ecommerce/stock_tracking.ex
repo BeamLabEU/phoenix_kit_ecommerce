@@ -32,10 +32,22 @@ defmodule PhoenixKitEcommerce.StockTracking do
   (`refund_action/0`), and a sale that takes an item to or below its Warehouse
   minimum is named for a reminder (`crossed_minimum/1`).
 
+  ## Lines by options
+
+  `shop_warehouse_lines_by_options` (default `"false"`) decides what lines an
+  order gives Warehouse (`WarehouseSourceKind.item_lines/1`): off, one line per
+  item with the quantities summed; on, one line per item and chosen options,
+  each carrying them, so the keeper sees which one to pick. Stock stays per
+  item either way. It is independent of the tracking switch, because an
+  internal order can be built from a shop order without it. A Warehouse that
+  cannot keep options on a line (`line_options_supported?/0`) keeps getting the
+  summed lines.
+
   The Warehouse modules and the settings reader can be replaced through the
   `:stock_tracking_modules` application env (keys `:warehouse`,
   `:stock_ledger`, `:goods_issues`, `:goods_issue`, `:goods_receipts`,
-  `:min_stock`, `:settings`); tests use it to simulate a missing package.
+  `:min_stock`, `:line_options`, `:settings`); tests use it to simulate a
+  missing package.
   """
 
   require Logger
@@ -52,6 +64,8 @@ defmodule PhoenixKitEcommerce.StockTracking do
   @max_low_threshold 1000
   @refund_action_key "shop_stock_refund_action"
   @refund_actions ~w(notify receipt)
+  @lines_by_options_key "shop_warehouse_lines_by_options"
+  @unsupported_logged {__MODULE__, :lines_by_options_unsupported_logged}
 
   @type warehouse_status :: :not_installed | :disabled | :no_default_location | :ready
 
@@ -174,6 +188,93 @@ defmodule PhoenixKitEcommerce.StockTracking do
     end
   end
 
+  @doc "The stored `shop_warehouse_lines_by_options` setting. A read error counts as off."
+  @spec lines_by_options?() :: boolean()
+  def lines_by_options? do
+    module(:settings, Settings).get_setting_cached(@lines_by_options_key, "false") == "true"
+  rescue
+    _ -> false
+  catch
+    :exit, _ -> false
+  end
+
+  @doc "Whether the installed Warehouse keeps product options on a document line."
+  @spec line_options_supported?() :: boolean()
+  def line_options_supported? do
+    line_options = module(:line_options, PhoenixKitWarehouse.LineOptions)
+
+    Code.ensure_loaded?(line_options) and function_exported?(line_options, :line_key, 1) and
+      function_exported?(line_options, :text, 1)
+  end
+
+  @doc """
+  Whether Warehouse is to get one line per item and options: the setting is on
+  and Warehouse can take them. An older Warehouse is logged once per node.
+  """
+  @spec split_lines_by_options?() :: boolean()
+  def split_lines_by_options? do
+    lines_by_options?() and (line_options_supported?() or log_unsupported())
+  end
+
+  defp log_unsupported do
+    unless :persistent_term.get(@unsupported_logged, false) do
+      :persistent_term.put(@unsupported_logged, true)
+
+      Logger.warning(
+        "[Shop] #{@lines_by_options_key} is on, but the installed Warehouse cannot keep " <>
+          "product options on its lines: the lines of an item are summed. Upgrade Warehouse."
+      )
+    end
+
+    false
+  end
+
+  @doc """
+  What Warehouse counts as one line of a document: the item and its options.
+  Only to be asked while `line_options_supported?/0`.
+  """
+  @spec warehouse_line_key(map()) :: term()
+  def warehouse_line_key(line),
+    do: module(:line_options, PhoenixKitWarehouse.LineOptions).line_key(line)
+
+  @doc """
+  A document line's name, followed by its options when it has any; the options
+  alone for a line without a name.
+  """
+  @spec line_name(map()) :: String.t() | nil
+  def line_name(%{"options" => [_ | _]} = line) do
+    with true <- line_options_supported?(),
+         text when is_binary(text) <-
+           module(:line_options, PhoenixKitWarehouse.LineOptions).text(line) do
+      case String.trim(line["name"] || "") do
+        "" -> text
+        name -> "#{name} (#{text})"
+      end
+    else
+      _ -> line["name"]
+    end
+  end
+
+  def line_name(line), do: line["name"]
+
+  @doc """
+  Stores `lines_by_options?/0`. Turning it on is refused for a Warehouse that
+  cannot take options; turning it off always works.
+  """
+  @spec set_lines_by_options(boolean()) ::
+          {:ok, boolean()}
+          | {:error, :warehouse_without_line_options | :stock_setting_update_failed}
+  def set_lines_by_options(enabled) when is_boolean(enabled) do
+    if enabled and not line_options_supported?() do
+      {:error, :warehouse_without_line_options}
+    else
+      case Settings.update_boolean_setting_with_module(@lines_by_options_key, enabled, "shop") do
+        {:ok, _} -> {:ok, enabled}
+        _error -> {:error, :stock_setting_update_failed}
+      end
+    end
+  end
+
   @doc """
   Posts the goods issue that takes a paid order's `lines` out of stock at
   `location`. Warehouse answers as `GoodsIssues.create_and_post/2` does: all the
@@ -220,7 +321,8 @@ defmodule PhoenixKitEcommerce.StockTracking do
 
   @doc """
   Posts the goods receipt that puts back what the sale `issue` of a refunded
-  order took out: the same items and quantities, at the same location, with
+  order took out: the same lines (items, quantities and any options, whatever
+  the lines-by-options setting says now), at the same location, with
   `"<order number>/return"` as `external_ref` (a second call is
   `{:ok, :already_posted, receipt}`) and the order as a source reference.
   """
@@ -230,7 +332,7 @@ defmodule PhoenixKitEcommerce.StockTracking do
     lines =
       Enum.map(issue.lines, fn line ->
         line
-        |> Map.take(["item_uuid", "name"])
+        |> Map.take(["item_uuid", "name", "options"])
         |> Map.put("received_quantity", line["issued_quantity"])
       end)
 
@@ -272,19 +374,28 @@ defmodule PhoenixKitEcommerce.StockTracking do
     minimums = module(:min_stock, PhoenixKitWarehouse.MinStockSettings)
     ledger = module(:stock_ledger, PhoenixKitWarehouse.StockLedger)
 
+    # Per item, whatever the number of its lines (one per chosen options).
+    items = Enum.uniq_by(issue.lines, & &1["item_uuid"])
+
+    issued =
+      Enum.reduce(issue.lines, %{}, fn line, acc ->
+        quantity = decimal(line["issued_quantity"])
+        Map.update(acc, line["item_uuid"], quantity, &Decimal.add(&1, quantity))
+      end)
+
     totals =
-      issue.lines
+      items
       |> Enum.map(& &1["item_uuid"])
       |> ledger.stock_for_items()
       |> Enum.reduce(%{}, fn row, acc ->
         Map.update(acc, row.item_uuid, decimal(row.quantity), &Decimal.add(&1, row.quantity))
       end)
 
-    Enum.flat_map(issue.lines, fn line ->
+    Enum.flat_map(items, fn line ->
       item_uuid = line["item_uuid"]
       minimum = decimal(minimums.get_min_quantity(item_uuid))
       on_hand = Map.get(totals, item_uuid, Decimal.new(0))
-      before = Decimal.add(on_hand, decimal(line["issued_quantity"]))
+      before = Decimal.add(on_hand, issued[item_uuid])
 
       if Decimal.gt?(minimum, 0) and not Decimal.gt?(on_hand, minimum) and
            Decimal.gt?(before, minimum),

@@ -91,6 +91,13 @@ defmodule PhoenixKitEcommerce.ErrorsTest do
           Errors.message(:stock_setting_update_failed) == "The stock setting could not be saved."
         )
 
+    test ":warehouse_without_line_options",
+      do:
+        assert(
+          Errors.message(:warehouse_without_line_options) ==
+            "Not turned on: the installed Warehouse module cannot keep product options on its lines."
+        )
+
     test ":invalid_quantity",
       do: assert(Errors.message(:invalid_quantity) == "That quantity is not available.")
 

@@ -67,8 +67,11 @@ defmodule PhoenixKitEcommerce.OrderStockHandler do
         %{status: "paid", metadata: %{"source" => "shop_checkout"}} = order
       ) do
     case StockTracking.location() do
-      nil -> :ok
-      location -> order |> goods_lines() |> write_off(order, location)
+      nil ->
+        :ok
+
+      location ->
+        order |> goods_lines(&WarehouseSourceKind.item_lines/1) |> write_off(order, location)
     end
   end
 
@@ -85,13 +88,14 @@ defmodule PhoenixKitEcommerce.OrderStockHandler do
 
   def handle_order_event(_event, _order), do: :ok
 
-  # What does not ship is not goods; `item_lines/1` leaves out the rest of what
-  # no warehouse item stands for and sums the lines of an item.
-  defp goods_lines(order) do
+  # What does not ship is not goods; `item_lines` leaves out the rest of what
+  # no warehouse item stands for, and sums the lines of an item (or of an item
+  # and its options, as the shop is set).
+  defp goods_lines(order, item_lines) do
     order.line_items
     |> List.wrap()
     |> Enum.reject(&(&1["requires_shipping"] == false))
-    |> WarehouseSourceKind.item_lines()
+    |> item_lines.()
     |> Enum.map(&Map.put(&1, "issued_quantity", &1["required_quantity"]))
   end
 
@@ -111,9 +115,31 @@ defmodule PhoenixKitEcommerce.OrderStockHandler do
         settle_refund(order.uuid)
 
       {:error, reason} ->
-        {:error, reason}
+        retry_summed(reason, lines, order, location)
     end
   end
+
+  # A paid order has to leave stock even when Warehouse does not take its
+  # options: the same order again, one summed line per item. Those lines carry
+  # no options, so this happens once.
+  defp retry_summed(reason, lines, order, location) do
+    if line_refusal?(reason) and Enum.any?(lines, &Map.has_key?(&1, "options")) do
+      Logger.warning(
+        "[Shop] Warehouse refused the product options of order #{order.order_number} " <>
+          "(#{inspect(reason)}): writing it off with one line per item"
+      )
+
+      order
+      |> goods_lines(&WarehouseSourceKind.summed_item_lines/1)
+      |> write_off(order, location)
+    else
+      {:error, reason}
+    end
+  end
+
+  defp line_refusal?(:invalid_lines), do: true
+  defp line_refusal?({:duplicate_lines, _item_uuids}), do: true
+  defp line_refusal?(_reason), do: false
 
   # The `:paid` and `:refunded` deliveries are separate jobs and can overlap. A
   # refund that commits while this one is writing off sends a `:refunded` that
@@ -131,7 +157,10 @@ defmodule PhoenixKitEcommerce.OrderStockHandler do
   # Open product pages show the new stock; the reminder follows a fresh
   # write-off only.
   defp after_posting(document, change) do
-    Enum.each(document.lines, &broadcast_stock(&1["item_uuid"], change))
+    document.lines
+    |> Enum.map(& &1["item_uuid"])
+    |> Enum.uniq()
+    |> Enum.each(&broadcast_stock(&1, change))
 
     if change == :issued,
       do: document |> StockTracking.crossed_minimum() |> Notifications.stock_low()
@@ -176,7 +205,10 @@ defmodule PhoenixKitEcommerce.OrderStockHandler do
   end
 
   defp issued(issue) do
-    Enum.map(issue.lines, &%{name: &1["name"], quantity: units(&1["issued_quantity"])})
+    Enum.map(
+      issue.lines,
+      &%{name: StockTracking.line_name(&1), quantity: units(&1["issued_quantity"])}
+    )
   end
 
   defp tell_refund(order, what) do

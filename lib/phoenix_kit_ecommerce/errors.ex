@@ -175,6 +175,12 @@ defmodule PhoenixKitEcommerce.Errors do
 
   def message(:invalid_quantity), do: gettext("That quantity is not available.")
 
+  def message(:warehouse_without_line_options),
+    do:
+      gettext(
+        "Not turned on: the installed Warehouse module cannot keep product options on its lines."
+      )
+
   def message(:invalid_refund_action),
     do: gettext("Choose what a refund does to the stock.")
 

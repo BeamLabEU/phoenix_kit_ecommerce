@@ -156,6 +156,19 @@ defmodule PhoenixKitEcommerce.Web.AuthzTest do
       refute_activity_logged("shop.stock_low_threshold_changed")
       refute_activity_logged("shop.stock_refund_action_changed")
     end
+
+    @tag :integration
+    test "manage_catalog does not unlock the warehouse lines switch", %{conn: conn} do
+      conn = put_test_scope(conn, scope_with(["shop", "shop.manage_catalog"]))
+
+      {:ok, view, _html} = live_narrowed(conn, "/en/admin/shop/settings")
+
+      html = render_hook(view, "toggle_shop_warehouse_lines_by_options", %{"enabled" => "true"})
+
+      assert html =~ "permission"
+      refute PhoenixKitEcommerce.StockTracking.lines_by_options?()
+      refute_activity_logged("shop.warehouse_lines_by_options_changed")
+    end
   end
 
   describe "granted mutations still work" do

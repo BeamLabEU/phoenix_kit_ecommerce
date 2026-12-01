@@ -483,14 +483,16 @@ Rules that must hold:
   no write. The order feed leaves out `draft` orders unless `statuses` names them.
 - `PhoenixKitEcommerce.warehouse_source_kinds/0` offers the `shop_order` kind
   to Warehouse (`WarehouseSourceKind`); only orders placed by the storefront
-  checkout count, and no label shows the customer.
+  checkout count, and no label shows the customer. Its lines follow
+  `shop_warehouse_lines_by_options` (see the stock settings).
 - A `validation_failed` answer with `context.reason` `database_error`,
   `storage_error` or `unexpected` is not the caller's fault and is worth
   retrying; any other `validation_failed` should be fixed first.
 
 Tests: the API's tests are tagged by what they need (`:catalogue_api`,
 `:old_catalogue`, `:no_catalogue`, `:core_api`, `:core_confirm`,
-`:core_no_confirm`, `:warehouse`; see `test/test_helper.exs`). Run the suite
+`:core_no_confirm`, `:warehouse`, `:warehouse_line_options`; see
+`test/test_helper.exs`). Run the suite
 once per build and read the excluded count each time.
 
 ### Permissions
@@ -1014,6 +1016,24 @@ settings-layer error.
   `shop_stock_low_threshold` (`StockTracking.low_stock_threshold/0`, a whole
   number from 0 to 1000, default `0` = never; a malformed value reads as 0). An
   application's `:availability` hook answers instead and never says how many.
+- **Lines by options.** `shop_warehouse_lines_by_options` (module `shop`,
+  default `false`; `StockTracking.lines_by_options?/0`) decides what
+  `WarehouseSourceKind.item_lines/1` gives Warehouse, for the write-off of a paid
+  order and for an internal order built from a shop order: off, one line per item
+  with the quantities summed; on, one line per item and chosen options, each with
+  `"options"` (`[%{"key", "value", "label"}]`: option key, value key, and the
+  label the buyer saw; a line without value keys is identified by its labels).
+  Lines are grouped by Warehouse's own `PhoenixKitWarehouse.LineOptions.line_key/1`,
+  so the shop never sends what Warehouse would refuse as a duplicate. Before
+  grouping, texts lose control characters and are cut to 255 characters, a key
+  counts once and at most 20 options are kept (Warehouse's limits). Should
+  Warehouse still refuse a write-off's lines (`:invalid_lines`,
+  `:duplicate_lines`), the order is written off again with one summed line per
+  item and a warning is logged. A Warehouse without that module (`line_key/1`
+  and `text/1`) keeps getting summed lines (logged once per node) and the
+  switch cannot be turned on. The refund receipt mirrors the lines of the posted
+  sale, whatever the setting says by then. Stock, shortages and the low-stock
+  reminder stay per item. Independent of the tracking switch.
 - **Not there yet (#82).** Nothing is reserved: a cart or an unpaid order holds
   no stock, so the last unit can be sold twice and the second order is flagged.
   The catalog cards show no stock. Native (Legacy) products are never limited:
@@ -1193,7 +1213,8 @@ without the `pg_trgm` extension). Billing capability checks remain because its
 minimum is independent of core's.
 
 The admin API's dependency-specific families are `:catalogue_api`,
-`:old_catalogue`, `:no_catalogue` and `:warehouse`. They are excluded or
+`:old_catalogue`, `:no_catalogue`, `:warehouse` and `:warehouse_line_options`
+(a Warehouse with `LineOptions`). They are excluded or
 included by what the build has (`test/test_helper.exs` prints the excluded
 set); `:old_catalogue` and `:no_catalogue` exercise the corresponding missing
 capability. Run the suite once per applicable build and read the excluded

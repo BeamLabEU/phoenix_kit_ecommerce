@@ -13,6 +13,11 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
     * `resolve/1` - `%{label, path}` for an existing reference, or `:error`;
     * `build_lines/2` - the order's product lines for an internal order.
 
+  How the lines of one catalogue item come out is the shop's
+  `shop_warehouse_lines_by_options` setting
+  (`PhoenixKitEcommerce.StockTracking.split_lines_by_options?/0`): summed into
+  one, or one per chosen options, each with an `"options"` list.
+
   An order counts as a shop order when it was placed by the storefront
   checkout (`metadata["source"] == "shop_checkout"`); an order a person typed
   into billing by hand is not offered. Labels show the order number and the
@@ -28,6 +33,7 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitBilling.Order
   alias PhoenixKitEcommerce.ProductSource
+  alias PhoenixKitEcommerce.StockTracking
   alias PhoenixKitEcommerce.Web.StatusLabels
 
   @kind "shop_order"
@@ -99,9 +105,11 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
   The product lines of a shop order, as an internal order imports them:
   `item_uuid`, `name`, `sku`, `unit`, `catalogue_uuid`, `category_uuid` and
   `required_quantity`. A line without a catalogue item (a shipping line, a
-  legacy product) is left out. One line per catalogue item: the lines of an
-  item that differ only in their selected options are summed, because a
-  document keeps one quantity per item. `:error` when the order does not exist.
+  legacy product) is left out. One line per catalogue item, the lines of an
+  item that differ only in their selected options summed; with
+  lines-by-options on, one line per item and options, carrying `"options"`
+  (`[%{"key", "value", "label"}]`: the option key, the value key and the label
+  the buyer saw). `:error` when the order does not exist.
   """
   @spec build_lines(String.t(), String.t()) :: {:ok, [map()]} | :error
   def build_lines(uuid, _actor_uuid) when is_binary(uuid) do
@@ -117,13 +125,103 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
   @doc "`build_lines/2`'s lines, from the stored `line_items` of an order."
   @spec item_lines([map()] | nil) :: [map()]
   def item_lines(line_items) do
-    pairs = line_items |> List.wrap() |> Enum.flat_map(&product_line/1)
-    grouped = Enum.group_by(pairs, &elem(&1, 0), &elem(&1, 1))
-    facts = grouped |> Map.keys() |> catalogue_facts()
+    pairs = product_lines(line_items)
+    to_lines(pairs, pairs != [] and StockTracking.split_lines_by_options?())
+  end
 
-    pairs
-    |> Enum.uniq_by(&elem(&1, 0))
-    |> Enum.map(fn {item_uuid, first} -> line(item_uuid, first, grouped[item_uuid], facts) end)
+  @doc "`item_lines/1` as with lines-by-options off: one summed line per item."
+  @spec summed_item_lines([map()] | nil) :: [map()]
+  def summed_item_lines(line_items), do: line_items |> product_lines() |> to_lines(false)
+
+  defp product_lines(line_items),
+    do: line_items |> List.wrap() |> Enum.flat_map(&product_line/1)
+
+  defp to_lines(pairs, split?) do
+    rows = Enum.map(pairs, &row(&1, split?))
+    grouped = Enum.group_by(rows, & &1.group, & &1.line)
+    facts = rows |> Enum.map(& &1.item_uuid) |> Enum.uniq() |> catalogue_facts()
+
+    rows
+    |> Enum.uniq_by(& &1.group)
+    |> Enum.map(&line(&1, grouped[&1.group], facts))
+  end
+
+  # One order line and what it is grouped by: the item, or with `split?` what
+  # Warehouse counts as one line, so the two never disagree.
+  defp row({item_uuid, line}, false),
+    do: %{item_uuid: item_uuid, line: line, options: [], group: item_uuid}
+
+  defp row({item_uuid, line}, true) do
+    options = options(line)
+
+    group =
+      StockTracking.warehouse_line_key(%{"item_uuid" => item_uuid, "options" => options})
+
+    %{item_uuid: item_uuid, line: line, options: options, group: group}
+  end
+
+  # Warehouse's limits on the options of a line and on each of their texts.
+  @max_options 20
+  @max_option_length 255
+
+  # The selection an order line recorded (`SelectedSpecs`): the labels the
+  # buyer saw, and for a keyed line the value keys. A line without value keys is
+  # identified by its labels. Kept within what Warehouse takes (each key once
+  # after cleaning, the limits above) before the lines are grouped by it.
+  defp options(line) do
+    labels = map_or_empty(line["selected_specs"])
+    values = map_or_empty(line["selected_spec_keys"])
+
+    labels
+    |> Map.merge(values)
+    |> Map.keys()
+    |> Enum.sort()
+    |> Enum.flat_map(&option(&1, option_text(values[&1]), option_text(labels[&1])))
+    |> Enum.uniq_by(& &1["key"])
+    |> Enum.sort_by(& &1["key"])
+    |> Enum.take(@max_options)
+  end
+
+  defp option(key, value, label) do
+    case {option_text(key), value || label} do
+      {nil, _} -> []
+      {_, nil} -> []
+      {key, value} -> [%{"key" => key, "value" => value, "label" => label || value}]
+    end
+  end
+
+  defp map_or_empty(%{} = map), do: map
+  defp map_or_empty(_other), do: %{}
+
+  defp option_text(value) when is_binary(value) do
+    text =
+      value
+      |> String.replace(~r/[\t\n\v\f\r]+/u, " ")
+      |> String.replace(~r/\p{Cc}/u, "")
+      |> clamp()
+
+    if text != "", do: text
+  end
+
+  # A list is one choice whatever order it was stored in.
+  defp option_text(values) when is_list(values) do
+    case values |> Enum.map(&option_text/1) |> Enum.reject(&is_nil/1) |> Enum.sort() do
+      [] -> nil
+      texts -> texts |> Enum.join(", ") |> clamp()
+    end
+  end
+
+  defp option_text(value) when is_number(value) or is_boolean(value), do: to_string(value)
+  defp option_text(_value), do: nil
+
+  # Trimmed, cut to Warehouse's length in code points, and trimmed again.
+  defp clamp(text) do
+    text
+    |> String.trim()
+    |> String.to_charlist()
+    |> Enum.take(@max_option_length)
+    |> List.to_string()
+    |> String.trim()
   end
 
   # A table named by string carries no `@schema_prefix`: it is taken from the
@@ -185,11 +283,11 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
 
   defp product_line(_line), do: []
 
-  # One line per item: name and sku of its first line, quantities summed.
-  defp line(item_uuid, first, rows, facts) do
+  # One warehouse line: name and sku of its first order line, quantities summed.
+  defp line(%{item_uuid: item_uuid, line: first, options: options}, rows, facts) do
     fact = Map.get(facts, item_uuid, %{})
 
-    %{
+    line = %{
       "item_uuid" => item_uuid,
       "name" => first["name"],
       "sku" => first["sku"],
@@ -198,6 +296,8 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
       "category_uuid" => fact[:category_uuid],
       "required_quantity" => rows |> total_quantity() |> Decimal.to_string(:normal)
     }
+
+    if options == [], do: line, else: Map.put(line, "options", options)
   end
 
   defp total_quantity(rows) do
