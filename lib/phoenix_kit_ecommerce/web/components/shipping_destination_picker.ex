@@ -20,6 +20,14 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     * `method` - the selected, calculated `PhoenixKitEcommerce.ShippingMethod`
     * `locale` - the locale the carrier's texts are asked in
     * `currency` - the cart currency struct, for the amounts
+    * `suggestion` - optional, a `PhoenixKitEcommerce.Shipping.DestinationSuggestion`
+      (the checkout passes the billing address, the cart page nothing). The
+      city is offered only when the cart holds no part of a place: it goes into
+      the search (and is chosen when the carrier's whole answer holds exactly
+      one city of that name) or into the city field. The address is offered
+      into the address form whenever no address is stored, also beside a stored
+      city. It is applied once per editor session, fills only blank fields and
+      is never saved by itself
 
   The picker does not keep a cart of its own: what it saves goes to the
   database, the shipping broadcast reaches the parent, and the parent passes
@@ -52,11 +60,21 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   A quote is requested by itself while the cart's quote is `:missing` or
   `:stale` (see `PhoenixKitEcommerce.Web.ShippingRequote`: once per state of
   the cart, at most three times in a row). Every other call to the carrier is
-  the shopper's, and bounded for a client that is not a browser: one search
-  or filter request in flight at a time, at least
+  the shopper's, apart from the one search a new editor session starts for a
+  `suggestion`, and bounded for a client that is not a browser: one search or
+  filter request in flight at a time, at least
   `config :phoenix_kit_ecommerce, :shipping_lookup_interval` milliseconds
   (default 400) between two, the latest text wins; texts and form fields are
   capped; events of an unexpected shape are ignored.
+
+  The clock outlives the editor sessions of one mounted component, so choosing
+  another service makes the suggested search wait for the interval, not skip.
+  Entering the shipping step mounts the component anew: that one search is
+  covered by no per-component clock. What bounds it, as every lookup, is the
+  facade: answers are cached by the lowercased query, and the calls that reach a
+  provider are limited per provider for the whole node
+  (`PhoenixKitEcommerce.Shipping.RateLimit`, `:shipping_lookup_rate`, default 20
+  a second).
 
   ## Messages to the parent
 
@@ -76,6 +94,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     Address,
     CartQuote,
     Destination,
+    DestinationSuggestion,
     Locality,
     PickupPoint
   }
@@ -108,6 +127,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     form: %{},
     form_errors: %{},
     save_error: nil,
+    suggested_query: nil,
+    suggested_city?: false,
+    suggested_form?: false,
     lookups: %{
       localities: %{at: nil, pending: false, timer: false},
       points: %{at: nil, pending: false, timer: false}
@@ -125,7 +147,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
        editing: nil,
        quote_state: :idle,
        auto_key: nil,
-       auto_streak: 0
+       auto_streak: 0,
+       suggestion: nil
      )}
   end
 
@@ -138,7 +161,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   def update(assigns, socket) do
     socket =
       socket
-      |> assign(Map.take(assigns, [:id, :cart, :method, :snapshot, :locale, :currency]))
+      |> assign(
+        Map.take(assigns, [:id, :cart, :method, :snapshot, :locale, :currency, :suggestion])
+      )
       |> ensure_method()
       |> refresh()
       |> maybe_auto_quote()
@@ -157,13 +182,24 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     else
       socket
       |> cancel_lookups()
-      |> assign(@editor_state)
+      |> reset_editor()
       |> assign(method_hash: key, editing: nil, quote_state: :idle, auto_key: nil, auto_streak: 0)
     end
   end
 
   defp service_key(%{service: %Shipping.Service{key: key}}), do: key
   defp service_key(_snapshot), do: nil
+
+  # A new editor session of this component starts from nothing, except the clock
+  # of the lookups: a service switch or a stopped editor does not make the carrier
+  # be asked faster than `lookup_interval/0`. A component that is mounted anew
+  # (the shipping step entered again) starts with no clock at all.
+  defp reset_editor(socket) do
+    lookups =
+      Map.new(socket.assigns.lookups, fn {kind, lookup} -> {kind, %{lookup | pending: false}} end)
+
+    socket |> assign(@editor_state) |> assign(lookups: lookups)
+  end
 
   defp cancel_lookups(socket) do
     socket |> cancel_async(:localities) |> cancel_async(:points)
@@ -235,11 +271,123 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
         _ -> nil
       end
 
-    assign(socket,
+    socket
+    |> assign(
       editor_seeded?: true,
       locality: locality,
       form: form_from(service, destination)
     )
+    |> apply_suggestion(destination)
+  end
+
+  # The billing address, offered into what the cart does not hold yet: the city
+  # where no part of a place is stored (into the search, whose answer may choose
+  # it, see `suggested_locality/2`, or into the city field), the address where no
+  # address is stored (also beside a city that is). It only fills what is
+  # blank, and nothing is submitted.
+  defp apply_suggestion(socket, destination) do
+    %{suggestion: suggestion, service: service, form: form} = socket.assigns
+
+    # A service that asks for no place has no editor to show (only a crafted
+    # `change` event opens one): there is nothing to fill and no reason to search.
+    if match?(%DestinationSuggestion{}, suggestion) and service.destination != :none do
+      city_wanted? = not stored?(destination)
+      city = if city_wanted? and service.lookup == :search, do: suggestion.city
+
+      offered =
+        form
+        |> suggested_city_field(suggestion, service, city_wanted?)
+        |> suggested_address_fields(suggestion, service, destination)
+
+      socket
+      |> assign(
+        form: offered,
+        suggested_city?: not is_nil(city),
+        suggested_form?: offered != form
+      )
+      |> suggest_search(city)
+    else
+      socket
+    end
+  end
+
+  defp suggest_search(socket, nil), do: socket
+
+  defp suggest_search(socket, city) do
+    socket = assign(socket, locality_query: city, suggested_query: city)
+
+    if connected?(socket) and lookup_wanted?(socket, :localities),
+      do: request_lookup(socket, :localities),
+      else: socket
+  end
+
+  defp suggested_city_field(form, suggestion, %Shipping.Service{lookup: :manual}, true),
+    do: fill(form, "locality", suggestion.city)
+
+  defp suggested_city_field(form, _suggestion, _service, _city_wanted?), do: form
+
+  defp suggested_address_fields(
+         form,
+         suggestion,
+         %Shipping.Service{destination: :address},
+         destination
+       ) do
+    if address_of(destination) do
+      form
+    else
+      form
+      |> fill("street", suggestion.street)
+      |> fill("house", suggestion.house)
+      |> fill("apartment", suggestion.apartment)
+      |> fill("postcode", suggestion.postcode)
+    end
+  end
+
+  defp suggested_address_fields(form, _suggestion, _service, _destination), do: form
+
+  defp fill(form, _key, nil), do: form
+
+  defp fill(form, key, value) do
+    if Map.get(form, key) in [nil, ""], do: Map.put(form, key, value), else: form
+  end
+
+  # Once the shopper has typed, or changed the city, the suggestion is spent: a
+  # search still on its way must not choose a city for them, and the box or the
+  # chosen city no longer holds the billing city. Values the suggestion put into
+  # the form stay there.
+  defp drop_suggestion(socket), do: assign(socket, suggested_query: nil, suggested_city?: false)
+
+  # The note about the billing address is shown while something of the
+  # suggestion is on the page: the city in the box or chosen, or the form that
+  # holds suggested values (an address form behind a city search appears only
+  # once the city is chosen).
+  defp suggestion_note?(%{suggested_city?: true}), do: true
+  defp suggestion_note?(%{suggested_form?: true} = assigns), do: form_shown?(assigns)
+  defp suggestion_note?(_assigns), do: false
+
+  defp form_shown?(%{service: %Shipping.Service{destination: :address, lookup: :search}} = a),
+    do: not is_nil(a.locality)
+
+  defp form_shown?(%{service: %Shipping.Service{lookup: :manual}}), do: true
+  defp form_shown?(_assigns), do: false
+
+  # The one city the carrier knows by the suggested name, when the answer is
+  # to the suggested search, nobody has typed since and no place (or part of
+  # one) has reached the cart meanwhile.
+  defp suggested_locality(socket, localities) do
+    %{suggested_query: suggested, destination: destination} = socket.assigns
+
+    # The query must still be the suggested one: an answer to an earlier text
+    # must not choose a city for the shopper (typing already spends the
+    # suggestion; this is the second line of defence).
+    with true <- suggested_answer?(socket),
+         false <- stored?(destination),
+         [locality] <-
+           Enum.filter(localities, &DestinationSuggestion.same_city?(&1.name, suggested)) do
+      locality
+    else
+      _no_single_match -> nil
+    end
   end
 
   defp form_from(%Shipping.Service{destination: :pickup_point}, destination) do
@@ -268,6 +416,11 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     [field(address, :postcode), if(lookup == :search, do: field(locality, :postcode))]
     |> Enum.find("", &(is_binary(&1) and &1 != ""))
   end
+
+  # Any part of a place on the cart: what is stored always wins over a suggestion.
+  defp stored?(%Destination{locality: nil, pickup_point: nil, address: nil}), do: false
+  defp stored?(%Destination{}), do: true
+  defp stored?(_destination), do: false
 
   defp locality_of(%Destination{locality: locality}), do: locality
   defp locality_of(_destination), do: nil
@@ -479,27 +632,26 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     do: {:noreply, socket}
 
   def handle_async(:localities, {:ok, {:ok, localities}}, socket) do
-    localities = localities |> Enum.filter(&locality_with_id?/1) |> Enum.take(@max_localities)
+    answered = Enum.filter(localities, &locality_with_id?/1)
 
-    {:noreply,
-     socket
-     |> assign(localities: localities, localities_state: :done, localities_error: nil)
-     |> after_lookup(:localities)}
+    socket =
+      assign(socket,
+        localities: Enum.take(answered, @max_localities),
+        localities_state: :done,
+        localities_error: nil
+      )
+
+    case suggested_locality(socket, answered) do
+      nil -> {:noreply, socket |> assign(suggested_query: nil) |> after_lookup(:localities)}
+      locality -> choose_suggested_locality(assign(socket, suggested_query: nil), locality)
+    end
   end
 
-  def handle_async(:localities, {:ok, {:error, reason}}, socket) do
-    {:noreply,
-     socket
-     |> assign(localities_state: :error, localities_error: lookup_error(reason))
-     |> after_lookup(:localities)}
-  end
+  def handle_async(:localities, {:ok, {:error, reason}}, socket),
+    do: {:noreply, locality_lookup_failed(socket, lookup_error(reason))}
 
-  def handle_async(:localities, {:exit, _reason}, socket) do
-    {:noreply,
-     socket
-     |> assign(localities_state: :error, localities_error: lookup_error(nil))
-     |> after_lookup(:localities)}
-  end
+  def handle_async(:localities, {:exit, _reason}, socket),
+    do: {:noreply, locality_lookup_failed(socket, lookup_error(nil))}
 
   def handle_async(:points, {:exit, {:shutdown, :cancel}}, socket), do: {:noreply, socket}
 
@@ -532,6 +684,32 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
      |> after_lookup(:points)}
   end
 
+  # The shopper did not ask for the suggested search, so its failure is not
+  # shown (the box stays filled, typing works as usual); their own searches
+  # say what went wrong.
+  defp locality_lookup_failed(socket, message) do
+    socket =
+      if suggested_answer?(socket),
+        do: assign(socket, localities_state: :idle, localities_error: nil, suggested_query: nil),
+        else: assign(socket, localities_state: :error, localities_error: message)
+
+    after_lookup(socket, :localities)
+  end
+
+  defp suggested_answer?(socket) do
+    %{suggested_query: suggested, locality_query: query} = socket.assigns
+    is_binary(suggested) and String.trim(query) == suggested
+  end
+
+  # A failure to store the city is not shown either: the list stays, as for
+  # several matches, and the shopper clicks.
+  defp choose_suggested_locality(socket, locality) do
+    case store_locality(socket, locality, :suggestion) do
+      {:ok, socket} -> {:noreply, socket}
+      {:error, _reason} -> {:noreply, socket}
+    end
+  end
+
   defp locality_with_id?(%Locality{id: id}), do: is_binary(id) and id != ""
   defp locality_with_id?(_other), do: false
   defp point_with_id?(%PickupPoint{id: id}), do: is_binary(id) and id != ""
@@ -551,7 +729,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   @impl true
   def handle_event("locality_search", params, socket) do
     text = params |> query_param() |> String.slice(0, @query_length)
-    socket = assign(socket, locality_query: text)
+    socket = socket |> assign(locality_query: text) |> drop_suggestion()
 
     if String.length(String.trim(text)) < 2 do
       {:noreply,
@@ -571,9 +749,11 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   def handle_event("choose_service", %{"service" => key}, socket) when is_binary(key) do
     %{snapshot: snapshot} = socket.assigns
 
-    # Not throttled and not compared with the service shown: it asks the
-    # carrier nothing, a click that is dropped leaves the browser's radio on a
-    # service the server never took, and choosing the one in effect is cheap.
+    # Not throttled and not compared with the service shown: it asks the carrier
+    # nothing itself (the editor session that follows may start the suggested
+    # search, which keeps the lookup interval), a click that is dropped leaves the
+    # browser's radio on a service the server never took, and choosing the one in
+    # effect is cheap.
     if Enum.any?(snapshot.choices, &(&1.key == key)),
       do: choose_service(socket, key),
       else: {:noreply, socket}
@@ -589,6 +769,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   def handle_event("change_locality", _params, socket) do
     {:noreply,
      socket
+     |> drop_suggestion()
      |> cancel_lookups()
      |> assign(
        locality: nil,
@@ -761,9 +942,24 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   end
 
   defp pick_locality(socket, locality) do
-    case Shop.set_cart_shipping_destination(socket.assigns.cart, %Destination{locality: locality}) do
+    case store_locality(drop_suggestion(socket), locality, :manual) do
+      {:ok, socket} -> {:noreply, socket}
+      {:error, reason} -> {:noreply, assign(socket, save_error: save_error(reason))}
+    end
+  end
+
+  defp store_locality(socket, locality, origin) do
+    cart = socket.assigns.cart
+
+    result =
+      case origin do
+        :suggestion -> Shop.update_suggested_shipping_city(cart, locality)
+        :manual -> Shop.set_cart_shipping_destination(cart, %Destination{locality: locality})
+      end
+
+    case result do
       {:ok, _cart} ->
-        {:noreply,
+        {:ok,
          socket
          |> cancel_lookups()
          |> assign(
@@ -782,7 +978,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
          |> maybe_load_points()}
 
       {:error, reason} ->
-        {:noreply, assign(socket, save_error: save_error(reason))}
+        {:error, reason}
     end
   end
 
@@ -796,7 +992,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   end
 
   defp stop_editing(socket) do
-    socket |> cancel_lookups() |> assign(@editor_state) |> assign(editing: false)
+    socket |> cancel_lookups() |> reset_editor() |> assign(editing: false)
   end
 
   defp put_postcode(form, %Locality{postcode: postcode}) when is_binary(postcode) do
@@ -931,6 +1127,10 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
               {gettext(
                 "The chosen point can't take this parcel (weight/size/value). Please choose another one."
               )}
+            </p>
+
+            <p :if={suggestion_note?(assigns)} id={"#{@id}-suggestion-hint"} class="text-base-content/60">
+              {gettext("From your billing address. Change it if the delivery goes elsewhere.")}
             </p>
 
             <.locality_search

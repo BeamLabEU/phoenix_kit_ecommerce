@@ -13,6 +13,7 @@ defmodule PhoenixKitEcommerce.ShipmentsTrackingTest do
   import ExUnit.CaptureLog
 
   alias PhoenixKit.Integrations
+  alias PhoenixKit.Integrations.Providers
   alias PhoenixKitEcommerce.{OrderFixtures, Shipment, Shipments}
   alias PhoenixKitEcommerce.Shipping.{ShipmentRef, TrackingUpdate}
   alias PhoenixKitEcommerce.Test.Shipping.{NoCancelProvider, StubProvider}
@@ -43,10 +44,17 @@ defmodule PhoenixKitEcommerce.ShipmentsTrackingTest do
       NoCancelProvider
     ])
 
+    # `Providers.all/0` caches in a process-global `:persistent_term`; a list
+    # cached by an earlier test (without the stub carrier) would make
+    # `add_connection("stub", ...)` fail with `:unknown_provider`.
+    Providers.clear_cache()
+
     on_exit(fn ->
       if previous,
         do: Application.put_env(:phoenix_kit_ecommerce, :shipping_providers, previous),
         else: Application.delete_env(:phoenix_kit_ecommerce, :shipping_providers)
+
+      Providers.clear_cache()
     end)
 
     StubProvider.put(%{notify: self()})

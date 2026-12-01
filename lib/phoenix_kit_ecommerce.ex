@@ -4862,15 +4862,28 @@ defmodule PhoenixKitEcommerce do
           {:ok, Cart.t()} | {:error, term()}
   def set_cart_shipping_destination(%Cart{} = cart, destination) do
     case cast_shipping_destination(destination) do
-      {:ok, destination} -> store_shipping_destination(cart, destination)
+      {:ok, destination} -> store_shipping_destination(cart, destination, :manual)
       :error -> {:error, :invalid_destination}
     end
   end
 
-  defp store_shipping_destination(cart, destination) do
+  @doc false
+  def update_suggested_shipping_city(%Cart{} = cart, locality) do
+    destination = if locality, do: %Destination{locality: locality}
+
+    case cast_shipping_destination(destination) do
+      {:ok, destination} -> store_shipping_destination(cart, destination, :suggestion)
+      :error -> {:error, :invalid_destination}
+    end
+  end
+
+  defp store_shipping_destination(cart, destination, origin) do
     result =
       repo().transaction(fn ->
         locked = lock_active_cart!(cart.uuid)
+
+        if origin == :suggestion and not suggestion_current?(cart, locked, destination),
+          do: repo().rollback(:invalid_destination)
 
         metadata =
           (locked.metadata || %{})
@@ -4878,12 +4891,30 @@ defmodule PhoenixKitEcommerce do
           |> CartQuote.drop_quote()
           |> remember_destination_service(locked)
 
+        metadata =
+          if origin == :suggestion and not is_nil(destination),
+            do: CartQuote.mark_suggested(metadata),
+            else: metadata
+
         locked
         |> write_cart_metadata!(metadata)
         |> recalculate_cart_totals!()
       end)
 
     broadcast_shipping_change(result)
+  end
+
+  defp suggestion_current?(cart, locked, destination) do
+    previous = cart_shipping_destination(locked)
+
+    replaceable? =
+      if is_nil(destination),
+        do: CartQuote.suggested?(locked.metadata) and previous == cart_shipping_destination(cart),
+        else: CartQuote.empty_destination?(previous)
+
+    replaceable? and locked.shipping_country == cart.shipping_country and
+      locked.shipping_method_uuid == cart.shipping_method_uuid and
+      CartQuote.service(locked.metadata) == CartQuote.service(cart.metadata)
   end
 
   # A place belongs to the service in effect when it was picked, including

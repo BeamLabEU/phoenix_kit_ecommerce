@@ -10,10 +10,12 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
 
   use PhoenixKitEcommerce.LiveCase, async: false
 
+  import Ecto.Query, only: [from: 2]
+
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Cart
-  alias PhoenixKitEcommerce.Shipping.{Destination, Locality, PickupPoint, Quote, Service}
+  alias PhoenixKitEcommerce.Shipping.{Address, Destination, Locality, PickupPoint, Quote, Service}
   alias PhoenixKitEcommerce.Test.Repo
   alias PhoenixKitEcommerce.Test.Shipping.StubProvider
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
@@ -1741,6 +1743,850 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
     end
   end
 
+  describe "checkout: the billing address offered as the delivery place" do
+    test "the only city of that name is chosen and its points are listed", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "springfield"})
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      refute has_element?(view, ps("locality-input"))
+      assert has_element?(view, "#{ps("points")} #{ps("point-P1")}")
+      assert has_element?(view, ps("suggestion-hint"))
+      assert_received {:stub_called, :search_localities, ["springfield"]}
+
+      # The city is on the cart, as when it is picked from the list: no point.
+      destination = cart |> reload() |> Shop.cart_shipping_destination()
+      assert %Locality{id: "L1"} = destination.locality
+      assert destination.pickup_point == nil
+    end
+
+    test "the carrier's spelling with diacritics is the same city", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [%Locality{id: "R1", name: "Rīga"}]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Riga"})
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Rīga")
+
+      assert %Locality{id: "R1"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "several cities of that name: the list is shown, with the city in the search box",
+         %{conn: conn} do
+      other = %Locality{id: "L3", name: "Springfield", region: "Other region"}
+      stub!(%{localities: fn _query -> {:ok, [@springfield, other]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
+      assert has_element?(view, ps("locality-option-L1"))
+      assert has_element?(view, ps("locality-option-L3"))
+      refute has_element?(view, ps("locality-selected"))
+      assert has_element?(view, ps("suggestion-hint"))
+      assert cart |> reload() |> Shop.cart_shipping_destination() == nil
+    end
+
+    test "a second city of that name beyond the cut of the list: still no choice", %{conn: conn} do
+      fillers = for n <- 1..14, do: %Locality{id: "F#{n}", name: "Springfield Fill #{n}"}
+      other = %Locality{id: "L9", name: "Springfield", region: "Other region"}
+      stub!(%{localities: fn _query -> {:ok, [@springfield] ++ fillers ++ [other]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      assert has_element?(view, ps("locality-option-L1"))
+      refute has_element?(view, ps("locality-option-L9"))
+      refute has_element?(view, ps("locality-selected"))
+      assert cart |> reload() |> Shop.cart_shipping_destination() == nil
+    end
+
+    test "only a longer name found: the list is shown and nothing is chosen", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Spring"})
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='Spring']")
+      assert has_element?(view, ps("locality-option-L1"))
+      refute has_element?(view, ps("locality-selected"))
+      assert cart |> reload() |> Shop.cart_shipping_destination() == nil
+    end
+
+    test "nothing found: the empty state, with the city in the search box to edit", %{conn: conn} do
+      stub!(%{
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:ok, []}
+        end
+      })
+
+      {conn, _cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
+      assert has_element?(view, ps("locality-results"), "Nothing found")
+      refute has_element?(view, ps("locality-selected"))
+
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      view |> element(ps("locality-option-L2")) |> render_click()
+
+      assert has_element?(view, ps("locality-selected"), "Kyiv")
+      refute has_element?(view, ps("suggestion-hint"))
+    end
+
+    test "an address service typed in: the form is filled in and nothing is saved",
+         %{conn: conn} do
+      stub!(%{services: [courier(:manual)]})
+      {conn, cart, _method} = cart_session(conn, service: "courier")
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{
+        "city" => "Tallinn",
+        "address_line1" => "Paldiski mnt 167-6",
+        "postal_code" => "10145"
+      })
+
+      assert has_element?(view, "#{ps("address-locality")}[value='Tallinn']")
+      assert has_element?(view, "#{ps("address-street")}[value='Paldiski mnt']")
+      assert has_element?(view, "#{ps("address-house")}[value='167']")
+      assert has_element?(view, "#{ps("address-apartment")}[value='6']")
+      assert has_element?(view, "#{ps("address-postcode")}[value='10145']")
+      assert has_element?(view, ps("suggestion-hint"))
+
+      # Shown, not submitted: the shopper still has to apply it.
+      assert cart |> reload() |> Shop.cart_shipping_destination() == nil
+      assert count_calls(:search_localities) == 0
+    end
+
+    test "an address service with a city search: the city is chosen, the form is filled in",
+         %{conn: conn} do
+      stub!(%{
+        services: [courier(:search)],
+        localities: fn _query -> {:ok, [@springfield]} end
+      })
+
+      {conn, cart, _method} = cart_session(conn, service: "courier")
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{
+        "city" => "Springfield",
+        "address_line1" => "Hauptstraße 5a",
+        "postal_code" => "10145"
+      })
+
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, "#{ps("address-house")}[value='5a']")
+      assert has_element?(view, "#{ps("address-postcode")}[value='10145']")
+
+      destination = cart |> reload() |> Shop.cart_shipping_destination()
+      assert %Locality{id: "L1"} = destination.locality
+      assert destination.address == nil
+    end
+
+    test "an address service offers the address again on the second visit of the step",
+         %{conn: conn} do
+      stub!(%{
+        services: [courier(:search)],
+        localities: fn _query -> {:ok, [@springfield]} end
+      })
+
+      {conn, cart, _method} = cart_session(conn, service: "courier")
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      billing = %{"city" => "Springfield", "address_line1" => "Hauptstraße 5a"}
+      to_shipping_step_with(view, billing)
+      settle(view)
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      # The city is on the cart; the address was never stored, so it is offered.
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, "#{ps("address-house")}[value='5a']")
+      assert has_element?(view, ps("suggestion-hint"))
+      assert cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:address) == nil
+    end
+
+    test "a partly stored address gets no billing blanks", %{conn: conn} do
+      stub!(%{services: [courier(:manual)]})
+      stored = %Destination{address: %Address{street: "Old Street"}}
+      {conn, _cart, _method} = cart_session(conn, service: "courier", destination: stored)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      billing =
+        Map.merge(complete_billing("US", "checkout-shipping"), %{
+          "address_line1" => "Hauptstraße 5a",
+          "postal_code" => "10145"
+        })
+
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      render_hook(view, "back_to_shipping", %{})
+      view |> element(ps("change")) |> render_click()
+
+      assert has_element?(view, "#{ps("address-street")}[value='Old Street']")
+      assert has_element?(view, "#{ps("address-house")}[value='']")
+      assert has_element?(view, "#{ps("address-postcode")}[value='']")
+      refute has_element?(view, ps("suggestion-hint"))
+    end
+
+    test "the address fills only blank fields: the carrier's postcode of a stored city stays",
+         %{conn: conn} do
+      stub!(%{services: [courier(:search)]})
+      stored = %Destination{locality: %Locality{id: "L1", name: "Springfield", postcode: "62701"}}
+      {conn, _cart, _method} = cart_session(conn, service: "courier", destination: stored)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"address_line1" => "Hauptstraße 5a", "postal_code" => "10145"})
+
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, "#{ps("address-postcode")}[value='62701']")
+    end
+
+    test "a city carried over from another service still gets the address offered",
+         %{conn: conn} do
+      branch_service = %Service{
+        key: "branch",
+        label: "To a branch",
+        destination: :pickup_point,
+        lookup: :search
+      }
+
+      stub!(%{services: [branch_service, courier(:search)]})
+
+      {conn, cart, _method} =
+        cart_session(conn,
+          services: ["branch", "courier"],
+          destination: %Destination{locality: @springfield}
+        )
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield", "address_line1" => "Hauptstraße 5a"})
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      refute has_element?(view, ps("suggestion-hint"))
+
+      view |> element(ps("service-courier")) |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, ps("suggestion-hint"))
+      assert reload(cart).metadata["shipping_service"] == "courier"
+    end
+
+    test "a late automatic write cannot replace or clear an explicit city choice", %{conn: conn} do
+      {_conn, empty, _method} = cart_session(conn)
+      {:ok, suggested} = Shop.update_suggested_shipping_city(empty, @springfield)
+
+      {:ok, manual} =
+        Shop.set_cart_shipping_destination(suggested, %Destination{locality: @springfield})
+
+      assert {:error, :invalid_destination} = Shop.update_suggested_shipping_city(empty, @kyiv)
+      assert {:error, :invalid_destination} = Shop.update_suggested_shipping_city(suggested, nil)
+      assert Shop.cart_shipping_destination(reload(manual)).locality.id == @springfield.id
+    end
+
+    test "billing changed to another city: the city offered before gives way to the new one",
+         %{conn: conn} do
+      stub!(%{
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:ok, [@springfield]}
+        end
+      })
+
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      billing = Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => "Kyiv"})
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Kyiv")
+      assert has_element?(view, ps("suggestion-hint"))
+
+      assert %Locality{id: "L2"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "billing changed to the same city, spelled otherwise: nothing is dropped or searched",
+         %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      flush_calls(:search_localities)
+
+      view |> element("#checkout-shipping-back") |> render_click()
+
+      billing =
+        Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => " SPRINGFIELD! "})
+
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert count_calls(:search_localities) == 0
+
+      assert %Locality{id: "L1"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "billing changed to another city: a point on the cart is the shopper's and stays",
+         %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      view |> element(ps("point-P1")) |> render_click()
+      settle(view)
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      billing = Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => "Kyiv"})
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      render_hook(view, "back_to_shipping", %{})
+      settle(view)
+
+      destination = cart |> reload() |> Shop.cart_shipping_destination()
+      assert %PickupPoint{id: "P1"} = destination.pickup_point
+      assert %Locality{id: "L1"} = destination.locality
+    end
+
+    test "a preselected delivery city matching the old billing city stays on the cart", %{
+      conn: conn
+    } do
+      {conn, cart, _method} =
+        cart_session(conn, destination: %Destination{locality: @springfield})
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      view |> element("#checkout-shipping-back") |> render_click()
+      to_shipping_step_with(view, %{"city" => "Kyiv"})
+      settle(view)
+
+      assert Shop.cart_shipping_destination(reload(cart)).locality.id == @springfield.id
+      assert count_calls(:search_localities) == 0
+    end
+
+    test "billing changed, but the shopper chose their own city: it stays", %{conn: conn} do
+      stub!(%{
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:ok, [@springfield]}
+        end
+      })
+
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      view |> element(ps("locality-change")) |> render_click()
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      view |> element(ps("locality-option-L2")) |> render_click()
+      flush_calls(:search_localities)
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      billing = Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => "Tartu"})
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Kyiv")
+      assert count_calls(:search_localities) == 0
+
+      assert %Locality{id: "L2"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "a pickup point typed in gets the city", %{conn: conn} do
+      stub!(%{services: [manual_branch()]})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+
+      assert has_element?(view, "#{ps("manual-locality")}[value='Springfield']")
+      assert has_element?(view, ps("suggestion-hint"))
+      assert cart |> reload() |> Shop.cart_shipping_destination() == nil
+    end
+
+    test "a place already on the cart wins", %{conn: conn} do
+      {conn, _cart, _method} = cart_session(conn, destination: %Destination{locality: @kyiv})
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Kyiv")
+      refute has_element?(view, ps("suggestion-hint"))
+      assert count_calls(:search_localities) == 0
+    end
+
+    test "a point or an address on the cart, with no city, wins too", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      stored = %Destination{pickup_point: %PickupPoint{id: "P2", name: "Locker 2"}}
+      {conn, cart, _method} = cart_session(conn, destination: stored)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      billing = Map.merge(complete_billing("US", "checkout-shipping"), %{"city" => "Springfield"})
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      render_hook(view, "back_to_shipping", %{})
+      settle(view)
+      view |> element(ps("change")) |> render_click()
+      settle(view)
+
+      refute has_element?(view, ps("suggestion-hint"))
+      assert count_calls(:search_localities) == 0
+      destination = cart |> reload() |> Shop.cart_shipping_destination()
+      assert %PickupPoint{id: "P2"} = destination.pickup_point
+      assert destination.locality == nil
+    end
+
+    test "after the shopper changes the city, it is not offered again", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, _cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      flush_calls(:search_localities)
+
+      view |> element(ps("locality-change")) |> render_click()
+      assert has_element?(view, "#{ps("locality-input")}[value='']")
+      refute has_element?(view, ps("suggestion-hint"))
+
+      # The cart changes under the picker (the parent passes the new cart down);
+      # the picker does not start over.
+      {:ok, _cart} = Shop.add_to_cart(reload_cart_of(view), physical_product!(), 1)
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='']")
+      refute has_element?(view, ps("locality-selected"))
+      assert count_calls(:search_localities) == 0
+    end
+
+    test "the answer to the suggested search, after the shopper typed something else, picks nothing",
+         %{conn: conn} do
+      stub!(%{localities: gated_localities(self())})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      assert_receive {:locality_search, first, "Springfield"}
+
+      # The shopper types while the suggested search is on its way.
+      view |> form(ps("locality-form"), %{"q" => "Spr"}) |> render_change()
+
+      send(first, :answer)
+      assert_receive {:locality_search, second, "Spr"}, 5_000
+      send(second, :answer)
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='Spr']")
+      assert has_element?(view, ps("locality-option-L1"))
+      refute has_element?(view, ps("locality-selected"))
+      assert cart |> reload() |> Shop.cart_shipping_destination() == nil
+    end
+
+    test "the answer to the suggested search, after a place reached the cart, changes nothing",
+         %{conn: conn} do
+      stub!(%{localities: gated_localities(self())})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      assert_receive {:locality_search, worker, "Springfield"}
+
+      # Someone else (another tab) settles the place while the search is out.
+      {:ok, _cart} = Shop.set_cart_shipping_destination(reload(cart), branch("P2"))
+      send(view.pid, {:shipping_selected, reload_cart_of(view)})
+      _ = :sys.get_state(view.pid)
+
+      send(worker, :answer)
+      settle(view)
+
+      destination = cart |> reload() |> Shop.cart_shipping_destination()
+      assert %PickupPoint{id: "P2"} = destination.pickup_point
+    end
+
+    test "the cart page offers nothing: it knows no billing address", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, _cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/cart")
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='']")
+      refute has_element?(view, ps("suggestion-hint"))
+      refute has_element?(view, ps("locality-selected"))
+      assert count_calls(:search_localities) == 0
+    end
+
+    test "with shipping chosen at checkout, a guest's billing city is chosen once the method is",
+         %{conn: conn} do
+      PhoenixKit.Settings.update_setting_with_module(
+        "shop_shipping_selection_position",
+        "checkout",
+        "shop"
+      )
+
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+      {conn, cart, method} = cart_session(conn)
+      {:ok, _cart} = Shop.clear_cart_shipping(cart)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"}, picker?: false)
+      refute has_element?(view, ps("locality-input"))
+
+      view
+      |> element("#checkout-shipping-method-#{method.uuid} input[type='radio']")
+      |> render_click()
+
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, "#{ps("points")} #{ps("point-P1")}")
+      assert has_element?(view, ps("suggestion-hint"))
+    end
+
+    test "a signed-in shopper's saved billing profile is offered", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+
+      {conn, cart, _method} =
+        user_cart_session(conn, %{"city" => "Springfield", "address_line1" => "1 Test Street"})
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      settle(view)
+
+      assert has_element?(view, "#checkout-shipping-step")
+      assert has_element?(view, ps("locality-selected"), "Springfield")
+      assert has_element?(view, ps("suggestion-hint"))
+      assert_received {:stub_called, :search_localities, ["Springfield"]}
+
+      assert %Locality{id: "L1"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "the page before it connects fills the box and starts no search", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+
+      {conn, _cart, _method} =
+        user_cart_session(conn, %{"city" => "Springfield", "address_line1" => "1 Test Street"})
+
+      html = conn |> get("/checkout") |> html_response(200)
+      document = LazyHTML.from_fragment(html)
+
+      input = LazyHTML.query(document, ps("locality-input"))
+      assert LazyHTML.attribute(input, "value") == ["Springfield"]
+      assert Enum.count(LazyHTML.query(document, ps("suggestion-hint"))) == 1
+      # No "Searching..." that nothing will ever answer.
+      assert Enum.empty?(LazyHTML.query(document, "#{ps("locality-results")} .loading"))
+      assert count_calls(:search_localities) == 0
+    end
+
+    test "an address with no city has nothing to offer a city search, and says nothing",
+         %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+
+      {conn, _cart, _method} =
+        user_cart_session(conn, %{"city" => "", "address_line1" => "1 Test Street"})
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      settle(view)
+
+      assert has_element?(view, "#checkout-shipping-step")
+      assert has_element?(view, "#{ps("locality-input")}[value='']")
+      refute has_element?(view, ps("suggestion-hint"))
+      assert count_calls(:search_localities) == 0
+    end
+
+    test "a service that asks for no place gets no offer", %{conn: conn} do
+      stub!(%{
+        services: [%Service{key: "branch", label: "Flat", destination: :none, lookup: :search}]
+      })
+
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      view |> fill_billing_form(country: "US") |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      refute has_element?(view, ps("suggestion-hint"))
+      refute has_element?(view, ps("locality-input"))
+      assert count_calls(:search_localities) == 0
+      assert cart |> reload() |> Shop.cart_shipping_destination() == nil
+    end
+
+    test "another service is a new session: the city is offered again", %{conn: conn} do
+      branch_service = %Service{
+        key: "branch",
+        label: "To a branch",
+        destination: :pickup_point,
+        lookup: :search
+      }
+
+      other = %Locality{id: "L3", name: "Springfield", region: "Other region"}
+
+      stub!(%{
+        services: [branch_service, courier(:search)],
+        localities: fn _query -> {:ok, [@springfield, other]} end
+      })
+
+      {conn, _cart, _method} = cart_session(conn, services: ["branch", "courier"])
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
+
+      # The shopper types something else, then moves to another service.
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      assert has_element?(view, "#{ps("locality-input")}[value='Kyiv']")
+      refute has_element?(view, ps("suggestion-hint"))
+
+      view |> element(ps("service-courier")) |> render_click()
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
+      assert has_element?(view, ps("suggestion-hint"))
+    end
+
+    test "quick service switches ask the carrier no faster than the lookup interval",
+         %{conn: conn} do
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_lookup_interval, 400)
+
+      branch_service = %Service{
+        key: "branch",
+        label: "To a branch",
+        destination: :pickup_point,
+        lookup: :search
+      }
+
+      other = %Locality{id: "L3", name: "Springfield", region: "Other region"}
+
+      stub!(%{
+        services: [branch_service, courier(:search)],
+        localities: fn _query -> {:ok, [@springfield, other]} end
+      })
+
+      {conn, _cart, _method} = cart_session(conn, services: ["branch", "courier"])
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+      assert count_calls(:search_localities) == 1
+
+      for key <- ~w(courier branch courier branch courier) do
+        view |> element(ps("service-#{key}")) |> render_click()
+      end
+
+      # Five new editor sessions inside one interval: none asked at once.
+      assert count_calls(:search_localities) == 0
+
+      # The last one still gets its search, once the interval has passed.
+      assert_receive {:stub_called, :search_localities, ["Springfield"]}, 3_000
+      settle(view)
+      assert has_element?(view, ps("locality-option-L1"))
+      assert has_element?(view, ps("locality-option-L3"))
+      assert count_calls(:search_localities) == 0
+
+      # And no second, duplicate search follows it.
+      refute_receive {:stub_called, :search_localities, _}, 800
+    end
+
+    test "an error answer to the suggested search shows nothing; the shopper's own still does",
+         %{conn: conn} do
+      stub!(%{
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:error, :rate_limited}
+        end
+      })
+
+      {conn, _cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
+      refute has_element?(view, ps("locality-results"), "busy")
+      refute has_element?(view, ps("locality-results"), "Nothing found")
+
+      # Typing works as usual, and a search of the shopper's that fails says so.
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      assert has_element?(view, ps("locality-option-L2"))
+
+      view |> form(ps("locality-form"), %{"q" => "Other"}) |> render_change()
+      settle(view)
+      assert has_element?(view, ps("locality-results"), "busy")
+    end
+
+    test "a failed automatic choice shows no error, only the list", %{conn: conn} do
+      stub!(%{localities: gated_localities(self())})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      assert_receive {:locality_search, worker, "Springfield"}
+
+      # The cart stops being active (converted in another tab) while it is out.
+      Repo.update_all(from(c in Cart, where: c.uuid == ^cart.uuid), set: [status: "converted"])
+
+      send(worker, :answer)
+      settle(view)
+
+      refute has_element?(view, ps("save-error"))
+      assert has_element?(view, ps("locality-option-L1"))
+      assert has_element?(view, "#{ps("locality-input")}[value='Springfield']")
+    end
+
+    test "the note follows what of the suggestion is on the page (address service, city search)",
+         %{conn: conn} do
+      other = %Locality{id: "L3", name: "Springfield", region: "Other region"}
+
+      stub!(%{
+        services: [courier(:search)],
+        localities: fn
+          "Kyiv" -> {:ok, [@kyiv]}
+          _query -> {:ok, [@springfield, other]}
+        end
+      })
+
+      {conn, _cart, _method} = cart_session(conn, service: "courier")
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      to_shipping_step_with(view, %{"city" => "Springfield", "address_line1" => "Hauptstraße 5a"})
+      settle(view)
+
+      # The suggested city is in the search box.
+      assert has_element?(view, ps("suggestion-hint"))
+
+      # The shopper types their own city: the box no longer holds the suggestion,
+      # and the address form, with its suggested values, is not on the page yet.
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      refute has_element?(view, ps("suggestion-hint"))
+
+      # Choosing it brings the address form, holding the suggested street.
+      view |> element(ps("locality-option-L2")) |> render_click()
+      assert has_element?(view, "#{ps("address-street")}[value='Hauptstraße']")
+      assert has_element?(view, ps("suggestion-hint"))
+
+      # Changing the city takes the form away again.
+      view |> element(ps("locality-change")) |> render_click()
+      refute has_element?(view, ps("address-form"))
+      refute has_element?(view, ps("suggestion-hint"))
+    end
+
+    test "of two saved profiles, the one the shopper selected is offered", %{conn: conn} do
+      tartu = %Locality{id: "T1", name: "Tartu"}
+      narva = %Locality{id: "N1", name: "Narva"}
+
+      stub!(%{
+        localities: fn
+          "Narva" -> {:ok, [narva]}
+          _query -> {:ok, [tartu]}
+        end
+      })
+
+      {conn, cart, _method} = user_cart_session(conn, %{"city" => "Tartu"})
+      user = Process.get(:picker_user)
+
+      {:ok, second} =
+        Billing.create_billing_profile(user, %{
+          "first_name" => "Other",
+          "last_name" => "Person",
+          "email" => user.email,
+          "address_line1" => "2 Other Road",
+          "city" => "Narva",
+          "postal_code" => "20308",
+          "country" => "US"
+        })
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      settle(view)
+      assert has_element?(view, ps("locality-selected"), "Tartu")
+
+      view |> element("#checkout-shipping-back") |> render_click()
+      render_click(view, "select_profile", %{"profile_uuid" => second.uuid})
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      settle(view)
+
+      assert has_element?(view, ps("locality-selected"), "Narva")
+
+      assert %Locality{id: "N1"} =
+               cart |> reload() |> Shop.cart_shipping_destination() |> Map.get(:locality)
+    end
+
+    test "a payment that asks for no billing address offers none", %{conn: conn} do
+      stub!(%{localities: fn _query -> {:ok, [@springfield]} end})
+
+      case Billing.get_payment_option_by_code("cod") do
+        nil -> :ok
+        cod -> {:ok, _} = Billing.update_payment_option(cod, %{"active" => false})
+      end
+
+      _stripe = ensure_payment_option("stripe", requires_billing_profile: false)
+
+      {conn, _cart, _method} = user_cart_session(conn, %{"city" => "Springfield"}, cod?: false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      settle(view)
+
+      assert has_element?(view, "#checkout-shipping-step")
+      assert has_element?(view, ps("locality-input"))
+      refute has_element?(view, ps("suggestion-hint"))
+      assert count_calls(:search_localities) == 0
+    end
+  end
+
   # -- helpers ----------------------------------------------------------
 
   defp stub!(overrides \\ %{}) do
@@ -1967,6 +2813,56 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
     end
 
     :ok
+  end
+
+  # Billing filled in (the form of `complete_billing/2` with `billing` on top),
+  # on to the shipping step.
+  defp to_shipping_step_with(view, billing, opts \\ []) do
+    billing = Map.merge(complete_billing("US", "checkout-shipping"), billing)
+
+    view |> form("#checkout-billing-form", billing: billing) |> render_change()
+    view |> element("button[phx-click='proceed_to_review']") |> render_click()
+    assert has_element?(view, "#checkout-shipping-step")
+    if Keyword.get(opts, :picker?, true), do: assert(has_element?(view, ps("editor")))
+    :ok
+  end
+
+  # A signed-in shopper with a saved billing profile (the default one), a
+  # shippable cart and the stub method chosen, no place yet.
+  defp user_cart_session(conn, profile, opts \\ []) do
+    user = PhoenixKitEcommerce.DataCase.fixture_user()
+    method = method!([])
+
+    {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)
+    {:ok, cart} = Shop.add_to_cart(cart, physical_product!(), 1)
+    {:ok, cart} = Shop.set_cart_shipping(cart, method, "US")
+
+    {:ok, cart} =
+      if Keyword.get(opts, :cod?, true),
+        do: Shop.set_cart_payment_option(cart, ensure_payment_option("cod")),
+        else: {:ok, cart}
+
+    {:ok, _profile} =
+      Billing.create_billing_profile(
+        user,
+        Map.merge(
+          %{
+            "first_name" => "Saved",
+            "last_name" => "Person",
+            "email" => user.email,
+            "address_line1" => "9 Saved Road",
+            "city" => "Tartu",
+            "postal_code" => "50090",
+            "country" => "US"
+          },
+          profile
+        )
+      )
+
+    scope = fake_scope(user_uuid: user.uuid, email: user.email)
+    Process.put(:picker_id, "shipping-picker-#{method.uuid}")
+    Process.put(:picker_user, user)
+    {Plug.Test.init_test_session(conn, %{"phoenix_kit_test_scope" => scope}), cart, method}
   end
 
   # Billing filled, on to the shipping step (the cart has no place yet).

@@ -46,6 +46,7 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   alias PhoenixKitEcommerce.ShippingMethod
 
   @destination_key "shipping_destination"
+  @suggested_key "shipping_destination_suggested"
   @quote_key "shipping_quote"
   @service_key "shipping_service"
   @statuses [:ok, :fallback, :unavailable]
@@ -88,10 +89,18 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   """
   @spec put_destination(map(), Destination.t() | nil) :: map()
   def put_destination(metadata, destination) do
+    metadata = Map.delete(metadata, @suggested_key)
+
     if empty_destination?(destination),
       do: Map.delete(metadata, @destination_key),
       else: Map.put(metadata, @destination_key, Destination.to_map(destination))
   end
+
+  @doc false
+  def mark_suggested(metadata), do: Map.put(metadata, @suggested_key, true)
+
+  @doc false
+  def suggested?(metadata), do: is_map(metadata) and metadata[@suggested_key] == true
 
   @doc "Removes the stored quote."
   @spec drop_quote(map()) :: map()
@@ -114,7 +123,7 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   @doc "Removes the stored destination, service choice and quote."
   @spec drop_all(map()) :: map()
   def drop_all(metadata) do
-    metadata |> drop_quote() |> Map.drop([@destination_key, @service_key])
+    metadata |> drop_quote() |> Map.drop([@destination_key, @service_key, @suggested_key])
   end
 
   @doc "Whether the metadata holds a destination, a service choice or a quote."
