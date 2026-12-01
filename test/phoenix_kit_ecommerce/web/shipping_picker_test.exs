@@ -2014,6 +2014,44 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert Shop.cart_shipping_destination(reload(manual)).locality.id == @springfield.id
     end
 
+    test "an automatic write for a cart view the shopper has since changed is refused", %{
+      conn: conn
+    } do
+      # The method changed after this cart was read (another tab picked another one).
+      {_conn, cart, _method} = cart_session(conn)
+      {:ok, _changed} = Shop.set_cart_shipping(cart, method!([]), "US")
+
+      assert {:error, :invalid_destination} =
+               Shop.update_suggested_shipping_city(cart, @springfield)
+
+      assert Shop.cart_shipping_destination(reload(cart)) == nil
+
+      # The country changed after this cart was read.
+      {_conn, cart, _method} = cart_session(conn)
+      {:ok, _changed} = Shop.set_cart_shipping_country(cart, "EE")
+
+      assert {:error, :invalid_destination} =
+               Shop.update_suggested_shipping_city(cart, @springfield)
+
+      assert Shop.cart_shipping_destination(reload(cart)) == nil
+
+      # The service changed after this cart was read.
+      stub!(%{
+        services: [
+          %Service{key: "branch", label: "Branch", destination: :pickup_point, lookup: :search},
+          %Service{key: "locker", label: "Locker", destination: :pickup_point, lookup: :search}
+        ]
+      })
+
+      {_conn, cart, _method} = cart_session(conn, services: ["branch", "locker"])
+      {:ok, _changed} = Shop.set_cart_shipping_service(cart, "locker")
+
+      assert {:error, :invalid_destination} =
+               Shop.update_suggested_shipping_city(cart, @springfield)
+
+      assert Shop.cart_shipping_destination(reload(cart)) == nil
+    end
+
     test "billing changed to another city: the city offered before gives way to the new one",
          %{conn: conn} do
       stub!(%{
