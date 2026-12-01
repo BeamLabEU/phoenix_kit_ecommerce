@@ -1024,8 +1024,13 @@ settings-layer error.
   `"options"` (`[%{"key", "value", "label"}]`: option key, value key, and the
   label the buyer saw; a line without value keys is identified by its labels).
   Lines are grouped by Warehouse's own `PhoenixKitWarehouse.LineOptions.line_key/1`,
-  so the shop never sends what Warehouse would refuse as a duplicate. A Warehouse
-  without that module keeps getting summed lines (logged once per node) and the
+  so the shop never sends what Warehouse would refuse as a duplicate. Before
+  grouping, texts lose control characters and are cut to 255 characters, a key
+  counts once and at most 20 options are kept (Warehouse's limits). Should
+  Warehouse still refuse a write-off's lines (`:invalid_lines`,
+  `:duplicate_lines`), the order is written off again with one summed line per
+  item and a warning is logged. A Warehouse without that module (`line_key/1`
+  and `text/1`) keeps getting summed lines (logged once per node) and the
   switch cannot be turned on. The refund receipt mirrors the lines of the posted
   sale, whatever the setting says by then. Stock, shortages and the low-stock
   reminder stay per item. Independent of the tracking switch.

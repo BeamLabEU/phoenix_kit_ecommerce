@@ -107,6 +107,51 @@ defmodule PhoenixKitEcommerce.WarehouseLinesByOptionsTest do
              summary(Kind.item_lines([listed]))
   end
 
+  test "on: a list value is the same line whatever order it was stored in" do
+    turn_on()
+
+    listed = fn values, labels ->
+      line(1, "a", "A", %{
+        "selected_specs" => %{"extras" => labels},
+        "selected_spec_keys" => %{"extras" => values}
+      })
+    end
+
+    assert [{"2", [%{"value" => "a, b", "label" => "A, B"}]}] =
+             summary(
+               Kind.item_lines([listed.(["b", "a"], ["B", "A"]), listed.(~w(a b), ~w(A B))])
+             )
+  end
+
+  test "on: option keys that differ only in spaces or control characters are one option" do
+    turn_on()
+
+    doubled =
+      line(1, "m", "M", %{
+        "selected_specs" => %{"size" => "M", " size " => "M", "si\u0000ze" => "M"},
+        "selected_spec_keys" => %{"size" => "m", " size " => "m", "si\u0000ze" => "m"}
+      })
+
+    assert [{"3", [%{"key" => "size", "value" => "m", "label" => "M"}]}] =
+             summary(Kind.item_lines([doubled, line(2, "m", "M")]))
+  end
+
+  test "on: options are kept within what Warehouse takes" do
+    turn_on()
+    long = String.duplicate("ä", 300)
+    keys = for n <- 10..34, do: "k#{n}"
+
+    many =
+      line(1, "m", "M", %{
+        "selected_specs" => Map.new(keys, &{&1, long}),
+        "selected_spec_keys" => Map.new(keys, &{&1, "v"})
+      })
+
+    assert [%{"options" => options}] = Kind.item_lines([many])
+    assert Enum.map(options, & &1["key"]) == Enum.take(keys, 20)
+    assert Enum.all?(options, &(&1["label"] == String.duplicate("ä", 255)))
+  end
+
   test "on: lines with and without options stay apart, and one without has no key" do
     turn_on()
 
@@ -132,6 +177,60 @@ defmodule PhoenixKitEcommerce.WarehouseLinesByOptionsTest do
 
     assert length(String.split(log, "cannot keep product options")) == 2
     refute StockTracking.split_lines_by_options?()
+  end
+
+  test "a Warehouse with only half of what the shop calls cannot take options" do
+    Application.put_env(:phoenix_kit_ecommerce, :stock_tracking_modules,
+      line_options: PhoenixKitEcommerce.Test.LineKeyOnly
+    )
+
+    refute StockTracking.line_options_supported?()
+
+    assert {:error, :warehouse_without_line_options} = StockTracking.set_lines_by_options(true)
+  end
+
+  test "a line's name is followed by its options, and stands for them when it has none" do
+    options = [option("m", "M")]
+
+    assert StockTracking.line_name(%{"name" => "Shirt", "options" => options}) ==
+             "Shirt (Size: M)"
+
+    for name <- [nil, "", "  "] do
+      assert StockTracking.line_name(%{"name" => name, "options" => options}) == "Size: M"
+    end
+
+    assert StockTracking.line_name(%{"name" => "Shirt"}) == "Shirt"
+  end
+
+  describe "the stand-in for Warehouse's line options" do
+    @describetag :warehouse_line_options
+
+    @compile {:no_warn_undefined, [PhoenixKitWarehouse.LineOptions]}
+
+    test "answers as the real module does" do
+      m = option("m", "M")
+      red = %{"key" => "color", "value" => "red"}
+
+      lines = [
+        %{"item_uuid" => @item, "name" => "Shirt"},
+        %{"item_uuid" => @item, "options" => nil},
+        %{"item_uuid" => @item, "options" => []},
+        %{"item_uuid" => @item, "options" => [m, red]},
+        %{"item_uuid" => @item, "options" => [red, Map.put(m, "label", "Medium")]},
+        %{"item_uuid" => @item, "options" => [%{"key" => "main_color", "value" => "red"}]},
+        %{"item_uuid" => @item, "options" => [Map.put(m, "name", "Suurus")]}
+      ]
+
+      for line <- lines do
+        assert FakeWarehouse.LineOptions.line_key(line) ==
+                 PhoenixKitWarehouse.LineOptions.line_key(line),
+               inspect(line)
+
+        assert FakeWarehouse.LineOptions.text(line) ==
+                 PhoenixKitWarehouse.LineOptions.text(line),
+               inspect(line)
+      end
+    end
   end
 
   test "the setting is stored under the shop module and turned off again" do

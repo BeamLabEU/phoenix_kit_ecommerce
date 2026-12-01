@@ -203,7 +203,8 @@ defmodule PhoenixKitEcommerce.StockTracking do
   def line_options_supported? do
     line_options = module(:line_options, PhoenixKitWarehouse.LineOptions)
 
-    Code.ensure_loaded?(line_options) and function_exported?(line_options, :line_key, 1)
+    Code.ensure_loaded?(line_options) and function_exported?(line_options, :line_key, 1) and
+      function_exported?(line_options, :text, 1)
   end
 
   @doc """
@@ -236,13 +237,22 @@ defmodule PhoenixKitEcommerce.StockTracking do
   def warehouse_line_key(line),
     do: module(:line_options, PhoenixKitWarehouse.LineOptions).line_key(line)
 
-  @doc "A document line's name, followed by its options when it has any."
+  @doc """
+  A document line's name, followed by its options when it has any; the options
+  alone for a line without a name.
+  """
   @spec line_name(map()) :: String.t() | nil
   def line_name(%{"options" => [_ | _]} = line) do
-    if line_options_supported?(),
-      do:
-        "#{line["name"]} (#{module(:line_options, PhoenixKitWarehouse.LineOptions).text(line)})",
-      else: line["name"]
+    with true <- line_options_supported?(),
+         text when is_binary(text) <-
+           module(:line_options, PhoenixKitWarehouse.LineOptions).text(line) do
+      case String.trim(line["name"] || "") do
+        "" -> text
+        name -> "#{name} (#{text})"
+      end
+    else
+      _ -> line["name"]
+    end
   end
 
   def line_name(line), do: line["name"]

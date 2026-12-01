@@ -480,6 +480,109 @@ defmodule PhoenixKitEcommerce.OrderStockHandlerTest do
     end
   end
 
+  describe "a warehouse that refuses the options" do
+    setup ctx do
+      keeper = keeper!()
+
+      Application.put_env(:phoenix_kit_ecommerce, :stock_tracking_modules,
+        goods_issues: PhoenixKitEcommerce.OrderStockHandlerTest.RefusesOptions,
+        line_options: PhoenixKitEcommerce.Test.FakeWarehouse.LineOptions
+      )
+
+      {:ok, true} = StockTracking.set_lines_by_options(true)
+
+      on_exit(fn ->
+        Application.delete_env(:phoenix_kit_ecommerce, :stock_tracking_modules)
+
+        PhoenixKit.Settings.update_boolean_setting_with_module(
+          "shop_warehouse_lines_by_options",
+          false,
+          "shop"
+        )
+      end)
+
+      lines =
+        for {quantity, size} <- [{2, "M"}, {1, "L"}] do
+          product_line(ctx.vase, quantity, %{
+            "selected_specs" => %{"size" => size},
+            "selected_spec_keys" => %{"size" => String.downcase(size)}
+          })
+        end
+
+      %{keeper: keeper, lines: lines}
+    end
+
+    defp posted_lines do
+      receive do
+        {:create_and_post, lines} -> [lines | posted_lines()]
+      after
+        0 -> []
+      end
+    end
+
+    test "writes the order off with one summed line per item, and logs it", ctx do
+      order = paid_order(ctx.user, ctx.lines)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert :ok = Handler.handle_order_event(:paid, order)
+        end)
+
+      assert log =~ "refused the product options"
+      assert log =~ order.order_number
+
+      assert [split, summed] = posted_lines()
+      assert length(split) == 2
+      assert [%{"issued_quantity" => "3"} = line] = summed
+      refute Map.has_key?(line, "options")
+
+      {:ok, false} = StockTracking.set_lines_by_options(false)
+
+      assert summed ==
+               order.line_items
+               |> PhoenixKitEcommerce.WarehouseSourceKind.item_lines()
+               |> Enum.map(&Map.put(&1, "issued_quantity", &1["required_quantity"]))
+
+      assert [%{status: "posted"}] = issues()
+      assert Decimal.equal?(on_hand(ctx.vase.uuid), 2)
+    end
+
+    test "still tells the keeper of a shortage, per item", ctx do
+      put_stock!(ctx.vase.uuid, 2)
+
+      assert :ok = Handler.handle_order_event(:paid, paid_order(ctx.user, ctx.lines))
+
+      assert issues() == []
+      assert [text | _] = notification_texts_for_action(@action)
+      assert text =~ "Vase (needs 3, 2 on hand)"
+    end
+
+    test "passes on a refusal of the summed lines, after one retry", ctx do
+      Process.put(:refuse_everything, true)
+      order = paid_order(ctx.user, ctx.lines)
+
+      assert {:error, :invalid_lines} = Handler.handle_order_event(:paid, order)
+      assert [_split, _summed] = posted_lines()
+    end
+
+    test "falls back from a duplicate-lines refusal too", ctx do
+      Process.put(:refusal, {:duplicate_lines, [ctx.vase.uuid]})
+
+      assert :ok = Handler.handle_order_event(:paid, paid_order(ctx.user, ctx.lines))
+
+      assert [_split, [%{"issued_quantity" => "3"}]] = posted_lines()
+      assert [%{status: "posted"}] = issues()
+    end
+
+    test "does not retry lines that carried no options", ctx do
+      Process.put(:refuse_everything, true)
+      order = paid_order(ctx.user, [product_line(ctx.vase, 1)])
+
+      assert {:error, :invalid_lines} = Handler.handle_order_event(:paid, order)
+      assert [_only] = posted_lines()
+    end
+  end
+
   describe "a write-off that reaches the minimum" do
     setup ctx do
       keeper = keeper!()
@@ -623,5 +726,21 @@ defmodule PhoenixKitEcommerce.OrderStockHandlerTest.RefundDuringWriteOff do
       order_uuid |> PhoenixKitBilling.get_order() |> PhoenixKitBilling.mark_order_refunded()
 
     PhoenixKitWarehouse.GoodsIssues.create_and_post(attrs, performed_by)
+  end
+end
+
+defmodule PhoenixKitEcommerce.OrderStockHandlerTest.RefusesOptions do
+  @moduledoc false
+
+  @compile {:no_warn_undefined, [PhoenixKitWarehouse.GoodsIssues]}
+
+  # Refuses any line that carries options; everything with `:refuse_everything`
+  # in the process dictionary. The handler runs in the test process.
+  def create_and_post(%{lines: lines} = attrs, performed_by) do
+    send(self(), {:create_and_post, lines})
+
+    if Process.get(:refuse_everything) || Enum.any?(lines, &Map.has_key?(&1, "options")),
+      do: {:error, Process.get(:refusal, :invalid_lines)},
+      else: PhoenixKitWarehouse.GoodsIssues.create_and_post(attrs, performed_by)
   end
 end

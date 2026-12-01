@@ -125,8 +125,18 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
   @doc "`build_lines/2`'s lines, from the stored `line_items` of an order."
   @spec item_lines([map()] | nil) :: [map()]
   def item_lines(line_items) do
-    pairs = line_items |> List.wrap() |> Enum.flat_map(&product_line/1)
-    split? = pairs != [] and StockTracking.split_lines_by_options?()
+    pairs = product_lines(line_items)
+    to_lines(pairs, pairs != [] and StockTracking.split_lines_by_options?())
+  end
+
+  @doc "`item_lines/1` as with lines-by-options off: one summed line per item."
+  @spec summed_item_lines([map()] | nil) :: [map()]
+  def summed_item_lines(line_items), do: line_items |> product_lines() |> to_lines(false)
+
+  defp product_lines(line_items),
+    do: line_items |> List.wrap() |> Enum.flat_map(&product_line/1)
+
+  defp to_lines(pairs, split?) do
     rows = Enum.map(pairs, &row(&1, split?))
     grouped = Enum.group_by(rows, & &1.group, & &1.line)
     facts = rows |> Enum.map(& &1.item_uuid) |> Enum.uniq() |> catalogue_facts()
@@ -150,9 +160,14 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
     %{item_uuid: item_uuid, line: line, options: options, group: group}
   end
 
+  # Warehouse's limits on the options of a line and on each of their texts.
+  @max_options 20
+  @max_option_length 255
+
   # The selection an order line recorded (`SelectedSpecs`): the labels the
   # buyer saw, and for a keyed line the value keys. A line without value keys is
-  # identified by its labels.
+  # identified by its labels. Kept within what Warehouse takes (each key once
+  # after cleaning, the limits above) before the lines are grouped by it.
   defp options(line) do
     labels = map_or_empty(line["selected_specs"])
     values = map_or_empty(line["selected_spec_keys"])
@@ -162,6 +177,9 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
     |> Map.keys()
     |> Enum.sort()
     |> Enum.flat_map(&option(&1, option_text(values[&1]), option_text(labels[&1])))
+    |> Enum.uniq_by(& &1["key"])
+    |> Enum.sort_by(& &1["key"])
+    |> Enum.take(@max_options)
   end
 
   defp option(key, value, label) do
@@ -176,21 +194,35 @@ defmodule PhoenixKitEcommerce.WarehouseSourceKind do
   defp map_or_empty(_other), do: %{}
 
   defp option_text(value) when is_binary(value) do
-    case String.trim(value) do
-      "" -> nil
-      trimmed -> trimmed
-    end
+    text =
+      value
+      |> String.replace(~r/[\t\n\v\f\r]+/u, " ")
+      |> String.replace(~r/\p{Cc}/u, "")
+      |> clamp()
+
+    if text != "", do: text
   end
 
+  # A list is one choice whatever order it was stored in.
   defp option_text(values) when is_list(values) do
-    case values |> Enum.map(&option_text/1) |> Enum.reject(&is_nil/1) do
+    case values |> Enum.map(&option_text/1) |> Enum.reject(&is_nil/1) |> Enum.sort() do
       [] -> nil
-      texts -> Enum.join(texts, ", ")
+      texts -> texts |> Enum.join(", ") |> clamp()
     end
   end
 
   defp option_text(value) when is_number(value) or is_boolean(value), do: to_string(value)
   defp option_text(_value), do: nil
+
+  # Trimmed, cut to Warehouse's length in code points, and trimmed again.
+  defp clamp(text) do
+    text
+    |> String.trim()
+    |> String.to_charlist()
+    |> Enum.take(@max_option_length)
+    |> List.to_string()
+    |> String.trim()
+  end
 
   # A table named by string carries no `@schema_prefix`: it is taken from the
   # same setting core's schemas take it from.
