@@ -149,10 +149,12 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
     end
   end
 
-  # A trimmed, capped text; blank, or anything but a string, is absent.
+  # A trimmed, capped text; blank, or anything but a string, is absent. Trimmed
+  # before the cap too, so leading blanks do not eat into it.
   defp clean(value, length) when is_binary(value) do
     with true <- String.valid?(value),
-         text when text != "" <- value |> String.slice(0, length) |> String.trim() do
+         text when text != "" <-
+           value |> String.trim() |> String.slice(0, length) |> String.trim() do
       text
     else
       _blank_or_invalid -> nil

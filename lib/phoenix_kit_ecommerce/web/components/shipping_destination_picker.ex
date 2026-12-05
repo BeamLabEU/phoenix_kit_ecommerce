@@ -706,7 +706,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   defp choose_suggested_locality(socket, locality) do
     case store_locality(socket, locality, :suggestion) do
       {:ok, socket} -> {:noreply, socket}
-      {:error, _reason} -> {:noreply, socket}
+      {:error, _reason} -> {:noreply, after_lookup(socket, :localities)}
     end
   end
 

@@ -94,6 +94,15 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       assert suggestion.apartment == nil
     end
 
+    test "leading blanks do not count against the cap" do
+      city = String.duplicate("c", 64)
+
+      assert %DestinationSuggestion{city: ^city} =
+               DestinationSuggestion.from_billing_data(%{
+                 "city" => String.duplicate(" ", 10) <> city <> "dd"
+               })
+    end
+
     test "a text that is not valid UTF-8 counts as absent, and raises nothing" do
       bad = "Tall" <> <<0xFF>>
 
