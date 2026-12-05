@@ -4,6 +4,46 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.17.0 - 2026-12-05
+
+PRs #128 and #129, dependency upgrades and a review of all of it. No migration. Same
+dependency requirements as 0.16.0 (locked against core 3.10.0, billing 0.30.0, catalogue 0.51.0,
+entities 0.9.0, AI 0.32.0, Warehouse 0.7.0).
+
+**Upgrade notes**
+
+- `shop_warehouse_lines_by_options` needs a Warehouse with `PhoenixKitWarehouse.LineOptions`.
+  Warehouse 0.7.0, the current Hex release, does not have it, so the switch stays disabled with a
+  hint and orders keep giving Warehouse one summed line per item, as before.
+
+### Added
+
+- **The checkout offers the billing address as the delivery place** (`Shipping.DestinationSuggestion`).
+  The shipping step's picker fills only blank fields: the city, while the cart holds no part of a
+  place, and the address, while none is stored. It does this once per editor session and never
+  submits. A city search for the billing city chooses the city by itself only when the carrier's
+  whole answer holds exactly one city of that name. That choice is checked under the cart row
+  lock and marked on the cart. An explicit choice clears the mark, and a stale suggested city is
+  dropped when the billing city changes. The address split into street, house and apartment is a
+  best-effort guess the shopper sees and edits. The cart page offers nothing.
+- **`shop_warehouse_lines_by_options`** (Settings → Shop, stock; default off). When on, a shop order
+  gives Warehouse one line per item and chosen options, each carrying `"options"`
+  (`[%{"key", "value", "label"}]`), so the keeper sees which variant to pick. Stock, shortages
+  and the low-stock reminder stay per item. A write-off that Warehouse refuses for its option
+  lines is retried once with summed lines. The refund receipt mirrors the posted lines, whatever
+  the setting says by then. Turning it on is refused without a supporting Warehouse; turning it
+  off always works.
+
+### Changed
+
+- `mix docs` builds without warnings about hidden or private references.
+- Dependency upgrades (lockfile only).
+
+### Fixed (review of the changes since 0.16.0)
+
+- The billing address texts are trimmed before they are capped, so leading blanks no longer eat
+  into the city's 64 characters or a field's 255.
+
 ## 0.16.0 - 2026-11-29
 
 PRs #124–#127, the storefront CSP fix and a review of all of it. **Adds migration V7**
