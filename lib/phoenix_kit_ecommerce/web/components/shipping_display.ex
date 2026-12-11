@@ -8,6 +8,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   The functions take plain values (a `Quote` eta with atom keys or the string
   keyed map an order keeps), so the same lines render for a live cart and for
   a stored order.
+
+  `method_price/1` is the price cell of a method in the lists of the cart
+  page and the checkout, estimates included (`Web.ShippingEstimates`).
   """
 
   use Phoenix.Component
@@ -84,11 +87,19 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   (`<id>-loading`), "Not available" for a carrier's business error, and
   "Calculated for your address" otherwise (`<id>-calculated`). The other
   states: `<id>-pay-on-delivery`, `<id>-free`, `<id>-unavailable`,
-  `<id>-amount`.
+  `<id>-amount`. The cell is a polite live region, busy while it is asked.
   """
   def method_price(assigns) do
+    %{presented: presented} = assigns
+
+    busy? =
+      assigns.estimate == :loading and not presented.pay_on_delivery? and not presented.free? and
+        presented.quote_status in [:needs_destination, :missing, :stale]
+
+    assigns = assign(assigns, :busy?, busy?)
+
     ~H"""
-    <div id={@id} class={@class}>
+    <div id={@id} class={@class} aria-live="polite" aria-busy={@busy? && "true"}>
       <%= cond do %>
         <% @presented.pay_on_delivery? -> %>
           <span id={"#{@id}-pay-on-delivery"} class="badge badge-info badge-soft whitespace-nowrap">
@@ -103,11 +114,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
                 {format_price(estimate.price, @currency)}
               </span>
             <% :loading -> %>
-              <span
-                id={"#{@id}-loading"}
-                class="skeleton inline-block h-4 w-16 align-middle"
-                aria-busy="true"
-              >
+              <span id={"#{@id}-loading"} class="skeleton inline-block h-4 w-16 align-middle">
                 <span class="sr-only">{gettext("Calculating the delivery price...")}</span>
               </span>
             <% :unavailable -> %>

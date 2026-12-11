@@ -505,11 +505,17 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   # more than one, so adding a single new event shape would have started
   # crashing live sessions with no change here at all.
   @impl true
+  def handle_info({:shipping_estimates_wave, _ref} = message, socket),
+    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+
+  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
+    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+
   def handle_info(message, socket), do: Helpers.ignore_message(message, socket)
 
   @impl true
-  def handle_async({:shipping_estimate, _uuid} = name, result, socket),
-    do: {:noreply, ShippingEstimates.handle_async(name, result, socket)}
+  def handle_async(:shipping_estimates, result, socket),
+    do: {:noreply, ShippingEstimates.handle_async(result, socket)}
 
   @impl true
   def render(assigns) do

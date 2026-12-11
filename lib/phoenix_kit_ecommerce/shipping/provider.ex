@@ -164,8 +164,17 @@ defmodule PhoenixKitEcommerce.Shipping.Provider do
   from it (`[:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]`, see
   `PhoenixKitEcommerce.Shipping`) as a provider that broke this promise. A
   price that depends on the pickup point (a surcharge by point or by
-  address) must keep the default scope. A business error answered to an
-  estimate shows the method as unavailable; any other error shows no price.
+  address) must keep the default scope.
+
+  An estimate answered with `:too_heavy`, `:too_large`,
+  `:service_unavailable`, `:unsupported_destination` or
+  `:unsupported_currency` shows the method as unavailable: those depend on
+  what the estimate shares with the real request (parcels, country, cash on
+  delivery, currency). `:invalid_destination` and `:no_rates` show no price,
+  like any other error: answered to a destination left partial on purpose,
+  they may only mean it was not enough. Estimates share a per-provider rate
+  limit with the lookups (see `PhoenixKitEcommerce.Shipping.RateLimit`);
+  `:rate_limited` shows no price either.
 
   ## Errors
 

@@ -1,7 +1,8 @@
 defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
   @moduledoc """
   Estimates: the prices of the shipping list before the shopper has given a
-  method a place (`Shop.shipping_estimates/3`). What is asked, of whom, how
+  method a place (`Shop.shipping_estimate_requests/3`,
+  `Shop.request_shipping_estimate/3`, `Shop.present_shipping_estimate/3`). What is asked, of whom, how
   the answer is priced (exactly like the cart's own quote) and that nothing
   of it reaches the cart.
   """
@@ -106,7 +107,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       method = method!(markup: "10", free_above: "10")
       cart = selected_cart!(method)
 
-      assert Shop.shipping_estimates(cart, [method]) == %{method.uuid => :none}
+      assert estimates(cart, [method]) == %{method.uuid => :none}
       refute_received {:stub_called, :quote, _}
 
       # Priced all the same, the estimate path gives the 0 the cart pays.
@@ -134,7 +135,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       cart = selected_cart!(method)
       {:ok, cart} = Shop.set_cart_payment_option(cart, ensure_payment_option("cod"))
 
-      assert {:ok, estimate} = Shop.shipping_estimates(cart, [method])[method.uuid]
+      assert {:ok, estimate} = estimates(cart, [method])[method.uuid]
 
       assert_received {:request, %RateRequest{cod_amount: estimate_cod}}
 
@@ -175,7 +176,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
         cart = selected_cart!(method, price: "110.00")
         stub!(:country, quote_with("50", "GBP"))
 
-        assert Shop.shipping_estimates(cart, [method]) == %{method.uuid => :none}
+        assert estimates(cart, [method]) == %{method.uuid => :none}
 
         # The cart's own quote falls back to the method's price; the estimate does not.
         assert Shop.shipping_quote_status(bind!(cart)) == :fallback
@@ -206,8 +207,9 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       method = method!()
       cart = selected_cart!(method)
 
-      assert Shop.shipping_estimates(cart, [method]) == %{method.uuid => :none}
-      assert Shop.shipping_estimate_requests(cart, [method]) == %{}
+      assert estimates(cart, [method]) == %{method.uuid => :none}
+      assert {%{}, _scopes} = Shop.shipping_estimate_requests(cart, [method])
+      assert elem(Shop.shipping_estimate_requests(cart, [method]), 0) == %{}
       refute_received {:stub_called, :quote, _}
     end
 
@@ -223,7 +225,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       cart = selected_cart!(method)
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, branch())
 
-      assert %{} = estimates = Shop.shipping_estimates(cart, [method])
+      assert %{} = estimates = estimates(cart, [method])
       assert {:ok, _} = estimates[method.uuid]
 
       assert_received {:request,
@@ -244,11 +246,11 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       cart = selected_cart!(method)
 
       # No locality yet: nothing to ask.
-      assert Shop.shipping_estimates(cart, [method]) == %{method.uuid => :none}
+      assert estimates(cart, [method]) == %{method.uuid => :none}
       refute_received {:stub_called, :quote, _}
 
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, branch())
-      assert {:ok, _} = Shop.shipping_estimates(cart, [method])[method.uuid]
+      assert {:ok, _} = estimates(cart, [method])[method.uuid]
 
       assert_received {:request, %RateRequest{destination: destination}}
       assert destination == %Destination{locality: @locality}
@@ -262,7 +264,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, branch())
       flush_quote_calls()
 
-      assert Shop.shipping_estimates(cart, [other]) == %{other.uuid => :none}
+      assert estimates(cart, [other]) == %{other.uuid => :none}
       refute_received {:stub_called, :quote, _}
     end
 
@@ -274,7 +276,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       cart = selected_cart!(selected)
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, branch())
 
-      estimates = Shop.shipping_estimates(cart, [selected, locker, door])
+      estimates = estimates(cart, [selected, locker, door])
 
       assert {:ok, _} = estimates[selected.uuid]
       assert {:ok, _} = estimates[locker.uuid]
@@ -286,12 +288,104 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       refute_received {:other_quote, _}
     end
 
+    test "the request is the cart's own request but for its destination" do
+      test_pid = self()
+
+      stub!(:country, fn request, ctx ->
+        send(test_pid, {:request, request})
+        {:ok, a_quote("4.35", ctx.currency)}
+      end)
+
+      method = method!(markup: "10")
+      cart = selected_cart!(method)
+      {:ok, cart} = Shop.set_cart_payment_option(cart, ensure_payment_option("cod"))
+
+      assert {:ok, _} = estimates(cart, [method])[method.uuid]
+      assert_received {:request, %RateRequest{} = estimate}
+
+      bind!(cart)
+      assert_received {:request, %RateRequest{} = binding}
+
+      assert estimate.destination == %Destination{}
+      refute binding.destination == %Destination{}
+
+      # Every field the request has, the destination aside.
+      for field <- Map.keys(Map.from_struct(%RateRequest{})) -- [:destination] do
+        assert Map.fetch!(estimate, field) == Map.fetch!(binding, field), "#{field} differs"
+      end
+
+      assert estimate.origin != nil and estimate.parcels != [] and estimate.cod_amount != nil
+    end
+
+    test "the selected method asks the shopper's service, another method its default" do
+      test_pid = self()
+
+      StubProvider.put(%{
+        services: [
+          %Service{
+            key: "branch",
+            label: "Branch",
+            destination: :pickup_point,
+            rate_scope: :country
+          },
+          %Service{
+            key: "locker",
+            label: "Locker",
+            destination: :pickup_point,
+            rate_scope: :country
+          }
+        ],
+        quote: fn request, ctx ->
+          send(test_pid, {:request, request})
+          {:ok, a_quote("4.35", ctx.currency)}
+        end
+      })
+
+      selected = method!(services: ["branch", "locker"])
+      other = method!(services: ["branch", "locker"])
+      cart = selected_cart!(selected)
+      {:ok, cart} = Shop.set_cart_shipping_service(cart, "locker")
+      flush_requests()
+
+      estimates = estimates(cart, [selected, other])
+      assert {:ok, _} = estimates[selected.uuid]
+      assert {:ok, _} = estimates[other.uuid]
+
+      assert_received {:request, %RateRequest{service: first}}
+      assert_received {:request, %RateRequest{service: second}}
+      assert Enum.sort([first, second]) == ["branch", "locker"]
+
+      {requests, _scopes} = Shop.shipping_estimate_requests(cart, [selected, other])
+      assert elem(requests[selected.uuid], 1).service == "locker"
+      assert elem(requests[other.uuid], 1).service == "branch"
+    end
+
+    test "the scopes memo spares the provider's service list on the next call" do
+      method = method!()
+      other = method!(provider: "other", service: "locker")
+      cart = selected_cart!(method)
+      flush_services_calls()
+
+      {requests, scopes} = Shop.shipping_estimate_requests(cart, [method, other])
+      assert map_size(requests) == 2
+      assert_received {:stub_called, :services, _}
+
+      assert {^requests, ^scopes} = Shop.shipping_estimate_requests(cart, [method, other], scopes)
+      refute_received {:stub_called, :services, _}
+
+      # A changed method is looked up again.
+      {:ok, moved} = Shop.update_shipping_method(method, %{name: "Renamed #{method.name}"})
+      moved = %{moved | updated_at: DateTime.add(method.updated_at, 1, :second)}
+      Shop.shipping_estimate_requests(cart, [moved, other], scopes)
+      assert_received {:stub_called, :services, _}
+    end
+
     test "free and pay-on-delivery rows ask no carrier" do
       free = method!(free_above: "1")
       on_delivery = method!(pay_on_delivery: true)
       cart = selected_cart!(free)
 
-      assert Shop.shipping_estimates(cart, [free, on_delivery]) ==
+      assert estimates(cart, [free, on_delivery]) ==
                %{free.uuid => :none, on_delivery.uuid => :none}
 
       refute_received {:stub_called, :quote, _}
@@ -302,7 +396,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       cart = selected_cart!(method)
       {:ok, cart} = Shop.set_cart_shipping(cart, method, nil)
 
-      assert Shop.shipping_estimates(cart, [method]) == %{method.uuid => :none}
+      assert estimates(cart, [method]) == %{method.uuid => :none}
       refute_received {:stub_called, :quote, _}
     end
 
@@ -310,8 +404,8 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       method = method!()
       cart = selected_cart!(method)
 
-      %{} = first = Shop.shipping_estimate_requests(cart, [method])
-      assert first == Shop.shipping_estimate_requests(cart, [method])
+      {%{} = first, _scopes} = Shop.shipping_estimate_requests(cart, [method])
+      assert {^first, _scopes} = Shop.shipping_estimate_requests(cart, [method])
 
       {:ok, paid} = Shop.set_cart_payment_option(cart, ensure_payment_option("cod"))
       refute key(paid, method) == key(cart, method)
@@ -346,7 +440,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
         stub = Map.put(stub, :services, services(:country))
 
         capture_log(fn ->
-          assert Shop.shipping_estimates(cart, [method], context_opts: [stub: stub]) ==
+          assert estimates(cart, [method], context_opts: [stub: stub]) ==
                    %{method.uuid => :none}
         end)
       end
@@ -354,9 +448,55 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       hang = %{mode: :hang, services: services(:country)}
 
       capture_log(fn ->
-        assert Shop.shipping_estimates(cart, [method], context_opts: [stub: hang, timeout: 50]) ==
+        assert estimates(cart, [method], context_opts: [stub: hang, timeout: 50]) ==
                  %{method.uuid => :none}
       end)
+    end
+
+    for reason <- [:invalid_destination, :no_rates, :rate_limited] do
+      test "#{reason} shows no price, not \"Not available\"" do
+        method = method!()
+        cart = selected_cart!(method)
+        reason = unquote(reason)
+
+        assert Shop.present_shipping_estimate(cart, method, {:error, reason}) == :none
+
+        assert Shop.present_shipping_estimate(cart, method, {:error, {reason, "detail"}}) ==
+                 :none
+      end
+    end
+
+    for reason <- [
+          :too_heavy,
+          :too_large,
+          :service_unavailable,
+          :unsupported_destination,
+          :unsupported_currency
+        ] do
+      test "#{reason} shows the method as unavailable" do
+        method = method!()
+        cart = selected_cart!(method)
+        reason = unquote(reason)
+
+        assert Shop.present_shipping_estimate(cart, method, {:error, reason}) == :unavailable
+
+        assert Shop.present_shipping_estimate(cart, method, {:error, {reason, "detail"}}) ==
+                 :unavailable
+      end
+    end
+
+    test "an estimate refused for its partial destination shows no price" do
+      method = method!()
+      cart = selected_cart!(method)
+      stub!(:country, {:error, :invalid_destination})
+
+      capture_log(fn ->
+        assert estimates(cart, [method]) == %{method.uuid => :none}
+      end)
+
+      # The cart's own quote for a real place still asks for another one.
+      stub!(:country, {:error, :invalid_destination})
+      assert Shop.shipping_quote_status(bind!(cart)) == :needs_destination
     end
 
     test "a business error shows the method as unavailable, logged below info" do
@@ -370,7 +510,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
 
       log =
         capture_log([level: :info], fn ->
-          assert Shop.shipping_estimates(cart, [method]) == %{method.uuid => :unavailable}
+          assert estimates(cart, [method]) == %{method.uuid => :unavailable}
         end)
 
       refute log =~ ":too_heavy"
@@ -403,7 +543,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       method = method!()
       cart = selected_cart!(method)
 
-      assert {:ok, _} = Shop.shipping_estimates(cart, [method])[method.uuid]
+      assert {:ok, _} = estimates(cart, [method])[method.uuid]
       assert_received {^ref, %{operation: :quote, estimate: true}}
 
       bind!(cart)
@@ -421,7 +561,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       cart = selected_cart!(method)
       before = reload(cart)
 
-      assert {:ok, _} = Shop.shipping_estimates(cart, [method, other])[method.uuid]
+      assert {:ok, _} = estimates(cart, [method, other])[method.uuid]
 
       after_estimate = reload(cart)
       assert after_estimate.metadata == before.metadata
@@ -440,7 +580,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
   defp assert_same_amount(cart) do
     method = cart.shipping_method
 
-    assert %{} = estimates = Shop.shipping_estimates(cart, [method])
+    assert %{} = estimates = estimates(cart, [method])
     assert {:ok, %{quote_status: :estimate} = estimate} = estimates[method.uuid]
 
     bound = bind!(cart)
@@ -462,8 +602,26 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
   end
 
   defp key(cart, method) do
-    {key, _request} = Shop.shipping_estimate_requests(cart, [method])[method.uuid]
+    {requests, _scopes} = Shop.shipping_estimate_requests(cart, [method])
+    {key, _request} = requests[method.uuid]
     key
+  end
+
+  # Every method's estimate, the way a page asks and shows it: a map of
+  # `{:ok, presented} | :unavailable | :none` for each of `methods`.
+  defp estimates(cart, methods, opts \\ []) do
+    {requests, _scopes} = Shop.shipping_estimate_requests(cart, methods)
+
+    Map.new(methods, fn method ->
+      case requests[method.uuid] do
+        {_key, request} ->
+          answer = Shop.request_shipping_estimate(method, request, opts)
+          {method.uuid, Shop.present_shipping_estimate(cart, method, answer)}
+
+        nil ->
+          {method.uuid, :none}
+      end
+    end)
   end
 
   defp services(scope) do
@@ -489,6 +647,22 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
 
   defp quote_with(amount, currency \\ nil) do
     fn _request, ctx -> {:ok, a_quote(amount, currency || ctx.currency)} end
+  end
+
+  defp flush_requests do
+    receive do
+      {:request, _} -> flush_requests()
+    after
+      0 -> :ok
+    end
+  end
+
+  defp flush_services_calls do
+    receive do
+      {:stub_called, :services, _} -> flush_services_calls()
+    after
+      0 -> :ok
+    end
   end
 
   defp flush_quote_calls do
@@ -542,6 +716,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
         "shipping_provider" => %{
           "provider" => Keyword.get(opts, :provider, "stub"),
           "service" => Keyword.get(opts, :service, "branch"),
+          "services" => Keyword.get(opts, :services, [Keyword.get(opts, :service, "branch")]),
           "settings" => %{"sender_city" => %{"id" => "c1", "name" => "Springfield"}},
           "pricing" => %{
             "markup_percent" => Keyword.get(opts, :markup, "0"),

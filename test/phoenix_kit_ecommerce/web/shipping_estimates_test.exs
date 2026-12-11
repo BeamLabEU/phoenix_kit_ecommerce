@@ -16,9 +16,20 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitBilling.Currency
   alias PhoenixKitEcommerce, as: Shop
-  alias PhoenixKitEcommerce.Shipping.{Destination, Locality, PickupPoint, Quote, Service}
+
+  alias PhoenixKitEcommerce.Shipping.{
+    Cache,
+    Destination,
+    Locality,
+    PickupPoint,
+    Quote,
+    RateLimit,
+    Service
+  }
+
   alias PhoenixKitEcommerce.Test.Repo
   alias PhoenixKitEcommerce.Test.Shipping.StubProvider
+  alias PhoenixKitEcommerce.Web.ShippingEstimates
 
   @mismatch_event [:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]
 
@@ -50,6 +61,18 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
     PhoenixKit.Cache.clear(:billing_currencies)
 
+    # No debounce unless a test sets one; no cap in the way.
+    Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_delay, 0)
+
+    on_exit(fn ->
+      for key <- [:shipping_estimate_delay, :shipping_estimate_waves, :shipping_estimate_rate],
+          do: Application.delete_env(:phoenix_kit_ecommerce, key)
+    end)
+
+    # Call counts below are real carrier calls: without the cache process
+    # every quote reaches the stub (tests that start it ask distinct requests).
+    assert Process.whereis(Cache) == nil
+
     position!("checkout")
     stub!(:country, &by_declared_value/2)
     :ok
@@ -64,7 +87,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       {:ok, view} = to_shipping_step(conn)
 
       for method <- [a, b] do
-        assert has_element?(view, "#{cell(method)}-loading[aria-busy='true']")
+        assert has_element?(view, "#{cell(method)}[aria-live='polite'][aria-busy='true']")
+        assert has_element?(view, "#{cell(method)}-loading")
         refute has_element?(view, "#{cell(method)}-estimate")
       end
 
@@ -73,6 +97,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
       for method <- [a, b] do
         refute has_element?(view, "#{cell(method)}-loading")
+        refute has_element?(view, "#{cell(method)}[aria-busy]")
+        assert has_element?(view, "#{cell(method)}[aria-live='polite']")
         # 25 base: a tenth of the declared value.
         assert has_element?(view, "#{cell(method)}-estimate", "2.50")
       end
@@ -86,6 +112,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert has_element?(view, "#{cell(a)}-estimate", "2.50")
       assert quote_calls() == 1
 
+      flush_services_calls()
       render(view)
       render_click(view, "no_such_event", %{})
       send(view.pid, :shipping_recheck)
@@ -93,16 +120,34 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       settle(view)
 
       assert quote_calls() == 0
+      assert services_calls() == 0
       assert has_element?(view, "#{cell(a)}-estimate", "2.50")
     end
 
-    test "a change of the cart asks again; a late answer for the old cart is ignored",
+    test "an unrelated event reads nothing for the estimates", %{conn: conn} do
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      {:ok, _cart} = Shop.set_cart_payment_option(current_cart(view), cod_option())
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-estimate")
+
+      ref = attach_payment_option_reads(view.pid)
+      send(view.pid, :shipping_recheck)
+      render_click(view, "no_such_event", %{})
+      settle(view)
+
+      assert payment_option_reads(ref) == 0
+    end
+
+    test "a change of the cart asks again in a new wave; the old wave is cancelled",
          %{conn: conn} do
       stub!(:country, gated(self()))
       a = method!()
       {:ok, view} = to_shipping_step(conn)
 
       assert_receive {:quote_waiting, first}, 5_000
+      old_wave = wave_task(first, view)
+      monitor = Process.monitor(old_wave)
 
       # Two pieces: another request, asked again.
       [item] = current_cart(view).items
@@ -110,21 +155,208 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       _ = :sys.get_state(view.pid)
       assert_receive {:quote_waiting, second}, 5_000
 
-      # The page's task for the first request ends with its answer.
-      [task | _] = callers(first)
-      monitor = Process.monitor(task)
-      send(first, :answer)
-      assert_receive {:DOWN, ^monitor, :process, ^task, _reason}, 5_000
-      _ = :sys.get_state(view.pid)
-
-      # The answer for one piece is not shown for two.
+      assert_receive {:DOWN, ^monitor, :process, ^old_wave, {:shutdown, :superseded}}, 5_000
+      assert wave_task(second, view) != old_wave
       assert has_element?(view, "#{cell(a)}-loading")
-      refute has_element?(view, "#{cell(a)}-estimate")
 
       send(second, :answer)
       settle(view)
 
       assert has_element?(view, "#{cell(a)}-estimate", "5.00")
+    end
+
+    test "an answer for a key the row no longer has is ignored", %{conn: conn} do
+      stub!(:country, gated(self()))
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      assert_receive {:quote_waiting, worker}, 5_000
+
+      late = {:ok, %Quote{amount: Decimal.new("1.00"), currency: "USD"}}
+      send(view.pid, {:shipping_estimate, a.uuid, :an_older_key, late})
+      _ = :sys.get_state(view.pid)
+
+      assert has_element?(view, "#{cell(a)}-loading")
+      refute has_element?(view, "#{cell(a)}-estimate")
+
+      send(worker, :answer)
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+    end
+
+    test "quick changes cost one wave, for the last state", %{conn: conn} do
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_delay, 1_000)
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+      assert length(quote_requests(2)) == 2
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+
+      [item] = current_cart(view).items
+
+      for quantity <- 2..5 do
+        {:ok, _cart} = Shop.update_cart_item(item, quantity)
+        _ = :sys.get_state(view.pid)
+      end
+
+      # Waiting rows show the skeleton; nothing has been asked yet.
+      assert has_element?(view, "#{cell(a)}-loading")
+      assert quote_calls() == 0
+
+      requests = quote_requests(2)
+      settle(view)
+
+      # Each row once, for five pieces (a tenth of 125).
+      assert Enum.all?(requests, &Decimal.equal?(&1.declared_value, "125"))
+      assert quote_calls() == 0
+
+      for method <- [a, b], do: assert(has_element?(view, "#{cell(method)}-estimate", "12.50"))
+    end
+
+    test "a page starts a bounded number of waves; past it rows wait for the window",
+         %{conn: conn} do
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_waves, max: 1, per_ms: 500)
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+      flush_quote_calls()
+
+      [item] = current_cart(view).items
+      {:ok, _cart} = Shop.update_cart_item(item, 2)
+      _ = :sys.get_state(view.pid)
+      _ = :sys.get_state(view.pid)
+
+      assert has_element?(view, "#{cell(a)}-calculated", "Calculated for your address")
+      refute has_element?(view, "#{cell(a)}-estimate")
+      assert quote_calls() == 0
+
+      # The window frees: the row is asked.
+      assert [_request] = quote_requests(1)
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-estimate", "5.00")
+    end
+
+    test "rows are asked at most four at a time, each answer shown as it comes",
+         %{conn: conn} do
+      stub!(:country, gated(self()))
+      methods = for _ <- 1..6, do: method!()
+      {:ok, view} = to_shipping_step(conn)
+      bound = ShippingEstimates.max_concurrency()
+      assert bound == 4
+
+      waiting = for _ <- 1..bound, do: assert_receive({:quote_waiting, worker}, 5_000) && worker
+      refute_receive {:quote_waiting, _}, 200
+
+      # One answer: its row shows it while others still wait, and one more is asked.
+      [first | rest] = waiting
+      send(first, :answer)
+      assert_receive {:quote_waiting, fifth}, 5_000
+      refute_receive {:quote_waiting, _}, 200
+      _ = :sys.get_state(view.pid)
+
+      shown = Enum.count(methods, &has_element?(view, "#{cell(&1)}-estimate"))
+      assert shown == 1
+
+      for worker <- rest ++ [fifth], do: send(worker, :answer)
+      release_all(1)
+      settle(view)
+
+      for method <- methods, do: assert(has_element?(view, "#{cell(method)}-estimate", "2.50"))
+    end
+
+    test "a wave that ends without a row's answer leaves no skeleton behind" do
+      cart = Shop.get_cart!(cart_session(build_conn()) && Process.get(:cart_uuid))
+      a = method!()
+      entry = %{key: :k, method: a, request: nil, answer: :loading, reported?: false}
+
+      socket = %Phoenix.LiveView.Socket{
+        assigns: %{__changed__: %{}, cart: cart, shipping_estimates: %{a.uuid => entry}}
+      }
+
+      for result <- [{:exit, :boom}, {:ok, :ok}] do
+        assert ShippingEstimates.handle_async(result, socket).assigns.shipping_estimate_rows ==
+                 %{a.uuid => :none}
+      end
+    end
+
+    test "a row whose ask crashes shows no price, the page lives on", %{conn: conn} do
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_delay, 500)
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+
+      # Before the wave: a row the shop's own code cannot ask.
+      :sys.replace_state(view.pid, fn %{socket: socket} = state ->
+        %{
+          state
+          | socket: put_in(socket.assigns.shipping_estimates[a.uuid].method, %{uuid: a.uuid})
+        }
+      end)
+
+      assert [_request] = quote_requests(1)
+      settle(view)
+
+      assert has_element?(view, "#{cell(a)}-calculated", "Calculated for your address")
+      assert has_element?(view, "#{cell(b)}-estimate", "2.50")
+    end
+
+    test "a carrier over its estimate rate shows no price, never 'Not available'",
+         %{conn: conn} do
+      start_supervised!(Cache)
+      RateLimit.reset()
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_rate, 1)
+      methods = for _ <- 1..3, do: method!()
+
+      capture_log(fn ->
+        {:ok, view} = to_shipping_step(conn)
+        settle(view)
+
+        shown = Enum.filter(methods, &has_element?(view, "#{cell(&1)}-estimate", "2.50"))
+        limited = Enum.filter(methods, &has_element?(view, "#{cell(&1)}-calculated"))
+
+        assert length(shown) == 1 and length(limited) == 2
+        refute has_element?(view, "[id$='-unavailable']")
+      end)
+
+      # Only the one that got a token reached the carrier.
+      assert quote_calls() == 1
+    end
+
+    test "a method that leaves the list while asked does not crash the page", %{conn: conn} do
+      stub!(:country, gated(self()))
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+      workers = for _ <- 1..2, do: assert_receive({:quote_waiting, worker}, 5_000) && worker
+
+      # The shop removes one; the shopper goes back and forth.
+      {:ok, _} = Shop.update_shipping_method(a, %{active: false})
+      view |> element("button[phx-click='back_to_billing']") |> render_click()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      refute has_element?(view, cell(a))
+
+      # Every answer arrives, the removed method's included.
+      for worker <- workers, do: send(worker, :answer)
+      release_pending()
+      settle(view)
+
+      assert has_element?(view, "#{cell(b)}-estimate", "2.50")
+      refute has_element?(view, cell(a))
+    end
+
+    test "a list without rows stops the wave in flight", %{conn: conn} do
+      stub!(:country, gated(self()))
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      assert_receive {:quote_waiting, worker}, 5_000
+      wave = wave_task(worker, view)
+      monitor = Process.monitor(wave)
+
+      {:ok, _} = Shop.update_shipping_method(a, %{active: false})
+      view |> element("button[phx-click='back_to_billing']") |> render_click()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+
+      assert_receive {:DOWN, ^monitor, :process, ^wave, {:shutdown, :cancel}}, 5_000
+      settle(view)
+      refute has_element?(view, cell(a))
     end
 
     test "a cart that arrives in another currency is shown in it without asking",
@@ -217,6 +449,43 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert Decimal.equal?(current_cart(view).shipping_amount, "2.50")
     end
 
+    test "a selected row bound in fallback or unavailable shows what it showed before",
+         %{conn: conn} do
+      for {answer, shown} <- [
+            {{:error, :offline}, {"-amount", "7.00"}},
+            {{:error, :too_heavy}, {"-unavailable", "Not available"}}
+          ] do
+        stub!(:country, fn request, ctx ->
+          if request.destination.pickup_point,
+            do: answer,
+            else: by_declared_value(request, ctx)
+        end)
+
+        a = method!()
+
+        capture_log(fn ->
+          {:ok, view} = to_shipping_step(conn)
+          settle(view)
+
+          view
+          |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']")
+          |> render_click()
+
+          settle(view)
+
+          {:ok, cart} =
+            Shop.set_cart_shipping_destination(current_cart(view), point())
+
+          {:ok, _cart} = Shop.quote_cart_shipping(cart)
+          settle(view)
+
+          {suffix, text} = shown
+          assert has_element?(view, "#{cell(a)}#{suffix}", text)
+          refute has_element?(view, "#{cell(a)}-estimate")
+        end)
+      end
+    end
+
     test "a quote that differs from the estimate is reported once", %{conn: conn} do
       ref = attach_mismatch()
 
@@ -257,6 +526,39 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert log =~ "rate_scope"
       # The buyer sees, and pays, the quote.
       assert has_element?(view, "#{cell(a)}-amount", "9.00")
+    end
+
+    test "the warning is logged once a while per method and service, the event every time" do
+      start_supervised!(Cache)
+      ref = attach_mismatch()
+
+      stub!(:country, fn request, ctx ->
+        if request.destination.pickup_point,
+          do: {:ok, %Quote{amount: Decimal.new("9.00"), currency: ctx.currency}},
+          else: by_declared_value(request, ctx)
+      end)
+
+      a = method!()
+
+      log =
+        capture_log(fn ->
+          for _page <- 1..2 do
+            {:ok, view} = to_shipping_step(build_conn())
+            settle(view)
+
+            view
+            |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']")
+            |> render_click()
+
+            settle(view)
+            bind!(current_cart(view))
+            settle(view)
+          end
+        end)
+
+      assert_received {^ref, _, _}
+      assert_received {^ref, _, _}
+      assert length(String.split(log, "rate_scope")) == 2
     end
 
     test "a quote equal to the estimate is not reported", %{conn: conn} do
@@ -350,6 +652,33 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
     Keyword.fetch!(dictionary, :"$callers")
   end
 
+  # The page's wave task a provider call runs under: the caller right below
+  # the LiveView.
+  defp wave_task(worker, view) do
+    callers = callers(worker)
+    index = Enum.find_index(callers, &(&1 == view.pid))
+    assert index && index > 0
+    Enum.at(callers, index - 1)
+  end
+
+  defp point do
+    %Destination{
+      locality: %Locality{id: "L1", name: "Springfield"},
+      pickup_point: %PickupPoint{id: "P1", name: "Branch 1"}
+    }
+  end
+
+  # Answers every call that waits now or within a moment.
+  defp release_pending do
+    receive do
+      {:quote_waiting, worker} ->
+        send(worker, :answer)
+        release_pending()
+    after
+      300 -> :ok
+    end
+  end
+
   defp release_all(count) do
     for _ <- 1..count do
       assert_receive {:quote_waiting, worker}, 5_000
@@ -369,6 +698,53 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
   defp stub!(scope, quote) do
     flush_quote_calls()
     StubProvider.put(%{services: services(scope), quote: quote, notify: self()})
+  end
+
+  defp cod_option do
+    case Billing.get_payment_option_by_code("cod") do
+      nil ->
+        {:ok, option} =
+          Billing.create_payment_option(%{
+            "name" => "cod",
+            "code" => "cod",
+            "type" => "offline",
+            "active" => true
+          })
+
+        option
+
+      option ->
+        option
+    end
+  end
+
+  # Reads of the payment options table by the page (the cash-on-delivery
+  # check of an estimate's request).
+  defp attach_payment_option_reads(page) do
+    ref = make_ref()
+    test_pid = self()
+    handler = "payment-option-reads-#{inspect(ref)}"
+
+    :telemetry.attach(
+      handler,
+      [:phoenix_kit_ecommerce, :test, :repo, :query],
+      fn _event, _measurements, metadata, _config ->
+        if self() == page and metadata.source == "phoenix_kit_payment_options",
+          do: send(test_pid, {ref, :read})
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+    ref
+  end
+
+  defp payment_option_reads(ref, count \\ 0) do
+    receive do
+      {^ref, :read} -> payment_option_reads(ref, count + 1)
+    after
+      0 -> count
+    end
   end
 
   defp attach_mismatch do
@@ -391,12 +767,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
   # The cart's own quote, for a pickup point: as the picker stores it.
   defp bind!(cart) do
-    point = %Destination{
-      locality: %Locality{id: "L1", name: "Springfield"},
-      pickup_point: %PickupPoint{id: "P1", name: "Branch 1"}
-    }
-
-    {:ok, cart} = Shop.set_cart_shipping_destination(cart, point)
+    {:ok, cart} = Shop.set_cart_shipping_destination(cart, point())
     {:ok, cart} = Shop.quote_cart_shipping(cart)
     assert Shop.shipping_quote_status(cart) == :ok
     cart
@@ -487,6 +858,27 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
   defp flush_quote_calls do
     quote_calls()
+    :ok
+  end
+
+  # The requests of the next `count` quote calls, waiting for them.
+  defp quote_requests(count) do
+    for _ <- 1..count do
+      assert_receive {:stub_called, :quote, [request]}, 5_000
+      request
+    end
+  end
+
+  defp services_calls(count \\ 0) do
+    receive do
+      {:stub_called, :services, _args} -> services_calls(count + 1)
+    after
+      0 -> count
+    end
+  end
+
+  defp flush_services_calls do
+    services_calls()
     :ok
   end
 end
