@@ -886,7 +886,8 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
         for key <- [
               :shipping_cache_max_lookup_entries,
               :shipping_cache_max_list_size,
-              :shipping_lookup_rate
+              :shipping_lookup_rate,
+              :shipping_estimate_rate
             ],
             do: Application.delete_env(:phoenix_kit_ecommerce, key)
       end)
@@ -991,6 +992,42 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
 
       assert {:ok, _} = Shipping.quote(ctx, request())
       assert {:ok, [_ | _]} = Shipping.services(ctx)
+    end
+
+    defp quote_calls(count \\ 0) do
+      receive do
+        {:stub_called, :quote, _} -> quote_calls(count + 1)
+      after
+        0 -> count
+      end
+    end
+
+    test "estimate quotes have a bucket of their own; binding quotes are never limited" do
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_rate, 2)
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_lookup_rate, 1)
+      estimate = stub_ctx(%{}, estimate: true)
+
+      answers =
+        for n <- 1..4,
+            do: Shipping.quote(estimate, request(declared_value: Decimal.new(n)))
+
+      assert Enum.count(answers, &match?({:ok, _}, &1)) == 2
+      assert Enum.count(answers, &(&1 == {:error, :rate_limited})) == 2
+      assert quote_calls() == 2
+
+      # Not cached: once the bucket has room the same request is asked.
+      RateLimit.reset()
+      assert {:ok, _} = Shipping.quote(estimate, request(declared_value: Decimal.new(4)))
+      assert quote_calls() == 1
+
+      # The binding quote of the same cart, and the lookups, are untouched.
+      for n <- 1..5,
+          do:
+            assert(
+              {:ok, _} = Shipping.quote(stub_ctx(), request(declared_value: Decimal.new(10 + n)))
+            )
+
+      assert {:ok, _} = Shipping.search_localities(stub_ctx(%{localities: cities(1)}), "own")
     end
 
     test "the limit is not shared between providers" do
