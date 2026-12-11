@@ -97,8 +97,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
         refute has_element?(view, "#{cell(method)}-estimate")
       end
 
-      # One live region for the list, not one per row.
-      assert has_element?(view, "#checkout-shipping-method-list[aria-live='polite']")
+      # One live region for the list's prices, not one per row, not the list.
+      assert has_element?(view, "#checkout-shipping-status[aria-live='polite']")
+      refute has_element?(view, "#checkout-shipping-method-list[aria-live]")
       refute has_element?(view, "#checkout-shipping-method-list [aria-live]")
 
       release_all(2)
@@ -751,7 +752,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert has_element?(view, "#cart-shipping-price-#{a.uuid}-estimate", "2.50")
       assert has_element?(view, "#cart-shipping-price-#{b.uuid}-estimate", "2.50")
       assert quote_calls() == 2
-      assert has_element?(view, "#cart-shipping-method-list[aria-live='polite']")
+      assert has_element?(view, "#cart-shipping-status[aria-live='polite']")
+      refute has_element?(view, "#cart-shipping-method-list[aria-live]")
       refute has_element?(view, "#cart-shipping-method-list [aria-live]")
     end
 

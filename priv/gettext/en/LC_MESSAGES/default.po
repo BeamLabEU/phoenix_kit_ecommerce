@@ -3423,7 +3423,7 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2582
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1730
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:110
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:246
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:273
 #, elixir-autogen, elixir-format
 msgid "FREE"
 msgstr ""
@@ -6304,18 +6304,18 @@ msgstr ""
 msgid "Calculate the delivery price"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:127
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:128
 #, elixir-autogen, elixir-format
 msgid "Calculated for your address"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1704
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:119
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:117
 #, elixir-autogen, elixir-format
 msgid "Calculating the delivery price..."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:56
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:58
 #, elixir-autogen, elixir-format
 msgid "Cash-on-delivery fee %{fee}, paid by the recipient to the carrier"
 msgstr ""
@@ -6375,7 +6375,7 @@ msgstr ""
 msgid "Deliver to"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:257
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:293
 #, elixir-autogen, elixir-format
 msgid "Delivery by %{date}"
 msgstr ""
@@ -6385,14 +6385,14 @@ msgstr ""
 msgid "Delivery from (days)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:274
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:316
 #, elixir-autogen, elixir-format
 msgid "Delivery in %{count} day"
 msgid_plural "Delivery in %{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:267
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:309
 #, elixir-autogen, elixir-format
 msgid "Delivery in %{min}–%{max} day"
 msgid_plural "Delivery in %{min}–%{max} days"
@@ -6417,7 +6417,7 @@ msgstr ""
 msgid "Delivery to (days)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:67
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:69
 #, elixir-autogen, elixir-format
 msgid "Estimated price: the carrier did not respond"
 msgstr ""
@@ -6529,8 +6529,7 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:823
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2576
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:123
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:132
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:124
 #, elixir-autogen, elixir-format
 msgid "Not available"
 msgstr ""
@@ -6570,7 +6569,7 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/shipping/providers/table.ex:47
 #: lib/phoenix_kit_ecommerce/shipping/providers/table.ex:78
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:238
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:265
 #, elixir-autogen, elixir-format
 msgid "Pickup point"
 msgstr ""
@@ -6806,27 +6805,27 @@ msgstr ""
 msgid "This code is too long. Please check it."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:292
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:342
 #, elixir-autogen, elixir-format
 msgid "This delivery method does not deliver to the chosen place."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:295
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:345
 #, elixir-autogen, elixir-format
 msgid "This delivery method is not available for this order."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:283
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:333
 #, elixir-autogen, elixir-format
 msgid "This delivery method is not available: the order is too heavy for it."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:286
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:336
 #, elixir-autogen, elixir-format
 msgid "This delivery method is not available: the order is too large for it."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:289
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:339
 #, elixir-autogen, elixir-format
 msgid "This delivery service is not available right now."
 msgstr ""
@@ -7860,7 +7859,6 @@ msgid "Choose at least one service"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1271
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:74
 #, elixir-autogen, elixir-format
 msgid "Delivery type"
 msgstr ""
@@ -8966,7 +8964,7 @@ msgstr ""
 msgid "Tracking link (optional)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:209
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:241
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1106
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1393
 #, elixir-autogen, elixir-format
@@ -9079,7 +9077,7 @@ msgstr ""
 msgid "Sent to the buyer once per shipment, when the carrier reports the parcel on its way, with the tracking number and link."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:240
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:272
 #, elixir-autogen, elixir-format
 msgid "Track your parcel"
 msgstr ""
@@ -9209,60 +9207,105 @@ msgstr ""
 msgid "Your city"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:109
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:105
 #, elixir-autogen, elixir-format
 msgid "%{count} delivery option"
 msgid_plural "%{count} delivery options"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:118
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:94
 #, elixir-autogen, elixir-format
 msgid "(your choice)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:208
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:228
 #, elixir-autogen, elixir-format
 msgid "Cheapest"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:239
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:266
 #, elixir-autogen, elixir-format
 msgid "Courier"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:244
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:271
 #, elixir-autogen, elixir-format
 msgid "Fastest"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:243
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:270
 #, elixir-autogen, elixir-format
 msgid "Lowest price"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:240
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:267
 #, elixir-autogen, elixir-format
 msgid "Other"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:242
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:269
 #, elixir-autogen, elixir-format
 msgid "Recommended"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:159
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:177
 #, elixir-autogen, elixir-format
 msgid "Shipping method"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:126
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:130
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:121
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:125
 #, elixir-autogen, elixir-format
 msgid "Sort by"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:249
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:276
 #, elixir-autogen, elixir-format
 msgid "from %{price}"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:261
+#, elixir-autogen, elixir-format
+msgid "Calculating delivery prices..."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:324
+#, elixir-autogen, elixir-format
+msgid "Delivery in at least %{count} day"
+msgid_plural "Delivery in at least %{count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:320
+#, elixir-autogen, elixir-format
+msgid "Delivery in up to %{count} day"
+msgid_plural "Delivery in up to %{count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:262
+#, elixir-autogen, elixir-format
+msgid "Delivery prices updated."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:75
+#, elixir-autogen, elixir-format
+msgid "Filter by delivery type"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:295
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:304
+#, elixir-autogen, elixir-format
+msgid "Same-day delivery"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:168
+#, elixir-autogen, elixir-format
+msgid "Show"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:153
+#, elixir-autogen, elixir-format
+msgid "Your choice: %{method}"
 msgstr ""

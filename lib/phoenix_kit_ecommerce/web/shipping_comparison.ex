@@ -8,43 +8,64 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   for the selected method, the default of any other) and grouped by what that
   service delivers to: pickup points, an address ("Courier"), or nothing the
   shopper gives ("Other": a fixed price, free shipping, collection; also a
-  carrier method whose service could not be looked up). The kinds come from
-  `Web.ShippingCity`, which looks every listed method's service up anyway.
+  carrier method whose service could not be looked up, until it can). The
+  kinds come from `Web.ShippingCity`, which looks every listed method's
+  service up anyway.
 
-    * **Tabs.** One per group that has rows, only when there are two or more
-      groups. A tab shows its count and its lowest known price. The active
-      tab is the one the shopper chose, else the one holding the selected
-      method, else the first. A tab is a filter of the one radio group: the
-      rows of the other tabs stay in the page, hidden, so switching a tab
-      changes nothing in the cart, keeps the selection (and the open
-      destination picker) and asks no carrier.
+    * **Groups as tabs.** A group per kind that has rows; with two or more
+      groups each is a toggle button above the list showing its count and
+      its lowest known price, and only the rows of the active group are shown.
+      The active group is the one the shopper chose, else the selected
+      method's, else the first; when the selected method or its kind changes
+      (another method, another service in the picker), its group becomes the
+      active one again. The other groups' rows stay in the page, hidden, so a
+      switch changes nothing in the cart, keeps the selection (and the open
+      destination picker) and asks no carrier. While the selected row is in a
+      hidden group, a line above the list names it, with its price and a
+      button to its group.
     * **Sort.** `:recommended` (the shop's order, the default), `:cheapest`
-      (known prices up, a free method as 0; rows with no price - waiting,
-      "Calculated for your address", not available, paid on delivery -
-      after them; ties keep the shop's order), `:fastest` (offered only when
-      at least two rows know their delivery time: the carrier's ETA, else the
-      method's estimated days; rows without one last). Per group, kept for
-      the page's life, never stored on the cart.
-    * **When rows move.** The order of a sort other than `:recommended` is
-      worked out when the sort is chosen and on every update while no row
-      of the list waits for an estimate; while one waits, the order shown is
-      kept (rows new to the list go after it). So the rows move once, when a
-      wave of estimates has settled, never per answer.
-    * **"Cheapest".** In the tab shown (the whole list without tabs), on the
-      row with the lowest price once no row of the tab waits, when at least
-      two rows have a price and the lowest is below another. Every row tied
-      for it gets the badge; when the lowest is a free method its FREE says
-      it, and no row gets one.
+      (known prices up, a free method as 0; rows the price cell shows no
+      amount for - waiting, "Calculated for your address", not available,
+      paid on delivery - after them; ties keep the shop's order),
+      `:fastest` (offered only when at least two rows know their delivery
+      time: the carrier's ETA, else the method's estimated days; by the
+      slowest day, then the earliest; an open-ended time, "at least N days", after
+      every bounded one; rows without one last). Per group, kept for the
+      page's life, never stored on the cart.
+    * **Settled.** A group is settled when none of its rows is pending
+      (`Web.ShippingEstimates.pending?/2`: waiting for a wave, asked, waiting
+      for the cap's window or for a retry after a rate limit). Both rules
+      below look at the group alone (the visible tab; the whole list when
+      there is one group), so a hidden group that is still asked never holds
+      the visible one back.
+    * **When rows move.** A group's order under a sort other than
+      `:recommended` is worked out when the sort is chosen and on every update
+      while the group is settled; while it is not, the order shown is kept
+      (rows new to it go after). So rows move once, when their group's
+      estimates are final, never per answer and never per retry.
+    * **"Cheapest".** In the visible group, once it is settled, on the row
+      with the lowest amount when that amount is below another row's. Every
+      row tied for it gets the badge; when the lowest is a free method its
+      FREE says it, and no row gets one. A paid-on-delivery row has no amount
+      (the buyer pays the carrier later), so it is never "Cheapest" and does
+      not count.
+
+  The prices are those of the price cell (`ShippingDisplay.price_state/2`),
+  so the list never names a price the cell does not show.
 
   The state is the `:shipping_comparison` assign: `%{methods, tab, sort,
-  order, view}`. Tab and sort events change nothing else and ask nothing.
+  order, selected, view}`. Tab and sort events change nothing else and ask
+  nothing.
   """
 
   import Phoenix.Component, only: [assign: 3]
 
+  alias PhoenixKitEcommerce.Shipping.Codec
+  alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
+  alias PhoenixKitEcommerce.Web.ShippingEstimates
+
   @tabs [pickup_point: "pickup", address: "courier", none: "other"]
   @sorts [recommended: "recommended", cheapest: "cheapest", fastest: "fastest"]
-  @unpriced_statuses [:needs_destination, :missing, :stale]
 
   @type kind :: :pickup_point | :address | :none
   @type sort :: :recommended | :cheapest | :fastest
@@ -55,7 +76,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   @doc """
   Brings the comparison up to date for the `methods` the page lists (`[]`
   when it lists none), reading the page's `:cart`, `:shipping_presented`,
-  `:shipping_estimate_rows` and `:shipping_city`. Call it after those.
+  `:shipping_estimate_rows`, `:shipping_estimates` and `:shipping_city`.
+  Call it after those.
   """
   @spec assign_comparison(Phoenix.LiveView.Socket.t(), [map()]) :: Phoenix.LiveView.Socket.t()
   def assign_comparison(socket, methods) do
@@ -76,12 +98,17 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
         state.methods,
         Map.get(assigns, :shipping_presented, %{}),
         Map.get(assigns, :shipping_estimate_rows, %{}),
+        Map.get(assigns, :shipping_estimates, %{}),
         kinds(assigns),
         Date.utc_today()
       )
 
+    # The selected method, or the kind it is shown with, changed: its group
+    # is shown again, whatever group the shopper looked at before.
+    selected_key = {selected, Enum.find_value(rows, &(&1.uuid == selected && &1.kind))}
+    tab = if selected_key == state.selected, do: state.tab
     order = next_order(rows, effective_sort(state.sort, rows), state.order)
-    state = %{state | order: order}
+    state = %{state | tab: tab, order: order, selected: selected_key}
 
     assign(socket, :shipping_comparison, %{state | view: view(rows, state, selected)})
   end
@@ -108,7 +135,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   def select_sort(socket, _params), do: socket
 
-  @doc "The value of `phx-value-tab` of a tab."
+  @doc "The value of `phx-value-tab` of a group's button."
   @spec tab_slug(kind()) :: String.t()
   def tab_slug(kind), do: Keyword.fetch!(@tabs, kind)
 
@@ -118,7 +145,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   defp state(socket) do
     Map.get(socket.assigns, :shipping_comparison) ||
-      %{methods: [], tab: nil, sort: :recommended, order: nil, view: nil}
+      %{methods: [], tab: nil, sort: :recommended, order: nil, selected: nil, view: nil}
   end
 
   defp put_state(socket, changes) do
@@ -130,17 +157,17 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   # -- rows --------------------------------------------------------------
 
-  @doc """
-  The rows of `methods` (in the shop's order): `%{uuid, method, index, kind,
-  presented, estimate, price, eta, days}`.
-  """
-  @spec rows([map()], map(), map(), map(), Date.t()) :: [map()]
-  def rows(methods, presented, estimates, kinds, today) do
+  @doc false
+  # The rows of `methods` (in the shop's order): `%{uuid, method, index,
+  # kind, presented, estimate, price, pending?, eta, days}`; `estimates` is
+  # the page's raw `:shipping_estimates`.
+  @spec rows([map()], map(), map(), map(), map(), Date.t()) :: [map()]
+  def rows(methods, presented, estimate_rows, estimates, kinds, today) do
     methods
     |> Enum.with_index()
     |> Enum.map(fn {method, index} ->
       shown = Map.get(presented, method.uuid)
-      estimate = Map.get(estimates, method.uuid)
+      estimate = Map.get(estimate_rows, method.uuid)
       eta = shown && eta(shown, estimate, method)
 
       %{
@@ -151,37 +178,30 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
         presented: shown,
         estimate: estimate,
         price: if(shown, do: row_price(shown, estimate), else: :none),
+        pending?: ShippingEstimates.pending?(estimates, method.uuid),
         eta: eta,
-        days: eta_days(eta, today)
+        days: eta_key(eta, today)
       }
     end)
   end
 
-  @doc """
-  What the price cell of a row shows (the cases of
-  `ShippingDisplay.method_price/1`): an amount, `:free`, `:loading` (asked),
-  or `:none` (paid on delivery, not available, "Calculated for your address").
-  """
+  @doc false
+  # The amount the price cell shows (`ShippingDisplay.price_state/2`): an
+  # amount (a price or an estimate), `:free`, `:loading`, or `:none` (no
+  # amount: paid on delivery, not available, "Calculated for your address").
   @spec row_price(map(), term()) :: price()
-  def row_price(%{pay_on_delivery?: true}, _estimate), do: :none
-  def row_price(%{free?: true}, _estimate), do: :free
-
-  def row_price(%{quote_status: status}, estimate) when status in @unpriced_statuses do
-    case estimate do
-      {:ok, %{price: %Decimal{} = price}} -> {:amount, price}
+  def row_price(presented, estimate) do
+    case ShippingDisplay.price_state(presented, estimate) do
+      {shown, %Decimal{} = amount} when shown in [:estimate, :amount] -> {:amount, amount}
+      :free -> :free
       :loading -> :loading
-      _none -> :none
+      _no_amount -> :none
     end
   end
 
-  def row_price(%{quote_status: :unavailable}, _estimate), do: :none
-  def row_price(%{price: %Decimal{} = price}, _estimate), do: {:amount, price}
-  def row_price(_presented, _estimate), do: :none
-
-  @doc """
-  The delivery time of a row: the ETA of the cart's own quote, else of the
-  estimate, else the method's estimated days; `nil` without any.
-  """
+  @doc false
+  # The delivery time of a row: the ETA of the cart's own quote, else of the
+  # estimate, else the method's estimated days; `nil` without any.
   @spec eta(map(), term(), map()) :: map() | nil
   def eta(presented, estimate, method) do
     quote_eta(presented) || estimate_eta(estimate) || method_eta(method)
@@ -199,52 +219,35 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   defp method_eta(_method), do: nil
 
-  @doc "`{slowest, earliest}` days of a delivery time, from `today` for a date; `nil` without one."
-  @spec eta_days(term(), Date.t()) :: {non_neg_integer(), non_neg_integer()} | nil
-  def eta_days(eta, today) when is_map(eta) do
-    date = eta |> get(:date) |> date()
-    min = eta |> get(:min_days) |> integer()
-    max = eta |> get(:max_days) |> integer()
+  @doc false
+  # How a delivery time sorts, the same reading as `ShippingDisplay.eta_text/1`:
+  # `{0, slowest, earliest}` for a bounded time (a date counts from `today`;
+  # "up to N days" is `{0, N, 0}`), `{1, N, N}` for an open-ended "at least N days",
+  # `nil` for none (a lower bound of 0 alone is none).
+  @spec eta_key(term(), Date.t()) :: {0 | 1, non_neg_integer(), non_neg_integer()} | nil
+  def eta_key(eta, today) when is_map(eta) do
+    date = eta |> Codec.get(:date) |> Codec.date()
+    min = eta |> Codec.get(:min_days) |> Codec.integer()
+    max = eta |> Codec.get(:max_days) |> Codec.integer()
 
     cond do
-      date -> {max(Date.diff(date, today), 0), max(Date.diff(date, today), 0)}
-      min || max -> {max || min, min || max}
+      date -> {0, max(Date.diff(date, today), 0), max(Date.diff(date, today), 0)}
+      min && max -> {0, max(min, max), min(min, max)}
+      max -> {0, max, 0}
+      min && min > 0 -> {1, min, min}
       true -> nil
     end
   end
 
-  def eta_days(_eta, _today), do: nil
-
-  defp get(map, key), do: Map.get(map, key) || Map.get(map, Atom.to_string(key))
-
-  defp date(%Date{} = date), do: date
-
-  defp date(value) when is_binary(value) do
-    case Date.from_iso8601(value) do
-      {:ok, date} -> date
-      _error -> nil
-    end
-  end
-
-  defp date(_value), do: nil
-
-  defp integer(value) when is_integer(value), do: value
-
-  defp integer(value) when is_binary(value) do
-    case Integer.parse(value) do
-      {integer, ""} -> integer
-      _error -> nil
-    end
-  end
-
-  defp integer(_value), do: nil
+  def eta_key(_eta, _today), do: nil
 
   defp tab_kind(kind) when kind in [:pickup_point, :address], do: kind
   defp tab_kind(_none_or_unknown), do: :none
 
-  # -- groups, tabs ------------------------------------------------------
+  # -- groups ------------------------------------------------------------
 
-  @doc "The rows by kind, in tab order (pickup points, courier, other); no empty group."
+  @doc false
+  # The rows by kind, in tab order (pickup points, courier, other); no empty group.
   @spec group([map()]) :: [{kind(), [map()]}]
   def group(rows) do
     by_kind = Enum.group_by(rows, &tab_kind(&1.kind))
@@ -252,7 +255,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
     for {kind, _slug} <- @tabs, kind_rows = Map.get(by_kind, kind), do: {kind, kind_rows}
   end
 
-  @doc "The count of rows and their lowest known price (`:free`, a `Decimal` or `nil`)."
+  @doc false
+  # The count of rows and their lowest known amount (`:free`, a `Decimal` or `nil`).
   @spec summary([map()]) :: %{count: non_neg_integer(), from: :free | Decimal.t() | nil}
   def summary(rows) do
     from =
@@ -268,7 +272,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
     %{count: length(rows), from: from}
   end
 
-  @doc "The tab shown: the shopper's choice, else the selected method's, else the first."
+  @doc false
+  # The group shown: the shopper's choice, else the selected method's, else the first.
   @spec active_tab([{kind(), [map()]}], kind() | nil, String.t() | nil) :: kind() | nil
   def active_tab(groups, chosen, selected) do
     kinds = Enum.map(groups, &elem(&1, 0))
@@ -287,7 +292,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   # -- sort --------------------------------------------------------------
 
-  @doc "The rows in the order of `sort` (see the moduledoc)."
+  @doc false
+  # The rows in the order of `sort` (see the moduledoc).
   @spec sort_rows([map()], sort()) :: [map()]
   def sort_rows(rows, :recommended), do: Enum.sort_by(rows, & &1.index)
 
@@ -311,37 +317,49 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
     end
   end
 
-  @doc "Whether at least two rows know their delivery time (`:fastest` is offered)."
+  @doc false
+  # Whether at least two rows know their delivery time (`:fastest` is offered).
   @spec fastest?([map()]) :: boolean()
   def fastest?(rows), do: Enum.count(rows, & &1.days) >= 2
 
   defp effective_sort(:fastest, rows), do: if(fastest?(rows), do: :fastest, else: :recommended)
   defp effective_sort(sort, _rows), do: sort
 
-  @doc """
-  The order to keep (uuids, per group in tab order) for `sort`: `nil` for
-  `:recommended`; worked out from the rows when none waits or there is no
-  `previous` order; else `previous`.
-  """
-  @spec next_order([map()], sort(), [String.t()] | nil) :: [String.t()] | nil
+  @doc false
+  # The order to keep for `sort`, per group (`%{kind => [uuid]}`): `nil` for
+  # `:recommended`; a group's order is worked out from its rows when it is
+  # settled or has no `previous` order, else kept.
+  @spec next_order([map()], sort(), map() | nil) :: map() | nil
   def next_order(_rows, :recommended, _previous), do: nil
 
   def next_order(rows, sort, previous) do
-    if is_nil(previous) or not Enum.any?(rows, &(&1.price == :loading)) do
-      for {_kind, kind_rows} <- group(rows), row <- sort_rows(kind_rows, sort), do: row.uuid
-    else
-      previous
-    end
+    previous = previous || %{}
+
+    Map.new(group(rows), fn {kind, kind_rows} ->
+      {kind, group_order(kind_rows, sort, Map.get(previous, kind))}
+    end)
   end
+
+  defp group_order(rows, sort, kept) when is_list(kept) do
+    if settled?(rows), do: uuids(sort_rows(rows, sort)), else: kept
+  end
+
+  defp group_order(rows, sort, nil), do: uuids(sort_rows(rows, sort))
+
+  defp uuids(rows), do: Enum.map(rows, & &1.uuid)
+
+  defp settled?(rows), do: not Enum.any?(rows, & &1.pending?)
 
   # -- the badge ---------------------------------------------------------
 
-  @doc "The uuids of the rows that get the \"Cheapest\" badge among `rows` (see the moduledoc)."
+  @doc false
+  # The uuids of the rows of a group that get the "Cheapest" badge (see the
+  # moduledoc).
   @spec cheapest([map()]) :: [String.t()]
   def cheapest(rows) do
     priced = Enum.filter(rows, &priced?/1)
 
-    with false <- Enum.any?(rows, &(&1.price == :loading)),
+    with true <- settled?(rows),
          [_ | _] <- priced,
          lowest = priced |> Enum.map(&amount/1) |> Enum.min(Decimal),
          true <- Enum.any?(priced, &(Decimal.compare(amount(&1), lowest) == :gt)),
@@ -362,11 +380,13 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   # -- the view ----------------------------------------------------------
 
-  @doc """
-  What the list renders: `%{tabs, active, sort, sorts, sortable?, rows}`.
-  `tabs` is `[]` with fewer than two groups (then `active` is `nil` and every
-  row is shown); each row gets `hidden?`, `selected?` and `cheapest?`.
-  """
+  @doc false
+  # What the list renders: `%{tabs, active, sort, sorts, sortable?, rows,
+  # choice, status}`. `tabs` is `[]` with fewer than two groups (then `active`
+  # is `nil` and every row is shown); each row gets `hidden?`, `selected?` and
+  # `cheapest?`; `choice` is the selected row while it is hidden; `status` is
+  # `:pending` while any row is pending, `:ready` once rows with estimates are
+  # final, else `nil`.
   @spec view([map()], map(), String.t() | nil) :: map()
   def view(rows, state, selected) do
     groups = group(rows)
@@ -387,38 +407,55 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
         })
       end
 
+    rows =
+      rows
+      |> ordered(sort, state.order)
+      |> Enum.map(fn row ->
+        Map.merge(row, %{
+          hidden?: tabbed? and tab_kind(row.kind) != active,
+          selected?: row.uuid == selected,
+          cheapest?: row.uuid in badges
+        })
+      end)
+
     %{
       tabs: tabs,
       active: active,
       sort: sort,
-      sorts:
-        if(fastest?(rows),
-          do: [:recommended, :cheapest, :fastest],
-          else: [:recommended, :cheapest]
-        ),
+      sorts: if(fastest?(rows), do: Keyword.keys(@sorts), else: [:recommended, :cheapest]),
       sortable?: length(rows) >= 2,
-      rows:
-        rows
-        |> ordered(sort, state.order)
-        |> Enum.map(fn row ->
-          Map.merge(row, %{
-            hidden?: tabbed? and tab_kind(row.kind) != active,
-            selected?: row.uuid == selected,
-            cheapest?: row.uuid in badges
-          })
-        end)
+      rows: rows,
+      choice: Enum.find(rows, &(&1.selected? and &1.hidden?)),
+      status: status(rows)
     }
   end
 
-  # Recommended: the shop's order, grouped. Otherwise the order kept, rows it
-  # does not know after it in the shop's order.
-  defp ordered(rows, :recommended, _order),
-    do: for({_kind, kind_rows} <- group(rows), row <- kind_rows, do: row)
+  defp status(rows) do
+    cond do
+      Enum.any?(rows, & &1.pending?) -> :pending
+      Enum.any?(rows, &(not is_nil(&1.estimate))) -> :ready
+      true -> nil
+    end
+  end
 
-  defp ordered(rows, _sort, nil), do: ordered(rows, :recommended, nil)
+  # Group by group in tab order; within a group the order kept for the sort,
+  # rows it does not know after it in the shop's order.
+  defp ordered(rows, sort, order) do
+    for {kind, kind_rows} <- group(rows),
+        row <- order_group(kind_rows, sort, order, kind),
+        do: row
+  end
 
-  defp ordered(rows, _sort, order) do
-    positions = order |> Enum.with_index() |> Map.new()
-    Enum.sort_by(rows, &{Map.get(positions, &1.uuid, length(order)), &1.index})
+  defp order_group(rows, :recommended, _order, _kind), do: sort_rows(rows, :recommended)
+
+  defp order_group(rows, _sort, order, kind) do
+    case order && Map.get(order, kind) do
+      kept when is_list(kept) ->
+        positions = kept |> Enum.with_index() |> Map.new()
+        Enum.sort_by(rows, &{Map.get(positions, &1.uuid, length(kept)), &1.index})
+
+      nil ->
+        sort_rows(rows, :recommended)
+    end
   end
 end

@@ -2,34 +2,42 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
   @moduledoc """
   The list of shipping methods of the checkout's shipping step and of the
   cart page, as a comparison (the rules are `Web.ShippingComparison`'s):
-  tabs by what a method delivers to, a sort control, and one radio row per
-  method with its delivery time, its price cell
+  group buttons by what a method delivers to, a sort control, and one radio
+  row per method with its delivery time, its price cell
   (`ShippingDisplay.method_price/1`) and the "Cheapest" badge.
 
   DOM ids, with `<id>` the page's prefix (`"checkout"`, `"cart"`):
 
-    * `<id>-shipping-tabs` - the tab strip (`role="tablist"`), only with two
-      or more kinds; each tab `<id>-shipping-tab-<slug>` (`pickup`,
-      `courier`, `other`; `role="tab"`, `aria-selected`) with its count
-      (`-count`), its lowest known price (`-from`) and, on the tab holding
-      the selected method, a dot (`-selected`)
+    * `<id>-shipping-tabs` - the group buttons (a labelled `role="group"`),
+      only with two or more kinds; each `<id>-shipping-tab-<slug>` (`pickup`,
+      `courier`, `other`; `aria-pressed`) with its count (`-count`), its
+      lowest known price (`-from`) and, on the group holding the selected
+      method, a dot (`-selected`, with a text for screen readers)
     * `<id>-shipping-sort` - the sort buttons (`role="group"`), only with two
       or more methods; each `<id>-shipping-sort-<name>` (`aria-pressed`)
-    * `<id>-shipping-method-list` - the list, the one polite live region
-      (and the tab panel when there are tabs); each method's block
-      `<id>-shipping-row-<uuid>` (`hidden` when its tab is not shown), its
-      radio row `<id>-shipping-method-<uuid>`, delivery time
-      `<id>-shipping-eta-<uuid>`, price cell `<id>-shipping-price-<uuid>` and
-      badge `<id>-shipping-cheapest-<uuid>`
+    * `<id>-shipping-choice` - while the selected method is in a hidden
+      group: its name, its price cell (`<id>-shipping-choice-price`) and a
+      button to its group (`<id>-shipping-choice-show`)
+    * `<id>-shipping-method-list` - the list (a labelled `role="group"`);
+      its children are each method's block `<id>-shipping-row-<uuid>`
+      (`hidden` when its group is not shown), holding the radio row
+      `<id>-shipping-method-<uuid>`, delivery time `<id>-shipping-eta-<uuid>`,
+      price cell `<id>-shipping-price-<uuid>`, badge
+      `<id>-shipping-cheapest-<uuid>`, and under the selected row the `picker`
+      slot
+    * `<id>-shipping-status` - the one polite live region: "Calculating
+      delivery prices..." while an estimate is pending, "Delivery prices
+      updated." once they are final. Not the list itself: showing another
+      group would read the whole list out.
 
-  The radios are native and share one `name`, so the arrow keys move through
-  the rows shown and space selects; a click sends `select_event` with
-  `method_uuid`. Tabs send `"shipping_tab"` (`tab`), the sort
-  `"shipping_sort"` (`sort`): the page hands them to
-  `Web.ShippingComparison`. No JavaScript: the storefront runs no hooks, so
-  the tabs are reached with Tab rather than the arrow keys.
-
-  The `picker` slot renders under the selected row, given its method.
+  The groups are toggle buttons rather than ARIA tabs: the storefront runs no
+  hooks, so there are no arrow keys between them. The radios are native; each
+  group has its own `name` (`<radio_name>-<slug>`), so the group shown always
+  has a Tab stop even when the checked radio is hidden in another group, and
+  the arrow keys move within it. A click sends `select_event` with
+  `method_uuid` (the name is never read). The groups send `"shipping_tab"`
+  (`tab`), the sort `"shipping_sort"` (`sort`): the page hands them to
+  `Web.ShippingComparison`.
   """
 
   use Phoenix.Component
@@ -46,20 +54,13 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
   attr :comparison, :map, required: true, doc: "the `:shipping_comparison` assign"
   attr :currency, :any, required: true, doc: "currency struct or code of the cart"
   attr :select_event, :string, required: true, doc: "`phx-click` of a radio"
-  attr :radio_name, :string, required: true, doc: "`name` of the radios"
+  attr :radio_name, :string, required: true, doc: "prefix of the `name` of each group's radios"
 
   slot :picker, doc: "rendered under the selected row, given its method"
 
   @doc "The comparison list. See the moduledoc for its parts and ids."
   def method_list(assigns) do
-    view = assigns.comparison.view
-    list_id = "#{assigns.id}-shipping-method-list"
-
-    assigns =
-      assigns
-      |> assign(:view, view)
-      |> assign(:list_id, list_id)
-      |> assign(:active_tab_id, view.active && tab_id(assigns.id, view.active))
+    assigns = assign(assigns, :view, assigns.comparison.view)
 
     ~H"""
     <div
@@ -70,17 +71,15 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
       <div
         :if={@view.tabs != []}
         id={"#{@id}-shipping-tabs"}
-        role="tablist"
-        aria-label={gettext("Delivery type")}
+        role="group"
+        aria-label={gettext("Filter by delivery type")}
         class={NavTabs.tablist_class(:boxed, "min-w-0 max-w-full flex-nowrap overflow-x-auto")}
       >
         <button
           :for={tab <- @view.tabs}
           type="button"
-          role="tab"
           id={tab_id(@id, tab.kind)}
-          aria-selected={to_string(tab.kind == @view.active)}
-          aria-controls={@list_id}
+          aria-pressed={to_string(tab.kind == @view.active)}
           phx-click="shipping_tab"
           phx-value-tab={tab.slug}
           class={
@@ -90,12 +89,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
             ])
           }
         >
-          <span
-            :if={tab.selected?}
-            id={"#{tab_id(@id, tab.kind)}-selected"}
-            class="status status-primary"
-            aria-hidden="true"
-          >
+          <span :if={tab.selected?} id={"#{tab_id(@id, tab.kind)}-selected"}>
+            <span class="status status-primary" aria-hidden="true"></span>
+            <span class="sr-only">{gettext("(your choice)")}</span>
           </span>
           <span>{tab_label(tab.kind)}</span>
           <span
@@ -115,7 +111,6 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
           >
             {from_text(tab.from, @currency)}
           </span>
-          <span :if={tab.selected?} class="sr-only">{gettext("(your choice)")}</span>
         </button>
       </div>
 
@@ -149,73 +144,101 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
     </div>
 
     <div
-      id={@list_id}
-      role={@view.tabs != [] && "tabpanel"}
-      aria-labelledby={@active_tab_id}
-      aria-live="polite"
+      :if={@view.choice}
+      id={"#{@id}-shipping-choice"}
+      class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2 text-sm"
     >
-      <%!-- A gap, not `space-y`: the rows of the other tabs are hidden, and a
-           margin would still follow the last row shown. --%>
-      <div role="radiogroup" aria-label={gettext("Shipping method")} class="flex flex-col gap-3">
-        <div
-          :for={row <- @view.rows}
-          id={"#{@id}-shipping-row-#{row.uuid}"}
-          class="space-y-2"
-          hidden={row.hidden?}
-        >
-          <label
-            id={"#{@id}-shipping-method-#{row.uuid}"}
-            class={[
-              "flex items-start gap-3 p-4 border rounded-lg cursor-pointer transition-colors sm:gap-4",
-              "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
-              if(row.selected?,
-                do: "border-primary bg-primary/5",
-                else: "border-base-300 hover:border-primary/50"
-              )
-            ]}
-          >
-            <input
-              type="radio"
-              name={@radio_name}
-              value={row.uuid}
-              class="radio radio-primary mt-0.5 shrink-0"
-              checked={row.selected?}
-              phx-click={@select_event}
-              phx-value-method_uuid={row.uuid}
-            />
-            <div class="min-w-0 flex-1">
-              <div class="font-medium break-words">{row.method.name}</div>
-              <div :if={row.method.description} class="text-sm text-base-content/60 break-words">
-                {row.method.description}
-              </div>
-              <.eta_line id={"#{@id}-shipping-eta-#{row.uuid}"} eta={row.eta} />
-            </div>
-            <div class="flex max-w-[50%] shrink-0 flex-col items-end gap-1">
-              <%!-- `method.price` is a BASE amount; the cart is in its own
-                   currency, so it is presented through the cart's frozen rate. --%>
-              <ShippingDisplay.method_price
-                id={"#{@id}-shipping-price-#{row.uuid}"}
-                class="text-right"
-                presented={row.presented}
-                estimate={row.estimate}
-                currency={@currency}
-              />
-              <span
-                :if={row.cheapest?}
-                id={"#{@id}-shipping-cheapest-#{row.uuid}"}
-                class="badge badge-sm badge-primary badge-soft whitespace-nowrap"
-              >
-                {gettext("Cheapest")}
-              </span>
-            </div>
-          </label>
+      <.icon name="hero-check-circle" class="w-4 h-4 shrink-0 text-primary" />
+      <span class="min-w-0 break-words">
+        {gettext("Your choice: %{method}", method: @view.choice.method.name)}
+      </span>
+      <ShippingDisplay.method_price
+        id={"#{@id}-shipping-choice-price"}
+        presented={@view.choice.presented}
+        estimate={@view.choice.estimate}
+        currency={@currency}
+      />
+      <button
+        type="button"
+        id={"#{@id}-shipping-choice-show"}
+        phx-click="shipping_tab"
+        phx-value-tab={ShippingComparison.tab_slug(@view.choice.kind)}
+        class="btn btn-link btn-sm ml-auto min-h-11 px-0 sm:min-h-0"
+      >
+        {gettext("Show")}
+      </button>
+    </div>
 
-          <%= if row.selected? do %>
-            {render_slot(@picker, row.method)}
-          <% end %>
-        </div>
+    <%!-- A gap, not `space-y`: the rows of the other groups are hidden, and a
+         margin would still follow the last row shown. --%>
+    <div
+      id={"#{@id}-shipping-method-list"}
+      role="group"
+      aria-label={gettext("Shipping method")}
+      class="flex flex-col gap-3"
+    >
+      <div
+        :for={row <- @view.rows}
+        id={"#{@id}-shipping-row-#{row.uuid}"}
+        class="space-y-2"
+        hidden={row.hidden?}
+      >
+        <label
+          id={"#{@id}-shipping-method-#{row.uuid}"}
+          class={[
+            "flex items-start gap-3 p-4 border rounded-lg cursor-pointer transition-colors sm:gap-4",
+            "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
+            if(row.selected?,
+              do: "border-primary bg-primary/5",
+              else: "border-base-300 hover:border-primary/50"
+            )
+          ]}
+        >
+          <input
+            type="radio"
+            name={"#{@radio_name}-#{ShippingComparison.tab_slug(row.kind)}"}
+            value={row.uuid}
+            class="radio radio-primary mt-0.5 shrink-0"
+            checked={row.selected?}
+            phx-click={@select_event}
+            phx-value-method_uuid={row.uuid}
+          />
+          <div class="min-w-0 flex-1">
+            <div class="font-medium break-words">{row.method.name}</div>
+            <div :if={row.method.description} class="text-sm text-base-content/60 break-words">
+              {row.method.description}
+            </div>
+            <.eta_line id={"#{@id}-shipping-eta-#{row.uuid}"} eta={row.eta} />
+          </div>
+          <div class="flex max-w-[50%] shrink-0 flex-col items-end gap-1">
+            <%!-- `method.price` is a BASE amount; the cart is in its own
+                 currency, so it is presented through the cart's frozen rate. --%>
+            <ShippingDisplay.method_price
+              id={"#{@id}-shipping-price-#{row.uuid}"}
+              class="text-right"
+              presented={row.presented}
+              estimate={row.estimate}
+              currency={@currency}
+            />
+            <span
+              :if={row.cheapest?}
+              id={"#{@id}-shipping-cheapest-#{row.uuid}"}
+              class="badge badge-sm badge-primary badge-soft whitespace-nowrap"
+            >
+              {gettext("Cheapest")}
+            </span>
+          </div>
+        </label>
+
+        <%= if row.selected? do %>
+          {render_slot(@picker, row.method)}
+        <% end %>
       </div>
     </div>
+
+    <p id={"#{@id}-shipping-status"} role="status" aria-live="polite" class="sr-only">
+      {status_text(@view.status)}
+    </p>
     """
   end
 
@@ -234,6 +257,10 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
   end
 
   defp tab_id(id, kind), do: "#{id}-shipping-tab-#{ShippingComparison.tab_slug(kind)}"
+
+  defp status_text(:pending), do: gettext("Calculating delivery prices...")
+  defp status_text(:ready), do: gettext("Delivery prices updated.")
+  defp status_text(nil), do: nil
 
   defp tab_label(:pickup_point), do: gettext("Pickup point")
   defp tab_label(:address), do: gettext("Courier")
