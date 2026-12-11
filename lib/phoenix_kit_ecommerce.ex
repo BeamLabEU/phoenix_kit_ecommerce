@@ -5293,6 +5293,181 @@ defmodule PhoenixKitEcommerce do
     shipping_quote_status(cart) in @blocking_shipping_statuses
   end
 
+  @doc """
+  Prices shown in the list of shipping methods before the shopper has given
+  a method a place to deliver to: one estimate per method of `methods`,
+  `%{method_uuid => result}`, where `result` is
+
+    * `{:ok, presented}` - the map of `present_quote/4` with `quote_status:
+      :estimate`: what the cart would pay for the method, worked out exactly
+      like the cart's own quote
+    * `:unavailable` - the carrier answered a business error (see
+      `PhoenixKitEcommerce.Shipping.business_error?/1`)
+    * `:none` - no estimate: the method is not priced by a carrier, is free
+      for this cart or paid on delivery, its service declares no
+      `rate_scope` (`PhoenixKitEcommerce.Shipping.Service`), the cart does not
+      give what the scope needs, or the carrier failed (a timeout, a crash,
+      an HTTP error, a quote in a currency the cart cannot be priced in).
+      A failed estimate never shows the price of the method
+
+  The carrier is asked once per method, in turn, through
+  `PhoenixKitEcommerce.Shipping.quote/2` (cached, marked `estimate: true` in
+  its telemetry). Options are those of `quote_cart_shipping/2`. Pages ask per
+  row with `shipping_estimate_requests/2`, `request_shipping_estimate/3` and
+  `present_shipping_estimate/3`.
+
+  An estimate is display only. Nothing is written to the cart: the shopper
+  is charged the cart's own quote (`quote_cart_shipping/2`), checkout still
+  waits for it (`shipping_quote_blocks_checkout?/1`), and
+  `get_shipping_options`, the cart API and its statuses, the admin shipment
+  editor and the database are unchanged. For the selected method the cart's
+  own quote, when current, is what a page shows; this function does not look
+  at it.
+  """
+  @spec shipping_estimates(Cart.t(), [ShippingMethod.t()], keyword()) :: %{
+          String.t() => {:ok, map()} | :unavailable | :none
+        }
+  def shipping_estimates(%Cart{} = cart, methods, opts \\ []) when is_list(methods) do
+    requests = shipping_estimate_requests(cart, methods)
+
+    Map.new(methods, fn method ->
+      case Map.get(requests, method.uuid) do
+        {_key, request} ->
+          answer = request_shipping_estimate(method, request, opts)
+          {method.uuid, present_shipping_estimate(cart, method, answer)}
+
+        nil ->
+          {method.uuid, :none}
+      end
+    end)
+  end
+
+  @doc """
+  The requests that price an estimate for the methods of `methods` that get
+  one (see `shipping_estimates/3`), `%{method_uuid => {key, request}}`. No
+  carrier is asked (the services of each provider are listed, cached and
+  pure by contract).
+
+  A method gets one when it is priced by a carrier, the cart ships something
+  to a country the provider serves, the method is neither free for the cart
+  nor paid on delivery, and the scope of its service in effect (the
+  shopper's choice for the selected method, else the method's default) is
+
+    * `:country` - the request has an empty destination
+    * `:locality` - only for the selected method of a cart that has a
+      locality: the request has that locality alone (a locality belongs to
+      the provider that found it)
+
+  Parcels, declared value, cash-on-delivery amount, currency and country are
+  those of the cart's own request (`build_cart_rate_request/1`).
+
+  `key` is equal for two calls exactly when the request, the method and its
+  provider are: a page asks once per key.
+  """
+  @spec shipping_estimate_requests(Cart.t(), [ShippingMethod.t()]) :: %{
+          String.t() => {term(), RateRequest.t()}
+        }
+  def shipping_estimate_requests(%Cart{} = cart, methods) when is_list(methods) do
+    items = cart_items_loaded(cart)
+    estimated = Enum.filter(methods, &estimated_method?(cart, &1))
+
+    if estimated == [] or is_nil(ShippingCodec.country(cart.shipping_country)) or
+         not items_require_shipping?(items) do
+      %{}
+    else
+      parts = cart_request_parts(cart, items)
+
+      for method <- estimated,
+          %RateRequest{} = request <- [estimate_request(cart, method, parts)],
+          into: %{} do
+        key =
+          {method.uuid, method.updated_at, method.metadata, CartQuote.provider(method),
+           Shipping.request_hash(request)}
+
+        {method.uuid, {key, request}}
+      end
+    end
+  end
+
+  defp estimated_method?(cart, method) do
+    ShippingMethod.calculated?(method) and not ShippingMethod.pay_on_delivery?(method) and
+      not ShippingMethod.free_for?(method, cart_base_subtotal(cart))
+  end
+
+  # The request for the method's service in effect, its destination cut down
+  # to what the service's price depends on; `nil` when there is none.
+  defp estimate_request(cart, method, parts) do
+    selected? = method.uuid == cart.shipping_method_uuid
+
+    service_key =
+      if selected?,
+        do: effective_service_key(cart, method),
+        else: ShippingMethod.shipping_config(method).service
+
+    with {:ok, %ShippingService{rate_scope: scope}, _context} <-
+           shipping_service(method, parts.country, service_key),
+         %Destination{} = destination <- estimate_destination(scope, selected?, cart, method) do
+      method_rate_request(parts, method, service_key, destination)
+    else
+      _ -> nil
+    end
+  end
+
+  defp estimate_destination(:country, _selected?, _cart, _method), do: %Destination{}
+
+  defp estimate_destination(:locality, true, cart, method),
+    do: cart |> destination_in_effect(method) |> CartQuote.locality_only()
+
+  defp estimate_destination(_scope, _selected?, _cart, _method), do: nil
+
+  @doc """
+  Asks the carrier of `method` for an estimate: `request` is one of
+  `shipping_estimate_requests/2`. The answer of
+  `PhoenixKitEcommerce.Shipping.quote/2`, raw (see
+  `present_shipping_estimate/3`). Options are those of
+  `quote_cart_shipping/2`. Nothing is stored.
+  """
+  @spec request_shipping_estimate(ShippingMethod.t(), RateRequest.t(), keyword()) ::
+          {:ok, Quote.t()} | {:error, term()}
+  def request_shipping_estimate(%ShippingMethod{} = method, %RateRequest{} = request, opts \\ []) do
+    context =
+      Shipping.context(method, [estimate: true] ++ shipping_context_options(request, opts))
+
+    Shipping.quote(context, request)
+  end
+
+  @doc """
+  The answer of `request_shipping_estimate/3` as the cart shows it now (its
+  currency, rate and subtotal), see `shipping_estimates/3` for the result.
+  The answer is classified by
+  `PhoenixKitEcommerce.Shipping.CartQuote.entry/4` and priced by
+  `present_quote/4`, as the cart's own quote is.
+  """
+  @spec present_shipping_estimate(Cart.t(), ShippingMethod.t(), term()) ::
+          {:ok, map()} | :unavailable | :none
+  def present_shipping_estimate(%Cart{} = cart, %ShippingMethod{} = method, answer) do
+    case estimate_entry(cart, method, answer) do
+      %{"status" => "ok", "quote" => stored} ->
+        quote = Quote.from_map(stored)
+
+        if quote_amount_to_cart_currency(Decimal.new(0), quote.currency, cart) == :none,
+          do: :none,
+          else: {:ok, present_quote(cart, method, quote, :estimate)}
+
+      %{"status" => "unavailable"} ->
+        :unavailable
+
+      _fallback_or_nothing ->
+        :none
+    end
+  end
+
+  # The entry is not stored, so it belongs to no request hash.
+  defp estimate_entry(cart, method, answer) do
+    if match?({:ok, %Quote{}}, answer) or match?({:error, _reason}, answer),
+      do: CartQuote.entry("", answer, method, [cart_base_currency(cart), cart.currency])
+  end
+
   # `{status, stored, reason}`; `stored` is the stored entry only when it is
   # current, `reason` says why a `:needs_destination` is one (`"point_limits"`:
   # the chosen pickup point cannot take the parcels; `"invalid_destination"`:
@@ -5364,18 +5539,35 @@ defmodule PhoenixKitEcommerce do
   end
 
   defp cart_rate_request(cart, method, items) do
-    config = ShippingMethod.shipping_config(method)
+    method_rate_request(
+      cart_request_parts(cart, items),
+      method,
+      effective_service_key(cart, method),
+      request_destination(cart, method)
+    )
+  end
+
+  # What a request for this cart says whatever the method: the parcels, the
+  # declared value, the cash-on-delivery amount, the currency and the
+  # country. The binding request and the estimates share it.
+  defp cart_request_parts(cart, items) do
     declared_value = items_base_subtotal(cart, items)
 
     %RateRequest{
-      service: effective_service_key(cart, method),
-      origin: config.settings,
-      destination: request_destination(cart, method),
       parcels: pack_parcels(items),
       declared_value: declared_value,
       cod_amount: if(cart_cash_on_delivery?(cart), do: declared_value),
       currency: cart_base_currency(cart),
       country: ShippingCodec.country(cart.shipping_country)
+    }
+  end
+
+  defp method_rate_request(%RateRequest{} = parts, method, service, destination) do
+    %RateRequest{
+      parts
+      | service: service,
+        origin: ShippingMethod.shipping_config(method).settings,
+        destination: destination
     }
   end
 
@@ -9285,27 +9477,53 @@ defmodule PhoenixKitEcommerce do
   defp snapshot_service({:ok, service, _context}), do: {service, nil}
 
   defp present_state(cart, method, state) do
-    base_subtotal = to_base(cart, cart.subtotal || Decimal.new("0"))
+    case state do
+      {:ok, %{quote: %Quote{} = quote}, _reason} ->
+        present_quote(cart, method, quote)
+
+      {status, _stored, _reason} ->
+        %{method_presentation(cart, method, cart_base_subtotal(cart)) | quote_status: status}
+    end
+  end
+
+  @doc """
+  What a shopper sees for a calculated method priced by `quote`: the map of
+  `present_shipping_method/2` with `price` the amount the cart would pay for
+  it (markup, rounding, the free-shipping threshold and pay-on-delivery
+  applied by `PhoenixKitEcommerce.Shipping.Pricing.final_amount/5`, in the
+  cart's currency), `estimate` the carrier's own figures and `quote_status`
+  as given: `:ok` for the cart's stored quote (`present_shipping_method/2`
+  uses this), `:estimate` for an estimate (`present_shipping_estimate/3`).
+
+  `quote` must be one the cart may be priced in: an answer of
+  `PhoenixKitEcommerce.Shipping.CartQuote.entry/4` with the status `"ok"`. A
+  quote whose currency is neither the cart's base currency nor its own leaves
+  the price of the method in `price`, as the cart's totals do.
+  """
+  @spec present_quote(Cart.t(), ShippingMethod.t(), Quote.t(), :ok | :estimate) :: map()
+  def present_quote(%Cart{} = cart, %ShippingMethod{} = method, %Quote{} = quote, status \\ :ok)
+      when status in [:ok, :estimate] do
+    base_subtotal = cart_base_subtotal(cart)
+
+    cart
+    |> method_presentation(method, base_subtotal)
+    |> Map.put(:quote_status, status)
+    |> Map.put(:estimate, quote_estimate(quote, cart))
+    |> put_quoted_price(quote_final_amount(cart, method, quote, base_subtotal))
+  end
+
+  defp cart_base_subtotal(cart), do: to_base(cart, cart.subtotal || Decimal.new("0"))
+
+  defp method_presentation(cart, method, base_subtotal) do
     pay_on_delivery? = ShippingMethod.pay_on_delivery?(method)
 
-    presented = %{
+    %{
       price: method.price && from_base(method.price, cart),
       free?: not pay_on_delivery? and ShippingMethod.free_for?(method, base_subtotal),
       pay_on_delivery?: pay_on_delivery?,
       quote_status: :not_needed,
       estimate: nil
     }
-
-    case state do
-      {:ok, %{quote: %Quote{} = quote}, _reason} ->
-        presented
-        |> Map.put(:quote_status, :ok)
-        |> Map.put(:estimate, quote_estimate(quote, cart))
-        |> put_quoted_price(quote_final_amount(cart, method, quote, base_subtotal))
-
-      {status, _stored, _reason} ->
-        %{presented | quote_status: status}
-    end
   end
 
   defp put_quoted_price(presented, {:ok, amount}), do: %{presented | price: amount}
