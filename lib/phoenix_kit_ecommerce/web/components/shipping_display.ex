@@ -111,7 +111,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
         <% @presented.quote_status in [:needs_destination, :missing, :stale] -> %>
           <%= case @estimate do %>
             <% {:ok, estimate} -> %>
-              <span id={"#{@id}-estimate"} class="font-semibold">
+              <span id={"#{@id}-estimate"} class="font-semibold whitespace-nowrap">
                 {format_price(estimate.price, @currency)}
               </span>
             <% :loading -> %>
@@ -132,7 +132,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
             {gettext("Not available")}
           </span>
         <% true -> %>
-          <span id={"#{@id}-amount"} class="font-semibold">
+          <span id={"#{@id}-amount"} class="font-semibold whitespace-nowrap">
             {format_price(@presented.price, @currency)}
           </span>
       <% end %>

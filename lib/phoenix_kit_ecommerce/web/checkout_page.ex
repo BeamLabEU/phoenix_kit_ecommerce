@@ -30,9 +30,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.ShippingMethod
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
+  alias PhoenixKitEcommerce.Web.Components.ShippingMethodList
   alias PhoenixKitEcommerce.Web.Components.ShopLayouts
   alias PhoenixKitEcommerce.Web.Helpers
   alias PhoenixKitEcommerce.Web.ShippingCity
+  alias PhoenixKitEcommerce.Web.ShippingComparison
   alias PhoenixKitEcommerce.Web.ShippingEstimates
   alias PhoenixKitEcommerce.Web.ShippingRequote
 
@@ -337,6 +339,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:shipping_presented, %{})
     |> ShippingEstimates.refresh([], nil)
     |> ShippingCity.assign_city([], nil, socket.assigns.shipping_suggestion)
+    |> ShippingComparison.assign_comparison([])
   end
 
   # Works the shipping out whatever the step: for the moments that decide on
@@ -359,6 +362,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:shipping_presented, presented)
     |> ShippingEstimates.refresh(estimated || [], snapshot)
     |> ShippingCity.assign_city(estimated || [], snapshot, socket.assigns.shipping_suggestion)
+    |> ShippingComparison.assign_comparison(estimated || [])
   end
 
   defp presented_for(cart, %{presented: %{} = presented}, %{uuid: uuid})
@@ -777,6 +781,15 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       _ -> {:noreply, socket}
     end
   end
+
+  # The tabs and the sort of the list: what is shown, nothing else.
+  @impl true
+  def handle_event("shipping_tab", params, socket),
+    do: {:noreply, ShippingComparison.select_tab(socket, params)}
+
+  @impl true
+  def handle_event("shipping_sort", params, socket),
+    do: {:noreply, ShippingComparison.select_sort(socket, params)}
 
   # The "Deliver to" field: checked while typed, stored on Enter or blur; only
   # on the shipping step, the one that shows it.
@@ -1601,10 +1614,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   @impl true
   def handle_info({:shipping_estimates_wave, _ref} = message, socket),
-    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+    do:
+      {:noreply, message |> ShippingEstimates.handle_info(socket) |> ShippingComparison.refresh()}
 
   def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
-    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+    do:
+      {:noreply, message |> ShippingEstimates.handle_info(socket) |> ShippingComparison.refresh()}
 
   # Catch-all: an unrecognised message must not take the LiveView down.
   #
@@ -1623,7 +1638,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   @impl true
   def handle_async(:shipping_estimates, result, socket),
-    do: {:noreply, ShippingEstimates.handle_async(result, socket)}
+    do:
+      {:noreply, result |> ShippingEstimates.handle_async(socket) |> ShippingComparison.refresh()}
 
   def handle_async(:requote, {:ok, {:ok, cart}}, socket) do
     {:noreply, socket |> assign(:requoting, false) |> assign_cart_repriced(cart)}
@@ -1774,8 +1790,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   needs_billing={@needs_billing}
                   shipping_blocked={@shipping_blocked}
                   snapshot={@shipping_snapshot}
-                  presented={@shipping_presented}
-                  estimates={@shipping_estimate_rows}
+                  comparison={@shipping_comparison}
                   city={@shipping_city}
                 />
               <% :review -> %>
@@ -2077,46 +2092,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
           <% @methods != [] -> %>
             <ShippingCity.deliver_to :if={@city.shown?} id="checkout-deliver-to" city={@city} />
 
-            <div id="checkout-shipping-method-list" class="space-y-3" aria-live="polite">
-              <div :for={method <- @methods} class="space-y-2">
-                <label
-                  id={"checkout-shipping-method-#{method.uuid}"}
-                  class={[
-                    "flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors",
-                    if(@cart.shipping_method_uuid == method.uuid,
-                      do: "border-primary bg-primary/5",
-                      else: "border-base-300 hover:border-primary/50"
-                    )
-                  ]}
-                >
-                  <input
-                    type="radio"
-                    name="checkout_shipping"
-                    class="radio radio-primary"
-                    checked={@cart.shipping_method_uuid == method.uuid}
-                    phx-click="select_checkout_shipping"
-                    phx-value-method_uuid={method.uuid}
-                  />
-                  <div class="flex-1">
-                    <div class="font-medium">{method.name}</div>
-                    <%= if method.description do %>
-                      <div class="text-sm text-base-content/60">{method.description}</div>
-                    <% end %>
-                  </div>
-                  <%!-- `method.price` is a BASE amount; the cart is in its own
-                       currency, so present it through the cart's frozen rate. --%>
-                  <ShippingDisplay.method_price
-                    id={"checkout-shipping-price-#{method.uuid}"}
-                    class="font-semibold text-right"
-                    presented={@presented[method.uuid]}
-                    estimate={@estimates[method.uuid]}
-                    currency={@currency}
-                  />
-                </label>
-
+            <ShippingMethodList.method_list
+              id="checkout"
+              comparison={@comparison}
+              currency={@currency}
+              select_event="select_checkout_shipping"
+              radio_name="checkout_shipping"
+            >
+              <:picker :let={method}>
                 <%!-- Where a carrier-priced method delivers, and what it charges. --%>
                 <.live_component
-                  :if={@cart.shipping_method_uuid == method.uuid and ShippingMethod.calculated?(method)}
+                  :if={ShippingMethod.calculated?(method)}
                   module={ShippingDestinationPicker}
                   id={"shipping-picker-#{method.uuid}"}
                   cart={@cart}
@@ -2126,8 +2112,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   currency={@currency}
                   suggestion={@city.suggestion}
                 />
-              </div>
-            </div>
+              </:picker>
+            </ShippingMethodList.method_list>
             <div class="flex items-center gap-3 mt-6">
               <button
                 id="checkout-shipping-continue"

@@ -28,10 +28,11 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   alias PhoenixKitEcommerce.Vocabulary
   alias PhoenixKitEcommerce.Web.Components.CrossSells
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
-  alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
+  alias PhoenixKitEcommerce.Web.Components.ShippingMethodList
   alias PhoenixKitEcommerce.Web.Components.ShopLayouts
   alias PhoenixKitEcommerce.Web.Helpers
   alias PhoenixKitEcommerce.Web.ShippingCity
+  alias PhoenixKitEcommerce.Web.ShippingComparison
   alias PhoenixKitEcommerce.Web.ShippingEstimates
   alias PhoenixKitEcommerce.Web.ShippingRequote
 
@@ -175,6 +176,15 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
       {:noreply, socket}
     end
   end
+
+  # The tabs and the sort of the list: what is shown, nothing else.
+  @impl true
+  def handle_event("shipping_tab", params, socket),
+    do: {:noreply, ShippingComparison.select_tab(socket, params)}
+
+  @impl true
+  def handle_event("shipping_sort", params, socket),
+    do: {:noreply, ShippingComparison.select_sort(socket, params)}
 
   # The "Deliver to" field: checked while typed, stored on Enter or blur.
   @impl true
@@ -368,6 +378,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     |> assign(:shipping_presented, presented)
     |> ShippingEstimates.refresh(methods, snapshot)
     |> ShippingCity.assign_city(methods, snapshot, nil)
+    |> ShippingComparison.assign_comparison(methods)
   end
 
   defp assign_shipping_view(socket) do
@@ -376,6 +387,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     |> assign(:shipping_presented, %{})
     |> ShippingEstimates.refresh([], nil)
     |> ShippingCity.assign_city([], nil, nil)
+    |> ShippingComparison.assign_comparison([])
   end
 
   # Available shipping methods are only fetched when shipping is both
@@ -514,10 +526,12 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
 
   @impl true
   def handle_info({:shipping_estimates_wave, _ref} = message, socket),
-    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+    do:
+      {:noreply, message |> ShippingEstimates.handle_info(socket) |> ShippingComparison.refresh()}
 
   def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
-    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+    do:
+      {:noreply, message |> ShippingEstimates.handle_info(socket) |> ShippingComparison.refresh()}
 
   # Catch-all: an unrecognised message must not take the LiveView down.
   #
@@ -532,7 +546,8 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
 
   @impl true
   def handle_async(:shipping_estimates, result, socket),
-    do: {:noreply, ShippingEstimates.handle_async(result, socket)}
+    do:
+      {:noreply, result |> ShippingEstimates.handle_async(socket) |> ShippingComparison.refresh()}
 
   @impl true
   def render(assigns) do
@@ -750,64 +765,29 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                       city={@shipping_city}
                     />
 
-                    <div id="cart-shipping-method-list" class="space-y-3" aria-live="polite">
-                      <%= for method <- @shipping_methods do %>
-                        <div class="space-y-2">
-                          <label class={[
-                            "flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors",
-                            if(@cart.shipping_method_uuid == method.uuid,
-                              do: "border-primary bg-primary/5",
-                              else: "border-base-300 hover:border-primary/50"
-                            )
-                          ]}>
-                            <input
-                              type="radio"
-                              name="shipping_method"
-                              value={method.uuid}
-                              checked={@cart.shipping_method_uuid == method.uuid}
-                              phx-click="select_shipping"
-                              phx-value-method_uuid={method.uuid}
-                              class="radio radio-primary"
-                            />
-                            <div class="flex-1">
-                              <div class="font-medium">{method.name}</div>
-                              <%= if method.description do %>
-                                <div class="text-sm text-base-content/60">{method.description}</div>
-                              <% end %>
-                              <%= if estimate = ShippingMethod.delivery_estimate(method) do %>
-                                <div class="text-sm text-base-content/50">{estimate}</div>
-                              <% end %>
-                            </div>
-                            <%!-- `method.price` and the free threshold are BASE
-                                 amounts; the cart is in its own currency. --%>
-                            <ShippingDisplay.method_price
-                              id={"cart-shipping-price-#{method.uuid}"}
-                              class="text-right"
-                              presented={@shipping_presented[method.uuid]}
-                              estimate={@shipping_estimate_rows[method.uuid]}
-                              currency={@currency}
-                            />
-                          </label>
-
-                          <%!-- Where a carrier-priced method delivers, and what
-                               it charges. --%>
-                          <.live_component
-                            :if={
-                              @cart.shipping_method_uuid == method.uuid and
-                                ShippingMethod.calculated?(method)
-                            }
-                            module={ShippingDestinationPicker}
-                            id={"shipping-picker-#{method.uuid}"}
-                            cart={@cart}
-                            method={method}
-                            snapshot={@shipping_snapshot}
-                            locale={@locale}
-                            currency={@currency}
-                            suggestion={@shipping_city.suggestion}
-                          />
-                        </div>
-                      <% end %>
-                    </div>
+                    <ShippingMethodList.method_list
+                      id="cart"
+                      comparison={@shipping_comparison}
+                      currency={@currency}
+                      select_event="select_shipping"
+                      radio_name="shipping_method"
+                    >
+                      <:picker :let={method}>
+                        <%!-- Where a carrier-priced method delivers, and what
+                             it charges. --%>
+                        <.live_component
+                          :if={ShippingMethod.calculated?(method)}
+                          module={ShippingDestinationPicker}
+                          id={"shipping-picker-#{method.uuid}"}
+                          cart={@cart}
+                          method={method}
+                          snapshot={@shipping_snapshot}
+                          locale={@locale}
+                          currency={@currency}
+                          suggestion={@shipping_city.suggestion}
+                        />
+                      </:picker>
+                    </ShippingMethodList.method_list>
                   <% end %>
                 </div>
               </div>
