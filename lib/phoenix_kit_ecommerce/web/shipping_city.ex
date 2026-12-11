@@ -24,11 +24,13 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
   selected method's service comes from the page's snapshot, every other
   method's default from `PhoenixKitEcommerce.shipping_service_in_effect/2`,
   remembered per method, country and service (a lookup that fails counts as
-  no city for 30 s, then is asked again).
+  no city for 30 s, then is asked again). What each service delivers to is
+  kept as `kinds` (`:pickup_point`, `:address`, `:none`, or `:unknown` while
+  a lookup fails), which `Web.ShippingComparison` groups the list by.
 
   Assigns `:shipping_city`: `%{shown?, value, draft, error, country,
-  country_name, suggestion, memo, dropped}`; `suggestion` is what the pages pass to
-  the picker.
+  country_name, suggestion, memo, dropped, kinds}`; `suggestion` is what the
+  pages pass to the picker.
   """
 
   use PhoenixKitEcommerce.Web, :html
@@ -59,7 +61,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
     previous = Map.get(socket.assigns, :shipping_city) || %{}
     explicit = Shop.cart_shipping_city(cart)
     value = explicit || place_city(cart) || (billing && billing.city) || ""
-    {wanted, memo} = cities_wanted(cart, methods, snapshot, Map.get(previous, :memo, %{}))
+    {kinds, memo} = method_kinds(cart, methods, snapshot, Map.get(previous, :memo, %{}))
 
     # What the shopper was typing stays, unless the city it was typed over
     # changed meanwhile (a city picked in a picker, another tab): then it is
@@ -72,7 +74,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
         else: {nil, nil, Map.get(previous, :draft) || Map.get(previous, :dropped)}
 
     assign(socket, :shipping_city, %{
-      shown?: wanted,
+      shown?: Enum.any?(kinds, fn {_uuid, kind} -> kind in [:pickup_point, :address] end),
       value: value,
       draft: draft,
       error: error,
@@ -80,7 +82,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
       country_name: CountryData.country_name(cart.shipping_country),
       suggestion: DestinationSuggestion.with_city(billing, explicit),
       memo: memo,
-      dropped: dropped
+      dropped: dropped,
+      kinds: kinds
     })
   end
 
@@ -170,44 +173,52 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
     end
   end
 
-  # `{shown?, memo}`: whether a listed method's service takes a place in a
-  # city. The selected method's service comes from the snapshot; any other
-  # method's is looked up once per method, country and service, and a lookup
-  # that failed counts as no city for `@retry_ms`, then is asked again.
-  defp cities_wanted(_cart, [], _snapshot, _memo), do: {false, %{}}
+  # `{kinds, memo}`: what each listed method's service delivers to (a
+  # pickup point or an address is in a city). The selected method's service
+  # comes from the snapshot; any other method's is looked up once per method,
+  # country and service, and a lookup that failed counts as `:unknown` for
+  # `@retry_ms`, then is asked again.
+  defp method_kinds(_cart, [], _snapshot, _memo), do: {%{}, %{}}
 
-  defp cities_wanted(cart, methods, snapshot, memo) do
+  defp method_kinds(cart, methods, snapshot, memo) do
     now = System.monotonic_time(:millisecond)
 
-    Enum.reduce(methods, {false, %{}}, fn method, {wanted, kept} ->
-      {answer, kept} = city_wanted(cart, method, snapshot, memo, kept, now)
-      {wanted or answer, kept}
+    Enum.reduce(methods, {%{}, %{}}, fn method, {kinds, kept} ->
+      {kind, kept} = method_kind(cart, method, snapshot, memo, kept, now)
+      {Map.put(kinds, method.uuid, kind), kept}
     end)
   end
 
-  defp city_wanted(cart, method, %{service: %Service{} = service}, _memo, kept, _now)
+  defp method_kind(
+         cart,
+         method,
+         %{service: %Service{destination: destination}},
+         _memo,
+         kept,
+         _now
+       )
        when method.uuid == cart.shipping_method_uuid,
-       do: {takes_city?(service), kept}
+       do: {destination, kept}
 
-  defp city_wanted(cart, method, _snapshot, memo, kept, now) do
+  defp method_kind(cart, method, _snapshot, memo, kept, now) do
     key = memo_key(cart, method)
 
     case Map.fetch(memo, key) do
       {:ok, {:failed, at} = failed} when now - at < @retry_ms ->
-        {false, Map.put(kept, key, failed)}
+        {:unknown, Map.put(kept, key, failed)}
 
-      {:ok, answer} when is_boolean(answer) ->
-        {answer, Map.put(kept, key, answer)}
+      {:ok, kind} when is_atom(kind) ->
+        {kind, Map.put(kept, key, kind)}
 
       _unknown_or_expired ->
         answer =
           case Shop.shipping_service_in_effect(cart, method) do
-            {:ok, %Service{} = service} -> takes_city?(service)
-            {:ok, nil} -> false
+            {:ok, %Service{destination: destination}} -> destination
+            {:ok, nil} -> :none
             {:error, _reason} -> {:failed, now}
           end
 
-        {answer == true, Map.put(kept, key, answer)}
+        {if(is_atom(answer), do: answer, else: :unknown), Map.put(kept, key, answer)}
     end
   end
 
@@ -217,10 +228,6 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
 
     {method.uuid, method.updated_at, cart.shipping_country, service}
   end
-
-  # A pickup point or an address is in a city, searched or typed in.
-  defp takes_city?(%Service{destination: destination}),
-    do: destination in [:pickup_point, :address]
 
   # The city of the place on the cart, unless the place is known to be in
   # another country than the cart's (a country changed after it was picked).
