@@ -1,0 +1,555 @@
+defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
+  @moduledoc """
+  The estimates of a page's list of shipping methods (see
+  `PhoenixKitEcommerce.shipping_estimate_requests/3`), shared by the cart page
+  and the checkout.
+
+  A row is asked once per state of the cart, method and provider (the key of
+  `PhoenixKitEcommerce.shipping_estimate_requests/3`), and only on a connected
+  socket. The work a page causes is bounded:
+
+    * **Requests.** `refresh/3` works the requests out again only when the
+      cart, the methods or the locale changed; an event that changes none of
+      them reads nothing. The scope of each method's service is remembered
+      per method, country, service and locale (a failed lookup for 30
+      seconds). A page that stops listing the methods (another checkout
+      step) keeps the answered rows, so listing them again asks nothing for
+      the keys that did not change.
+    * **Debounce.** Rows whose key changed show a skeleton, and one wave of
+      requests is scheduled `config :phoenix_kit_ecommerce,
+      :shipping_estimate_delay` milliseconds later (default 300). A change
+      before then schedules it again: a run of quick changes costs one wave,
+      for the last state.
+    * **Waves.** A wave is ONE `start_async` named `:shipping_estimates`. It
+      asks its rows `max_concurrency/0` at a time (`Task.async_stream/3`,
+      its tasks linked to the async task), each bounded by `row_timeout/0`,
+      and sends each answer to the page as it arrives
+      (`{:shipping_estimate, method_uuid, key, answer}`, taken by
+      `handle_info/2`); an answer for a key the row no longer has is
+      dropped. The selected row whose own quote is in effect is never in a
+      wave. A newer wave cancels the one in flight (and a list without rows
+      cancels it) and asks its unanswered rows again. Cancelling stops the
+      wave and its row tasks, not a carrier call already made: the facade
+      runs each provider call in a worker of its own, which finishes or
+      times out on its own (`row_timeout/0`, or the facade's provider
+      timeout) and whose answer is then dropped. So a row asked again can
+      cost the carrier a second call while the first is still running; the
+      debounce, the cap and the rate limit bound how often that happens.
+    * **Cap.** A page starts at most `max` waves per `per_ms` milliseconds
+      (`config :phoenix_kit_ecommerce, :shipping_estimate_waves, max: 20,
+      per_ms: 60_000`; a value that is not such a keyword list is replaced
+      by these defaults, with one warning per page). Past it the waiting
+      rows show no price, and they are asked when the window frees.
+    * **Carrier.** Every estimate goes through the facade's per-provider
+      estimate rate limit (`PhoenixKitEcommerce.Shipping.RateLimit`). A row
+      answered `:rate_limited` shows no price and is asked again by a later
+      wave, up to `max_retries/0` times, `config :phoenix_kit_ecommerce,
+      :shipping_estimate_retry_delay` (default 1000) milliseconds after the
+      first refusal, then twice and four times that; those waves count
+      against the cap. Past the retries the row stays without a price for
+      its key.
+
+  The raw answer is kept (`:shipping_estimates`, per method uuid
+  `%{key, method, request, answer, retries, reported?}`; `answer` is
+  `:queued`, `:loading`, `:capped`, `:limited`, `:failed` or the facade's
+  answer); what the rows show (`:shipping_estimate_rows`, per method uuid
+  `:loading`, `{:ok, presented}`, `:unavailable` or `:none`) is worked out
+  from it for the cart as the page holds it, so a cart that arrives in
+  another currency is shown in it without asking a carrier again.
+
+  The selected method is not asked while the cart's own quote is current
+  (that quote is what its row shows): a row of it still waiting when the
+  quote comes into effect is dropped (an answered one is kept), so it is
+  never pending; once the quote is no longer current the row is asked
+  afresh. When that quote arrives for the same
+  key as the estimate shown before and the carrier's amounts differ, the
+  provider broke the promise of its `rate_scope`:
+  `[:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]` is emitted once
+  per key and page, and a warning is logged at most once an hour per method
+  and service on a node (through `PhoenixKitEcommerce.Shipping.Cache`;
+  without that process, every time). Both carry amounts and the method,
+  nothing about the shopper.
+  """
+
+  require Logger
+
+  import Phoenix.Component, only: [assign: 3]
+  import Phoenix.LiveView, only: [cancel_async: 3, connected?: 1, start_async: 3]
+
+  alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.Shipping.{Cache, CartQuote, Quote}
+
+  @unpriced_statuses [:needs_destination, :missing, :stale]
+  @mismatch_event [:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]
+  @default_delay 300
+  @default_waves [max: 20, per_ms: 60_000]
+  @default_retry_delay 1_000
+  @max_retries 3
+  @max_concurrency 4
+  @row_timeout 5_000
+  @mismatch_log_ttl :timer.hours(1)
+  @waiting [:queued, :loading, :capped, :limited]
+
+  @doc "How many rows of a wave are asked at the same time."
+  @spec max_concurrency() :: pos_integer()
+  def max_concurrency, do: @max_concurrency
+
+  @doc "How long one row of a wave may take, in milliseconds."
+  @spec row_timeout() :: pos_integer()
+  def row_timeout, do: @row_timeout
+
+  @doc """
+  Whether the estimate of the method `uuid` may still change without the
+  shopper doing anything: `estimates` is the page's `:shipping_estimates`,
+  and the row waits for a wave (`:queued`), is being asked (`:loading`),
+  waits for the cap's window (`:capped`) or for a retry after the carrier's
+  rate limit (`:limited`; a row past its retries holds its final answer).
+  `false` for a method without an estimate.
+  """
+  @spec pending?(map(), String.t()) :: boolean()
+  def pending?(estimates, uuid) do
+    case Map.get(estimates, uuid) do
+      %{answer: answer} -> answer in @waiting
+      _none -> false
+    end
+  end
+
+  @doc "How many times a row the carrier's rate limit refused is asked again."
+  @spec max_retries() :: pos_integer()
+  def max_retries, do: @max_retries
+
+  @doc """
+  Brings the estimates of `methods` up to date with the page's `:cart`;
+  `snapshot` is the cart's `PhoenixKitEcommerce.shipping_quote_snapshot/2`.
+  Rows whose key did not change keep their answer (or their request in
+  flight); `[]` drops them all. Does nothing but empty the rows on a socket
+  that is not connected.
+  """
+  @spec refresh(Phoenix.LiveView.Socket.t(), [map()], map() | nil) :: Phoenix.LiveView.Socket.t()
+  def refresh(socket, methods, snapshot) do
+    if connected?(socket),
+      do: update(socket, methods, snapshot),
+      else: socket |> assign(:shipping_estimates, %{}) |> assign(:shipping_estimate_rows, %{})
+  end
+
+  @doc """
+  Takes the messages of the estimates: `{:shipping_estimates_wave, ref}` (the
+  debounce timer) and `{:shipping_estimate, method_uuid, key, answer}` (a
+  row's answer; ignored unless the row still waits for that key).
+  """
+  @spec handle_info(term(), Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def handle_info({:shipping_estimates_wave, ref}, socket) do
+    case state(socket) do
+      %{timer: {_timer, ^ref}} = state -> start_wave(socket, %{state | timer: nil})
+      _stale -> socket
+    end
+  end
+
+  def handle_info({:shipping_estimate, uuid, key, answer}, socket) do
+    estimates = Map.get(socket.assigns, :shipping_estimates, %{})
+
+    case Map.get(estimates, uuid) do
+      %{key: ^key, answer: :loading, retries: retries} = entry
+      when answer == {:error, :rate_limited} and retries < @max_retries ->
+        retry(socket, estimates, uuid, entry)
+
+      %{key: ^key, answer: :loading} = entry ->
+        store(socket, estimates, uuid, answer, entry)
+
+      _late_or_unknown ->
+        socket
+    end
+  end
+
+  # Not final for its key: asked again by the next wave (the debounce timer,
+  # or one that waits 1, 2, 4... times `:shipping_estimate_retry_delay`),
+  # which counts against the page's cap like any other.
+  defp retry(socket, estimates, uuid, %{retries: retries} = entry) do
+    state = state(socket)
+
+    state =
+      if state.timer, do: state, else: schedule(state, retry_delay() * Integer.pow(2, retries))
+
+    socket
+    |> assign(
+      :shipping_estimates,
+      Map.put(estimates, uuid, %{entry | answer: :limited, retries: retries + 1})
+    )
+    |> assign(:shipping_estimate_state, state)
+    |> assign_rows()
+  end
+
+  @doc """
+  Takes the end of the wave (`handle_async(:shipping_estimates, result,
+  socket)`): a row the wave left without an answer (the wave crashed or was
+  killed) shows no price instead of a skeleton.
+  """
+  @spec handle_async(term(), Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def handle_async(_result, socket) do
+    estimates =
+      socket.assigns
+      |> Map.get(:shipping_estimates, %{})
+      |> Map.new(fn
+        {uuid, %{answer: :loading} = entry} -> {uuid, %{entry | answer: :failed}}
+        other -> other
+      end)
+
+    socket
+    |> assign(:shipping_estimates, estimates)
+    |> assign_rows()
+  end
+
+  defp update(socket, methods, snapshot) do
+    cart = socket.assigns.cart
+    shown = Map.get(socket.assigns, :shipping_estimates, %{})
+    {current, state} = park(state(socket), shown, methods)
+    bound = bound_method_uuid(cart, snapshot)
+    state = requests(state, cart, methods)
+    by_uuid = Map.new(methods, &{&1.uuid, &1})
+
+    {estimates, changed?} =
+      Enum.reduce(state.requests, {%{}, false}, fn {uuid, {key, request}}, {acc, changed?} ->
+        method = Map.fetch!(by_uuid, uuid)
+
+        case Map.get(current, uuid) do
+          # The selected row's own quote is in effect: a wave never asks it,
+          # so a row still waiting would wait for ever. Its answer is kept.
+          %{key: ^key, answer: answer} when uuid == bound and answer in @waiting ->
+            {acc, changed?}
+
+          %{key: ^key} = entry ->
+            {Map.put(acc, uuid, %{entry | method: method}), changed?}
+
+          _other when uuid == bound ->
+            {acc, changed?}
+
+          _other ->
+            entry = %{
+              key: key,
+              method: method,
+              request: request,
+              answer: :queued,
+              retries: 0,
+              reported?: false
+            }
+
+            {Map.put(acc, uuid, entry), true}
+        end
+      end)
+
+    socket
+    |> assign(:shipping_estimates, estimates)
+    |> next_wave(state, estimates, changed?)
+    |> report_mismatch(bound, snapshot)
+    |> assign_rows()
+  end
+
+  # A page that stops listing the methods (another step of the checkout)
+  # keeps the answers it had, so listing them again for the same keys asks
+  # nothing; only answered rows are kept (a wave in flight is stopped), and
+  # the next list takes them back or drops them.
+  defp park(state, shown, []) do
+    answered =
+      for {uuid, %{answer: answer} = entry} <- shown,
+          answer not in @waiting,
+          into: %{},
+          do: {uuid, entry}
+
+    {%{}, %{state | parked: Map.merge(state.parked, answered)}}
+  end
+
+  defp park(state, shown, _methods), do: {Map.merge(state.parked, shown), %{state | parked: %{}}}
+
+  # A changed row schedules a wave; a list without rows stops all of it.
+  defp next_wave(socket, state, _estimates, true),
+    do: assign(socket, :shipping_estimate_state, schedule(state, delay()))
+
+  defp next_wave(socket, state, estimates, false) when estimates == %{} do
+    socket
+    |> cancel_async(:shipping_estimates, {:shutdown, :cancel})
+    |> assign(:shipping_estimate_state, %{cancel_timer(state) | timer: nil})
+  end
+
+  defp next_wave(socket, state, _estimates, false),
+    do: assign(socket, :shipping_estimate_state, state)
+
+  # The requests, worked out again only when what they depend on changed.
+  defp requests(state, cart, methods) do
+    signature = {cart, methods, Gettext.get_locale(PhoenixKitEcommerce.Gettext)}
+
+    cond do
+      methods == [] ->
+        %{state | requests: %{}, signature: nil}
+
+      signature == state.signature ->
+        state
+
+      true ->
+        {requests, scopes} = Shop.shipping_estimate_requests(cart, methods, state.scopes)
+        %{state | requests: requests, scopes: scopes, signature: signature}
+    end
+  end
+
+  defp state(socket) do
+    Map.get(socket.assigns, :shipping_estimate_state) ||
+      %{
+        signature: nil,
+        requests: %{},
+        scopes: %{},
+        timer: nil,
+        waves: [],
+        parked: %{},
+        warned?: false
+      }
+  end
+
+  # A newer change replaces the pending wave: the latest state wins. No
+  # delay is a message to self, in the mailbox before anything after it.
+  defp schedule(state, delay) do
+    ref = make_ref()
+    message = {:shipping_estimates_wave, ref}
+
+    timer =
+      if delay == 0,
+        do: send(self(), message) && nil,
+        else: Process.send_after(self(), message, delay)
+
+    %{cancel_timer(state) | timer: {timer, ref}}
+  end
+
+  defp cancel_timer(%{timer: {timer, _ref}} = state) when is_reference(timer) do
+    Process.cancel_timer(timer)
+    state
+  end
+
+  defp cancel_timer(state), do: state
+
+  defp start_wave(socket, state) do
+    now = System.monotonic_time(:millisecond)
+    {{max, per_ms}, state} = waves(state)
+    recent = Enum.filter(state.waves, &(now - &1 < per_ms))
+    estimates = socket.assigns.shipping_estimates
+    snapshot = socket.assigns[:shipping_snapshot]
+    # The selected row whose own quote is in effect shows that quote.
+    bound = bound_method_uuid(socket.assigns.cart, snapshot)
+
+    waiting =
+      for {uuid, %{answer: answer} = entry} <- estimates,
+          answer in @waiting,
+          uuid != bound,
+          do: {uuid, entry}
+
+    cond do
+      not Enum.any?(waiting, fn {_uuid, entry} -> entry.answer != :loading end) ->
+        assign(socket, :shipping_estimate_state, %{state | waves: recent})
+
+      length(recent) >= max ->
+        capped =
+          for {uuid, %{answer: answer} = entry} <- waiting,
+              answer != :loading,
+              into: estimates,
+              do: {uuid, %{entry | answer: :capped}}
+
+        state = schedule(%{state | waves: recent}, per_ms - (now - Enum.min(recent)))
+
+        socket
+        |> assign(:shipping_estimates, capped)
+        |> assign(:shipping_estimate_state, state)
+        |> assign_rows()
+
+      true ->
+        rows = for {uuid, entry} <- waiting, do: {uuid, entry.key, entry.method, entry.request}
+
+        loading =
+          for {uuid, entry} <- waiting, into: estimates, do: {uuid, %{entry | answer: :loading}}
+
+        page = self()
+        locale = Gettext.get_locale(PhoenixKitEcommerce.Gettext)
+
+        socket
+        |> cancel_async(:shipping_estimates, {:shutdown, :superseded})
+        |> start_async(:shipping_estimates, fn -> run_wave(page, rows, locale) end)
+        |> assign(:shipping_estimates, loading)
+        |> assign(:shipping_estimate_state, %{state | waves: [now | recent]})
+        |> assign_rows()
+    end
+  end
+
+  # Runs in the wave's async task; the row tasks are linked to it.
+  defp run_wave(page, rows, locale) do
+    rows
+    |> Task.async_stream(
+      fn {uuid, key, method, request} -> {uuid, key, ask(method, request, locale)} end,
+      max_concurrency: @max_concurrency,
+      timeout: @row_timeout + 1_000,
+      on_timeout: :kill_task,
+      ordered: false,
+      zip_input_on_exit: true
+    )
+    |> Enum.each(&report_row(&1, page))
+  end
+
+  @doc false
+  # One result of the wave's stream, sent to the page: a row the stream gave
+  # up on (its time ran out) is a failed row.
+  @spec report_row(term(), pid()) :: term()
+  def report_row({:ok, {uuid, key, answer}}, page),
+    do: send(page, {:shipping_estimate, uuid, key, answer})
+
+  def report_row({:exit, {{uuid, key, _method, _request}, _reason}}, page),
+    do: send(page, {:shipping_estimate, uuid, key, :failed})
+
+  # A row task that crashed would take the wave, and the page linked to it,
+  # down with it: a failure of a row stays a failed row. (Provider code is
+  # already isolated by the facade; this covers the shop's own code.)
+  defp ask(method, request, locale) do
+    Shop.request_shipping_estimate(method, request,
+      locale: locale,
+      context_opts: [timeout: @row_timeout]
+    )
+  catch
+    _kind, _reason -> :failed
+  end
+
+  defp store(socket, estimates, uuid, answer, entry) do
+    snapshot = socket.assigns[:shipping_snapshot]
+
+    socket
+    |> assign(:shipping_estimates, Map.put(estimates, uuid, %{entry | answer: answer}))
+    |> report_mismatch(bound_method_uuid(socket.assigns.cart, snapshot), snapshot)
+    |> assign_rows()
+  end
+
+  defp delay do
+    case Application.get_env(:phoenix_kit_ecommerce, :shipping_estimate_delay) do
+      delay when is_integer(delay) and delay >= 0 -> delay
+      _unset -> @default_delay
+    end
+  end
+
+  defp retry_delay do
+    case Application.get_env(:phoenix_kit_ecommerce, :shipping_estimate_retry_delay) do
+      delay when is_integer(delay) and delay > 0 -> delay
+      _unset -> @default_retry_delay
+    end
+  end
+
+  # The configured cap, or the defaults with one warning per page for a
+  # value that is not a keyword list of `max`/`per_ms` positive integers.
+  defp waves(state) do
+    configured = Application.get_env(:phoenix_kit_ecommerce, :shipping_estimate_waves, [])
+
+    cond do
+      valid_waves?(configured) ->
+        {cap(Keyword.merge(@default_waves, configured)), state}
+
+      state.warned? ->
+        {cap(@default_waves), state}
+
+      true ->
+        Logger.warning(
+          "config :phoenix_kit_ecommerce, :shipping_estimate_waves is #{inspect(configured)}; " <>
+            "expected a keyword list of max and per_ms (positive integers), " <>
+            "using #{inspect(@default_waves)}"
+        )
+
+        {cap(@default_waves), %{state | warned?: true}}
+    end
+  end
+
+  defp cap(waves), do: {Keyword.fetch!(waves, :max), Keyword.fetch!(waves, :per_ms)}
+
+  defp valid_waves?(configured) do
+    is_list(configured) and Keyword.keyword?(configured) and
+      Enum.all?(configured, fn {name, value} ->
+        Keyword.has_key?(@default_waves, name) and is_integer(value) and value > 0
+      end)
+  end
+
+  # The selected method whose own quote is in effect: its row shows that.
+  defp bound_method_uuid(%{shipping_method_uuid: uuid}, %{status: status})
+       when is_binary(uuid) and status not in @unpriced_statuses,
+       do: uuid
+
+  defp bound_method_uuid(_cart, _snapshot), do: nil
+
+  defp assign_rows(socket) do
+    cart = socket.assigns.cart
+
+    rows =
+      Map.new(socket.assigns.shipping_estimates, fn {uuid, entry} ->
+        {uuid, row(cart, entry)}
+      end)
+
+    assign(socket, :shipping_estimate_rows, rows)
+  end
+
+  defp row(_cart, %{answer: answer}) when answer in [:queued, :loading], do: :loading
+  defp row(_cart, %{answer: answer}) when answer in [:capped, :limited, :failed], do: :none
+
+  defp row(cart, %{method: method, answer: answer}),
+    do: Shop.present_shipping_estimate(cart, method, answer)
+
+  # Once per key: the cart's own quote came back with another amount than
+  # the estimate shown for the same request.
+  defp report_mismatch(socket, nil, _snapshot), do: socket
+
+  defp report_mismatch(socket, uuid, %{status: :ok, entry: %{quote: %Quote{} = bound}}) do
+    estimates = socket.assigns.shipping_estimates
+
+    with %{answer: {:ok, %Quote{} = estimate}} = entry <- estimates[uuid],
+         false <- entry.reported?,
+         true <- comparable?(estimate, bound, socket.assigns.cart),
+         false <- Decimal.equal?(estimate.amount, bound.amount) do
+      emit_mismatch(entry, estimate, bound, socket.assigns.cart)
+
+      assign(
+        socket,
+        :shipping_estimates,
+        Map.put(estimates, uuid, %{entry | reported?: true})
+      )
+    else
+      _ -> socket
+    end
+  end
+
+  defp report_mismatch(socket, _uuid, _snapshot), do: socket
+
+  # Both in the same currency (a missing one is the request's, the base).
+  defp comparable?(estimate, bound, cart) do
+    currency(estimate, cart) == currency(bound, cart) and match?(%Decimal{}, estimate.amount) and
+      match?(%Decimal{}, bound.amount) and estimate.source != :fallback and
+      bound.source != :fallback
+  end
+
+  defp currency(%Quote{currency: nil}, cart), do: cart.base_currency
+  defp currency(%Quote{currency: currency}, _cart), do: currency
+
+  defp emit_mismatch(%{method: method, request: request}, estimate, bound, cart) do
+    provider = CartQuote.provider(method)
+
+    :telemetry.execute(@mismatch_event, %{count: 1}, %{
+      method_uuid: method.uuid,
+      provider: provider,
+      estimate_amount: estimate.amount,
+      estimate_currency: currency(estimate, cart),
+      quote_amount: bound.amount,
+      quote_currency: currency(bound, cart)
+    })
+
+    # At most once an hour per method and service on this node.
+    Cache.fetch(
+      {:shipping_estimate_mismatch, method.uuid, request.service},
+      @mismatch_log_ttl,
+      fn ->
+        Logger.warning(
+          "Shipping estimate of method #{method.uuid} (provider #{provider}, service " <>
+            "#{request.service}) was #{estimate.amount} #{currency(estimate, cart)}, its quote " <>
+            "#{bound.amount} #{currency(bound, cart)}: the provider's rate_scope does not hold"
+        )
+
+        {:ok, :logged}
+      end
+    )
+  end
+end

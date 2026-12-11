@@ -54,6 +54,12 @@ defmodule PhoenixKitEcommerce do
   @version Mix.Project.config()[:version]
   @shipping_lookup_timeout 2_000
   @blocking_shipping_statuses [:needs_destination, :missing, :stale, :unavailable]
+  # How long a failed service lookup of an estimate is not tried again.
+  @estimate_scope_retry_ms 30_000
+
+  # Business errors that, answered to an estimate (no pickup point, no
+  # address), may only say the destination was not complete enough.
+  @inconclusive_estimate_errors [:invalid_destination, :no_rates]
 
   alias PhoenixKit.Dashboard.Tab
   alias PhoenixKit.Integrations.Providers, as: IntegrationProviders
@@ -97,6 +103,8 @@ defmodule PhoenixKitEcommerce do
   alias PhoenixKitEcommerce.Shipping.CartQuote
   alias PhoenixKitEcommerce.Shipping.Codec, as: ShippingCodec
   alias PhoenixKitEcommerce.Shipping.Destination
+  alias PhoenixKitEcommerce.Shipping.DestinationSuggestion
+  alias PhoenixKitEcommerce.Shipping.Locality
   alias PhoenixKitEcommerce.Shipping.Packer
   alias PhoenixKitEcommerce.Shipping.Packer.Defaults, as: ParcelDefaults
   alias PhoenixKitEcommerce.Shipping.Parcel
@@ -4547,11 +4555,24 @@ defmodule PhoenixKitEcommerce do
 
   @doc """
   Sets the shipping country for the cart.
+
+  The city of the order (`cart_shipping_city/1`) follows: one given for
+  another country goes, one given while the cart had no country is kept for
+  this one (`PhoenixKitEcommerce.Shipping.CartQuote.city_for_country/2`).
   """
   def set_cart_shipping_country(%Cart{} = cart, country) do
-    cart
-    |> Cart.shipping_changeset(%{shipping_country: country})
-    |> repo().update()
+    repo().transaction(fn ->
+      {_method_uuid, stored} = lock_cart_shipping_state(cart.uuid)
+
+      case cart |> Cart.shipping_changeset(%{shipping_country: country}) |> repo().update() do
+        {:ok, updated} ->
+          next = CartQuote.city_for_country(stored, updated.shipping_country)
+          reset_shipping_metadata(updated, stored, next)
+
+        {:error, changeset} ->
+          repo().rollback(changeset)
+      end
+    end)
   end
 
   @doc """
@@ -4594,7 +4615,13 @@ defmodule PhoenixKitEcommerce do
   The quote of a calculated method never carries over to another method. The
   destination and the service the shopper chose do only when the new method
   has the same provider, default and allowed services (a destination picked
-  for one carrier or service means nothing to another).
+  for one carrier or service means nothing to another). A cart that had no
+  method before (or one that no longer exists) keeps no destination either:
+  nothing says which provider found it.
+
+  The city of the order (`cart_shipping_city/1`) is kept for any method; a
+  `country` other than the one it was given for drops it, as
+  `set_cart_shipping_country/2` does.
   """
   def set_cart_shipping(%Cart{} = cart, %ShippingMethod{} = method, country) do
     # This initial value is immediately overwritten by `recalculate_cart_totals!/1`
@@ -4617,10 +4644,13 @@ defmodule PhoenixKitEcommerce do
             shipping_amount: shipping_cost
           })
           |> repo().update!()
-          |> reset_shipping_metadata(
-            stored,
-            method_switch_metadata(stored, previous_uuid, method)
-          )
+
+        next =
+          stored
+          |> method_switch_metadata(previous_uuid, method)
+          |> CartQuote.city_for_country(updated_cart.shipping_country)
+
+        updated_cart = reset_shipping_metadata(updated_cart, stored, next)
 
         recalculate_cart_totals!(updated_cart)
       end)
@@ -4849,7 +4879,8 @@ defmodule PhoenixKitEcommerce do
   as belonging to another service.
 
   Takes a `PhoenixKitEcommerce.Shipping.Destination` or its map form. The
-  carrier is not asked here; see `quote_cart_shipping/2`.
+  carrier is not asked here; see `quote_cart_shipping/2`. It stores the place
+  only: the city of the order (`cart_shipping_city/1`) is left as it is.
 
   A destination with text over 255 characters, or an `extra` of more than 20
   keys or with nested values, is refused (see
@@ -4877,6 +4908,26 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
+  # The destination picker's own save: the place the shopper picked or typed,
+  # for the method, service and country the picker showed (`{:error, :stale}`
+  # when the cart moved on meanwhile: a place found by one provider must not
+  # land on another's method). The name of its city becomes the city of the
+  # order (`cart_shipping_city/1`), unless that city already names it
+  # (`DestinationSuggestion.names_city?/2`): the shopper's spelling stays, so
+  # other providers keep searching by it. Internal to
+  # `Web.Components.ShippingDestinationPicker` (it relies on the picker's
+  # cart being the one it rendered), hence `@doc false`; callers outside the
+  # storefront use `set_cart_shipping_destination/2`.
+  @doc false
+  @spec pick_shipping_destination(Cart.t(), Destination.t() | map() | nil) ::
+          {:ok, Cart.t()} | {:error, term()}
+  def pick_shipping_destination(%Cart{} = cart, destination) do
+    case cast_shipping_destination(destination) do
+      {:ok, destination} -> store_shipping_destination(cart, destination, :pick)
+      :error -> {:error, :invalid_destination}
+    end
+  end
+
   defp store_shipping_destination(cart, destination, origin) do
     result =
       repo().transaction(fn ->
@@ -4885,16 +4936,15 @@ defmodule PhoenixKitEcommerce do
         if origin == :suggestion and not suggestion_current?(cart, locked, destination),
           do: repo().rollback(:invalid_destination)
 
+        if origin == :pick and not same_shipping_view?(cart, locked),
+          do: repo().rollback(:stale)
+
         metadata =
           (locked.metadata || %{})
           |> CartQuote.put_destination(destination)
           |> CartQuote.drop_quote()
           |> remember_destination_service(locked)
-
-        metadata =
-          if origin == :suggestion and not is_nil(destination),
-            do: CartQuote.mark_suggested(metadata),
-            else: metadata
+          |> remember_destination_origin(origin, destination, locked.shipping_country)
 
         locked
         |> write_cart_metadata!(metadata)
@@ -4904,6 +4954,26 @@ defmodule PhoenixKitEcommerce do
     broadcast_shipping_change(result)
   end
 
+  defp remember_destination_origin(metadata, :suggestion, %Destination{}, _country),
+    do: CartQuote.mark_suggested(metadata)
+
+  defp remember_destination_origin(
+         metadata,
+         :pick,
+         %Destination{locality: %Locality{name: name}},
+         country
+       ) do
+    with {:ok, name} when is_binary(name) <- CartQuote.clean_city(name),
+         false <-
+           DestinationSuggestion.names_city?(name, CartQuote.city_in_effect(metadata, country)) do
+      CartQuote.put_city(metadata, name, country)
+    else
+      _same_city_or_no_name -> metadata
+    end
+  end
+
+  defp remember_destination_origin(metadata, _origin, _destination, _country), do: metadata
+
   defp suggestion_current?(cart, locked, destination) do
     previous = cart_shipping_destination(locked)
 
@@ -4912,10 +4982,130 @@ defmodule PhoenixKitEcommerce do
         do: CartQuote.suggested?(locked.metadata) and previous == cart_shipping_destination(cart),
         else: CartQuote.empty_destination?(previous)
 
-    replaceable? and locked.shipping_country == cart.shipping_country and
+    replaceable? and same_shipping_view?(cart, locked) and
+      in_city_of_order?(locked, destination)
+  end
+
+  # An automatic choice made for an older city of the order (another tab named
+  # a new one meanwhile) is not stored.
+  defp in_city_of_order?(locked, %Destination{locality: %Locality{name: name}}) do
+    case CartQuote.city_in_effect(locked.metadata, locked.shipping_country) do
+      nil -> true
+      city -> DestinationSuggestion.names_city?(name, city)
+    end
+  end
+
+  defp in_city_of_order?(_locked, _destination), do: true
+
+  # The cart the caller showed is still for the country, method and service
+  # the locked row is for.
+  defp same_shipping_view?(cart, locked) do
+    locked.shipping_country == cart.shipping_country and
       locked.shipping_method_uuid == cart.shipping_method_uuid and
       CartQuote.service(locked.metadata) == CartQuote.service(cart.metadata)
   end
+
+  @doc """
+  The city of the order the shopper gave (typed into "Deliver to", or the
+  city of a place picked for a method), when it applies to the cart's
+  country (`PhoenixKitEcommerce.Shipping.CartQuote.city_in_effect/2`); `nil`
+  otherwise. Plain text: every method's picker looks it up with its own
+  provider, so it survives a change of method or service.
+  """
+  @spec cart_shipping_city(Cart.t()) :: String.t() | nil
+  def cart_shipping_city(%Cart{metadata: metadata, shipping_country: country}),
+    do: CartQuote.city_in_effect(metadata, country)
+
+  @doc """
+  Sets (or, with `nil` or a blank text, clears) the city of the order: the
+  city the shopper typed into "Deliver to", stored for the cart's country.
+
+  The text loses harmless invisible characters (soft hyphens, zero-width
+  characters, direction marks), is trimmed and inner runs of whitespace
+  become one space; one over 64 characters or 256 bytes, without a letter or
+  a digit, with a control, bidi override or isolate or line separator
+  character, or that is not a string is refused
+  (`PhoenixKitEcommerce.Shipping.CartQuote.clean_city/1`). A place on
+  the cart in another city goes with its quote (the selected method's picker
+  then looks the new city up); a place in the same city
+  (`DestinationSuggestion.names_city?/2`) stays. Clearing it
+  takes the place in that city off the cart as well. The carrier is not asked
+  and no provider code runs: it is a write of the cart's metadata under the
+  cart lock, and the totals are recalculated. A text that changes nothing
+  writes nothing and announces nothing.
+
+  Returns `{:ok, cart}` (reloaded, with items), or `{:error, reason}`
+  (`:invalid_destination`, `:cart_not_active`, `:cart_not_found`).
+  """
+  @spec set_cart_shipping_city(Cart.t(), String.t() | nil) :: {:ok, Cart.t()} | {:error, term()}
+  def set_cart_shipping_city(%Cart{} = cart, text) do
+    with {:ok, city} <- CartQuote.clean_city(text),
+         {:ok, {changed?, updated}} <-
+           repo().transaction(fn -> store_shipping_city(cart.uuid, city) end) do
+      if changed?, do: broadcast_shipping_change({:ok, updated}), else: {:ok, updated}
+    else
+      :error -> {:error, :invalid_destination}
+      error -> error
+    end
+  end
+
+  # `{changed?, cart}`, inside the transaction.
+  defp store_shipping_city(cart_uuid, city) do
+    locked =
+      cart_uuid
+      |> lock_active_cart!()
+      |> repo().preload([:items, :shipping_method], force: true)
+
+    metadata = locked.metadata || %{}
+    next = shipping_city_metadata(metadata, city, locked.shipping_country)
+
+    if next == metadata,
+      do: {false, locked},
+      else: {true, locked |> write_cart_metadata!(next) |> recalculate_cart_totals!()}
+  end
+
+  defp shipping_city_metadata(metadata, nil, country) do
+    case CartQuote.city(metadata) do
+      nil ->
+        metadata
+
+      _stored ->
+        metadata
+        |> CartQuote.put_city(nil, country)
+        |> drop_place_in(CartQuote.city_in_effect(metadata, country))
+    end
+  end
+
+  defp shipping_city_metadata(metadata, city, country) do
+    case CartQuote.city(metadata) do
+      %{name: ^city, country: ^country} ->
+        metadata
+
+      _other ->
+        destination = CartQuote.destination(metadata)
+
+        metadata = CartQuote.put_city(metadata, city, country)
+
+        if CartQuote.empty_destination?(destination) or place_in_city?(destination, city),
+          do: metadata,
+          else: metadata |> CartQuote.put_destination(nil) |> CartQuote.drop_quote()
+    end
+  end
+
+  # The place on the cart goes when it is in `city` (the city the order no
+  # longer goes to).
+  defp drop_place_in(metadata, nil), do: metadata
+
+  defp drop_place_in(metadata, city) do
+    if place_in_city?(CartQuote.destination(metadata), city),
+      do: metadata |> CartQuote.put_destination(nil) |> CartQuote.drop_quote(),
+      else: metadata
+  end
+
+  defp place_in_city?(%Destination{locality: %Locality{name: name}}, city),
+    do: DestinationSuggestion.names_city?(name, city)
+
+  defp place_in_city?(_destination, _city), do: false
 
   # A place belongs to the service in effect when it was picked, including
   # the default. This also replaces a choice the method no longer allows.
@@ -5192,10 +5382,14 @@ defmodule PhoenixKitEcommerce do
     locale = if opts[:locale], do: [locale: opts[:locale]], else: []
 
     context_opts =
-      opts |> Keyword.get(:context_opts, []) |> Keyword.drop([:currency, :country, :service])
+      opts
+      |> Keyword.get(:context_opts, [])
+      |> Keyword.drop([:currency, :country, :service, :estimate])
 
     # The currency, the country and the service of the request always win:
-    # the quote is read in the one and asked for the other.
+    # the quote is read in the one and asked for the other. Only
+    # `request_shipping_estimate/3` marks a quote as an estimate (limited,
+    # logged lower), never a caller's option.
     [currency: currency, country: country, service: service] ++ context_opts ++ locale
   end
 
@@ -5293,6 +5487,239 @@ defmodule PhoenixKitEcommerce do
     shipping_quote_status(cart) in @blocking_shipping_statuses
   end
 
+  @doc """
+  The requests that price an estimate: a price shown in the list of shipping
+  methods before the shopper has given a method a place to deliver to.
+  Returns `{%{method_uuid => {key, request}}, scopes}` for the methods of
+  `methods` that get one. No quote is asked; each provider's `services/1`
+  may run (cached by the facade, pure by contract, short timeout) to read
+  the `rate_scope` of the service.
+
+  `scopes` is a memo of those service lookups: pass back what the last call
+  returned and a method is looked up again only when the method, the
+  country, the service or the locale changed. A failed lookup (a timeout, a
+  provider that is down) is remembered for 30 seconds: the method gets no
+  estimate meanwhile, and a hanging provider costs one timeout per 30
+  seconds, not one per call.
+
+  A method gets one when it is priced by a carrier, the cart ships something
+  to a country the provider serves, the method is neither free for the cart
+  nor paid on delivery, and the scope of its service in effect (the
+  shopper's choice for the selected method, else the method's default) is
+
+    * `:country` - the request has an empty destination
+    * `:locality` - only for the selected method of a cart that has a
+      locality: the request has that locality alone (a locality belongs to
+      the provider that found it)
+
+  Everything else of the request (service, origin, parcels, declared value,
+  cash-on-delivery amount, currency, country) is what the cart's own request
+  (`build_cart_rate_request/1`) would say for that method and service.
+
+  `key` is equal for two calls exactly when the request, the method and its
+  provider are: a page asks once per key (`request_shipping_estimate/3`) and
+  shows the answer through `present_shipping_estimate/3`.
+
+  An estimate is display only. Nothing is written to the cart: the shopper
+  is charged the cart's own quote (`quote_cart_shipping/2`), checkout still
+  waits for it (`shipping_quote_blocks_checkout?/1`), and
+  `get_shipping_options`, the cart API and its statuses, the admin shipment
+  editor and the database are unchanged.
+  """
+  @spec shipping_estimate_requests(Cart.t(), [ShippingMethod.t()], map()) ::
+          {%{String.t() => {term(), RateRequest.t()}}, map()}
+  def shipping_estimate_requests(%Cart{} = cart, methods, scopes \\ %{})
+      when is_list(methods) and is_map(scopes) do
+    items = cart_items_loaded(cart)
+    estimated = Enum.filter(methods, &estimated_method?(cart, &1))
+
+    if estimated == [] or is_nil(ShippingCodec.country(cart.shipping_country)) or
+         not items_require_shipping?(items) do
+      {%{}, scopes}
+    else
+      parts = cart_request_parts(cart, items)
+
+      Enum.reduce(estimated, {%{}, scopes}, fn method, {requests, scopes} ->
+        cart |> estimate_request(method, parts, scopes) |> put_estimate_request(requests, method)
+      end)
+    end
+  end
+
+  defp put_estimate_request({nil, scopes}, requests, _method), do: {requests, scopes}
+
+  defp put_estimate_request({request, scopes}, requests, method) do
+    key =
+      {method.uuid, method.updated_at, method.metadata, CartQuote.provider(method),
+       Shipping.request_hash(request)}
+
+    {Map.put(requests, method.uuid, {key, request}), scopes}
+  end
+
+  defp estimated_method?(cart, method) do
+    ShippingMethod.calculated?(method) and not ShippingMethod.pay_on_delivery?(method) and
+      not ShippingMethod.free_for?(method, cart_base_subtotal(cart))
+  end
+
+  # `{request | nil, scopes}`: the request for the method's service in
+  # effect, its destination cut down to what the service's price depends on.
+  defp estimate_request(cart, method, parts, scopes) do
+    selected? = method.uuid == cart.shipping_method_uuid
+    service_key = listed_service_key(cart, method)
+
+    {scope, scopes} = estimate_scope(method, parts.country, service_key, scopes)
+
+    case estimate_destination(scope, selected?, cart, method) do
+      %Destination{} = destination ->
+        {method_rate_request(parts, method, service_key, destination), scopes}
+
+      nil ->
+        {nil, scopes}
+    end
+  end
+
+  # The service a method of a list is shown with: the shopper's choice for the
+  # cart's own method, the default of any other.
+  defp listed_service_key(cart, method) do
+    if method.uuid == cart.shipping_method_uuid,
+      do: effective_service_key(cart, method),
+      else: ShippingMethod.shipping_config(method).service
+  end
+
+  @doc """
+  The service a calculated method of a list is shown with (the shopper's
+  choice for the cart's own method, the default of any other), as its
+  provider lists it for the cart's country: `{:ok, service}`, `{:ok, nil}`
+  for a provider without services, or `{:error, reason}` (the provider does
+  not serve the country, cannot be reached...). One `services/1` lookup,
+  cached by the facade and bounded by a short timeout; no quote. `{:ok, nil}`
+  for a method that is not carrier-priced.
+  """
+  @spec shipping_service_in_effect(Cart.t(), ShippingMethod.t()) ::
+          {:ok, ShippingService.t() | nil} | {:error, term()}
+  def shipping_service_in_effect(%Cart{} = cart, %ShippingMethod{} = method) do
+    if ShippingMethod.calculated?(method) do
+      country = ShippingCodec.country(cart.shipping_country)
+
+      case shipping_service(method, country, listed_service_key(cart, method)) do
+        {:ok, service, _context} -> {:ok, service}
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      {:ok, nil}
+    end
+  end
+
+  defp estimate_scope(method, country, service_key, scopes) do
+    memo_key =
+      {method.uuid, method.updated_at, country, service_key,
+       Gettext.get_locale(PhoenixKitEcommerce.Gettext)}
+
+    now = System.monotonic_time(:millisecond)
+
+    case Map.fetch(scopes, memo_key) do
+      {:ok, {:failed, at}} when now - at < @estimate_scope_retry_ms ->
+        {nil, scopes}
+
+      {:ok, scope} when not is_tuple(scope) ->
+        {scope, scopes}
+
+      _unknown_or_expired ->
+        case shipping_service(method, country, service_key) do
+          {:ok, %ShippingService{rate_scope: scope}, _context} ->
+            {scope, Map.put(scopes, memo_key, scope)}
+
+          {:ok, nil, _context} ->
+            {nil, Map.put(scopes, memo_key, nil)}
+
+          {:error, _reason} ->
+            {nil, Map.put(scopes, memo_key, {:failed, now})}
+        end
+    end
+  end
+
+  defp estimate_destination(:country, _selected?, _cart, _method), do: %Destination{}
+
+  defp estimate_destination(:locality, true, cart, method),
+    do: cart |> destination_in_effect(method) |> CartQuote.locality_only()
+
+  defp estimate_destination(_scope, _selected?, _cart, _method), do: nil
+
+  @doc """
+  Asks the carrier of `method` for an estimate: `request` is one of
+  `shipping_estimate_requests/3`. The answer of
+  `PhoenixKitEcommerce.Shipping.quote/2`, raw (see
+  `present_shipping_estimate/3`); marked `estimate: true` in the facade's
+  telemetry and counted against its estimate rate limit. Options are those
+  of `quote_cart_shipping/2`. Nothing is stored.
+  """
+  @spec request_shipping_estimate(ShippingMethod.t(), RateRequest.t(), keyword()) ::
+          {:ok, Quote.t()} | {:error, term()}
+  def request_shipping_estimate(%ShippingMethod{} = method, %RateRequest{} = request, opts \\ []) do
+    context =
+      Shipping.context(method, [estimate: true] ++ shipping_context_options(request, opts))
+
+    Shipping.quote(context, request)
+  end
+
+  @doc """
+  The answer of `request_shipping_estimate/3` as the cart shows it now (its
+  currency, rate and subtotal):
+
+    * `{:ok, presented}` - the map of `present_shipping_method/2` with
+      `quote_status: :estimate`: what the cart would pay for the method,
+      worked out by the code that prices the cart's own quote (classified by
+      `PhoenixKitEcommerce.Shipping.CartQuote.entry/4`, priced by
+      `PhoenixKitEcommerce.Shipping.Pricing.final_amount/5`)
+    * `:unavailable` - the carrier says the method cannot serve this cart:
+      `:too_heavy`, `:too_large`, `:service_unavailable`,
+      `:unsupported_destination`, `:unsupported_currency`
+    * `:none` - nothing to show: any transient failure (a timeout, a crash,
+      an HTTP error, `:rate_limited`, a fallback quote), a quote in a
+      currency the cart cannot be priced in, and the two business errors
+      that may only say the partial destination was not enough
+      (`:invalid_destination`, `:no_rates`). Never the method's own price
+  """
+  @spec present_shipping_estimate(Cart.t(), ShippingMethod.t(), term()) ::
+          {:ok, map()} | :unavailable | :none
+  def present_shipping_estimate(%Cart{} = cart, %ShippingMethod{} = method, answer) do
+    case estimate_entry(cart, method, answer) do
+      %{"status" => "ok", "quote" => stored} ->
+        quote = Quote.from_map(stored)
+
+        if quote_amount_to_cart_currency(Decimal.new(0), quote.currency, cart) == :none,
+          do: :none,
+          else: {:ok, present_quote(cart, method, quote, :estimate)}
+
+      %{"status" => "unavailable"} ->
+        :unavailable
+
+      _fallback_or_nothing ->
+        :none
+    end
+  end
+
+  # The entry is not stored, so it belongs to no request hash. A refusal of
+  # the destination, or no rate for it, answered to a destination the
+  # estimate left out on purpose says nothing about the method.
+  defp estimate_entry(cart, method, answer) do
+    case answer do
+      {:error, reason} when reason in @inconclusive_estimate_errors ->
+        nil
+
+      {:error, {reason, _details}} when reason in @inconclusive_estimate_errors ->
+        nil
+
+      {:ok, %Quote{}} ->
+        CartQuote.entry("", answer, method, [cart_base_currency(cart), cart.currency])
+
+      {:error, _reason} ->
+        CartQuote.entry("", answer, method, [cart_base_currency(cart), cart.currency])
+
+      _other ->
+        nil
+    end
+  end
+
   # `{status, stored, reason}`; `stored` is the stored entry only when it is
   # current, `reason` says why a `:needs_destination` is one (`"point_limits"`:
   # the chosen pickup point cannot take the parcels; `"invalid_destination"`:
@@ -5364,18 +5791,35 @@ defmodule PhoenixKitEcommerce do
   end
 
   defp cart_rate_request(cart, method, items) do
-    config = ShippingMethod.shipping_config(method)
+    method_rate_request(
+      cart_request_parts(cart, items),
+      method,
+      effective_service_key(cart, method),
+      request_destination(cart, method)
+    )
+  end
+
+  # What a request for this cart says whatever the method: the parcels, the
+  # declared value, the cash-on-delivery amount, the currency and the
+  # country. The binding request and the estimates share it.
+  defp cart_request_parts(cart, items) do
     declared_value = items_base_subtotal(cart, items)
 
     %RateRequest{
-      service: effective_service_key(cart, method),
-      origin: config.settings,
-      destination: request_destination(cart, method),
       parcels: pack_parcels(items),
       declared_value: declared_value,
       cod_amount: if(cart_cash_on_delivery?(cart), do: declared_value),
       currency: cart_base_currency(cart),
       country: ShippingCodec.country(cart.shipping_country)
+    }
+  end
+
+  defp method_rate_request(%RateRequest{} = parts, method, service, destination) do
+    %RateRequest{
+      parts
+      | service: service,
+        origin: ShippingMethod.shipping_config(method).settings,
+        destination: destination
     }
   end
 
@@ -5627,15 +6071,17 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
-  defp same_shipping_services?(nil, _method), do: true
-
+  # A place stored while the cart had no method belongs to no provider anyone
+  # can name: a locality of one provider must never reach another as if it
+  # were its own. A deleted method arrives here as no method too (the foreign
+  # key nils the carts' `shipping_method_uuid`).
   defp same_shipping_services?(previous_uuid, method) do
-    case repo().get_by(ShippingMethod, uuid: previous_uuid) do
-      nil ->
-        true
-
-      previous ->
+    case previous_uuid && repo().get_by(ShippingMethod, uuid: previous_uuid) do
+      %ShippingMethod{} = previous ->
         shipping_services_key(previous) == shipping_services_key(method)
+
+      nil ->
+        false
     end
   end
 
@@ -9285,27 +9731,44 @@ defmodule PhoenixKitEcommerce do
   defp snapshot_service({:ok, service, _context}), do: {service, nil}
 
   defp present_state(cart, method, state) do
-    base_subtotal = to_base(cart, cart.subtotal || Decimal.new("0"))
+    case state do
+      {:ok, %{quote: %Quote{} = quote}, _reason} ->
+        present_quote(cart, method, quote)
+
+      {status, _stored, _reason} ->
+        %{method_presentation(cart, method, cart_base_subtotal(cart)) | quote_status: status}
+    end
+  end
+
+  # What a shopper sees for a calculated method priced by `quote`, the one
+  # presentation of a carrier's price: the cart's stored quote (`:ok`, from
+  # `present_state/3`) and an estimate (`:estimate`, from
+  # `present_shipping_estimate/3`, which first refuses a quote the cart cannot
+  # convert). `price` is what the cart pays (`Pricing.final_amount/5`, in
+  # the cart's currency); a quote in a currency that is neither the base nor
+  # the cart's leaves the method's price there, as the cart's totals do.
+  defp present_quote(cart, method, quote, status \\ :ok) do
+    base_subtotal = cart_base_subtotal(cart)
+
+    cart
+    |> method_presentation(method, base_subtotal)
+    |> Map.put(:quote_status, status)
+    |> Map.put(:estimate, quote_estimate(quote, cart))
+    |> put_quoted_price(quote_final_amount(cart, method, quote, base_subtotal))
+  end
+
+  defp cart_base_subtotal(cart), do: to_base(cart, cart.subtotal || Decimal.new("0"))
+
+  defp method_presentation(cart, method, base_subtotal) do
     pay_on_delivery? = ShippingMethod.pay_on_delivery?(method)
 
-    presented = %{
+    %{
       price: method.price && from_base(method.price, cart),
       free?: not pay_on_delivery? and ShippingMethod.free_for?(method, base_subtotal),
       pay_on_delivery?: pay_on_delivery?,
       quote_status: :not_needed,
       estimate: nil
     }
-
-    case state do
-      {:ok, %{quote: %Quote{} = quote}, _reason} ->
-        presented
-        |> Map.put(:quote_status, :ok)
-        |> Map.put(:estimate, quote_estimate(quote, cart))
-        |> put_quoted_price(quote_final_amount(cart, method, quote, base_subtotal))
-
-      {status, _stored, _reason} ->
-        %{presented | quote_status: status}
-    end
   end
 
   defp put_quoted_price(presented, {:ok, amount}), do: %{presented | price: amount}

@@ -467,6 +467,42 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
       assert log =~ ":too_heavy"
       refute log =~ "[warning]"
     end
+
+    test "a business error answered to an estimate is not logged at info level" do
+      previous = Logger.level()
+      Logger.configure(level: :info)
+      on_exit(fn -> Logger.configure(level: previous) end)
+
+      ctx = stub_ctx(%{quote: {:error, :too_heavy}}, estimate: true)
+
+      log =
+        capture_log([level: :info], fn ->
+          assert Shipping.quote(ctx, request()) == {:error, :too_heavy}
+        end)
+
+      refute log =~ ":too_heavy"
+    end
+
+    test "a transient error answered to an estimate is not a warning; a binding one is" do
+      estimate = stub_ctx(%{quote: {:error, :offline}}, estimate: true)
+
+      log =
+        capture_log([level: :info], fn ->
+          assert Shipping.quote(estimate, request()) == {:error, :offline}
+        end)
+
+      refute log =~ ":offline"
+
+      binding = stub_ctx(%{quote: {:error, :offline}})
+
+      log =
+        capture_log(fn ->
+          assert Shipping.quote(binding, request(declared_value: Decimal.new(7))) ==
+                   {:error, :offline}
+        end)
+
+      assert log =~ "[warning]"
+    end
   end
 
   describe "worker isolation" do
@@ -820,6 +856,37 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
 
       assert_receive {^ref, %{status: :error, operation: :quote}}
     end
+
+    test "an estimate is marked, a binding quote is not" do
+      ref = make_ref()
+      test_pid = self()
+      handler = "shipping-test-#{inspect(ref)}"
+
+      :telemetry.attach_many(
+        handler,
+        [
+          [:phoenix_kit_ecommerce, :shipping, :provider, :start],
+          [:phoenix_kit_ecommerce, :shipping, :provider, :stop]
+        ],
+        fn event, _measurements, metadata, _config -> send(test_pid, {ref, event, metadata}) end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach(handler) end)
+
+      assert {:ok, _} = Shipping.quote(stub_ctx(%{}, estimate: true), request())
+
+      assert_receive {^ref, [:phoenix_kit_ecommerce, :shipping, :provider, :start],
+                      %{operation: :quote, estimate: true}}
+
+      assert_receive {^ref, [:phoenix_kit_ecommerce, :shipping, :provider, :stop],
+                      %{operation: :quote, estimate: true, status: :ok}}
+
+      assert {:ok, _} = Shipping.quote(stub_ctx(), request(declared_value: Decimal.new(1)))
+
+      assert_receive {^ref, [:phoenix_kit_ecommerce, :shipping, :provider, :stop], metadata}
+      refute Map.has_key?(metadata, :estimate)
+    end
   end
 
   describe "bounded lookups" do
@@ -832,7 +899,8 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
         for key <- [
               :shipping_cache_max_lookup_entries,
               :shipping_cache_max_list_size,
-              :shipping_lookup_rate
+              :shipping_lookup_rate,
+              :shipping_estimate_rate
             ],
             do: Application.delete_env(:phoenix_kit_ecommerce, key)
       end)
@@ -937,6 +1005,56 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
 
       assert {:ok, _} = Shipping.quote(ctx, request())
       assert {:ok, [_ | _]} = Shipping.services(ctx)
+    end
+
+    defp quote_calls(count \\ 0) do
+      receive do
+        {:stub_called, :quote, _} -> quote_calls(count + 1)
+      after
+        0 -> count
+      end
+    end
+
+    defp empty_estimate_bucket(provider) do
+      :ets.insert(
+        :phoenix_kit_ecommerce_shipping_rate_limit,
+        {{provider, :estimate}, 0, System.monotonic_time(:millisecond) + 3_600_000}
+      )
+    end
+
+    test "estimate quotes have a bucket of their own; binding quotes are never limited" do
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_lookup_rate, 1)
+      estimate = stub_ctx(%{}, estimate: true)
+
+      assert {:ok, _} = Shipping.quote(estimate, request(declared_value: Decimal.new(1)))
+      assert quote_calls() == 1
+
+      # An empty estimate bucket that cannot refill during the test.
+      empty_estimate_bucket("stub")
+
+      for n <- 2..4,
+          do:
+            assert(
+              Shipping.quote(estimate, request(declared_value: Decimal.new(n))) ==
+                {:error, :rate_limited}
+            )
+
+      assert quote_calls() == 0
+
+      # Not cached: once the bucket has room the same request is asked.
+      RateLimit.reset()
+      assert {:ok, _} = Shipping.quote(estimate, request(declared_value: Decimal.new(4)))
+      assert quote_calls() == 1
+      empty_estimate_bucket("stub")
+
+      # The binding quote of the same cart, and the lookups, are untouched.
+      for n <- 1..5,
+          do:
+            assert(
+              {:ok, _} = Shipping.quote(stub_ctx(), request(declared_value: Decimal.new(10 + n)))
+            )
+
+      assert {:ok, _} = Shipping.search_localities(stub_ctx(%{localities: cities(1)}), "own")
     end
 
     test "the limit is not shared between providers" do

@@ -142,6 +142,41 @@ defmodule PhoenixKitEcommerce.Shipping.Provider do
       their values are strings once a JSON round-trip has happened (carts and
       orders), so keep references as strings.
 
+  ## Estimates (`Service.rate_scope`)
+
+  The list of methods at checkout shows a price on a row before the shopper
+  has given that method a place to deliver to, when the service of the row
+  declares that its price does not depend on that place:
+
+    * `rate_scope: :country` - `quote/2` answers a request whose destination
+      is empty (no locality, no pickup point, no address; `RateRequest.country`
+      names the country), and the amount it answers is the amount it answers
+      for ANY valid destination in that country
+    * `rate_scope: :locality` - `quote/2` answers a request whose destination
+      holds only a locality of this provider (no pickup point, no address),
+      and the amount is the amount for ANY pickup point or address within it
+
+  Parcels, declared value, cash-on-delivery amount and currency are the same
+  as in the request for the place the shopper picks later. A service that
+  declares no scope (`:destination`, the default) is never asked for an
+  estimate. An estimate is only displayed: the shopper is charged the quote
+  for the place they pick, and the shop reports an estimate that differed
+  from it (`[:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]`, see
+  `PhoenixKitEcommerce.Shipping`) as a provider that broke this promise. A
+  price that depends on the pickup point (a surcharge by point or by
+  address) must keep the default scope.
+
+  An estimate answered with `:too_heavy`, `:too_large`,
+  `:service_unavailable`, `:unsupported_destination` or
+  `:unsupported_currency` shows the method as unavailable: those depend on
+  what the estimate shares with the real request (parcels, country, cash on
+  delivery, currency). `:invalid_destination` and `:no_rates` show no price,
+  like any other error: answered to a destination left partial on purpose,
+  they may only mean it was not enough. Estimates have a per-provider rate
+  limit of their own, apart from the lookups' (see
+  `PhoenixKitEcommerce.Shipping.RateLimit`); `:rate_limited` shows no price
+  either, and the page asks again a few times.
+
   ## Errors
 
   Return `{:error, reason}`. These reasons are *business errors*:

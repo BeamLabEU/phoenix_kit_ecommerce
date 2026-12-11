@@ -8,6 +8,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   The functions take plain values (a `Quote` eta with atom keys or the string
   keyed map an order keeps), so the same lines render for a live cart and for
   a stored order.
+
+  `method_price/1` is the price cell of a method in the lists of the cart
+  page and the checkout, estimates included (`Web.ShippingEstimates`).
   """
 
   use Phoenix.Component
@@ -20,6 +23,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   alias PhoenixKitEcommerce.Shipments
   alias PhoenixKitEcommerce.Shipping.Codec
   alias PhoenixKitEcommerce.Web.StatusLabels
+
+  @unpriced_statuses [:needs_destination, :missing, :stale]
 
   attr :id, :string, required: true, doc: "prefix of the ids of the lines"
   attr :eta, :any, default: nil
@@ -66,6 +71,107 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
     """
   end
 
+  attr :id, :string, required: true, doc: "id of the cell; each state gets `<id>-<state>`"
+  attr :class, :any, default: nil
+  attr :presented, :map, required: true, doc: "`PhoenixKitEcommerce.present_shipping_method/2`"
+
+  attr :estimate, :any,
+    default: nil,
+    doc:
+      "the row of `Web.ShippingEstimates` (`:loading`, `{:ok, presented}`, `:unavailable`, `:none`) or `nil`"
+
+  attr :currency, :any, required: true, doc: "currency struct or code of the cart"
+
+  @doc """
+  The price cell of a method in a page's list of shipping methods. A
+  calculated method without its own current quote shows its estimate when
+  there is one (`<id>-estimate`, like a price), a skeleton while it is asked
+  (`<id>-loading`), "Not available" for a carrier's business error, and
+  "Calculated for your address" otherwise (`<id>-calculated`). The other
+  states: `<id>-pay-on-delivery`, `<id>-free`, `<id>-unavailable`,
+  `<id>-amount`. Which one is `price_state/2`. The cell is `aria-busy` while
+  it is asked. An amount never wraps; the badges may, on a narrow screen.
+  """
+  def method_price(assigns) do
+    state = price_state(assigns.presented, assigns.estimate)
+    assigns = assigns |> assign(:state, state) |> assign(:busy?, state == :loading)
+
+    ~H"""
+    <div id={@id} class={@class} aria-busy={@busy? && "true"}>
+      <%= case @state do %>
+        <% :pay_on_delivery -> %>
+          <span
+            id={"#{@id}-pay-on-delivery"}
+            class="badge badge-info badge-soft h-auto min-h-6 py-0.5 text-center leading-tight"
+          >
+            {gettext("Paid on delivery")}
+          </span>
+        <% :free -> %>
+          <span id={"#{@id}-free"} class="badge badge-success">{gettext("FREE")}</span>
+        <% {:estimate, price} -> %>
+          <span id={"#{@id}-estimate"} class="font-semibold whitespace-nowrap">
+            {format_price(price, @currency)}
+          </span>
+        <% :loading -> %>
+          <span id={"#{@id}-loading"} class="skeleton inline-block h-4 w-16 align-middle">
+            <span class="sr-only">{gettext("Calculating the delivery price...")}</span>
+          </span>
+        <% :unavailable -> %>
+          <span
+            id={"#{@id}-unavailable"}
+            class="badge badge-error badge-soft h-auto min-h-6 py-0.5 text-center leading-tight"
+          >
+            {gettext("Not available")}
+          </span>
+        <% :calculated -> %>
+          <span id={"#{@id}-calculated"} class="text-sm font-normal text-base-content/60">
+            {gettext("Calculated for your address")}
+          </span>
+        <% {:amount, price} -> %>
+          <span id={"#{@id}-amount"} class="font-semibold whitespace-nowrap">
+            {format_price(price, @currency)}
+          </span>
+      <% end %>
+    </div>
+    """
+  end
+
+  @doc """
+  What the price cell of a listed method shows, the one decision behind
+  `method_price/1` and the comparison list (`Web.ShippingComparison`), which
+  sorts, badges and summarises by it:
+
+    * `:pay_on_delivery`, `:free`
+    * for a calculated method without its own current quote (`quote_status`
+      `:needs_destination`, `:missing`, `:stale`): `{:estimate, price}`,
+      `:loading` (asked), `:unavailable` (a carrier's business error) or
+      `:calculated` (nothing to show)
+    * `:unavailable` for a method that cannot serve the cart
+    * `{:amount, price}` otherwise (`price` may be `nil`)
+  """
+  @spec price_state(map(), term()) ::
+          :pay_on_delivery
+          | :free
+          | {:estimate, term()}
+          | :loading
+          | :unavailable
+          | :calculated
+          | {:amount, term()}
+  def price_state(%{pay_on_delivery?: true}, _estimate), do: :pay_on_delivery
+  def price_state(%{free?: true}, _estimate), do: :free
+
+  def price_state(%{quote_status: status}, estimate) when status in @unpriced_statuses do
+    case estimate do
+      {:ok, estimate} -> {:estimate, estimate.price}
+      :loading -> :loading
+      :unavailable -> :unavailable
+      _none -> :calculated
+    end
+  end
+
+  def price_state(%{quote_status: :unavailable}, _estimate), do: :unavailable
+  def price_state(presented, _estimate), do: {:amount, presented.price}
+
   attr :item, :map, required: true, doc: "the shipping line of the order"
   attr :metadata, :map, required: true, doc: "the metadata of the order"
 
@@ -88,7 +194,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
 
     ~H"""
     <div
-      :if={@label || @eta || @fallback || positive_amount?(@cod_fee)}
+      :if={@label || eta_text(@eta) || @fallback || positive_amount?(@cod_fee)}
       id="order-shipping-details"
       class="mt-1 space-y-1 text-base-content/70"
     >
@@ -170,8 +276,12 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   end
 
   @doc """
-  The delivery time as a sentence: a date ("by 12.10.2026"), a range of days
-  or a number of days. `nil` when the carrier gave none.
+  The delivery time as a sentence that promises no more than it knows: a
+  date ("by 12.10.2026"); both bounds, a range of days or a number of days
+  (both 0: the same day); only the upper bound, "up to" that many days (0:
+  the same day); only a lower bound above 0, at least that many days. `nil`
+  when the carrier or the method gave none (a lower bound of 0 alone says
+  nothing).
   """
   @spec eta_text(term()) :: String.t() | nil
   def eta_text(eta) when is_map(eta) do
@@ -181,13 +291,19 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
 
     cond do
       date -> gettext("Delivery by %{date}", date: UtilsDate.format_date_with_user_format(date))
-      min && max && min != max -> days_range(min, max)
-      days = max || min -> days_count(days)
+      min && max -> bounded_days(min(min, max), max(min, max))
+      max == 0 -> gettext("Same-day delivery")
+      max -> up_to_days(max)
+      min && min > 0 -> at_least_days(min)
       true -> nil
     end
   end
 
   def eta_text(_other), do: nil
+
+  defp bounded_days(0, 0), do: gettext("Same-day delivery")
+  defp bounded_days(days, days), do: days_count(days)
+  defp bounded_days(min, max), do: days_range(min, max)
 
   defp days_range(min, max) do
     ngettext("Delivery in %{min}–%{max} day", "Delivery in %{min}–%{max} days", max,
@@ -198,6 +314,14 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
 
   defp days_count(days) do
     ngettext("Delivery in %{count} day", "Delivery in %{count} days", days)
+  end
+
+  defp up_to_days(days) do
+    ngettext("Delivery in up to %{count} day", "Delivery in up to %{count} days", days)
+  end
+
+  defp at_least_days(days) do
+    ngettext("Delivery in at least %{count} day", "Delivery in at least %{count} days", days)
   end
 
   @doc """

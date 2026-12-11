@@ -282,6 +282,22 @@ defmodule PhoenixKitEcommerce.Shipping.StructsTest do
       assert Service.to_map(%Service{postcode_required: true})["postcode_required"] == true
     end
 
+    test "a service prices by the full destination unless it declares a rate scope" do
+      assert %Service{rate_scope: :destination} = %Service{}
+      assert %Service{rate_scope: :destination} = Service.from_map(%{"key" => "x"})
+
+      for scope <- [:destination, :locality, :country] do
+        service = %Service{key: "x", rate_scope: scope}
+        assert Service.to_map(service)["rate_scope"] == Atom.to_string(scope)
+        assert %Service{rate_scope: ^scope} = service |> Service.to_map() |> Service.from_map()
+        assert %Service{rate_scope: ^scope} = Service.from_map(%{rate_scope: scope})
+      end
+
+      for garbage <- ["street", :planet, 7, nil, %{}] do
+        assert %Service{rate_scope: :destination} = Service.from_map(%{"rate_scope" => garbage})
+      end
+    end
+
     test "unparseable numbers become nil or the default" do
       assert %Parcel{weight_g: 0, length_mm: nil} =
                Parcel.from_map(%{"weight_g" => "heavy", "length_mm" => "long"})

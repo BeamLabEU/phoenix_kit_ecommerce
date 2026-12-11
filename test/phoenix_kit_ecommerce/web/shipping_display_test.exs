@@ -18,15 +18,40 @@ defmodule PhoenixKitEcommerce.Web.ShippingDisplayTest do
       assert ShippingDisplay.eta_text(%{"date" => "2026-10-12"}) =~ "2026-10-12"
     end
 
-    test "a range of days, or one number" do
-      assert ShippingDisplay.eta_text(%{min_days: 1, max_days: 3, date: nil}) =~ "1–3"
-      assert ShippingDisplay.eta_text(%{"min_days" => 2, "max_days" => 2}) =~ "2"
-      assert ShippingDisplay.eta_text(%{min_days: nil, max_days: 4, date: nil}) =~ "4"
+    test "both bounds: a range of days, or one number" do
+      assert ShippingDisplay.eta_text(%{min_days: 1, max_days: 3, date: nil}) ==
+               "Delivery in 1–3 days"
+
+      assert ShippingDisplay.eta_text(%{"min_days" => 2, "max_days" => 2}) ==
+               "Delivery in 2 days"
+
+      assert ShippingDisplay.eta_text(%{min_days: 1, max_days: 1}) == "Delivery in 1 day"
+      assert ShippingDisplay.eta_text(%{min_days: 0, max_days: 2}) == "Delivery in 0–2 days"
+    end
+
+    test "only the upper bound: up to that many days" do
+      assert ShippingDisplay.eta_text(%{min_days: nil, max_days: 4, date: nil}) ==
+               "Delivery in up to 4 days"
+
+      assert ShippingDisplay.eta_text(%{"max_days" => "1"}) == "Delivery in up to 1 day"
+    end
+
+    test "only a lower bound: that many days or more, never exactly that" do
+      assert ShippingDisplay.eta_text(%{min_days: 3, max_days: nil}) ==
+               "Delivery in at least 3 days"
+
+      assert ShippingDisplay.eta_text(%{min_days: 1}) == "Delivery in at least 1 day"
+    end
+
+    test "zero days: the same day" do
+      assert ShippingDisplay.eta_text(%{min_days: 0, max_days: 0}) == "Same-day delivery"
+      assert ShippingDisplay.eta_text(%{min_days: nil, max_days: 0}) == "Same-day delivery"
     end
 
     test "nothing to say" do
       assert ShippingDisplay.eta_text(nil) == nil
       assert ShippingDisplay.eta_text(%{min_days: nil, max_days: nil, date: nil}) == nil
+      assert ShippingDisplay.eta_text(%{min_days: 0, max_days: nil}) == nil
       assert ShippingDisplay.eta_text("soon") == nil
     end
   end
@@ -48,6 +73,19 @@ defmodule PhoenixKitEcommerce.Web.ShippingDisplayTest do
   end
 
   describe "order_shipping_details/1" do
+    test "no line to show: no wrapper either" do
+      item = %{"type" => "shipping", "eta" => %{"min_days" => 0, "max_days" => nil}}
+      metadata = %{"shipping_quote" => %{"status" => "ok", "quote" => %{"cod_fee" => "0"}}}
+
+      html =
+        render_component(&ShippingDisplay.order_shipping_details/1,
+          item: item,
+          metadata: metadata
+        )
+
+      refute html =~ "order-shipping-details"
+    end
+
     test "where it goes, when, the carrier's fee" do
       item = %{
         "type" => "shipping",
