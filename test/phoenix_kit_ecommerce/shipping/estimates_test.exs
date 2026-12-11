@@ -17,6 +17,7 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
   alias PhoenixKitEcommerce, as: Shop
 
   alias PhoenixKitEcommerce.Shipping.{
+    Cache,
     Destination,
     Locality,
     PickupPoint,
@@ -380,6 +381,33 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       assert_received {:stub_called, :services, _}
     end
 
+    test "a failed service lookup is not tried again for 30 seconds" do
+      method = method!()
+      cart = selected_cart!(method)
+      StubProvider.put(%{services: services(:country), modes: %{services: :bad_return}})
+      flush_services_calls()
+
+      capture_log(fn ->
+        assert {requests, scopes} = Shop.shipping_estimate_requests(cart, [method])
+        assert requests == %{}
+        assert_received {:stub_called, :services, _}
+
+        # The page calls again with the memo: the provider is spared.
+        assert {%{}, ^scopes} = Shop.shipping_estimate_requests(cart, [method], scopes)
+        refute_received {:stub_called, :services, _}
+
+        # Thirty seconds on (the memo's clock moved back), it is asked again.
+        StubProvider.put(%{services: services(:country)})
+
+        aged =
+          Map.new(scopes, fn {memo_key, {:failed, at}} -> {memo_key, {:failed, at - 30_001}} end)
+
+        assert {requests, _scopes} = Shop.shipping_estimate_requests(cart, [method], aged)
+        assert map_size(requests) == 1
+        assert_received {:stub_called, :services, _}
+      end)
+    end
+
     test "free and pay-on-delivery rows ask no carrier" do
       free = method!(free_above: "1")
       on_delivery = method!(pay_on_delivery: true)
@@ -550,6 +578,29 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       assert_received {^ref, %{operation: :quote} = binding}
       refute Map.has_key?(binding, :estimate)
     end
+
+    test "a caller's option cannot make the cart's own quote an estimate" do
+      start_supervised!(Cache)
+      ref = attach_provider_stop()
+
+      # No estimate could get a token now.
+      :ets.insert(
+        :phoenix_kit_ecommerce_shipping_rate_limit,
+        {{"stub", :estimate}, 0, System.monotonic_time(:millisecond) + 3_600_000}
+      )
+
+      method = method!()
+      cart = selected_cart!(method)
+      {:ok, cart} = Shop.set_cart_shipping_destination(cart, branch())
+
+      assert {:ok, quoted} = Shop.quote_cart_shipping(cart, context_opts: [estimate: true])
+      assert Shop.shipping_quote_status(quoted) == :ok
+      assert_received {^ref, %{operation: :quote, status: :ok} = binding}
+      refute Map.has_key?(binding, :estimate)
+
+      # The same bucket does stop an estimate.
+      assert estimates(cart, [method]) == %{method.uuid => :none}
+    end
   end
 
   # -- display only -----------------------------------------------------
@@ -663,6 +714,22 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
     after
       0 -> :ok
     end
+  end
+
+  defp attach_provider_stop do
+    ref = make_ref()
+    test_pid = self()
+    handler = "estimates-stop-#{inspect(ref)}"
+
+    :telemetry.attach(
+      handler,
+      [:phoenix_kit_ecommerce, :shipping, :provider, :stop],
+      fn _event, _measurements, metadata, _config -> send(test_pid, {ref, metadata}) end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+    ref
   end
 
   defp flush_quote_calls do

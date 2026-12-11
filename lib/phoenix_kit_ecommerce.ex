@@ -54,6 +54,9 @@ defmodule PhoenixKitEcommerce do
   @version Mix.Project.config()[:version]
   @shipping_lookup_timeout 2_000
   @blocking_shipping_statuses [:needs_destination, :missing, :stale, :unavailable]
+  # How long a failed service lookup of an estimate is not tried again.
+  @estimate_scope_retry_ms 30_000
+
   # Business errors that, answered to an estimate (no pickup point, no
   # address), may only say the destination was not complete enough.
   @inconclusive_estimate_errors [:invalid_destination, :no_rates]
@@ -5195,10 +5198,14 @@ defmodule PhoenixKitEcommerce do
     locale = if opts[:locale], do: [locale: opts[:locale]], else: []
 
     context_opts =
-      opts |> Keyword.get(:context_opts, []) |> Keyword.drop([:currency, :country, :service])
+      opts
+      |> Keyword.get(:context_opts, [])
+      |> Keyword.drop([:currency, :country, :service, :estimate])
 
     # The currency, the country and the service of the request always win:
-    # the quote is read in the one and asked for the other.
+    # the quote is read in the one and asked for the other. Only
+    # `request_shipping_estimate/3` marks a quote as an estimate (limited,
+    # logged lower), never a caller's option.
     [currency: currency, country: country, service: service] ++ context_opts ++ locale
   end
 
@@ -5306,8 +5313,10 @@ defmodule PhoenixKitEcommerce do
 
   `scopes` is a memo of those service lookups: pass back what the last call
   returned and a method is looked up again only when the method, the
-  country, the service or the locale changed (a failed lookup is not
-  remembered).
+  country, the service or the locale changed. A failed lookup (a timeout, a
+  provider that is down) is remembered for 30 seconds: the method gets no
+  estimate meanwhile, and a hanging provider costs one timeout per 30
+  seconds, not one per call.
 
   A method gets one when it is priced by a carrier, the cart ships something
   to a country the provider serves, the method is neither free for the cart
@@ -5393,11 +5402,16 @@ defmodule PhoenixKitEcommerce do
       {method.uuid, method.updated_at, country, service_key,
        Gettext.get_locale(PhoenixKitEcommerce.Gettext)}
 
+    now = System.monotonic_time(:millisecond)
+
     case Map.fetch(scopes, memo_key) do
-      {:ok, scope} ->
+      {:ok, {:failed, at}} when now - at < @estimate_scope_retry_ms ->
+        {nil, scopes}
+
+      {:ok, scope} when not is_tuple(scope) ->
         {scope, scopes}
 
-      :error ->
+      _unknown_or_expired ->
         case shipping_service(method, country, service_key) do
           {:ok, %ShippingService{rate_scope: scope}, _context} ->
             {scope, Map.put(scopes, memo_key, scope)}
@@ -5406,7 +5420,7 @@ defmodule PhoenixKitEcommerce do
             {nil, Map.put(scopes, memo_key, nil)}
 
           {:error, _reason} ->
-            {nil, scopes}
+            {nil, Map.put(scopes, memo_key, {:failed, now})}
         end
     end
   end

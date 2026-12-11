@@ -483,10 +483,23 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
       refute log =~ ":too_heavy"
     end
 
-    test "a transient error answered to an estimate is still a warning" do
-      ctx = stub_ctx(%{quote: {:error, :offline}}, estimate: true)
+    test "a transient error answered to an estimate is not a warning; a binding one is" do
+      estimate = stub_ctx(%{quote: {:error, :offline}}, estimate: true)
 
-      log = capture_log(fn -> assert Shipping.quote(ctx, request()) == {:error, :offline} end)
+      log =
+        capture_log([level: :info], fn ->
+          assert Shipping.quote(estimate, request()) == {:error, :offline}
+        end)
+
+      refute log =~ ":offline"
+
+      binding = stub_ctx(%{quote: {:error, :offline}})
+
+      log =
+        capture_log(fn ->
+          assert Shipping.quote(binding, request(declared_value: Decimal.new(7))) ==
+                   {:error, :offline}
+        end)
 
       assert log =~ "[warning]"
     end
@@ -1002,23 +1015,37 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
       end
     end
 
+    defp empty_estimate_bucket(provider) do
+      :ets.insert(
+        :phoenix_kit_ecommerce_shipping_rate_limit,
+        {{provider, :estimate}, 0, System.monotonic_time(:millisecond) + 3_600_000}
+      )
+    end
+
     test "estimate quotes have a bucket of their own; binding quotes are never limited" do
-      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_rate, 2)
       Application.put_env(:phoenix_kit_ecommerce, :shipping_lookup_rate, 1)
       estimate = stub_ctx(%{}, estimate: true)
 
-      answers =
-        for n <- 1..4,
-            do: Shipping.quote(estimate, request(declared_value: Decimal.new(n)))
+      assert {:ok, _} = Shipping.quote(estimate, request(declared_value: Decimal.new(1)))
+      assert quote_calls() == 1
 
-      assert Enum.count(answers, &match?({:ok, _}, &1)) == 2
-      assert Enum.count(answers, &(&1 == {:error, :rate_limited})) == 2
-      assert quote_calls() == 2
+      # An empty estimate bucket that cannot refill during the test.
+      empty_estimate_bucket("stub")
+
+      for n <- 2..4,
+          do:
+            assert(
+              Shipping.quote(estimate, request(declared_value: Decimal.new(n))) ==
+                {:error, :rate_limited}
+            )
+
+      assert quote_calls() == 0
 
       # Not cached: once the bucket has room the same request is asked.
       RateLimit.reset()
       assert {:ok, _} = Shipping.quote(estimate, request(declared_value: Decimal.new(4)))
       assert quote_calls() == 1
+      empty_estimate_bucket("stub")
 
       # The binding quote of the same cart, and the lookups, are untouched.
       for n <- 1..5,

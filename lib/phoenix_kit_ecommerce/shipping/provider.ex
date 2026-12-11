@@ -172,9 +172,10 @@ defmodule PhoenixKitEcommerce.Shipping.Provider do
   what the estimate shares with the real request (parcels, country, cash on
   delivery, currency). `:invalid_destination` and `:no_rates` show no price,
   like any other error: answered to a destination left partial on purpose,
-  they may only mean it was not enough. Estimates share a per-provider rate
-  limit with the lookups (see `PhoenixKitEcommerce.Shipping.RateLimit`);
-  `:rate_limited` shows no price either.
+  they may only mean it was not enough. Estimates have a per-provider rate
+  limit of their own, apart from the lookups' (see
+  `PhoenixKitEcommerce.Shipping.RateLimit`); `:rate_limited` shows no price
+  either, and the page asks again a few times.
 
   ## Errors
 

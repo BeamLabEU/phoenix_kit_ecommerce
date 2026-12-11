@@ -93,14 +93,17 @@ defmodule PhoenixKitEcommerce.Shipping.RateLimitTest do
 
     test "estimates have a bucket and a rate of their own" do
       assert RateLimit.rate(:estimate) == 10
-      Application.put_env(:phoenix_kit_ecommerce, :shipping_lookup_rate, 1)
       Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_rate, 2)
       assert RateLimit.rate(:estimate) == 2
 
-      assert RateLimit.take("acme_post") == :ok
+      # Buckets that cannot refill during the test: empty lookups, one estimate.
+      future = System.monotonic_time(:millisecond) + 3_600_000
+      :ets.insert(@table, {"acme_post", 0, future})
+      :ets.insert(@table, {{"acme_post", :estimate}, 1_000, future})
+
       assert RateLimit.take("acme_post") == :rate_limited
       assert RateLimit.take("acme_post", :estimate) == :ok
-      assert RateLimit.take("acme_post", :estimate) == :ok
+      :ets.insert(@table, {{"acme_post", :estimate}, 0, future})
       assert RateLimit.take("acme_post", :estimate) == :rate_limited
       assert RateLimit.take("other_post", :estimate) == :ok
     end

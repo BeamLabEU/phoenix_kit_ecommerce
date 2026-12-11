@@ -51,8 +51,9 @@ defmodule PhoenixKitEcommerce.Shipping do
   `%{provider: key, operation: atom}`; the stop event adds `status: :ok | :error`.
   A quote asked for an estimate (the context option `estimate: true`, see
   `PhoenixKitEcommerce.request_shipping_estimate/3`) adds `estimate: true`;
-  its business errors are logged at debug level, not info (a page asks one
-  per listed method).
+  its errors, business or transient, are logged at debug level (a page asks
+  one per listed method), so an outage is seen in this span's `status`, not
+  in a warning per row.
 
   `[:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]` - a binding quote
   for a method differs from the estimate shown for the same state of the cart
@@ -958,16 +959,17 @@ defmodule PhoenixKitEcommerce.Shipping do
   defp status({:ok, _value}), do: :ok
   defp status(_error), do: :error
 
-  # An estimate's business error is an answer about one row of a list that
-  # is asked again for every state of the cart: not worth an info line each.
+  # Any error of an estimate is about one row of a list that is asked again
+  # for every state of the cart: an outage would be a warning per row (up to
+  # the estimate rate per provider). The quote a cart is charged still
+  # warns; the telemetry span reports every estimate's status.
   defp log_error({:error, reason}, key, operation, ctx) do
     message =
       "Shipping provider #{key} #{operation} failed: " <>
         crash_text(logged_reason(operation, reason), ctx.credentials)
 
     cond do
-      reason == :rate_limited -> Logger.debug(message)
-      business_error?(reason) and estimate?(ctx) -> Logger.debug(message)
+      reason == :rate_limited or estimate?(ctx) -> Logger.debug(message)
       business_error?(reason) -> Logger.info(message)
       true -> Logger.warning(message)
     end
