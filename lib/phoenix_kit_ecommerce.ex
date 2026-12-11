@@ -103,6 +103,8 @@ defmodule PhoenixKitEcommerce do
   alias PhoenixKitEcommerce.Shipping.CartQuote
   alias PhoenixKitEcommerce.Shipping.Codec, as: ShippingCodec
   alias PhoenixKitEcommerce.Shipping.Destination
+  alias PhoenixKitEcommerce.Shipping.DestinationSuggestion
+  alias PhoenixKitEcommerce.Shipping.Locality
   alias PhoenixKitEcommerce.Shipping.Packer
   alias PhoenixKitEcommerce.Shipping.Packer.Defaults, as: ParcelDefaults
   alias PhoenixKitEcommerce.Shipping.Parcel
@@ -4553,11 +4555,24 @@ defmodule PhoenixKitEcommerce do
 
   @doc """
   Sets the shipping country for the cart.
+
+  The city of the order (`cart_preferred_city/1`) follows: one given for
+  another country goes, one given while the cart had no country is kept for
+  this one (`PhoenixKitEcommerce.Shipping.CartQuote.city_for_country/2`).
   """
   def set_cart_shipping_country(%Cart{} = cart, country) do
-    cart
-    |> Cart.shipping_changeset(%{shipping_country: country})
-    |> repo().update()
+    repo().transaction(fn ->
+      {_method_uuid, stored} = lock_cart_shipping_state(cart.uuid)
+
+      case cart |> Cart.shipping_changeset(%{shipping_country: country}) |> repo().update() do
+        {:ok, updated} ->
+          next = CartQuote.city_for_country(stored, updated.shipping_country)
+          reset_shipping_metadata(updated, stored, next)
+
+        {:error, changeset} ->
+          repo().rollback(changeset)
+      end
+    end)
   end
 
   @doc """
@@ -4600,7 +4615,13 @@ defmodule PhoenixKitEcommerce do
   The quote of a calculated method never carries over to another method. The
   destination and the service the shopper chose do only when the new method
   has the same provider, default and allowed services (a destination picked
-  for one carrier or service means nothing to another).
+  for one carrier or service means nothing to another). A cart that had no
+  method before (or one that no longer exists) keeps no destination either:
+  nothing says which provider found it.
+
+  The city of the order (`cart_preferred_city/1`) is kept for any method; a
+  `country` other than the one it was given for drops it, as
+  `set_cart_shipping_country/2` does.
   """
   def set_cart_shipping(%Cart{} = cart, %ShippingMethod{} = method, country) do
     # This initial value is immediately overwritten by `recalculate_cart_totals!/1`
@@ -4623,10 +4644,13 @@ defmodule PhoenixKitEcommerce do
             shipping_amount: shipping_cost
           })
           |> repo().update!()
-          |> reset_shipping_metadata(
-            stored,
-            method_switch_metadata(stored, previous_uuid, method)
-          )
+
+        next =
+          stored
+          |> method_switch_metadata(previous_uuid, method)
+          |> CartQuote.city_for_country(updated_cart.shipping_country)
+
+        updated_cart = reset_shipping_metadata(updated_cart, stored, next)
 
         recalculate_cart_totals!(updated_cart)
       end)
@@ -4883,6 +4907,19 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
+  # The destination picker's own save: the place the shopper picked or typed,
+  # for the method, service and country the picker showed (`{:error, :stale}`
+  # when the cart moved on meanwhile: a place found by one provider must not
+  # land on another's method). The name of its city becomes the city of the
+  # order (`cart_preferred_city/1`), unless that already names the same city.
+  @doc false
+  def pick_shipping_destination(%Cart{} = cart, destination) do
+    case cast_shipping_destination(destination) do
+      {:ok, destination} -> store_shipping_destination(cart, destination, :pick)
+      :error -> {:error, :invalid_destination}
+    end
+  end
+
   defp store_shipping_destination(cart, destination, origin) do
     result =
       repo().transaction(fn ->
@@ -4891,16 +4928,15 @@ defmodule PhoenixKitEcommerce do
         if origin == :suggestion and not suggestion_current?(cart, locked, destination),
           do: repo().rollback(:invalid_destination)
 
+        if origin == :pick and not same_shipping_view?(cart, locked),
+          do: repo().rollback(:stale)
+
         metadata =
           (locked.metadata || %{})
           |> CartQuote.put_destination(destination)
           |> CartQuote.drop_quote()
           |> remember_destination_service(locked)
-
-        metadata =
-          if origin == :suggestion and not is_nil(destination),
-            do: CartQuote.mark_suggested(metadata),
-            else: metadata
+          |> remember_destination_origin(origin, destination, locked.shipping_country)
 
         locked
         |> write_cart_metadata!(metadata)
@@ -4910,6 +4946,26 @@ defmodule PhoenixKitEcommerce do
     broadcast_shipping_change(result)
   end
 
+  defp remember_destination_origin(metadata, :suggestion, %Destination{}, _country),
+    do: CartQuote.mark_suggested(metadata)
+
+  defp remember_destination_origin(
+         metadata,
+         :pick,
+         %Destination{locality: %Locality{name: name}},
+         country
+       ) do
+    with {:ok, name} when is_binary(name) <- CartQuote.clean_city(name),
+         false <-
+           DestinationSuggestion.same_city?(CartQuote.city_in_effect(metadata, country), name) do
+      CartQuote.put_city(metadata, name, country)
+    else
+      _same_city_or_no_name -> metadata
+    end
+  end
+
+  defp remember_destination_origin(metadata, _origin, _destination, _country), do: metadata
+
   defp suggestion_current?(cart, locked, destination) do
     previous = cart_shipping_destination(locked)
 
@@ -4918,10 +4974,113 @@ defmodule PhoenixKitEcommerce do
         do: CartQuote.suggested?(locked.metadata) and previous == cart_shipping_destination(cart),
         else: CartQuote.empty_destination?(previous)
 
-    replaceable? and locked.shipping_country == cart.shipping_country and
+    replaceable? and same_shipping_view?(cart, locked)
+  end
+
+  # The cart the caller showed is still for the country, method and service
+  # the locked row is for.
+  defp same_shipping_view?(cart, locked) do
+    locked.shipping_country == cart.shipping_country and
       locked.shipping_method_uuid == cart.shipping_method_uuid and
       CartQuote.service(locked.metadata) == CartQuote.service(cart.metadata)
   end
+
+  @doc """
+  The city of the order the shopper gave (typed into "Deliver to", or the
+  city of a place picked for a method), when it applies to the cart's
+  country (`PhoenixKitEcommerce.Shipping.CartQuote.city_in_effect/2`); `nil`
+  otherwise. Plain text: every method's picker looks it up with its own
+  provider, so it survives a change of method or service.
+  """
+  @spec cart_preferred_city(Cart.t()) :: String.t() | nil
+  def cart_preferred_city(%Cart{metadata: metadata, shipping_country: country}),
+    do: CartQuote.city_in_effect(metadata, country)
+
+  @doc """
+  Sets (or, with `nil` or a blank text, clears) the city of the order: the
+  city the shopper typed into "Deliver to", stored for the cart's country.
+
+  The text is trimmed; one over 64 characters, without a letter or a digit,
+  with a control character or that is not a string is refused. A place on
+  the cart in another city goes with its quote (the selected method's picker
+  then looks the new city up); a place in the same city stays. Clearing it
+  takes the place in that city off the cart as well. The carrier is not asked
+  and no provider code runs: it is a write of the cart's metadata under the
+  cart lock, and the totals are recalculated. A text that changes nothing
+  writes nothing and announces nothing.
+
+  Returns `{:ok, cart}` (reloaded, with items), or `{:error, reason}`
+  (`:invalid_destination`, `:cart_not_active`, `:cart_not_found`).
+  """
+  @spec set_cart_preferred_city(Cart.t(), String.t() | nil) :: {:ok, Cart.t()} | {:error, term()}
+  def set_cart_preferred_city(%Cart{} = cart, text) do
+    with {:ok, city} <- CartQuote.clean_city(text),
+         {:ok, {changed?, updated}} <-
+           repo().transaction(fn -> store_preferred_city(cart.uuid, city) end) do
+      if changed?, do: broadcast_shipping_change({:ok, updated}), else: {:ok, updated}
+    else
+      :error -> {:error, :invalid_destination}
+      error -> error
+    end
+  end
+
+  # `{changed?, cart}`, inside the transaction.
+  defp store_preferred_city(cart_uuid, city) do
+    locked =
+      cart_uuid
+      |> lock_active_cart!()
+      |> repo().preload([:items, :shipping_method], force: true)
+
+    metadata = locked.metadata || %{}
+    next = preferred_city_metadata(metadata, city, locked.shipping_country)
+
+    if next == metadata,
+      do: {false, locked},
+      else: {true, locked |> write_cart_metadata!(next) |> recalculate_cart_totals!()}
+  end
+
+  defp preferred_city_metadata(metadata, nil, country) do
+    case CartQuote.city(metadata) do
+      nil ->
+        metadata
+
+      _stored ->
+        metadata
+        |> CartQuote.put_city(nil, country)
+        |> drop_place_in(CartQuote.city_in_effect(metadata, country))
+    end
+  end
+
+  defp preferred_city_metadata(metadata, city, country) do
+    case CartQuote.city(metadata) do
+      %{name: ^city, country: ^country} ->
+        metadata
+
+      _other ->
+        destination = CartQuote.destination(metadata)
+
+        metadata = CartQuote.put_city(metadata, city, country)
+
+        if CartQuote.empty_destination?(destination) or place_in_city?(destination, city),
+          do: metadata,
+          else: metadata |> CartQuote.put_destination(nil) |> CartQuote.drop_quote()
+    end
+  end
+
+  # The place on the cart goes when it is in `city` (the city the order no
+  # longer goes to).
+  defp drop_place_in(metadata, nil), do: metadata
+
+  defp drop_place_in(metadata, city) do
+    if place_in_city?(CartQuote.destination(metadata), city),
+      do: metadata |> CartQuote.put_destination(nil) |> CartQuote.drop_quote(),
+      else: metadata
+  end
+
+  defp place_in_city?(%Destination{locality: %Locality{name: name}}, city),
+    do: DestinationSuggestion.same_city?(name, city)
+
+  defp place_in_city?(_destination, _city), do: false
 
   # A place belongs to the service in effect when it was picked, including
   # the default. This also replaces a choice the method no longer allows.
@@ -5380,11 +5539,7 @@ defmodule PhoenixKitEcommerce do
   # effect, its destination cut down to what the service's price depends on.
   defp estimate_request(cart, method, parts, scopes) do
     selected? = method.uuid == cart.shipping_method_uuid
-
-    service_key =
-      if selected?,
-        do: effective_service_key(cart, method),
-        else: ShippingMethod.shipping_config(method).service
+    service_key = listed_service_key(cart, method)
 
     {scope, scopes} = estimate_scope(method, parts.country, service_key, scopes)
 
@@ -5394,6 +5549,38 @@ defmodule PhoenixKitEcommerce do
 
       nil ->
         {nil, scopes}
+    end
+  end
+
+  # The service a method of a list is shown with: the shopper's choice for the
+  # cart's own method, the default of any other.
+  defp listed_service_key(cart, method) do
+    if method.uuid == cart.shipping_method_uuid,
+      do: effective_service_key(cart, method),
+      else: ShippingMethod.shipping_config(method).service
+  end
+
+  @doc """
+  The service a calculated method of a list is shown with (the shopper's
+  choice for the cart's own method, the default of any other), as its
+  provider lists it for the cart's country: `{:ok, service}`, `{:ok, nil}`
+  for a provider without services, or `{:error, reason}` (the provider does
+  not serve the country, cannot be reached...). One `services/1` lookup,
+  cached by the facade and bounded by a short timeout; no quote. `{:ok, nil}`
+  for a method that is not carrier-priced.
+  """
+  @spec shipping_service_in_effect(Cart.t(), ShippingMethod.t()) ::
+          {:ok, ShippingService.t() | nil} | {:error, term()}
+  def shipping_service_in_effect(%Cart{} = cart, %ShippingMethod{} = method) do
+    if ShippingMethod.calculated?(method) do
+      country = ShippingCodec.country(cart.shipping_country)
+
+      case shipping_service(method, country, listed_service_key(cart, method)) do
+        {:ok, service, _context} -> {:ok, service}
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      {:ok, nil}
     end
   end
 
@@ -5859,12 +6046,15 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
-  defp same_shipping_services?(nil, _method), do: true
+  # A place stored while the cart had no method, or for a method that is gone,
+  # belongs to no provider anyone can name: a locality of one provider must
+  # never reach another as if it were its own.
+  defp same_shipping_services?(nil, _method), do: false
 
   defp same_shipping_services?(previous_uuid, method) do
     case repo().get_by(ShippingMethod, uuid: previous_uuid) do
       nil ->
-        true
+        false
 
       previous ->
         shipping_services_key(previous) == shipping_services_key(method)

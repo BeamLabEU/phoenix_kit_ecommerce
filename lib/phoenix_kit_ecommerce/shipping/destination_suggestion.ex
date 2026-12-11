@@ -36,6 +36,13 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
       (`"8001 Zürich"` with the postcode `8001`) is the postcode, so the line
       stays whole too.
 
+  The city of the order the shopper named themselves (the "Deliver to" field,
+  or a city they picked for a method: `PhoenixKitEcommerce.cart_preferred_city/1`)
+  takes the place of the billing city: `with_city/2`. The street, house and
+  postcode of the billing address are still offered when it is the same city,
+  and dropped when it is another one. `city_source` says where the city came
+  from (`:billing` or `:shopper`): only a billing city is announced as such.
+
   It stays a guess. Any line that is a word and then a number (`"PO Box 123"`,
   `"Postfach 1234"`, `"Route 66"`, `"Suite 200"`) gives that number as the
   house, a range (`"Hauptstraße 5-7"`) reads as house and apartment, and `"12
@@ -66,10 +73,11 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   @apartment_words ~w(apt apartment appartement app appt appart apto flat unit suite krt korter kv dz but butas whg wohnung top lgh int bte ap lok mieszkanie bus)
   @apartment_shape ~r/^(?:(?:#{Enum.join(@apartment_words, "|")})\.?\s*#?\d{1,4}[[:alpha:]]?|#?\d{1,3}[[:alpha:]]?)$/iu
 
-  defstruct [:city, :postcode, :street, :house, :apartment]
+  defstruct [:city, :postcode, :street, :house, :apartment, city_source: :billing]
 
   @type t :: %__MODULE__{
           city: String.t() | nil,
+          city_source: :billing | :shopper,
           postcode: String.t() | nil,
           street: String.t() | nil,
           house: String.t() | nil,
@@ -100,6 +108,23 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   end
 
   def from_profile(_other), do: nil
+
+  @doc """
+  The suggestion with the city the shopper named (`nil`: the suggestion as it
+  is). The billing address stays beside it when the billing city is the same
+  city; otherwise the suggestion is that city alone.
+  """
+  @spec with_city(t() | nil, String.t() | nil) :: t() | nil
+  def with_city(suggestion, nil), do: suggestion
+
+  def with_city(%__MODULE__{city: billing_city} = suggestion, city) when is_binary(city) do
+    if same_city?(billing_city, city),
+      do: %{suggestion | city: city, city_source: :shopper},
+      else: %__MODULE__{city: city, city_source: :shopper}
+  end
+
+  def with_city(nil, city) when is_binary(city),
+    do: %__MODULE__{city: city, city_source: :shopper}
 
   @doc """
   Whether two names are one city: equal without regard to case, surrounding

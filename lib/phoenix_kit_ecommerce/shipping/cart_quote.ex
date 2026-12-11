@@ -5,6 +5,14 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
     * `"shipping_destination"` - `Destination.to_map/1`
     * `"shipping_service"` - the key of the service the shopper chose among
       those the method allows (absent: the method's default service)
+    * `"shipping_city"` - the city of the order the shopper gave, for every
+      method: `%{"name" => "Tallinn", "country" => "EE"}`, the country being
+      the cart's when it was given (`nil` when the cart had none). It is plain
+      text, not a provider's `Locality`: each method's picker looks it up with
+      its own provider. A method switch, a service switch, a new destination
+      and a dropped quote keep it (`drop_all/1` and `drop_quote/1` leave it);
+      it goes when the shopper clears it, or when the cart's country becomes
+      another known country (`city_for_country/2`)
     * `"shipping_quote"` - the last answer of the carrier for the cart as it
       was when asked:
 
@@ -49,6 +57,8 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   @suggested_key "shipping_destination_suggested"
   @quote_key "shipping_quote"
   @service_key "shipping_service"
+  @city_key "shipping_city"
+  @city_length 64
   @statuses [:ok, :fallback, :unavailable]
   @default_max_age :timer.minutes(30)
   @fallback_max_age :timer.minutes(2)
@@ -125,6 +135,93 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   def drop_all(metadata) do
     metadata |> drop_quote() |> Map.drop([@destination_key, @service_key, @suggested_key])
   end
+
+  @doc """
+  The city of the order the shopper gave, as stored: `%{name: name, country:
+  country}` (`country` may be `nil`), or `nil` when there is none (or it is
+  unreadable). See `city_in_effect/2` for the one that applies to a cart.
+  """
+  @spec city(term()) :: %{name: String.t(), country: String.t() | nil} | nil
+  def city(metadata) do
+    stored = Codec.get(metadata, :shipping_city)
+
+    with name when is_binary(name) <- stored |> Codec.get(:name) |> Codec.string(),
+         {:ok, name} when is_binary(name) <- clean_city(name) do
+      %{name: name, country: stored |> Codec.get(:country) |> Codec.string()}
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The name of the stored city when it applies to a cart shipping to
+  `country`: it was given for that country, or one of the two is unknown
+  (`nil`). `nil` otherwise.
+  """
+  @spec city_in_effect(term(), String.t() | nil) :: String.t() | nil
+  def city_in_effect(metadata, country) do
+    case city(metadata) do
+      %{name: name, country: given} when given == country or is_nil(given) or is_nil(country) ->
+        name
+
+      _other ->
+        nil
+    end
+  end
+
+  @doc "Stores the city of the order, given for `country` (`nil` removes it)."
+  @spec put_city(map(), String.t() | nil, String.t() | nil) :: map()
+  def put_city(metadata, nil, _country), do: Map.delete(metadata, @city_key)
+
+  def put_city(metadata, name, country) when is_binary(name),
+    do: Map.put(metadata, @city_key, %{"name" => name, "country" => country})
+
+  @doc """
+  The metadata after the cart's country became `country`. A city given for
+  another known country goes; one given while the cart had no country is
+  taken to be for this one. A cart that loses its country (`nil`) keeps the
+  city as it is.
+  """
+  @spec city_for_country(map(), String.t() | nil) :: map()
+  def city_for_country(metadata, nil), do: metadata
+
+  def city_for_country(metadata, country) do
+    case city(metadata) do
+      %{country: ^country} -> metadata
+      %{name: name, country: nil} -> put_city(metadata, name, country)
+      %{} -> Map.delete(metadata, @city_key)
+      nil -> metadata
+    end
+  end
+
+  @doc """
+  A city as the shopper typed it, ready to store: trimmed, `{:ok, nil}` when
+  blank. `:error` for anything but valid text of at most 64 characters with a
+  letter or a digit in it and no control characters.
+  """
+  @spec clean_city(term()) :: {:ok, String.t() | nil} | :error
+  def clean_city(nil), do: {:ok, nil}
+
+  def clean_city(text) when is_binary(text) do
+    with true <- String.valid?(text),
+         trimmed = String.trim(text),
+         false <- Regex.match?(~r/\p{Cc}/u, trimmed) do
+      cond do
+        trimmed == "" -> {:ok, nil}
+        String.length(trimmed) > @city_length -> :error
+        not Regex.match?(~r/[\p{L}\p{N}]/u, trimmed) -> :error
+        true -> {:ok, trimmed}
+      end
+    else
+      _invalid -> :error
+    end
+  end
+
+  def clean_city(_other), do: :error
+
+  @doc "The longest city name `clean_city/1` takes."
+  @spec city_length() :: pos_integer()
+  def city_length, do: @city_length
 
   @doc "Whether the metadata holds a destination, a service choice or a quote."
   @spec any?(map()) :: boolean()
