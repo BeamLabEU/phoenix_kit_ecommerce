@@ -66,6 +66,72 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
     """
   end
 
+  attr :id, :string, required: true, doc: "id of the cell; each state gets `<id>-<state>`"
+  attr :class, :any, default: nil
+  attr :presented, :map, required: true, doc: "`PhoenixKitEcommerce.present_shipping_method/2`"
+
+  attr :estimate, :any,
+    default: nil,
+    doc:
+      "the row of `Web.ShippingEstimates` (`:loading`, `{:ok, presented}`, `:unavailable`, `:none`) or `nil`"
+
+  attr :currency, :any, required: true, doc: "currency struct or code of the cart"
+
+  @doc """
+  The price cell of a method in a page's list of shipping methods. A
+  calculated method without its own current quote shows its estimate when
+  there is one (`<id>-estimate`, like a price), a skeleton while it is asked
+  (`<id>-loading`), "Not available" for a carrier's business error, and
+  "Calculated for your address" otherwise (`<id>-calculated`). The other
+  states: `<id>-pay-on-delivery`, `<id>-free`, `<id>-unavailable`,
+  `<id>-amount`.
+  """
+  def method_price(assigns) do
+    ~H"""
+    <div id={@id} class={@class}>
+      <%= cond do %>
+        <% @presented.pay_on_delivery? -> %>
+          <span id={"#{@id}-pay-on-delivery"} class="badge badge-info badge-soft whitespace-nowrap">
+            {gettext("Paid on delivery")}
+          </span>
+        <% @presented.free? -> %>
+          <span id={"#{@id}-free"} class="badge badge-success">{gettext("FREE")}</span>
+        <% @presented.quote_status in [:needs_destination, :missing, :stale] -> %>
+          <%= case @estimate do %>
+            <% {:ok, estimate} -> %>
+              <span id={"#{@id}-estimate"} class="font-semibold">
+                {format_price(estimate.price, @currency)}
+              </span>
+            <% :loading -> %>
+              <span
+                id={"#{@id}-loading"}
+                class="skeleton inline-block h-4 w-16 align-middle"
+                aria-busy="true"
+              >
+                <span class="sr-only">{gettext("Calculating the delivery price...")}</span>
+              </span>
+            <% :unavailable -> %>
+              <span id={"#{@id}-unavailable"} class="badge badge-error badge-soft whitespace-nowrap">
+                {gettext("Not available")}
+              </span>
+            <% _none -> %>
+              <span id={"#{@id}-calculated"} class="text-sm font-normal text-base-content/60">
+                {gettext("Calculated for your address")}
+              </span>
+          <% end %>
+        <% @presented.quote_status == :unavailable -> %>
+          <span id={"#{@id}-unavailable"} class="badge badge-error badge-soft whitespace-nowrap">
+            {gettext("Not available")}
+          </span>
+        <% true -> %>
+          <span id={"#{@id}-amount"} class="font-semibold">
+            {format_price(@presented.price, @currency)}
+          </span>
+      <% end %>
+    </div>
+    """
+  end
+
   attr :item, :map, required: true, doc: "the shipping line of the order"
   attr :metadata, :map, required: true, doc: "the metadata of the order"
 

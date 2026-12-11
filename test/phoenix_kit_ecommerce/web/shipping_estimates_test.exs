@@ -1,0 +1,492 @@
+defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
+  @moduledoc """
+  The estimates in the list of shipping methods: the checkout's shipping step
+  and the cart page ask each row once per state of the cart, show a skeleton
+  while asking, then the price; failures read as before, and nothing of it
+  is charged.
+
+  Providers are the `StubProvider` (registered through the application env,
+  restored on exit), so this file does not run async.
+  """
+
+  use PhoenixKitEcommerce.LiveCase, async: false
+
+  import ExUnit.CaptureLog
+
+  alias PhoenixKitBilling, as: Billing
+  alias PhoenixKitBilling.Currency
+  alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.Shipping.{Destination, Locality, PickupPoint, Quote, Service}
+  alias PhoenixKitEcommerce.Test.Repo
+  alias PhoenixKitEcommerce.Test.Shipping.StubProvider
+
+  @mismatch_event [:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]
+
+  setup do
+    previous = Application.get_env(:phoenix_kit_ecommerce, :shipping_providers)
+    Application.put_env(:phoenix_kit_ecommerce, :shipping_providers, [StubProvider])
+
+    on_exit(fn ->
+      if previous,
+        do: Application.put_env(:phoenix_kit_ecommerce, :shipping_providers, previous),
+        else: Application.delete_env(:phoenix_kit_ecommerce, :shipping_providers)
+    end)
+
+    PhoenixKit.Cache.clear(:billing_currencies)
+    Repo.delete_all(Currency)
+    on_exit(fn -> Currency.put_request_currency(nil) end)
+
+    {:ok, _} =
+      Billing.create_currency(%{
+        code: "USD",
+        name: "Dollar",
+        symbol: "$",
+        is_default: true,
+        exchange_rate: "1.0"
+      })
+
+    {:ok, _} =
+      Billing.create_currency(%{code: "EUR", name: "Euro", symbol: "€", exchange_rate: "0.5"})
+
+    PhoenixKit.Cache.clear(:billing_currencies)
+
+    position!("checkout")
+    stub!(:country, &by_declared_value/2)
+    :ok
+  end
+
+  # -- the checkout -----------------------------------------------------
+
+  describe "the checkout's shipping step" do
+    test "rows show a skeleton while asked, then the price", %{conn: conn} do
+      stub!(:country, gated(self()))
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+
+      for method <- [a, b] do
+        assert has_element?(view, "#{cell(method)}-loading[aria-busy='true']")
+        refute has_element?(view, "#{cell(method)}-estimate")
+      end
+
+      release_all(2)
+      settle(view)
+
+      for method <- [a, b] do
+        refute has_element?(view, "#{cell(method)}-loading")
+        # 25 base: a tenth of the declared value.
+        assert has_element?(view, "#{cell(method)}-estimate", "2.50")
+      end
+    end
+
+    test "a re-render or an unrelated event asks no carrier again", %{conn: conn} do
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+      assert quote_calls() == 1
+
+      render(view)
+      render_click(view, "no_such_event", %{})
+      send(view.pid, :shipping_recheck)
+      send(view.pid, {:currencies_changed, "USD"})
+      settle(view)
+
+      assert quote_calls() == 0
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+    end
+
+    test "a change of the cart asks again; a late answer for the old cart is ignored",
+         %{conn: conn} do
+      stub!(:country, gated(self()))
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+
+      assert_receive {:quote_waiting, first}, 5_000
+
+      # Two pieces: another request, asked again.
+      [item] = current_cart(view).items
+      {:ok, _cart} = Shop.update_cart_item(item, 2)
+      _ = :sys.get_state(view.pid)
+      assert_receive {:quote_waiting, second}, 5_000
+
+      # The page's task for the first request ends with its answer.
+      [task | _] = callers(first)
+      monitor = Process.monitor(task)
+      send(first, :answer)
+      assert_receive {:DOWN, ^monitor, :process, ^task, _reason}, 5_000
+      _ = :sys.get_state(view.pid)
+
+      # The answer for one piece is not shown for two.
+      assert has_element?(view, "#{cell(a)}-loading")
+      refute has_element?(view, "#{cell(a)}-estimate")
+
+      send(second, :answer)
+      settle(view)
+
+      assert has_element?(view, "#{cell(a)}-estimate", "5.00")
+    end
+
+    test "a cart that arrives in another currency is shown in it without asking",
+         %{conn: conn} do
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-estimate", "$2.50")
+      flush_quote_calls()
+
+      {:ok, eur} = Shop.redenominate_cart(current_cart(view), "EUR")
+      assert eur.currency == "EUR"
+      settle(view)
+
+      assert has_element?(view, "#{cell(a)}-estimate", "€1.25")
+      assert quote_calls() == 0
+    end
+
+    test "a carrier failure reads as before, a business error as unavailable", %{conn: conn} do
+      offline = method!()
+      crashing = method!(service: "courier")
+      refused = method!(service: "locker")
+
+      stub!(:country, fn request, ctx ->
+        case request.service do
+          "branch" -> {:error, :offline}
+          "courier" -> raise "boom"
+          "locker" -> {:error, :too_heavy}
+          _ -> by_declared_value(request, ctx)
+        end
+      end)
+
+      log =
+        capture_log(fn ->
+          {:ok, view} = to_shipping_step(conn)
+          settle(view)
+
+          assert has_element?(view, "#{cell(offline)}-calculated", "Calculated for your address")
+          assert has_element?(view, "#{cell(crashing)}-calculated", "Calculated for your address")
+          assert has_element?(view, "#{cell(refused)}-unavailable", "Not available")
+
+          for method <- [offline, crashing, refused] do
+            refute has_element?(view, "#{cell(method)}-estimate")
+            # The method's own 7.00 is never shown as the carrier's.
+            refute has_element?(view, cell(method), "7.00")
+          end
+        end)
+
+      refute log =~ ":too_heavy"
+    end
+
+    test "rows that need no carrier ask none", %{conn: conn} do
+      free = method!(free_above: "10")
+      on_delivery = method!(pay_on_delivery: true)
+      fixed = fixed_method!()
+      unscoped = method!(service: "door")
+
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+
+      assert quote_calls() == 0
+      assert has_element?(view, "#{cell(free)}-free")
+      assert has_element?(view, "#{cell(on_delivery)}-pay-on-delivery")
+      assert has_element?(view, "#{cell(fixed)}-amount", "4.00")
+      assert has_element?(view, "#{cell(unscoped)}-calculated")
+    end
+
+    test "the selected row shows its estimate until its own quote, which is what is charged",
+         %{conn: conn} do
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      settle(view)
+
+      cart = current_cart(view)
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+      assert has_element?(view, "#checkout-shipping-continue[disabled]")
+      assert Shop.shipping_quote_blocks_checkout?(cart)
+      # Selecting it asked nothing new: the request is the same.
+      assert quote_calls() == 1
+
+      bind!(cart)
+      settle(view)
+
+      assert has_element?(view, "#{cell(a)}-amount", "2.50")
+      refute has_element?(view, "#{cell(a)}-estimate")
+      refute has_element?(view, "#checkout-shipping-continue[disabled]")
+      assert Decimal.equal?(current_cart(view).shipping_amount, "2.50")
+    end
+
+    test "a quote that differs from the estimate is reported once", %{conn: conn} do
+      ref = attach_mismatch()
+
+      stub!(:country, fn request, ctx ->
+        if request.destination.pickup_point,
+          do: {:ok, %Quote{amount: Decimal.new("9.00"), currency: ctx.currency}},
+          else: by_declared_value(request, ctx)
+      end)
+
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      settle(view)
+
+      log =
+        capture_log(fn ->
+          bind!(current_cart(view))
+          settle(view)
+          send(view.pid, :shipping_recheck)
+          settle(view)
+        end)
+
+      uuid = a.uuid
+
+      assert_received {^ref, %{count: 1},
+                       %{
+                         method_uuid: ^uuid,
+                         provider: "stub",
+                         estimate_amount: estimate,
+                         quote_amount: bound,
+                         estimate_currency: "USD",
+                         quote_currency: "USD"
+                       }}
+
+      assert Decimal.equal?(estimate, "2.5") and Decimal.equal?(bound, "9.00")
+      refute_received {^ref, _, _}
+      assert log =~ "rate_scope"
+      # The buyer sees, and pays, the quote.
+      assert has_element?(view, "#{cell(a)}-amount", "9.00")
+    end
+
+    test "a quote equal to the estimate is not reported", %{conn: conn} do
+      ref = attach_mismatch()
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      settle(view)
+
+      bind!(current_cart(view))
+      settle(view)
+
+      refute_received {^ref, _, _}
+    end
+  end
+
+  # -- the cart page ----------------------------------------------------
+
+  describe "the cart page" do
+    test "the dead render asks nothing, the connected page asks each row once", %{conn: conn} do
+      position!("cart")
+      a = method!()
+      b = method!()
+      conn = cart_session(conn, selected: a, country: "US")
+
+      html = conn |> get("/cart") |> html_response(200)
+      assert html =~ "cart-shipping-price-#{b.uuid}-calculated"
+      refute html =~ "cart-shipping-price-#{b.uuid}-loading"
+      assert quote_calls() == 0
+
+      {:ok, view, _html} = live(conn, "/cart")
+      settle(view)
+
+      assert has_element?(view, "#cart-shipping-price-#{a.uuid}-estimate", "2.50")
+      assert has_element?(view, "#cart-shipping-price-#{b.uuid}-estimate", "2.50")
+      assert quote_calls() == 2
+    end
+
+    test "the selected row with its own current quote is not asked", %{conn: conn} do
+      position!("cart")
+      a = method!()
+      b = method!()
+      conn = cart_session(conn, selected: a, country: "US")
+      bind!(Shop.get_cart!(Process.get(:cart_uuid)))
+      flush_quote_calls()
+
+      {:ok, view, _html} = live(conn, "/cart")
+      settle(view)
+
+      assert has_element?(view, "#cart-shipping-price-#{a.uuid}-amount", "2.50")
+      assert has_element?(view, "#cart-shipping-price-#{b.uuid}-estimate", "2.50")
+      assert quote_calls() == 1
+    end
+  end
+
+  # -- helpers ----------------------------------------------------------
+
+  defp cell(method), do: "#checkout-shipping-price-#{method.uuid}"
+
+  defp position!(value) do
+    PhoenixKit.Settings.update_setting_with_module(
+      "shop_shipping_selection_position",
+      value,
+      "shop"
+    )
+  end
+
+  # The quote is a tenth of the declared value, so a change of the cart shows.
+  defp by_declared_value(request, ctx) do
+    {:ok,
+     %Quote{
+       amount: request.declared_value |> Decimal.div(10) |> Decimal.round(2),
+       currency: ctx.currency
+     }}
+  end
+
+  # Answers when the test says so.
+  defp gated(test) do
+    fn request, ctx ->
+      send(test, {:quote_waiting, self()})
+
+      receive do
+        :answer -> by_declared_value(request, ctx)
+      end
+    end
+  end
+
+  defp callers(pid) do
+    {:dictionary, dictionary} = Process.info(pid, :dictionary)
+    Keyword.fetch!(dictionary, :"$callers")
+  end
+
+  defp release_all(count) do
+    for _ <- 1..count do
+      assert_receive {:quote_waiting, worker}, 5_000
+      send(worker, :answer)
+    end
+  end
+
+  defp services(scope) do
+    [
+      %Service{key: "branch", label: "Branch", destination: :pickup_point, rate_scope: scope},
+      %Service{key: "courier", label: "Courier", destination: :address, rate_scope: scope},
+      %Service{key: "locker", label: "Locker", destination: :pickup_point, rate_scope: scope},
+      %Service{key: "door", label: "Door", destination: :address}
+    ]
+  end
+
+  defp stub!(scope, quote) do
+    flush_quote_calls()
+    StubProvider.put(%{services: services(scope), quote: quote, notify: self()})
+  end
+
+  defp attach_mismatch do
+    ref = make_ref()
+    test_pid = self()
+    handler = "estimate-mismatch-#{inspect(ref)}"
+
+    :telemetry.attach(
+      handler,
+      @mismatch_event,
+      fn _event, measurements, metadata, _config ->
+        send(test_pid, {ref, measurements, metadata})
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+    ref
+  end
+
+  # The cart's own quote, for a pickup point: as the picker stores it.
+  defp bind!(cart) do
+    point = %Destination{
+      locality: %Locality{id: "L1", name: "Springfield"},
+      pickup_point: %PickupPoint{id: "P1", name: "Branch 1"}
+    }
+
+    {:ok, cart} = Shop.set_cart_shipping_destination(cart, point)
+    {:ok, cart} = Shop.quote_cart_shipping(cart)
+    assert Shop.shipping_quote_status(cart) == :ok
+    cart
+  end
+
+  defp method!(opts \\ []) do
+    {:ok, method} =
+      Shop.create_shipping_method(%{
+        "name" => "Carrier #{System.unique_integer([:positive])}",
+        "price" => "7.00",
+        "free_above_amount" => Keyword.get(opts, :free_above),
+        "pay_on_delivery" => Keyword.get(opts, :pay_on_delivery, false),
+        "active" => true,
+        "shipping_provider" => %{
+          "provider" => "stub",
+          "service" => Keyword.get(opts, :service, "branch"),
+          "settings" => %{"sender_city" => %{"id" => "c1", "name" => "Springfield"}},
+          "pricing" => %{"markup_percent" => "0", "markup_fixed" => "0", "round_to" => ""}
+        }
+      })
+
+    method
+  end
+
+  defp fixed_method! do
+    {:ok, method} =
+      Shop.create_shipping_method(%{
+        "name" => "Fixed #{System.unique_integer([:positive])}",
+        "price" => "4.00",
+        "active" => true
+      })
+
+    method
+  end
+
+  # A guest whose cart holds one 25.00 physical product.
+  defp cart_session(conn, opts \\ []) do
+    {:ok, product} =
+      Shop.create_product(%{
+        "title" => %{"en" => "Estimate Widget #{System.unique_integer([:positive])}"},
+        "price" => Decimal.new("25.00"),
+        "status" => "active",
+        "currency" => "USD",
+        "product_type" => "physical",
+        "requires_shipping" => true,
+        "weight_grams" => 500
+      })
+
+    session_id = "estimates-#{System.unique_integer([:positive])}"
+    {:ok, cart} = Shop.create_cart(session_id: session_id)
+    {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+
+    if method = opts[:selected] do
+      {:ok, _cart} = Shop.set_cart_shipping(cart, method, opts[:country])
+    end
+
+    Process.put(:cart_uuid, cart.uuid)
+    Plug.Test.init_test_session(conn, %{"shop_session_id" => session_id})
+  end
+
+  # Billing filled in for the US: the shipping step lists the methods.
+  defp to_shipping_step(conn) do
+    {:ok, view, _html} = live(cart_session(conn), "/checkout")
+    view |> fill_billing_form(country: "US") |> render_change()
+    view |> element("button[phx-click='proceed_to_review']") |> render_click()
+    assert has_element?(view, "#checkout-shipping-step")
+    {:ok, view}
+  end
+
+  defp current_cart(_view), do: Shop.get_cart!(Process.get(:cart_uuid))
+
+  defp settle(view) do
+    for _round <- 1..2 do
+      _ = :sys.get_state(view.pid)
+      render_async(view, 5_000)
+    end
+
+    :ok
+  end
+
+  defp quote_calls(count \\ 0) do
+    receive do
+      {:stub_called, :quote, _args} -> quote_calls(count + 1)
+    after
+      0 -> count
+    end
+  end
+
+  defp flush_quote_calls do
+    quote_calls()
+    :ok
+  end
+end

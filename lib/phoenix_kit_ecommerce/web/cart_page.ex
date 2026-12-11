@@ -28,8 +28,10 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   alias PhoenixKitEcommerce.Vocabulary
   alias PhoenixKitEcommerce.Web.Components.CrossSells
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
+  alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Components.ShopLayouts
   alias PhoenixKitEcommerce.Web.Helpers
+  alias PhoenixKitEcommerce.Web.ShippingEstimates
   alias PhoenixKitEcommerce.Web.ShippingRequote
 
   import PhoenixKitEcommerce.Web.Helpers,
@@ -347,13 +349,17 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
         {method.uuid, presented}
       end)
 
-    socket |> assign(:shipping_snapshot, snapshot) |> assign(:shipping_presented, presented)
+    socket
+    |> assign(:shipping_snapshot, snapshot)
+    |> assign(:shipping_presented, presented)
+    |> ShippingEstimates.refresh(methods, snapshot)
   end
 
   defp assign_shipping_view(socket) do
     socket
     |> assign(:shipping_snapshot, Shop.shipping_quote_snapshot(socket.assigns.cart, nil))
     |> assign(:shipping_presented, %{})
+    |> ShippingEstimates.refresh([], nil)
   end
 
   # Available shipping methods are only fetched when shipping is both
@@ -500,6 +506,10 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   # crashing live sessions with no change here at all.
   @impl true
   def handle_info(message, socket), do: Helpers.ignore_message(message, socket)
+
+  @impl true
+  def handle_async({:shipping_estimate, _uuid} = name, result, socket),
+    do: {:noreply, ShippingEstimates.handle_async(name, result, socket)}
 
   @impl true
   def render(assigns) do
@@ -741,29 +751,13 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                             </div>
                             <%!-- `method.price` and the free threshold are BASE
                                  amounts; the cart is in its own currency. --%>
-                            <% presented = @shipping_presented[method.uuid] %>
-                            <div id={"cart-shipping-price-#{method.uuid}"} class="text-right">
-                              <%= cond do %>
-                                <% presented.pay_on_delivery? -> %>
-                                  <span class="badge badge-info badge-soft whitespace-nowrap">
-                                    {gettext("Paid on delivery")}
-                                  </span>
-                                <% presented.free? -> %>
-                                  <span class="badge badge-success">{gettext("FREE")}</span>
-                                <% presented.quote_status in [:needs_destination, :missing, :stale] -> %>
-                                  <span class="text-sm text-base-content/60">
-                                    {gettext("Calculated for your address")}
-                                  </span>
-                                <% presented.quote_status == :unavailable -> %>
-                                  <span class="badge badge-error badge-soft whitespace-nowrap">
-                                    {gettext("Not available")}
-                                  </span>
-                                <% true -> %>
-                                  <span class="font-semibold">
-                                    {format_price(presented.price, @currency)}
-                                  </span>
-                              <% end %>
-                            </div>
+                            <ShippingDisplay.method_price
+                              id={"cart-shipping-price-#{method.uuid}"}
+                              class="text-right"
+                              presented={@shipping_presented[method.uuid]}
+                              estimate={@shipping_estimate_rows[method.uuid]}
+                              currency={@currency}
+                            />
                           </label>
 
                           <%!-- Where a carrier-priced method delivers, and what
