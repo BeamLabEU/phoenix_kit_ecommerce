@@ -159,9 +159,12 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
 
       assert has_element?(view, "#checkout-shipping-tab-courier[aria-pressed='true']")
 
+      assert has_element?(view, "#checkout-shipping-tab-courier-selected[aria-hidden='true']")
+
+      # The label first, then what it is to the shopper.
       assert has_element?(
                view,
-               "#checkout-shipping-tab-courier-selected .sr-only",
+               "#checkout-shipping-tab-courier-selected + span:not(.sr-only) + .sr-only",
                "(your choice)"
              )
 

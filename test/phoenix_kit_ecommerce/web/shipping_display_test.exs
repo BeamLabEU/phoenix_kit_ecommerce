@@ -73,6 +73,19 @@ defmodule PhoenixKitEcommerce.Web.ShippingDisplayTest do
   end
 
   describe "order_shipping_details/1" do
+    test "no line to show: no wrapper either" do
+      item = %{"type" => "shipping", "eta" => %{"min_days" => 0, "max_days" => nil}}
+      metadata = %{"shipping_quote" => %{"status" => "ok", "quote" => %{"cod_fee" => "0"}}}
+
+      html =
+        render_component(&ShippingDisplay.order_shipping_details/1,
+          item: item,
+          metadata: metadata
+        )
+
+      refute html =~ "order-shipping-details"
+    end
+
     test "where it goes, when, the carrier's fee" do
       item = %{
         "type" => "shipping",

@@ -454,7 +454,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
       # Nothing changed for the selected method: the shopper's tab stays.
       assert looked |> C.refresh() |> view() |> Map.fetch!(:active) == :pickup_point
 
-      # Its service now delivers to a pickup point... and back to an address.
+      # The selected courier method's service now delivers to nothing the
+      # shopper gives: it moves to "Other", and that tab is shown.
       moved =
         Phoenix.Component.assign(looked, :shipping_city, %{
           kinds: %{"p" => :pickup_point, "c" => :none}

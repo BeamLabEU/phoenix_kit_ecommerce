@@ -194,7 +194,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
 
     ~H"""
     <div
-      :if={@label || @eta || @fallback || positive_amount?(@cod_fee)}
+      :if={@label || eta_text(@eta) || @fallback || positive_amount?(@cod_fee)}
       id="order-shipping-details"
       class="mt-1 space-y-1 text-base-content/70"
     >

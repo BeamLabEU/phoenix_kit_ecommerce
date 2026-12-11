@@ -58,7 +58,10 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
   another currency is shown in it without asking a carrier again.
 
   The selected method is not asked while the cart's own quote is current
-  (that quote is what its row shows). When that quote arrives for the same
+  (that quote is what its row shows): a row of it still waiting when the
+  quote comes into effect is dropped (an answered one is kept), so it is
+  never pending; once the quote is no longer current the row is asked
+  afresh. When that quote arrives for the same
   key as the estimate shown before and the carrier's amounts differ, the
   provider broke the promise of its `rate_scope`:
   `[:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]` is emitted once
@@ -209,6 +212,11 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
         method = Map.fetch!(by_uuid, uuid)
 
         case Map.get(current, uuid) do
+          # The selected row's own quote is in effect: a wave never asks it,
+          # so a row still waiting would wait for ever. Its answer is kept.
+          %{key: ^key, answer: answer} when uuid == bound and answer in @waiting ->
+            {acc, changed?}
+
           %{key: ^key} = entry ->
             {Map.put(acc, uuid, %{entry | method: method}), changed?}
 

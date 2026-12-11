@@ -734,6 +734,70 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
   # -- the cart page ----------------------------------------------------
 
+  describe "the selected row's own quote" do
+    test "a row still queued when its quote comes into effect is not pending; the quote going stale asks it afresh",
+         %{conn: conn} do
+      # The timer is fired by hand below, never by the clock.
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_delay, 60_000)
+      {a, b} = priced_pair()
+      {:ok, view} = to_shipping_step(conn)
+      assert has_element?(view, "#{cell(a)}-loading")
+      assert ShippingEstimates.pending?(estimates(view), a.uuid)
+
+      bind_selected!(view, a)
+      settled_with_badge!(view, a, b)
+
+      # The stored quote ages out, the request unchanged: the row is asked
+      # afresh, once (the picker may ask its own quote again: not counted).
+      stale = current_cart(view)
+      metadata = put_in(stale.metadata, ["shipping_quote", "fetched_at"], "2020-01-01T00:00:00Z")
+      stale = stale |> Ecto.Changeset.change(metadata: metadata) |> Repo.update!()
+      send(view.pid, {:shipping_selected, stale})
+      _ = :sys.get_state(view.pid)
+      flush_quote_calls()
+
+      assert has_element?(view, "#{cell(a)}-loading")
+      fire_wave(view)
+      assert estimate_calls() == 1
+      refute ShippingEstimates.pending?(estimates(view), a.uuid)
+      # The estimate, or the picker's fresh quote if it came back first.
+      assert has_element?(view, cell(a), "2.50")
+    end
+
+    test "a row limited when its quote comes into effect is not pending", %{conn: conn} do
+      start_supervised!(Cache)
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_retry_delay, 60_000)
+      {a, b} = priced_pair()
+      empty_estimate_bucket()
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+      assert %{answer: :limited} = estimates(view)[a.uuid]
+
+      # A binding quote is never limited by the estimate bucket.
+      bind_selected!(view, a)
+      RateLimit.reset()
+      settled_with_badge!(view, a, b)
+    end
+  end
+
+  describe "pending?/2" do
+    test "true while an answer is still to come, false once it is final" do
+      for answer <- [:queued, :loading, :capped, :limited] do
+        assert ShippingEstimates.pending?(%{"m" => %{answer: answer, retries: 0}}, "m"),
+               inspect(answer)
+      end
+
+      final = [:failed, {:ok, %Quote{amount: Decimal.new("1")}}, {:error, :rate_limited}]
+
+      for answer <- final do
+        refute ShippingEstimates.pending?(%{"m" => %{answer: answer, retries: 3}}, "m"),
+               inspect(answer)
+      end
+
+      refute ShippingEstimates.pending?(%{}, "m")
+    end
+  end
+
   describe "the cart page" do
     test "the dead render asks nothing, the connected page asks each row once", %{conn: conn} do
       position!("cart")
@@ -818,6 +882,58 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
     index = Enum.find_index(callers, &(&1 == view.pid))
     assert index && index > 0
     Enum.at(callers, index - 1)
+  end
+
+  # The carrier calls for an estimate: one of the country carries no
+  # destination, a binding quote does.
+  defp estimate_calls(count \\ 0) do
+    receive do
+      {:stub_called, :quote, [request]} ->
+        estimate_calls(if(request.destination == %Destination{}, do: count + 1, else: count))
+    after
+      0 -> count
+    end
+  end
+
+  defp estimates(view), do: :sys.get_state(view.pid).socket.assigns.shipping_estimates
+
+  # Two methods of one kind: the first priced by the declared value (2.50),
+  # the second at 9.00.
+  defp priced_pair do
+    [a, b] = [method!(), method!()]
+    dear = b.uuid
+
+    stub!(:country, fn request, ctx ->
+      if ctx.method.uuid == dear,
+        do: {:ok, %Quote{amount: Decimal.new("9.00"), currency: ctx.currency}},
+        else: by_declared_value(request, ctx)
+    end)
+
+    {a, b}
+  end
+
+  # Selects the method and binds its own quote; no estimate is asked.
+  defp bind_selected!(view, method) do
+    view
+    |> element("#checkout-shipping-method-#{method.uuid} input[type='radio']")
+    |> render_click()
+
+    bind!(current_cart(view))
+    settle(view)
+    assert estimate_calls() == 0
+  end
+
+  # The bound row is not pending; the next wave asks only the other row; the
+  # group settles: the badge and the status line show.
+  defp settled_with_badge!(view, bound, other) do
+    refute ShippingEstimates.pending?(estimates(view), bound.uuid)
+    fire_wave(view)
+    assert estimate_calls() == 1
+
+    assert has_element?(view, "#{cell(bound)}-amount", "2.50")
+    assert has_element?(view, "#{cell(other)}-estimate", "9.00")
+    assert has_element?(view, "#checkout-shipping-cheapest-#{bound.uuid}")
+    assert has_element?(view, "#checkout-shipping-status", "Delivery prices updated.")
   end
 
   defp estimate_state(view),

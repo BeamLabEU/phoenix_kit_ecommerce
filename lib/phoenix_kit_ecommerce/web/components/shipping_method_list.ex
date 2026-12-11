@@ -12,7 +12,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
       only with two or more kinds; each `<id>-shipping-tab-<slug>` (`pickup`,
       `courier`, `other`; `aria-pressed`) with its count (`-count`), its
       lowest known price (`-from`) and, on the group holding the selected
-      method, a dot (`-selected`, with a text for screen readers)
+      method, a dot (`-selected`, hidden from screen readers, which read
+      "(your choice)" after the label)
     * `<id>-shipping-sort` - the sort buttons (`role="group"`), only with two
       or more methods; each `<id>-shipping-sort-<name>` (`aria-pressed`)
     * `<id>-shipping-choice` - while the selected method is in a hidden
@@ -89,11 +90,15 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
             ])
           }
         >
-          <span :if={tab.selected?} id={"#{tab_id(@id, tab.kind)}-selected"}>
-            <span class="status status-primary" aria-hidden="true"></span>
-            <span class="sr-only">{gettext("(your choice)")}</span>
+          <span
+            :if={tab.selected?}
+            id={"#{tab_id(@id, tab.kind)}-selected"}
+            class="status status-primary"
+            aria-hidden="true"
+          >
           </span>
           <span>{tab_label(tab.kind)}</span>
+          <span :if={tab.selected?} class="sr-only">{gettext("(your choice)")}</span>
           <span
             id={"#{tab_id(@id, tab.kind)}-count"}
             class={["badge badge-sm", tab.kind == @view.active && "badge-primary"]}
