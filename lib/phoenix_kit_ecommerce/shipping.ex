@@ -48,6 +48,19 @@ defmodule PhoenixKitEcommerce.Shipping do
 
   `[:phoenix_kit_ecommerce, :shipping, :provider]` span with metadata
   `%{provider: key, operation: atom}`; the stop event adds `status: :ok | :error`.
+  A quote asked for an estimate (the context option `estimate: true`, see
+  `PhoenixKitEcommerce.shipping_estimates/3`) adds `estimate: true`; its
+  business errors are logged at debug level, not info (a page asks one per
+  listed method).
+
+  `[:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]` - a binding quote
+  for a method differs from the estimate shown for the same state of the cart
+  (the provider broke the promise of its `Service.rate_scope`), emitted by
+  the pages that show estimates (`PhoenixKitEcommerce.Web.ShippingEstimates`).
+  Measurements `%{count: 1}`, metadata `%{method_uuid: uuid, provider: key,
+  estimate_amount: Decimal.t(), estimate_currency: code, quote_amount:
+  Decimal.t(), quote_currency: code}`; a warning is logged with the same
+  values.
 
   ## Isolation
 
@@ -189,6 +202,8 @@ defmodule PhoenixKitEcommerce.Shipping do
     * `:currency` - defaults to the currency of the method
     * `:country` - ISO 3166-1 alpha-2 code of the destination country, `nil`
       when it is not known
+    * `:estimate` - `true` for a quote asked only to be displayed (see
+      Telemetry); kept in `ctx.opts`
     * `:credentials` - use these instead of looking them up in Integrations;
       `:integration_uuid` then names their connection (default: the uuid in
       `settings["integration"]`)
@@ -757,7 +772,10 @@ defmodule PhoenixKitEcommerce.Shipping do
   end
 
   defp run_call(key, ctx, operation, cache, fun) do
-    metadata = %{provider: key, operation: operation}
+    metadata =
+      if estimate?(ctx),
+        do: %{provider: key, operation: operation, estimate: true},
+        else: %{provider: key, operation: operation}
 
     :telemetry.span(@telemetry_event, metadata, fn ->
       result =
@@ -774,9 +792,11 @@ defmodule PhoenixKitEcommerce.Shipping do
         do: {:error, :rate_limited},
         else: guarded(ctx, fun)
 
-    log_error(result, key, operation, ctx.credentials)
+    log_error(result, key, operation, ctx)
     result
   end
+
+  defp estimate?(%Context{opts: opts}), do: Keyword.get(opts, :estimate) == true
 
   # Only the lookups a shopper's typing causes are limited, and only when
   # they really go to the carrier.
@@ -933,19 +953,22 @@ defmodule PhoenixKitEcommerce.Shipping do
   defp status({:ok, _value}), do: :ok
   defp status(_error), do: :error
 
-  defp log_error({:error, reason}, key, operation, credentials) do
+  # An estimate's business error is an answer about one row of a list that
+  # is asked again for every state of the cart: not worth an info line each.
+  defp log_error({:error, reason}, key, operation, ctx) do
     message =
       "Shipping provider #{key} #{operation} failed: " <>
-        crash_text(logged_reason(operation, reason), credentials)
+        crash_text(logged_reason(operation, reason), ctx.credentials)
 
     cond do
       reason == :rate_limited -> Logger.debug(message)
+      business_error?(reason) and estimate?(ctx) -> Logger.debug(message)
       business_error?(reason) -> Logger.info(message)
       true -> Logger.warning(message)
     end
   end
 
-  defp log_error(_ok, _key, _operation, _credentials), do: :ok
+  defp log_error(_ok, _key, _operation, _ctx), do: :ok
 
   # A shipment's error may quote the recipient (the carrier echoing a name or
   # a phone back), so only its shape reaches the log; the shipment stores the

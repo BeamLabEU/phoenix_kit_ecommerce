@@ -467,6 +467,29 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
       assert log =~ ":too_heavy"
       refute log =~ "[warning]"
     end
+
+    test "a business error answered to an estimate is not logged at info level" do
+      previous = Logger.level()
+      Logger.configure(level: :info)
+      on_exit(fn -> Logger.configure(level: previous) end)
+
+      ctx = stub_ctx(%{quote: {:error, :too_heavy}}, estimate: true)
+
+      log =
+        capture_log([level: :info], fn ->
+          assert Shipping.quote(ctx, request()) == {:error, :too_heavy}
+        end)
+
+      refute log =~ ":too_heavy"
+    end
+
+    test "a transient error answered to an estimate is still a warning" do
+      ctx = stub_ctx(%{quote: {:error, :offline}}, estimate: true)
+
+      log = capture_log(fn -> assert Shipping.quote(ctx, request()) == {:error, :offline} end)
+
+      assert log =~ "[warning]"
+    end
   end
 
   describe "worker isolation" do
@@ -819,6 +842,37 @@ defmodule PhoenixKitEcommerce.Shipping.FacadeTest do
       capture_log(fn -> Shipping.quote(stub_ctx(%{mode: :crash}), request()) end)
 
       assert_receive {^ref, %{status: :error, operation: :quote}}
+    end
+
+    test "an estimate is marked, a binding quote is not" do
+      ref = make_ref()
+      test_pid = self()
+      handler = "shipping-test-#{inspect(ref)}"
+
+      :telemetry.attach_many(
+        handler,
+        [
+          [:phoenix_kit_ecommerce, :shipping, :provider, :start],
+          [:phoenix_kit_ecommerce, :shipping, :provider, :stop]
+        ],
+        fn event, _measurements, metadata, _config -> send(test_pid, {ref, event, metadata}) end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach(handler) end)
+
+      assert {:ok, _} = Shipping.quote(stub_ctx(%{}, estimate: true), request())
+
+      assert_receive {^ref, [:phoenix_kit_ecommerce, :shipping, :provider, :start],
+                      %{operation: :quote, estimate: true}}
+
+      assert_receive {^ref, [:phoenix_kit_ecommerce, :shipping, :provider, :stop],
+                      %{operation: :quote, estimate: true, status: :ok}}
+
+      assert {:ok, _} = Shipping.quote(stub_ctx(), request(declared_value: Decimal.new(1)))
+
+      assert_receive {^ref, [:phoenix_kit_ecommerce, :shipping, :provider, :stop], metadata}
+      refute Map.has_key?(metadata, :estimate)
     end
   end
 
