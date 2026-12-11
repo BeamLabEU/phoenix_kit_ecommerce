@@ -19,6 +19,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
   alias PhoenixKitEcommerce.API.CartSettings
   alias PhoenixKitEcommerce.API.Settings, as: ApiSettings
   alias PhoenixKitEcommerce.Errors
+  alias PhoenixKitEcommerce.LanguageNames
   alias PhoenixKitEcommerce.NamePrefix
   alias PhoenixKitEcommerce.Notifications, as: ShopNotifications
   alias PhoenixKitEcommerce.OrderEmails
@@ -138,7 +139,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
     if Translations.languages_enabled?() do
       Enum.map(
         Languages.get_enabled_languages(),
-        &{&1.name || &1.code, &1.code}
+        &{LanguageNames.display_name(&1) || &1.code, &1.code}
       )
     else
       []

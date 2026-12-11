@@ -32,6 +32,7 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
   use Gettext, backend: PhoenixKitEcommerce.Gettext
 
   alias PhoenixKit.Modules.Languages
+  alias PhoenixKitEcommerce.LanguageNames
   alias PhoenixKitEcommerce.Translations
 
   @doc """
@@ -56,6 +57,8 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
   def translation_tabs(assigns) do
     # Calculate translation status for each language
     # Extract fields into plain maps to allow adding :status key
+    core_names? = LanguageNames.available?()
+
     languages_with_status =
       Enum.map(assigns.languages, fn lang ->
         code = lang.code
@@ -63,7 +66,7 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
 
         %{
           code: code,
-          name: lang.name,
+          name: tab_name(lang, assigns.languages, core_names?),
           is_default: lang.is_default,
           status: status
         }
@@ -75,7 +78,6 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
     <div class={["tabs tabs-border", @class]}>
       <%= for lang <- @languages_with_status do %>
         <% code = lang.code %>
-        <% name = lang.name || code %>
         <% is_current = code == @current_language %>
         <% is_default = lang.is_default || false %>
         <button
@@ -91,7 +93,7 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
             is_default && "font-bold",
             !is_current && "opacity-70"
           ]}>
-            {format_display_name(name, code)}
+            {lang.name}
           </span>
           <.status_badge status={lang.status} is_default={is_default} />
         </button>
@@ -215,6 +217,23 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
         <span class="badge badge-ghost badge-xs">—</span>
     <% end %>
     """
+  end
+
+  @doc false
+  # A tab's label. A core with `Languages.display_name/2` names the language
+  # (region only beside another variant of it, or when the site always shows
+  # regions); an older core keeps this component's own rule, which drops the
+  # region always. A name that is just the code shows as the code upper-cased.
+  @spec tab_name(map(), [map()], boolean()) :: String.t()
+  def tab_name(lang, languages, core_names?) do
+    code = lang.code
+
+    if core_names? do
+      name = LanguageNames.display_name(lang, alongside: languages) || code
+      if String.downcase(name) == String.downcase(code), do: String.upcase(code), else: name
+    else
+      format_display_name(lang.name || code, code)
+    end
   end
 
   defp format_display_name(name, code) do

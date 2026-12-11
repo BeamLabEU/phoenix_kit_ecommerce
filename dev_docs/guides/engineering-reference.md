@@ -224,6 +224,7 @@ lib/phoenix_kit_ecommerce/
 ├── html_text.ex      # description sanitizing
 ├── html_to_markdown.ex # Shopify body_html -> Markdown on sync
 ├── name_prefix.ex    # display-time storefront name-prefix stripping
+├── language_names.ex # an enabled language's shown name: core's `display_name/2`, or its stored name on a core without it
 ├── ai_translatable.ex# duck-typed phoenix_kit_ai translation adapter (products)
 ├── category_ai_translatable.ex # the same for categories
 ├── translation_fingerprint.ex  # staleness: hash, four states, write-narrowing, candidate SQL

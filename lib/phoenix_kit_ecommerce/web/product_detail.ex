@@ -12,6 +12,7 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity
+  alias PhoenixKitEcommerce.LanguageNames
   alias PhoenixKitEcommerce.Options
   alias PhoenixKitEcommerce.Policy
   alias PhoenixKitEcommerce.SelectedSpecs
@@ -216,6 +217,7 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
                     type="button"
                     phx-click="switch_preview_language"
                     phx-value-language={lang.code}
+                    title={lang.name}
                     class={[
                       "join-item btn btn-sm",
                       if(lang.code == @current_language, do: "btn-primary", else: "btn-ghost")
@@ -870,7 +872,7 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
             code: code,
             base: base,
             flag: (predefined && predefined.flag) || "🌐",
-            name: lang.name || code
+            name: LanguageNames.display_name(lang, alongside: enabled) || code
           }
         end)
     end
