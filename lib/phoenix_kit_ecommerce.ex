@@ -5020,9 +5020,11 @@ defmodule PhoenixKitEcommerce do
   Sets (or, with `nil` or a blank text, clears) the city of the order: the
   city the shopper typed into "Deliver to", stored for the cart's country.
 
-  The text is trimmed and inner runs of whitespace become one space; one over
-  64 characters or 256 bytes, without a letter or a digit, with a control,
-  format or line separator character, or that is not a string is refused
+  The text loses harmless invisible characters (soft hyphens, zero-width
+  characters, direction marks), is trimmed and inner runs of whitespace
+  become one space; one over 64 characters or 256 bytes, without a letter or
+  a digit, with a control, bidi override or isolate or line separator
+  character, or that is not a string is refused
   (`PhoenixKitEcommerce.Shipping.CartQuote.clean_city/1`). A place on
   the cart in another city goes with its quote (the selected method's picker
   then looks the new city up); a place in the same city

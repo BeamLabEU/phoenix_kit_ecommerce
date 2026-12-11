@@ -143,22 +143,28 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
 
   @doc """
   Whether `name` (a city a provider found) is the city the shopper named as
-  `city`: the same city (`same_city?/2`), or `city` followed by more words,
-  compared on the transliterated slug ("Parnu" names "Pärnu linn"). Never the
-  other way round and never part of a word: "Pärnu linn" does not name
-  "Pärnu", and "Tallinn" does not name "Tallinna linn".
+  `city`: the same city (`same_city?/2`), or the words of `city` followed by
+  more words. Words are separated by whitespace, so a hyphenated name is one
+  word, and each is compared on its transliterated slug ("Parnu" names
+  "Pärnu linn"). Never the other way round and never part of a word: "Pärnu
+  linn" does not name "Pärnu", "Narva-Jõesuu" does not name "Narva", and
+  "Tallinna linn" does not name "Tallinn".
   """
   @spec names_city?(term(), term()) :: boolean()
   def names_city?(name, city) when is_binary(name) and is_binary(city) do
     same_city?(name, city) or
-      (String.valid?(name) and String.valid?(city) and
-         word_prefix?(slug(String.trim(name)), slug(String.trim(city))))
+      (String.valid?(name) and String.valid?(city) and leading_words?(words(name), words(city)))
   end
 
   def names_city?(_name, _city), do: false
 
-  defp word_prefix?(_name, ""), do: false
-  defp word_prefix?(name, city), do: String.starts_with?(name, city <> "-")
+  defp words(text), do: text |> String.split(~r/\s+/u, trim: true) |> Enum.map(&slug/1)
+
+  defp leading_words?(name_words, city_words) do
+    city_words != [] and Enum.all?(city_words, &(&1 != "")) and
+      length(city_words) < length(name_words) and
+      Enum.take(name_words, length(city_words)) == city_words
+  end
 
   defp same_trimmed_city?(first, second) do
     cond do

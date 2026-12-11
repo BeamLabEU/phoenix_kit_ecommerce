@@ -27,7 +27,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
   no city for 30 s, then is asked again).
 
   Assigns `:shipping_city`: `%{shown?, value, draft, error, country,
-  country_name, suggestion, memo}`; `suggestion` is what the pages pass to
+  country_name, suggestion, memo, dropped}`; `suggestion` is what the pages pass to
   the picker.
   """
 
@@ -62,11 +62,14 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
     {wanted, memo} = cities_wanted(cart, methods, snapshot, Map.get(previous, :memo, %{}))
 
     # What the shopper was typing stays, unless the city it was typed over
-    # changed meanwhile (a city picked in a picker, another tab).
-    {draft, error} =
+    # changed meanwhile (a city picked in a picker, another tab): then it is
+    # dropped, and the same text arriving late (a debounced change, the blur
+    # of the input that still holds it) is ignored until something else is
+    # typed.
+    {draft, error, dropped} =
       if Map.get(previous, :value) == value,
-        do: {Map.get(previous, :draft), Map.get(previous, :error)},
-        else: {nil, nil}
+        do: {Map.get(previous, :draft), Map.get(previous, :error), Map.get(previous, :dropped)},
+        else: {nil, nil, Map.get(previous, :draft) || Map.get(previous, :dropped)}
 
     assign(socket, :shipping_city, %{
       shown?: wanted,
@@ -76,7 +79,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
       country: cart.shipping_country,
       country_name: CountryData.country_name(cart.shipping_country),
       suggestion: DestinationSuggestion.with_city(billing, explicit),
-      memo: memo
+      memo: memo,
+      dropped: dropped
     })
   end
 
@@ -90,12 +94,12 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
     field = socket.assigns.shipping_city
 
     case text(params) do
-      text when is_binary(text) and field.shown? ->
+      text when is_binary(text) and field.shown? and text != field.dropped ->
         error = if CartQuote.clean_city(text) == :error, do: invalid_message()
         draft = if is_nil(error) and String.trim(text) == field.value, do: nil, else: cap(text)
-        update_field(socket, draft: draft, error: error)
+        update_field(socket, draft: draft, error: error, dropped: nil)
 
-      _unreadable_or_hidden ->
+      _unreadable_hidden_or_stale ->
         socket
     end
   end
@@ -112,8 +116,11 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
     field = socket.assigns.shipping_city
 
     case text(params) do
-      text when is_binary(text) and field.shown? -> store(socket, field, text)
-      _unreadable_or_hidden -> {:noop, socket}
+      text when is_binary(text) and field.shown? and text != field.dropped ->
+        store(update_field(socket, dropped: nil), field, text)
+
+      _unreadable_hidden_or_stale ->
+        {:noop, socket}
     end
   end
 
@@ -221,7 +228,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
     case Shop.cart_shipping_destination(cart) do
       %Destination{locality: %Locality{name: name, country: country}}
       when is_binary(name) and name != "" ->
-        if country in [nil, cart.shipping_country], do: name
+        if is_nil(country) or is_nil(cart.shipping_country) or country == cart.shipping_country,
+          do: name
 
       _none ->
         nil

@@ -223,7 +223,8 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       {conn, cart, _method} = cart_session(conn)
       {:ok, view, _html} = live(conn, "/checkout")
       to_shipping_step_with(view, %{})
-      huge = String.duplicate("ж", 5_000)
+      # 3 bytes a character: 256 bytes end inside one.
+      huge = String.duplicate("€", 100)
 
       view |> form("#checkout-deliver-to-form", %{"city" => huge}) |> render_change()
       assert has_element?(view, "#checkout-deliver-to-error")
@@ -232,7 +233,9 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       assert has_element?(view, "#checkout-deliver-to-error")
 
       draft = :sys.get_state(view.pid).socket.assigns.shipping_city.draft
-      assert draft == String.duplicate("ж", 128)
+      assert String.valid?(draft)
+      assert byte_size(draft) <= 256
+      assert draft == String.duplicate("€", 85)
       refute Map.has_key?(reload(cart).metadata, "shipping_city")
     end
 
@@ -450,6 +453,31 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       assert has_element?(view, "#checkout-deliver-to-input[value='Kyiv']")
     end
 
+    test "the text typed over a city changed elsewhere, arriving late, is not stored",
+         %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{})
+      view |> form("#checkout-deliver-to-form", %{"city" => "Ky"}) |> render_change()
+
+      # Another tab names Tartu; this tab's debounced change and blur come after.
+      {:ok, _cart} = Shop.set_cart_shipping_city(reload(cart), "Tartu")
+      settle(view)
+      assert has_element?(view, "#checkout-deliver-to-input[value='Tartu']")
+
+      view |> form("#checkout-deliver-to-form", %{"city" => "Ky"}) |> render_change()
+      assert has_element?(view, "#checkout-deliver-to-input[value='Tartu']")
+      view |> element("#checkout-deliver-to-input") |> render_blur(%{"value" => "Ky"})
+      settle(view)
+      assert Shop.cart_shipping_city(reload(cart)) == "Tartu"
+
+      # Something typed afterwards is the shopper's again.
+      view |> form("#checkout-deliver-to-form", %{"city" => "Kyiv"}) |> render_change()
+      view |> element("#checkout-deliver-to-input") |> render_blur(%{"value" => "Kyiv"})
+      settle(view)
+      assert Shop.cart_shipping_city(reload(cart)) == "Kyiv"
+    end
+
     test "a late change equal to the stored city leaves no draft behind", %{conn: conn} do
       {conn, cart, _method} = cart_session(conn)
       {:ok, view, _html} = live(conn, "/checkout")
@@ -649,6 +677,19 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
 
       assert reload(cart).metadata["shipping_city"] == %{"name" => "Kyiv", "country" => "US"}
       assert has_element?(view, "#checkout-deliver-to-input[value='Kyiv']")
+    end
+
+    test "a cart with no country shows the city of a place of any country", %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn, country: nil)
+
+      {:ok, _cart} =
+        Shop.set_cart_shipping_destination(cart, %Destination{
+          locality: %Locality{id: "L1", name: "Springfield", country: "US"},
+          pickup_point: %PickupPoint{id: "P1", name: "Branch 1"}
+        })
+
+      {:ok, view, _html} = live(conn, "/cart")
+      assert has_element?(view, "#cart-deliver-to-input[value='Springfield']")
     end
 
     test "a cart with no country and no method that takes a place shows no field",

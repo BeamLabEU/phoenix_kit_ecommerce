@@ -203,11 +203,21 @@ defmodule PhoenixKitEcommerce.Shipping.ShippingCityTest do
       assert Shop.cart_shipping_city(cart) == "Saint Petersburg"
     end
 
-    test "refuses bidi controls, zero-width and format characters, line separators" do
+    test "removes soft hyphens, zero-width characters, direction marks and BOMs" do
       cart = cart_with!(method!())
 
-      for char <-
-            ~w(202A 202B 202C 202D 202E 2066 2067 2068 2069 200B 200C 200D FEFF 2060 2028 2029) do
+      for char <- ~w(00AD 200B 200C 200D 200E 200F 2060 FEFF) do
+        text = "Tal" <> <<String.to_integer(char, 16)::utf8>> <> "linn"
+
+        assert {:ok, updated} = Shop.set_cart_shipping_city(cart, text), "U+#{char} was refused"
+        assert updated.metadata["shipping_city"]["name"] == "Tallinn", "U+#{char} was kept"
+      end
+    end
+
+    test "refuses bidi overrides and isolates, other format characters, line separators" do
+      cart = cart_with!(method!())
+
+      for char <- ~w(202A 202B 202C 202D 202E 2066 2067 2068 2069 061C 2028 2029) do
         text = "Tal" <> <<String.to_integer(char, 16)::utf8>> <> "linn"
 
         assert {:error, :invalid_destination} = Shop.set_cart_shipping_city(cart, text),
@@ -592,7 +602,51 @@ defmodule PhoenixKitEcommerce.Shipping.ShippingCityTest do
     end
   end
 
+  describe "a town whose name holds another town's name" do
+    test "typing Narva drops a stored Narva-Jõesuu point and its quote" do
+      cart = cart_with!(method!())
+
+      {:ok, cart} =
+        Shop.set_cart_shipping_destination(cart, point("P1", %Locality{name: "Narva-Jõesuu"}))
+
+      {:ok, cart} = Shop.quote_cart_shipping(cart)
+      assert CartQuote.stored(cart.metadata)
+
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Narva")
+
+      assert Shop.cart_shipping_destination(cart) == nil
+      assert CartQuote.stored(cart.metadata) == nil
+    end
+
+    test "picking Narva-Jõesuu under the city Narva makes Narva-Jõesuu the city" do
+      cart = cart_with!(method!())
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Narva")
+
+      {:ok, cart} =
+        Shop.pick_shipping_destination(cart, point("P1", %Locality{name: "Narva-Jõesuu"}))
+
+      assert Shop.cart_shipping_city(cart) == "Narva-Jõesuu"
+    end
+  end
+
   describe "DestinationSuggestion.names_city?/2" do
+    test "whole words: a hyphenated name is one word, more words follow a city" do
+      for {name, city} <- [
+            {"Narva-Jõesuu", "Narva"},
+            {"Pärnu-Jaagupi", "Pärnu"},
+            {"Kohtla-Järve", "Kohtla"},
+            {"Ленінськ-Кузнецький", "Ленінськ"}
+          ] do
+        refute DestinationSuggestion.names_city?(name, city), "#{name} named #{city}"
+        refute DestinationSuggestion.names_city?(city, name), "#{city} named #{name}"
+      end
+
+      assert DestinationSuggestion.names_city?("Pärnu linn", "Pärnu")
+      assert DestinationSuggestion.names_city?("Narva-Jõesuu linn", "narva-joesuu")
+      assert DestinationSuggestion.names_city?("Київ  місто", "КИЇВ")
+      refute DestinationSuggestion.names_city?("Київ", "Київ місто")
+    end
+
     test "the same city, or the city followed by more words" do
       assert DestinationSuggestion.names_city?("Pärnu", "parnu")
       assert DestinationSuggestion.names_city?("Pärnu linn", "Parnu")

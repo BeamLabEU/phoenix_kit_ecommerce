@@ -196,11 +196,13 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   end
 
   @doc """
-  A city as the shopper typed it, ready to store: trimmed, inner runs of
-  whitespace collapsed to one space, `{:ok, nil}` when blank. `:error` for
-  anything but valid text of at most 64 characters (and 256 bytes) with a
-  letter or a digit in it and no control, format (bidi controls, zero-width
-  characters, BOM) or line/paragraph separator characters.
+  A city as the shopper typed it, ready to store: harmless invisible
+  characters removed (soft hyphen, zero-width spaces and joiners, direction
+  marks, word joiner, BOM), trimmed, inner runs of whitespace collapsed to one
+  space, `{:ok, nil}` when blank. `:error` for anything but valid text of at
+  most 64 characters (and 256 bytes) with a letter or a digit in it and no
+  control, other format (bidi overrides and isolates) or line/paragraph
+  separator characters.
   """
   @spec clean_city(term()) :: {:ok, String.t() | nil} | :error
   def clean_city(nil), do: {:ok, nil}
@@ -209,7 +211,10 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
 
   def clean_city(text) when is_binary(text) do
     with true <- String.valid?(text),
-         trimmed = String.trim(text),
+         trimmed =
+           text
+           |> String.replace(~r/[\x{00AD}\x{200B}-\x{200F}\x{2060}\x{FEFF}]/u, "")
+           |> String.trim(),
          false <- Regex.match?(~r/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u, trimmed) do
       city = Regex.replace(~r/\s+/u, trimmed, " ")
 
