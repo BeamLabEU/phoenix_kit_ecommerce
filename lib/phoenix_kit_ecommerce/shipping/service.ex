@@ -22,12 +22,21 @@ defmodule PhoenixKitEcommerce.Shipping.Service do
       service delivers to; `[]` (the default) means every country the provider
       delivers to. When the context names a country, `Shipping.services/1`
       lists only the services that serve it.
+    * `rate_scope` - what the price of the service depends on, so what the
+      shop may leave out of a request when it only wants an estimate (a price
+      shown in the list of methods before the shopper picked a place):
+      `:destination` (the default) - the whole destination, the shop never
+      asks for an estimate; `:locality` - the locality, not the pickup point
+      or the address within it; `:country` - the country alone. See
+      `PhoenixKitEcommerce.Shipping.Provider` for what declaring a scope
+      promises.
   """
 
   alias PhoenixKitEcommerce.Shipping.Codec
 
   @destinations [:pickup_point, :address, :none]
   @lookups [:search, :manual]
+  @rate_scopes [:destination, :locality, :country]
 
   defstruct key: nil,
             label: nil,
@@ -36,10 +45,12 @@ defmodule PhoenixKitEcommerce.Shipping.Service do
             point_code_label: nil,
             point_code_format: nil,
             postcode_required: false,
-            countries: []
+            countries: [],
+            rate_scope: :destination
 
   @type destination :: :pickup_point | :address | :none
   @type lookup :: :search | :manual
+  @type rate_scope :: :destination | :locality | :country
 
   @type t :: %__MODULE__{
           key: String.t() | nil,
@@ -49,7 +60,8 @@ defmodule PhoenixKitEcommerce.Shipping.Service do
           point_code_label: String.t() | nil,
           point_code_format: String.t() | nil,
           postcode_required: boolean(),
-          countries: [String.t()]
+          countries: [String.t()],
+          rate_scope: rate_scope()
         }
 
   @doc "Serialises the service into a JSON-safe map."
@@ -69,7 +81,8 @@ defmodule PhoenixKitEcommerce.Shipping.Service do
       point_code_label: map |> Codec.get(:point_code_label) |> Codec.string(),
       point_code_format: map |> Codec.get(:point_code_format) |> Codec.string(),
       postcode_required: map |> Codec.get(:postcode_required) |> true?(),
-      countries: map |> Codec.get(:countries) |> Codec.countries()
+      countries: map |> Codec.get(:countries) |> Codec.countries(),
+      rate_scope: map |> Codec.get(:rate_scope) |> Codec.atom(@rate_scopes) || :destination
     }
   end
 

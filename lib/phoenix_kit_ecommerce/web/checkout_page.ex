@@ -32,6 +32,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Components.ShopLayouts
   alias PhoenixKitEcommerce.Web.Helpers
+  alias PhoenixKitEcommerce.Web.ShippingCity
+  alias PhoenixKitEcommerce.Web.ShippingEstimates
   alias PhoenixKitEcommerce.Web.ShippingRequote
 
   import PhoenixKitEcommerce.Web.Helpers,
@@ -333,6 +335,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     socket
     |> assign(:shipping_snapshot, Shop.shipping_quote_snapshot(socket.assigns.cart, nil))
     |> assign(:shipping_presented, %{})
+    |> ShippingEstimates.refresh([], nil)
+    |> ShippingCity.assign_city([], nil, socket.assigns.shipping_suggestion)
   end
 
   # Works the shipping out whatever the step: for the moments that decide on
@@ -347,9 +351,14 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
         {method.uuid, presented_for(cart, snapshot, method)}
       end)
 
+    # Only the shipping step lists the methods, so only it asks for estimates.
+    estimated = if socket.assigns.step == :shipping, do: socket.assigns.checkout_shipping_methods
+
     socket
     |> assign(:shipping_snapshot, snapshot)
     |> assign(:shipping_presented, presented)
+    |> ShippingEstimates.refresh(estimated || [], snapshot)
+    |> ShippingCity.assign_city(estimated || [], snapshot, socket.assigns.shipping_suggestion)
   end
 
   defp presented_for(cart, %{presented: %{} = presented}, %{uuid: uuid})
@@ -769,6 +778,20 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
   end
 
+  # The "Deliver to" field: checked while typed, stored on Enter or blur; only
+  # on the shipping step, the one that shows it.
+  @impl true
+  def handle_event("deliver_to_change", params, %{assigns: %{step: :shipping}} = socket),
+    do: {:noreply, ShippingCity.change(socket, params)}
+
+  @impl true
+  def handle_event("deliver_to", params, %{assigns: %{step: :shipping}} = socket) do
+    case ShippingCity.commit(socket, params) do
+      {:ok, cart, socket} -> {:noreply, put_cart(socket, cart)}
+      {_noop_or_error, socket} -> {:noreply, socket}
+    end
+  end
+
   @impl true
   def handle_event("shipping_continue", _params, socket) do
     socket = refresh_shipping(socket)
@@ -1014,7 +1037,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # The billing city changed since the picker chose it for the shopper: the city
   # still alone on the cart is the old suggestion's, not theirs, so it goes and
   # the picker offers the new one. A point, an address or another city on the
-  # cart is the shopper's own and stays.
+  # cart is the shopper's own and stays. A city the shopper named for the order
+  # is the suggestion's city here, so a new billing city leaves it alone.
   defp drop_stale_suggested_city(cart, previous_country, %DestinationSuggestion{city: city}) do
     with true <- CartQuote.suggested?(cart.metadata),
          %Destination{locality: %Locality{name: name}, pickup_point: nil, address: nil} <-
@@ -1033,11 +1057,14 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   defp assign_shipping_step(socket) do
     suggestion = billing_suggestion(socket)
+    cart = apply_billing_country(socket.assigns.cart, billing_country(socket))
 
     cart =
-      socket.assigns.cart
-      |> apply_billing_country(billing_country(socket))
-      |> drop_stale_suggested_city(socket.assigns.cart.shipping_country, suggestion)
+      drop_stale_suggested_city(
+        cart,
+        socket.assigns.cart.shipping_country,
+        DestinationSuggestion.with_city(suggestion, Shop.cart_shipping_city(cart))
+      )
 
     methods = Shop.get_available_shipping_methods(cart)
 
@@ -1572,6 +1599,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     {:noreply, assign(socket, :fx_drift, Shop.cart_rate_drift(socket.assigns.cart))}
   end
 
+  @impl true
+  def handle_info({:shipping_estimates_wave, _ref} = message, socket),
+    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+
+  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
+    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+
   # Catch-all: an unrecognised message must not take the LiveView down.
   #
   # Every clause above matches a specific broadcast shape, so ANY message
@@ -1588,6 +1622,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # ============================================
 
   @impl true
+  def handle_async(:shipping_estimates, result, socket),
+    do: {:noreply, ShippingEstimates.handle_async(result, socket)}
+
   def handle_async(:requote, {:ok, {:ok, cart}}, socket) do
     {:noreply, socket |> assign(:requoting, false) |> assign_cart_repriced(cart)}
   end
@@ -1738,7 +1775,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   shipping_blocked={@shipping_blocked}
                   snapshot={@shipping_snapshot}
                   presented={@shipping_presented}
-                  suggestion={@shipping_suggestion}
+                  estimates={@shipping_estimate_rows}
+                  city={@shipping_city}
                 />
               <% :review -> %>
                 <.review_step
@@ -2037,7 +2075,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
         <%= cond do %>
           <% @methods != [] -> %>
-            <div class="space-y-3">
+            <ShippingCity.deliver_to :if={@city.shown?} id="checkout-deliver-to" city={@city} />
+
+            <div id="checkout-shipping-method-list" class="space-y-3" aria-live="polite">
               <div :for={method <- @methods} class="space-y-2">
                 <label
                   id={"checkout-shipping-method-#{method.uuid}"}
@@ -2065,27 +2105,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   </div>
                   <%!-- `method.price` is a BASE amount; the cart is in its own
                        currency, so present it through the cart's frozen rate. --%>
-                  <% presented = @presented[method.uuid] %>
-                  <div id={"checkout-shipping-price-#{method.uuid}"} class="font-semibold text-right">
-                    <%= cond do %>
-                      <% presented.pay_on_delivery? -> %>
-                        <span class="badge badge-info badge-soft whitespace-nowrap">
-                          {gettext("Paid on delivery")}
-                        </span>
-                      <% presented.free? -> %>
-                        <span class="badge badge-success">{gettext("FREE")}</span>
-                      <% presented.quote_status in [:needs_destination, :missing, :stale] -> %>
-                        <span class="text-sm font-normal text-base-content/60">
-                          {gettext("Calculated for your address")}
-                        </span>
-                      <% presented.quote_status == :unavailable -> %>
-                        <span class="badge badge-error badge-soft whitespace-nowrap">
-                          {gettext("Not available")}
-                        </span>
-                      <% true -> %>
-                        {format_price(presented.price, @currency)}
-                    <% end %>
-                  </div>
+                  <ShippingDisplay.method_price
+                    id={"checkout-shipping-price-#{method.uuid}"}
+                    class="font-semibold text-right"
+                    presented={@presented[method.uuid]}
+                    estimate={@estimates[method.uuid]}
+                    currency={@currency}
+                  />
                 </label>
 
                 <%!-- Where a carrier-priced method delivers, and what it charges. --%>
@@ -2098,7 +2124,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   snapshot={@snapshot}
                   locale={@locale}
                   currency={@currency}
-                  suggestion={@suggestion}
+                  suggestion={@city.suggestion}
                 />
               </div>
             </div>

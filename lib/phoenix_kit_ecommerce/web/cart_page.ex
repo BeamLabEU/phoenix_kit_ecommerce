@@ -28,8 +28,11 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   alias PhoenixKitEcommerce.Vocabulary
   alias PhoenixKitEcommerce.Web.Components.CrossSells
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
+  alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Components.ShopLayouts
   alias PhoenixKitEcommerce.Web.Helpers
+  alias PhoenixKitEcommerce.Web.ShippingCity
+  alias PhoenixKitEcommerce.Web.ShippingEstimates
   alias PhoenixKitEcommerce.Web.ShippingRequote
 
   import PhoenixKitEcommerce.Web.Helpers,
@@ -170,6 +173,19 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
       end
     else
       {:noreply, socket}
+    end
+  end
+
+  # The "Deliver to" field: checked while typed, stored on Enter or blur.
+  @impl true
+  def handle_event("deliver_to_change", params, socket),
+    do: {:noreply, ShippingCity.change(socket, params)}
+
+  @impl true
+  def handle_event("deliver_to", params, socket) do
+    case ShippingCity.commit(socket, params) do
+      {:ok, cart, socket} -> {:noreply, put_cart(socket, cart)}
+      {_noop_or_error, socket} -> {:noreply, socket}
     end
   end
 
@@ -347,13 +363,19 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
         {method.uuid, presented}
       end)
 
-    socket |> assign(:shipping_snapshot, snapshot) |> assign(:shipping_presented, presented)
+    socket
+    |> assign(:shipping_snapshot, snapshot)
+    |> assign(:shipping_presented, presented)
+    |> ShippingEstimates.refresh(methods, snapshot)
+    |> ShippingCity.assign_city(methods, snapshot, nil)
   end
 
   defp assign_shipping_view(socket) do
     socket
     |> assign(:shipping_snapshot, Shop.shipping_quote_snapshot(socket.assigns.cart, nil))
     |> assign(:shipping_presented, %{})
+    |> ShippingEstimates.refresh([], nil)
+    |> ShippingCity.assign_city([], nil, nil)
   end
 
   # Available shipping methods are only fetched when shipping is both
@@ -490,6 +512,13 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     {:noreply, assign_cart_state(socket, cart)}
   end
 
+  @impl true
+  def handle_info({:shipping_estimates_wave, _ref} = message, socket),
+    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+
+  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
+    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+
   # Catch-all: an unrecognised message must not take the LiveView down.
   #
   # Every clause above matches a specific broadcast shape, so ANY message
@@ -500,6 +529,10 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   # crashing live sessions with no change here at all.
   @impl true
   def handle_info(message, socket), do: Helpers.ignore_message(message, socket)
+
+  @impl true
+  def handle_async(:shipping_estimates, result, socket),
+    do: {:noreply, ShippingEstimates.handle_async(result, socket)}
 
   @impl true
   def render(assigns) do
@@ -711,7 +744,13 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                       <span>{gettext("No shipping methods available for your selection")}</span>
                     </div>
                   <% else %>
-                    <div class="space-y-3">
+                    <ShippingCity.deliver_to
+                      :if={@shipping_city.shown?}
+                      id="cart-deliver-to"
+                      city={@shipping_city}
+                    />
+
+                    <div id="cart-shipping-method-list" class="space-y-3" aria-live="polite">
                       <%= for method <- @shipping_methods do %>
                         <div class="space-y-2">
                           <label class={[
@@ -741,29 +780,13 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                             </div>
                             <%!-- `method.price` and the free threshold are BASE
                                  amounts; the cart is in its own currency. --%>
-                            <% presented = @shipping_presented[method.uuid] %>
-                            <div id={"cart-shipping-price-#{method.uuid}"} class="text-right">
-                              <%= cond do %>
-                                <% presented.pay_on_delivery? -> %>
-                                  <span class="badge badge-info badge-soft whitespace-nowrap">
-                                    {gettext("Paid on delivery")}
-                                  </span>
-                                <% presented.free? -> %>
-                                  <span class="badge badge-success">{gettext("FREE")}</span>
-                                <% presented.quote_status in [:needs_destination, :missing, :stale] -> %>
-                                  <span class="text-sm text-base-content/60">
-                                    {gettext("Calculated for your address")}
-                                  </span>
-                                <% presented.quote_status == :unavailable -> %>
-                                  <span class="badge badge-error badge-soft whitespace-nowrap">
-                                    {gettext("Not available")}
-                                  </span>
-                                <% true -> %>
-                                  <span class="font-semibold">
-                                    {format_price(presented.price, @currency)}
-                                  </span>
-                              <% end %>
-                            </div>
+                            <ShippingDisplay.method_price
+                              id={"cart-shipping-price-#{method.uuid}"}
+                              class="text-right"
+                              presented={@shipping_presented[method.uuid]}
+                              estimate={@shipping_estimate_rows[method.uuid]}
+                              currency={@currency}
+                            />
                           </label>
 
                           <%!-- Where a carrier-priced method delivers, and what
@@ -780,6 +803,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                             snapshot={@shipping_snapshot}
                             locale={@locale}
                             currency={@currency}
+                            suggestion={@shipping_city.suggestion}
                           />
                         </div>
                       <% end %>

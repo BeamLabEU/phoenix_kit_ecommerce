@@ -36,6 +36,13 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
       (`"8001 Zürich"` with the postcode `8001`) is the postcode, so the line
       stays whole too.
 
+  The city of the order the shopper named themselves (the "Deliver to" field,
+  or a city they picked for a method: `PhoenixKitEcommerce.cart_shipping_city/1`)
+  takes the place of the billing city: `with_city/2`. The street, house and
+  postcode of the billing address are still offered when it is the same city,
+  and dropped when it is another one. `city_source` says where the city came
+  from (`:billing` or `:shopper`): only a billing city is announced as such.
+
   It stays a guess. Any line that is a word and then a number (`"PO Box 123"`,
   `"Postfach 1234"`, `"Route 66"`, `"Suite 200"`) gives that number as the
   house, a range (`"Hauptstraße 5-7"`) reads as house and apartment, and `"12
@@ -66,10 +73,11 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   @apartment_words ~w(apt apartment appartement app appt appart apto flat unit suite krt korter kv dz but butas whg wohnung top lgh int bte ap lok mieszkanie bus)
   @apartment_shape ~r/^(?:(?:#{Enum.join(@apartment_words, "|")})\.?\s*#?\d{1,4}[[:alpha:]]?|#?\d{1,3}[[:alpha:]]?)$/iu
 
-  defstruct [:city, :postcode, :street, :house, :apartment]
+  defstruct [:city, :postcode, :street, :house, :apartment, city_source: :billing]
 
   @type t :: %__MODULE__{
           city: String.t() | nil,
+          city_source: :billing | :shopper,
           postcode: String.t() | nil,
           street: String.t() | nil,
           house: String.t() | nil,
@@ -102,6 +110,23 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   def from_profile(_other), do: nil
 
   @doc """
+  The suggestion with the city the shopper named (`nil`: the suggestion as it
+  is). The billing address stays beside it when the billing city is the same
+  city; otherwise the suggestion is that city alone.
+  """
+  @spec with_city(t() | nil, String.t() | nil) :: t() | nil
+  def with_city(suggestion, nil), do: suggestion
+
+  def with_city(%__MODULE__{city: billing_city} = suggestion, city) when is_binary(city) do
+    if same_city?(billing_city, city),
+      do: %{suggestion | city: city, city_source: :shopper},
+      else: %__MODULE__{city: city, city_source: :shopper}
+  end
+
+  def with_city(nil, city) when is_binary(city),
+    do: %__MODULE__{city: city, city_source: :shopper}
+
+  @doc """
   Whether two names are one city: equal without regard to case, surrounding
   blanks and diacritics (`"Riga"` and `"Rīga"`). A name with nothing in it, of
   symbols only, or that is not valid text equals no other; a name the
@@ -115,6 +140,31 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   end
 
   def same_city?(_first, _second), do: false
+
+  @doc """
+  Whether `name` (a city a provider found) is the city the shopper named as
+  `city`: the same city (`same_city?/2`), or the words of `city` followed by
+  more words. Words are separated by whitespace, so a hyphenated name is one
+  word, and each is compared on its transliterated slug ("Parnu" names
+  "Pärnu linn"). Never the other way round and never part of a word: "Pärnu
+  linn" does not name "Pärnu", "Narva-Jõesuu" does not name "Narva", and
+  "Tallinna linn" does not name "Tallinn".
+  """
+  @spec names_city?(term(), term()) :: boolean()
+  def names_city?(name, city) when is_binary(name) and is_binary(city) do
+    same_city?(name, city) or
+      (String.valid?(name) and String.valid?(city) and leading_words?(words(name), words(city)))
+  end
+
+  def names_city?(_name, _city), do: false
+
+  defp words(text), do: text |> String.split(~r/\s+/u, trim: true) |> Enum.map(&slug/1)
+
+  defp leading_words?(name_words, city_words) do
+    city_words != [] and Enum.all?(city_words, &(&1 != "")) and
+      length(city_words) < length(name_words) and
+      Enum.take(name_words, length(city_words)) == city_words
+  end
 
   defp same_trimmed_city?(first, second) do
     cond do
