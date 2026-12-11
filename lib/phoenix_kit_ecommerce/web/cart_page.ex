@@ -496,6 +496,13 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     {:noreply, assign_cart_state(socket, cart)}
   end
 
+  @impl true
+  def handle_info({:shipping_estimates_wave, _ref} = message, socket),
+    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+
+  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
+    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
+
   # Catch-all: an unrecognised message must not take the LiveView down.
   #
   # Every clause above matches a specific broadcast shape, so ANY message
@@ -505,12 +512,6 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   # more than one, so adding a single new event shape would have started
   # crashing live sessions with no change here at all.
   @impl true
-  def handle_info({:shipping_estimates_wave, _ref} = message, socket),
-    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
-
-  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
-    do: {:noreply, ShippingEstimates.handle_info(message, socket)}
-
   def handle_info(message, socket), do: Helpers.ignore_message(message, socket)
 
   @impl true
@@ -727,7 +728,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                       <span>{gettext("No shipping methods available for your selection")}</span>
                     </div>
                   <% else %>
-                    <div class="space-y-3">
+                    <div id="cart-shipping-method-list" class="space-y-3" aria-live="polite">
                       <%= for method <- @shipping_methods do %>
                         <div class="space-y-2">
                           <label class={[

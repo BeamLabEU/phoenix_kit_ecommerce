@@ -87,7 +87,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   (`<id>-loading`), "Not available" for a carrier's business error, and
   "Calculated for your address" otherwise (`<id>-calculated`). The other
   states: `<id>-pay-on-delivery`, `<id>-free`, `<id>-unavailable`,
-  `<id>-amount`. The cell is a polite live region, busy while it is asked.
+  `<id>-amount`. The cell is `aria-busy` while it is asked; the list around
+  the cells is the polite live region (one per list, not one per row).
   """
   def method_price(assigns) do
     %{presented: presented} = assigns
@@ -99,7 +100,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
     assigns = assign(assigns, :busy?, busy?)
 
     ~H"""
-    <div id={@id} class={@class} aria-live="polite" aria-busy={@busy? && "true"}>
+    <div id={@id} class={@class} aria-busy={@busy? && "true"}>
       <%= cond do %>
         <% @presented.pay_on_delivery? -> %>
           <span id={"#{@id}-pay-on-delivery"} class="badge badge-info badge-soft whitespace-nowrap">
