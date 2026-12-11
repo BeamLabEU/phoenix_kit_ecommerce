@@ -32,6 +32,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Components.ShopLayouts
   alias PhoenixKitEcommerce.Web.Helpers
+  alias PhoenixKitEcommerce.Web.ShippingCity
   alias PhoenixKitEcommerce.Web.ShippingEstimates
   alias PhoenixKitEcommerce.Web.ShippingRequote
 
@@ -335,6 +336,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:shipping_snapshot, Shop.shipping_quote_snapshot(socket.assigns.cart, nil))
     |> assign(:shipping_presented, %{})
     |> ShippingEstimates.refresh([], nil)
+    |> ShippingCity.assign_city([], nil, socket.assigns.shipping_suggestion)
   end
 
   # Works the shipping out whatever the step: for the moments that decide on
@@ -356,6 +358,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:shipping_snapshot, snapshot)
     |> assign(:shipping_presented, presented)
     |> ShippingEstimates.refresh(estimated || [], snapshot)
+    |> ShippingCity.assign_city(estimated || [], snapshot, socket.assigns.shipping_suggestion)
   end
 
   defp presented_for(cart, %{presented: %{} = presented}, %{uuid: uuid})
@@ -775,6 +778,19 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
   end
 
+  # The "Deliver to" field: checked while typed, stored on Enter or blur.
+  @impl true
+  def handle_event("deliver_to_change", params, socket),
+    do: {:noreply, ShippingCity.change(socket, params)}
+
+  @impl true
+  def handle_event("deliver_to", params, socket) do
+    case ShippingCity.commit(socket, params) do
+      {:ok, cart, socket} -> {:noreply, put_cart(socket, cart)}
+      {_noop_or_error, socket} -> {:noreply, socket}
+    end
+  end
+
   @impl true
   def handle_event("shipping_continue", _params, socket) do
     socket = refresh_shipping(socket)
@@ -1020,7 +1036,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # The billing city changed since the picker chose it for the shopper: the city
   # still alone on the cart is the old suggestion's, not theirs, so it goes and
   # the picker offers the new one. A point, an address or another city on the
-  # cart is the shopper's own and stays.
+  # cart is the shopper's own and stays. A city the shopper named for the order
+  # is the suggestion's city here, so a new billing city leaves it alone.
   defp drop_stale_suggested_city(cart, previous_country, %DestinationSuggestion{city: city}) do
     with true <- CartQuote.suggested?(cart.metadata),
          %Destination{locality: %Locality{name: name}, pickup_point: nil, address: nil} <-
@@ -1039,11 +1056,14 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   defp assign_shipping_step(socket) do
     suggestion = billing_suggestion(socket)
+    cart = apply_billing_country(socket.assigns.cart, billing_country(socket))
 
     cart =
-      socket.assigns.cart
-      |> apply_billing_country(billing_country(socket))
-      |> drop_stale_suggested_city(socket.assigns.cart.shipping_country, suggestion)
+      drop_stale_suggested_city(
+        cart,
+        socket.assigns.cart.shipping_country,
+        DestinationSuggestion.with_city(suggestion, Shop.cart_preferred_city(cart))
+      )
 
     methods = Shop.get_available_shipping_methods(cart)
 
@@ -1755,7 +1775,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   snapshot={@shipping_snapshot}
                   presented={@shipping_presented}
                   estimates={@shipping_estimate_rows}
-                  suggestion={@shipping_suggestion}
+                  city={@shipping_city}
                 />
               <% :review -> %>
                 <.review_step
@@ -2054,6 +2074,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
         <%= cond do %>
           <% @methods != [] -> %>
+            <ShippingCity.deliver_to :if={@city.shown?} id="checkout-deliver-to" city={@city} />
+
             <div id="checkout-shipping-method-list" class="space-y-3" aria-live="polite">
               <div :for={method <- @methods} class="space-y-2">
                 <label
@@ -2101,7 +2123,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   snapshot={@snapshot}
                   locale={@locale}
                   currency={@currency}
-                  suggestion={@suggestion}
+                  suggestion={@city.suggestion}
                 />
               </div>
             </div>

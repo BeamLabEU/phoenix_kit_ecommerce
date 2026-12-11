@@ -31,6 +31,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Components.ShopLayouts
   alias PhoenixKitEcommerce.Web.Helpers
+  alias PhoenixKitEcommerce.Web.ShippingCity
   alias PhoenixKitEcommerce.Web.ShippingEstimates
   alias PhoenixKitEcommerce.Web.ShippingRequote
 
@@ -172,6 +173,19 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
       end
     else
       {:noreply, socket}
+    end
+  end
+
+  # The "Deliver to" field: checked while typed, stored on Enter or blur.
+  @impl true
+  def handle_event("deliver_to_change", params, socket),
+    do: {:noreply, ShippingCity.change(socket, params)}
+
+  @impl true
+  def handle_event("deliver_to", params, socket) do
+    case ShippingCity.commit(socket, params) do
+      {:ok, cart, socket} -> {:noreply, put_cart(socket, cart)}
+      {_noop_or_error, socket} -> {:noreply, socket}
     end
   end
 
@@ -353,6 +367,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     |> assign(:shipping_snapshot, snapshot)
     |> assign(:shipping_presented, presented)
     |> ShippingEstimates.refresh(methods, snapshot)
+    |> ShippingCity.assign_city(methods, snapshot, nil)
   end
 
   defp assign_shipping_view(socket) do
@@ -360,6 +375,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     |> assign(:shipping_snapshot, Shop.shipping_quote_snapshot(socket.assigns.cart, nil))
     |> assign(:shipping_presented, %{})
     |> ShippingEstimates.refresh([], nil)
+    |> ShippingCity.assign_city([], nil, nil)
   end
 
   # Available shipping methods are only fetched when shipping is both
@@ -728,6 +744,12 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                       <span>{gettext("No shipping methods available for your selection")}</span>
                     </div>
                   <% else %>
+                    <ShippingCity.deliver_to
+                      :if={@shipping_city.shown?}
+                      id="cart-deliver-to"
+                      city={@shipping_city}
+                    />
+
                     <div id="cart-shipping-method-list" class="space-y-3" aria-live="polite">
                       <%= for method <- @shipping_methods do %>
                         <div class="space-y-2">
@@ -781,6 +803,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                             snapshot={@shipping_snapshot}
                             locale={@locale}
                             currency={@currency}
+                            suggestion={@shipping_city.suggestion}
                           />
                         </div>
                       <% end %>
