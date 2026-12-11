@@ -95,6 +95,22 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
   @spec row_timeout() :: pos_integer()
   def row_timeout, do: @row_timeout
 
+  @doc """
+  Whether the estimate of the method `uuid` may still change without the
+  shopper doing anything: `estimates` is the page's `:shipping_estimates`,
+  and the row waits for a wave (`:queued`), is being asked (`:loading`),
+  waits for the cap's window (`:capped`) or for a retry after the carrier's
+  rate limit (`:limited`; a row past its retries holds its final answer).
+  `false` for a method without an estimate.
+  """
+  @spec pending?(map(), String.t()) :: boolean()
+  def pending?(estimates, uuid) do
+    case Map.get(estimates, uuid) do
+      %{answer: answer} -> answer in @waiting
+      _none -> false
+    end
+  end
+
   @doc "How many times a row the carrier's rate limit refused is asked again."
   @spec max_retries() :: pos_integer()
   def max_retries, do: @max_retries
