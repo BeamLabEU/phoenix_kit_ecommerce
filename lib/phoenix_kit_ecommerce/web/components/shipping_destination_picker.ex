@@ -978,6 +978,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   defp pick_locality(socket, locality) do
     case store_locality(drop_suggestion(socket), locality, :manual) do
       {:ok, socket} -> {:noreply, socket}
+      {:error, :stale} -> {:noreply, recheck(socket)}
       {:error, reason} -> {:noreply, assign(socket, save_error: save_error(reason))}
     end
   end
@@ -1018,9 +1019,12 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
   # The destination is complete: store it and close the editor. The quote
   # starts when the parent passes the new cart down (`maybe_auto_quote/1`).
+  # Refused as stale (the cart moved to another country, method or service
+  # meanwhile), the parent looks again, as for a refused service choice.
   defp save_complete(socket, %Destination{} = destination) do
     case Shop.pick_shipping_destination(socket.assigns.cart, destination) do
       {:ok, _cart} -> {:noreply, stop_editing(socket)}
+      {:error, :stale} -> {:noreply, recheck(socket)}
       {:error, reason} -> {:noreply, assign(socket, save_error: save_error(reason))}
     end
   end

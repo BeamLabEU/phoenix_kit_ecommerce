@@ -1,6 +1,6 @@
-defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
+defmodule PhoenixKitEcommerce.Shipping.ShippingCityTest do
   @moduledoc """
-  The city of the order: what `set_cart_preferred_city/2` stores and refuses,
+  The city of the order: what `set_cart_shipping_city/2` stores and refuses,
   what a picked place adds to it, what keeps it (a method or service switch, a
   dropped quote) and what clears it (the shopper, another country), and that
   no carrier is asked for any of it.
@@ -12,6 +12,7 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
   import Ecto.Query, only: [from: 2]
 
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.API.CartView
   alias PhoenixKitEcommerce.{Cart, Events}
 
   alias PhoenixKitEcommerce.Shipping.{
@@ -53,16 +54,16 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
     :ok
   end
 
-  describe "set_cart_preferred_city/2" do
+  describe "set_cart_shipping_city/2" do
     test "stores the trimmed city for the cart's country and announces it" do
       cart = cart_with!(method!())
       Events.subscribe_to_session_cart(cart.session_id)
 
-      assert {:ok, updated} = Shop.set_cart_preferred_city(cart, "  Tallinn \t")
+      assert {:ok, updated} = Shop.set_cart_shipping_city(cart, "  Tallinn \t")
 
       assert updated.metadata["shipping_city"] == %{"name" => "Tallinn", "country" => "EE"}
-      assert Shop.cart_preferred_city(updated) == "Tallinn"
-      assert Shop.cart_preferred_city(reload(cart)) == "Tallinn"
+      assert Shop.cart_shipping_city(updated) == "Tallinn"
+      assert Shop.cart_shipping_city(reload(cart)) == "Tallinn"
       assert is_list(updated.items)
       assert_receive {:shipping_selected, %Cart{uuid: uuid}}
       assert uuid == cart.uuid
@@ -72,10 +73,10 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       cart = cart_with!(method!())
 
       for blank <- [nil, "", "   "] do
-        {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
-        assert {:ok, cleared} = Shop.set_cart_preferred_city(cart, blank)
+        {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+        assert {:ok, cleared} = Shop.set_cart_shipping_city(cart, blank)
         refute Map.has_key?(cleared.metadata, "shipping_city")
-        assert Shop.cart_preferred_city(reload(cart)) == nil
+        assert Shop.cart_shipping_city(reload(cart)) == nil
       end
     end
 
@@ -83,21 +84,21 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       cart = cart_with!(method!())
       long = String.duplicate("a", 64)
 
-      assert {:ok, _} = Shop.set_cart_preferred_city(cart, long)
-      assert Shop.cart_preferred_city(reload(cart)) == long
+      assert {:ok, _} = Shop.set_cart_shipping_city(cart, long)
+      assert Shop.cart_shipping_city(reload(cart)) == long
 
       assert {:error, :invalid_destination} =
-               Shop.set_cart_preferred_city(cart, long <> "b")
+               Shop.set_cart_shipping_city(cart, long <> "b")
 
-      assert Shop.cart_preferred_city(reload(cart)) == long
+      assert Shop.cart_shipping_city(reload(cart)) == long
     end
 
     test "refuses what is not the name of a place, writing nothing" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tartu")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tartu")
 
       for garbage <- ["!!!", "--", "Tal\nlinn", "Tal\u0000linn", <<0xFF, 0xFE>>, 42, %{}, ["x"]] do
-        assert {:error, :invalid_destination} = Shop.set_cart_preferred_city(cart, garbage)
+        assert {:error, :invalid_destination} = Shop.set_cart_shipping_city(cart, garbage)
       end
 
       assert reload(cart).metadata["shipping_city"] == %{"name" => "Tartu", "country" => "EE"}
@@ -107,8 +108,8 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       cart = cart_with!(method!())
 
       for name <- ["Київ", "Dublin 2", "Saint-Étienne", "Rīga"] do
-        assert {:ok, updated} = Shop.set_cart_preferred_city(cart, name)
-        assert Shop.cart_preferred_city(updated) == name
+        assert {:ok, updated} = Shop.set_cart_shipping_city(cart, name)
+        assert Shop.cart_shipping_city(updated) == name
       end
     end
 
@@ -116,25 +117,25 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       cart = cart_with!(method!())
       Repo.update_all(from(c in Cart, where: c.uuid == ^cart.uuid), set: [status: "converted"])
 
-      assert {:error, :cart_not_active} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      assert {:error, :cart_not_active} = Shop.set_cart_shipping_city(cart, "Tallinn")
       refute Map.has_key?(reload(cart).metadata, "shipping_city")
     end
 
     test "the same city again writes nothing and tells nobody" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
       Events.subscribe_to_session_cart(cart.session_id)
       before = reload(cart)
 
-      assert {:ok, same} = Shop.set_cart_preferred_city(cart, " Tallinn ")
+      assert {:ok, same} = Shop.set_cart_shipping_city(cart, " Tallinn ")
       refute_receive {:shipping_selected, _}, 100
       assert reload(cart).updated_at == before.updated_at
       assert same.metadata == before.metadata
 
       # Clearing a cart without a city is nothing either.
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, nil)
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, nil)
       assert_receive {:shipping_selected, _}
-      assert {:ok, _} = Shop.set_cart_preferred_city(cart, nil)
+      assert {:ok, _} = Shop.set_cart_shipping_city(cart, nil)
       refute_receive {:shipping_selected, _}, 100
     end
 
@@ -144,9 +145,9 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       {:ok, cart} = Shop.quote_cart_shipping(cart)
       flush_stub_calls()
 
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tartu")
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
-      {:ok, _cart} = Shop.set_cart_preferred_city(cart, nil)
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tartu")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+      {:ok, _cart} = Shop.set_cart_shipping_city(cart, nil)
 
       refute_received {:stub_called, _operation, _args}
     end
@@ -158,7 +159,7 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       {:ok, cart} = Shop.quote_cart_shipping(cart)
       assert CartQuote.stored(cart.metadata)
 
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tartu")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tartu")
 
       assert Shop.cart_shipping_destination(cart) == nil
       assert CartQuote.stored(cart.metadata) == nil
@@ -171,26 +172,63 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P1", @tallinn))
       {:ok, cart} = Shop.quote_cart_shipping(cart)
 
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "TALLINN")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "TALLINN")
 
       assert %PickupPoint{id: "P1"} = Shop.cart_shipping_destination(cart).pickup_point
       assert Shop.shipping_quote_status(cart) == :ok
-      assert Shop.cart_preferred_city(cart) == "TALLINN"
+      assert Shop.cart_shipping_city(cart) == "TALLINN"
     end
 
     test "clearing the city takes the place in that city off the cart, not one elsewhere" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P1", @tallinn))
 
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, nil)
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, nil)
       assert Shop.cart_shipping_destination(cart) == nil
 
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P2", @tartu))
 
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, nil)
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, nil)
       assert %PickupPoint{id: "P2"} = Shop.cart_shipping_destination(cart).pickup_point
+    end
+  end
+
+  describe "what set_cart_shipping_city/2 reads as a city" do
+    test "collapses inner runs of whitespace, no-break spaces included" do
+      cart = cart_with!(method!())
+
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "  Saint \u00A0  Petersburg ")
+      assert Shop.cart_shipping_city(cart) == "Saint Petersburg"
+    end
+
+    test "refuses bidi controls, zero-width and format characters, line separators" do
+      cart = cart_with!(method!())
+
+      for char <-
+            ~w(202A 202B 202C 202D 202E 2066 2067 2068 2069 200B 200C 200D FEFF 2060 2028 2029) do
+        text = "Tal" <> <<String.to_integer(char, 16)::utf8>> <> "linn"
+
+        assert {:error, :invalid_destination} = Shop.set_cart_shipping_city(cart, text),
+               "U+#{char} was taken"
+      end
+
+      refute Map.has_key?(reload(cart).metadata, "shipping_city")
+    end
+
+    test "refuses a text over 256 bytes, even one letter with thousands of marks" do
+      cart = cart_with!(method!())
+      zalgo = "a" <> String.duplicate("\u0301", 3000)
+      assert String.length(zalgo) == 1
+
+      assert {:error, :invalid_destination} = Shop.set_cart_shipping_city(cart, zalgo)
+
+      # 64 letters of 4 bytes are the most it reads.
+      wide = String.duplicate("𝔸", 64)
+      assert byte_size(wide) == 256
+      assert {:ok, _} = Shop.set_cart_shipping_city(cart, wide)
+      assert {:error, :invalid_destination} = Shop.set_cart_shipping_city(cart, wide <> " ")
     end
   end
 
@@ -199,107 +237,107 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       a = method!()
       b = method!(%{"provider" => "country_stub"})
       cart = cart_with!(a)
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P1", @tallinn))
 
       {:ok, cart} = Shop.set_cart_shipping(cart, b, "EE")
 
       assert Shop.cart_shipping_destination(cart) == nil
-      assert Shop.cart_preferred_city(cart) == "Tallinn"
+      assert Shop.cart_shipping_city(cart) == "Tallinn"
 
       # And back: still there.
       {:ok, cart} = Shop.set_cart_shipping(cart, a, "EE")
-      assert Shop.cart_preferred_city(reload(cart)) == "Tallinn"
+      assert Shop.cart_shipping_city(reload(cart)) == "Tallinn"
     end
 
     test "a dropped quote, a service switch and a cleared method keep it" do
       cart = cart_with!(method!(%{"services" => ["branch", "locker"]}))
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P1", @tallinn))
       {:ok, cart} = Shop.quote_cart_shipping(cart)
 
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P2", @tallinn))
-      assert Shop.cart_preferred_city(cart) == "Tallinn"
+      assert Shop.cart_shipping_city(cart) == "Tallinn"
 
       {:ok, cart} = Shop.set_cart_shipping_service(cart, "locker")
-      assert Shop.cart_preferred_city(cart) == "Tallinn"
+      assert Shop.cart_shipping_city(cart) == "Tallinn"
 
       {:ok, cart} = Shop.clear_cart_shipping(cart)
-      assert Shop.cart_preferred_city(reload(cart)) == "Tallinn"
+      assert Shop.cart_shipping_city(reload(cart)) == "Tallinn"
     end
 
     test "the cart page's method switch, which forgets the country, keeps it" do
       a = method!()
       b = method!(%{"provider" => "country_stub"})
       cart = cart_with!(a)
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
 
       {:ok, cart} = Shop.set_cart_shipping(cart, b, nil)
 
       assert cart.shipping_country == nil
-      assert Shop.cart_preferred_city(cart) == "Tallinn"
+      assert Shop.cart_shipping_city(cart) == "Tallinn"
 
       # Back to that country: still its city.
       {:ok, cart} = Shop.set_cart_shipping_country(cart, "EE")
-      assert Shop.cart_preferred_city(cart) == "Tallinn"
+      assert Shop.cart_shipping_city(cart) == "Tallinn"
     end
   end
 
   describe "the country of the cart" do
     test "another country clears a city given for the first" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
 
       assert {:ok, cart} = Shop.set_cart_shipping_country(cart, "LV")
 
-      assert Shop.cart_preferred_city(cart) == nil
+      assert Shop.cart_shipping_city(cart) == nil
       refute Map.has_key?(reload(cart).metadata, "shipping_city")
 
       # Coming back does not bring it back.
       {:ok, cart} = Shop.set_cart_shipping_country(cart, "EE")
-      assert Shop.cart_preferred_city(cart) == nil
+      assert Shop.cart_shipping_city(cart) == nil
     end
 
     test "a method chosen for another country clears it too" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
 
       {:ok, cart} = Shop.set_cart_shipping(cart, method!(), "lv")
 
-      assert Shop.cart_preferred_city(reload(cart)) == nil
+      assert Shop.cart_shipping_city(reload(cart)) == nil
       refute Map.has_key?(reload(cart).metadata, "shipping_city")
     end
 
     test "the same country keeps it" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
 
       {:ok, cart} = Shop.set_cart_shipping_country(cart, "ee")
-      assert Shop.cart_preferred_city(reload(cart)) == "Tallinn"
+      assert Shop.cart_shipping_city(reload(cart)) == "Tallinn"
     end
 
     test "a city given while the cart had no country is kept for the first one it gets" do
       cart = cart_with!(method!(), nil)
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
       assert reload(cart).metadata["shipping_city"] == %{"name" => "Tallinn", "country" => nil}
 
       {:ok, cart} = Shop.set_cart_shipping_country(cart, "EE")
       assert reload(cart).metadata["shipping_city"] == %{"name" => "Tallinn", "country" => "EE"}
 
       {:ok, cart} = Shop.set_cart_shipping_country(cart, "LV")
-      assert Shop.cart_preferred_city(cart) == nil
+      assert Shop.cart_shipping_city(cart) == nil
     end
 
     test "a stored city of another country is not in effect" do
       cart = cart_with!(method!())
 
       metadata = %{"shipping_city" => %{"name" => "Riga", "country" => "LV"}}
-      assert Shop.cart_preferred_city(%{cart | metadata: metadata}) == nil
+      assert Shop.cart_shipping_city(%{cart | metadata: metadata}) == nil
 
-      assert Shop.cart_preferred_city(%{cart | metadata: metadata, shipping_country: "LV"}) ==
+      assert Shop.cart_shipping_city(%{cart | metadata: metadata, shipping_country: "LV"}) ==
                "Riga"
 
-      assert Shop.cart_preferred_city(%{cart | metadata: metadata, shipping_country: nil}) ==
+      assert Shop.cart_shipping_city(%{cart | metadata: metadata, shipping_country: nil}) ==
                "Riga"
     end
 
@@ -317,26 +355,77 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
 
       {:ok, cart} = Shop.pick_shipping_destination(cart, %Destination{locality: @tartu})
 
-      assert Shop.cart_preferred_city(cart) == "Tartu"
+      assert Shop.cart_shipping_city(cart) == "Tartu"
       assert Shop.cart_shipping_destination(cart).locality.id == "T2"
     end
 
     test "a picked place in the city typed keeps the typed spelling" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "tallinn")
 
       {:ok, cart} = Shop.pick_shipping_destination(cart, point("P1", @tallinn))
 
-      assert Shop.cart_preferred_city(cart) == "tallinn"
+      assert Shop.cart_shipping_city(cart) == "tallinn"
     end
 
     test "a place picked in another city than the one typed is the newer choice" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
 
       {:ok, cart} = Shop.pick_shipping_destination(cart, point("P2", @tartu))
 
-      assert Shop.cart_preferred_city(cart) == "Tartu"
+      assert Shop.cart_shipping_city(cart) == "Tartu"
+    end
+
+    test "a place in the city typed, named with more words, keeps the typed spelling" do
+      cart = cart_with!(method!())
+
+      for typed <- ["Pärnu", "parnu", " PÄRNU "] do
+        {:ok, cart} = Shop.set_cart_shipping_city(cart, typed)
+
+        {:ok, cart} =
+          Shop.pick_shipping_destination(cart, point("P1", %Locality{name: "Pärnu linn"}))
+
+        assert Shop.cart_shipping_city(cart) == String.trim(typed)
+        {:ok, _} = Shop.set_cart_shipping_destination(cart, nil)
+      end
+    end
+
+    test "a place whose name is shorter, or only starts like the typed word, is a new city" do
+      cart = cart_with!(method!())
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Pärnu linn")
+
+      {:ok, cart} = Shop.pick_shipping_destination(cart, point("P1", %Locality{name: "Pärnu"}))
+      assert Shop.cart_shipping_city(cart) == "Pärnu"
+
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+
+      {:ok, cart} =
+        Shop.pick_shipping_destination(cart, point("P2", %Locality{name: "Tallinna linn"}))
+
+      assert Shop.cart_shipping_city(cart) == "Tallinna linn"
+    end
+
+    test "typing the city of the place, in fewer words, keeps the place" do
+      cart = cart_with!(method!())
+
+      {:ok, cart} =
+        Shop.set_cart_shipping_destination(cart, point("P1", %Locality{name: "Pärnu linn"}))
+
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Parnu")
+      assert %PickupPoint{id: "P1"} = Shop.cart_shipping_destination(cart).pickup_point
+
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Pärnu linn kesklinn")
+      assert Shop.cart_shipping_destination(cart) == nil
+    end
+
+    test "set_cart_shipping_destination/2 leaves the city of the order alone" do
+      cart = cart_with!(method!())
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+
+      {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P2", @tartu))
+
+      assert Shop.cart_shipping_city(cart) == "Tallinn"
     end
 
     test "a typed-in place (no locality id) counts as picked" do
@@ -349,22 +438,22 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
           address: %PhoenixKitEcommerce.Shipping.Address{street: "Rüütli", house: "1"}
         })
 
-      assert Shop.cart_preferred_city(cart) == "Pärnu"
+      assert Shop.cart_shipping_city(cart) == "Pärnu"
     end
 
     test "the billing suggestion's automatic write never touches the city" do
       cart = cart_with!(method!())
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "TALLINN")
 
-      {:ok, cart} = Shop.update_suggested_shipping_city(cart, @tartu)
+      {:ok, cart} = Shop.update_suggested_shipping_city(cart, @tallinn)
 
-      assert Shop.cart_preferred_city(cart) == "Tallinn"
+      assert Shop.cart_shipping_city(cart) == "TALLINN"
       assert CartQuote.suggested?(cart.metadata)
 
       # Nor does one onto a cart without a city of its own.
       fresh = cart_with!(method!())
       {:ok, fresh} = Shop.update_suggested_shipping_city(fresh, @tartu)
-      assert Shop.cart_preferred_city(fresh) == nil
+      assert Shop.cart_shipping_city(fresh) == nil
     end
 
     test "a place the picker picked for a cart that moved on is refused" do
@@ -376,7 +465,7 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
 
       assert {:error, :stale} = Shop.pick_shipping_destination(cart, point("P1", @tallinn))
       assert Shop.cart_shipping_destination(reload(cart)) == nil
-      assert Shop.cart_preferred_city(reload(cart)) == nil
+      assert Shop.cart_shipping_city(reload(cart)) == nil
 
       # Another tab chose another service meanwhile.
       cart = cart_with!(method!(%{"services" => ["branch", "locker"]}))
@@ -396,13 +485,13 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
     test "a place stored while the cart had no method is not kept by the first selection" do
       {:ok, cart} = Shop.create_cart(session_id: "pc-#{System.unique_integer([:positive])}")
       {:ok, cart} = Shop.add_to_cart(cart, product!(), 1)
-      {:ok, cart} = Shop.set_cart_preferred_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P1", @tallinn))
 
       {:ok, cart} = Shop.set_cart_shipping(cart, method!(), "EE")
 
       assert Shop.cart_shipping_destination(cart) == nil
-      assert Shop.cart_preferred_city(cart) == "Tallinn"
+      assert Shop.cart_shipping_city(cart) == "Tallinn"
     end
 
     test "nor is one stored for a method that no longer exists" do
@@ -410,6 +499,8 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
       cart = cart_with!(a)
       {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P1", @tallinn))
       {:ok, _} = Shop.delete_shipping_method(a)
+      # The foreign key forgets the method: this is the cart with no method.
+      assert reload(cart).shipping_method_uuid == nil
 
       {:ok, cart} = Shop.set_cart_shipping(reload(cart), method!(), "EE")
 
@@ -427,6 +518,25 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
   end
 
   describe "the picker's automatic choice" do
+    test "made for an older city of the order is refused" do
+      cart = cart_with!(method!())
+      # The picker of this tab resolves Tallinn; another tab names Tartu.
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+      {:ok, _other_tab} = Shop.set_cart_shipping_city(cart, "Tartu")
+
+      assert {:error, :invalid_destination} = Shop.update_suggested_shipping_city(cart, @tallinn)
+      assert Shop.cart_shipping_destination(reload(cart)) == nil
+
+      # The new city's own resolution is stored, in any spelling of it.
+      assert {:ok, cart} =
+               Shop.update_suggested_shipping_city(reload(cart), %Locality{
+                 id: "T2",
+                 name: "TARTU linn"
+               })
+
+      assert Shop.cart_shipping_destination(cart).locality.id == "T2"
+    end
+
     test "is refused for a cart that moved to another method or service meanwhile" do
       cart = cart_with!(method!())
       {:ok, _moved} = Shop.set_cart_shipping(cart, method!(%{"provider" => "country_stub"}), "EE")
@@ -479,6 +589,56 @@ defmodule PhoenixKitEcommerce.Shipping.PreferredCityTest do
 
       assert DestinationSuggestion.with_city(nil, "Tartu") ==
                %DestinationSuggestion{city: "Tartu", city_source: :shopper}
+    end
+  end
+
+  describe "DestinationSuggestion.names_city?/2" do
+    test "the same city, or the city followed by more words" do
+      assert DestinationSuggestion.names_city?("Pärnu", "parnu")
+      assert DestinationSuggestion.names_city?("Pärnu linn", "Parnu")
+      assert DestinationSuggestion.names_city?("Київ", "КИЇВ")
+    end
+
+    test "not a shorter name, a part of a word, or nothing" do
+      refute DestinationSuggestion.names_city?("Pärnu", "Pärnu linn")
+      refute DestinationSuggestion.names_city?("Tallinna linn", "Tallinn")
+      refute DestinationSuggestion.names_city?("Tartumaa", "Tartu")
+      refute DestinationSuggestion.names_city?("Tartu", "!!")
+      refute DestinationSuggestion.names_city?("Tartu", nil)
+      refute DestinationSuggestion.names_city?(nil, "Tartu")
+    end
+  end
+
+  describe "a cart that had no method" do
+    test "auto selection keeps the city, not a place stored without a method" do
+      {:ok, cart} = Shop.create_cart(session_id: "pc-#{System.unique_integer([:positive])}")
+      {:ok, cart} = Shop.add_to_cart(cart, product!(), 1)
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+      {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P1", @tallinn))
+      method = method!()
+
+      # Before this change the place was kept; nothing says which provider found it.
+      {:ok, cart} = Shop.auto_select_shipping_method(reload(cart), [method])
+
+      assert cart.shipping_method_uuid == method.uuid
+      assert Shop.cart_shipping_destination(cart) == nil
+      assert Shop.cart_shipping_city(cart) == "Tallinn"
+    end
+  end
+
+  describe "the order" do
+    test "does not carry the city of the order; nor does the cart API's view" do
+      cart = cart_with!(method!())
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+      {:ok, cart} = Shop.pick_shipping_destination(cart, point("P1", @tallinn))
+      {:ok, cart} = Shop.quote_cart_shipping(cart)
+
+      refute inspect(CartView.build(reload(cart))) =~ "shipping_city"
+
+      {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: complete_billing("EE"))
+
+      refute Map.has_key?(order.metadata, "shipping_city")
+      assert order.metadata["shipping_destination"]["pickup_point"]["id"] == "P1"
     end
   end
 

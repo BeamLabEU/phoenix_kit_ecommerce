@@ -4,7 +4,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
   checkout's shipping step and the cart page): the "Deliver to" field above
   the list, and the city every method's destination picker looks up.
 
-  The field edits `PhoenixKitEcommerce.set_cart_preferred_city/2`. Nothing is
+  The field edits `PhoenixKitEcommerce.set_cart_shipping_city/2`. Nothing is
   sent while the shopper types: the debounced `phx-change`
   (`"deliver_to_change"`) only checks the text and keeps it; Enter (the
   form's submit) and leaving the field (`phx-blur`) send `"deliver_to"`,
@@ -13,7 +13,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
   `PhoenixKitEcommerce.Shipping.DestinationSuggestion.with_city/2`).
 
   It shows the city of the order the shopper named, else the city of the
-  place on the cart, else the billing city (the checkout's suggestion), and
+  place on the cart (not one known to be in another country), else the
+  billing city (the checkout's suggestion), and
   the cart's country beside it. A text equal to what the field shows stores
   nothing, so tabbing through the field does not turn the billing city into
   the shopper's own.
@@ -22,12 +23,12 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
   in a city (a pickup point or an address, found by search or typed in): the
   selected method's service comes from the page's snapshot, every other
   method's default from `PhoenixKitEcommerce.shipping_service_in_effect/2`,
-  asked again only when the list, the country or the selected method and
-  service change (a lookup that fails counts as no city).
+  remembered per method, country and service (a lookup that fails counts as
+  no city for 30 s, then is asked again).
 
   Assigns `:shipping_city`: `%{shown?, value, draft, error, country,
-  country_name, suggestion, signature}`; `suggestion` is what the pages pass
-  to the picker.
+  country_name, suggestion, memo}`; `suggestion` is what the pages pass to
+  the picker.
   """
 
   use PhoenixKitEcommerce.Web, :html
@@ -42,6 +43,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
   alias PhoenixKitEcommerce.Shipping.Service
 
   @debounce 400
+  # A service lookup that failed is asked again after this long.
+  @retry_ms 30_000
 
   @doc """
   Works the field and the picker's suggestion out for the page's `:cart`:
@@ -53,67 +56,81 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
           Socket.t()
   def assign_city(socket, methods, snapshot, billing) do
     cart = socket.assigns.cart
+    previous = Map.get(socket.assigns, :shipping_city) || %{}
+    explicit = Shop.cart_shipping_city(cart)
+    value = explicit || place_city(cart) || (billing && billing.city) || ""
+    {wanted, memo} = cities_wanted(cart, methods, snapshot, Map.get(previous, :memo, %{}))
 
-    previous =
-      Map.get(socket.assigns, :shipping_city) ||
-        %{draft: nil, error: nil, signature: :none, shown?: false}
-
-    explicit = Shop.cart_preferred_city(cart)
-    signature = signature(cart, methods)
-
-    shown? =
-      if signature == previous.signature,
-        do: previous.shown?,
-        else: Enum.any?(methods, &city_wanted?(cart, &1, snapshot))
+    # What the shopper was typing stays, unless the city it was typed over
+    # changed meanwhile (a city picked in a picker, another tab).
+    {draft, error} =
+      if Map.get(previous, :value) == value,
+        do: {Map.get(previous, :draft), Map.get(previous, :error)},
+        else: {nil, nil}
 
     assign(socket, :shipping_city, %{
-      shown?: shown?,
-      value: explicit || place_city(cart) || (billing && billing.city) || "",
-      draft: previous.draft,
-      error: previous.error,
+      shown?: wanted,
+      value: value,
+      draft: draft,
+      error: error,
       country: cart.shipping_country,
       country_name: CountryData.country_name(cart.shipping_country),
       suggestion: DestinationSuggestion.with_city(billing, explicit),
-      signature: signature
+      memo: memo
     })
   end
 
   @doc """
   Takes the field's `phx-change`: the text is checked and kept as typed,
-  nothing is stored.
+  nothing is stored. A payload without a text, or a field that is not shown,
+  changes nothing.
   """
   @spec change(Socket.t(), map()) :: Socket.t()
   def change(socket, params) do
-    text = text(params)
-    error = if CartQuote.clean_city(text) == :error, do: invalid_message()
+    field = socket.assigns.shipping_city
 
-    update_field(socket, draft: text, error: error)
+    case text(params) do
+      text when is_binary(text) and field.shown? ->
+        error = if CartQuote.clean_city(text) == :error, do: invalid_message()
+        draft = if is_nil(error) and String.trim(text) == field.value, do: nil, else: cap(text)
+        update_field(socket, draft: draft, error: error)
+
+      _unreadable_or_hidden ->
+        socket
+    end
   end
 
   @doc """
   Takes the field's submit or blur: stores the city when it differs from what
   the field shows. `{:ok, cart, socket}` after a write, `{:noop, socket}` when
-  there was nothing to store, `{:error, socket}` with the message in the field.
+  there was nothing to store (or nothing readable, or no field shown),
+  `{:error, socket}` with the message in the field.
   """
   @spec commit(Socket.t(), map()) ::
           {:ok, map(), Socket.t()} | {:noop, Socket.t()} | {:error, Socket.t()}
   def commit(socket, params) do
-    text = text(params)
     field = socket.assigns.shipping_city
 
+    case text(params) do
+      text when is_binary(text) and field.shown? -> store(socket, field, text)
+      _unreadable_or_hidden -> {:noop, socket}
+    end
+  end
+
+  defp store(socket, field, text) do
     if String.trim(text) == field.value do
       {:noop, update_field(socket, draft: nil, error: nil)}
     else
-      case Shop.set_cart_preferred_city(socket.assigns.cart, text) do
+      case Shop.set_cart_shipping_city(socket.assigns.cart, text) do
         {:ok, cart} ->
           {:ok, cart, update_field(socket, draft: nil, error: nil)}
 
         {:error, :invalid_destination} ->
-          {:error, update_field(socket, draft: text, error: invalid_message())}
+          {:error, update_field(socket, draft: cap(text), error: invalid_message())}
 
         {:error, _reason} ->
           message = gettext("The city could not be saved. Please try again.")
-          {:error, update_field(socket, draft: text, error: message)}
+          {:error, update_field(socket, draft: cap(text), error: message)}
       end
     end
   end
@@ -128,37 +145,86 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
         count: CartQuote.city_length()
       )
 
+  # The text of the form (`"city"`) or of the blur (`"value"`); `nil` for a
+  # payload that carries none.
   defp text(%{"city" => text}) when is_binary(text), do: text
   defp text(%{"value" => text}) when is_binary(text), do: text
-  defp text(_params), do: ""
+  defp text(_params), do: nil
 
-  # What decides whether the field is shown, beside the methods themselves.
-  defp signature(_cart, []), do: nil
-
-  defp signature(cart, methods) do
-    {Enum.map(methods, &{&1.uuid, &1.updated_at, &1.metadata}), cart.shipping_country,
-     cart.shipping_method_uuid, Shop.cart_shipping_service_key(cart)}
+  # What is kept of a refused text to show it back: at most the bytes a city
+  # may have, cut on a character boundary.
+  defp cap(text) do
+    if byte_size(text) <= CartQuote.city_bytes() do
+      text
+    else
+      for <<char::utf8 <- binary_part(text, 0, CartQuote.city_bytes())>>,
+        into: "",
+        do: <<char::utf8>>
+    end
   end
 
-  defp city_wanted?(cart, method, %{service: %Service{} = service})
-       when method.uuid == cart.shipping_method_uuid,
-       do: takes_city?(service)
+  # `{shown?, memo}`: whether a listed method's service takes a place in a
+  # city. The selected method's service comes from the snapshot; any other
+  # method's is looked up once per method, country and service, and a lookup
+  # that failed counts as no city for `@retry_ms`, then is asked again.
+  defp cities_wanted(_cart, [], _snapshot, _memo), do: {false, %{}}
 
-  defp city_wanted?(cart, method, _snapshot) do
-    case Shop.shipping_service_in_effect(cart, method) do
-      {:ok, %Service{} = service} -> takes_city?(service)
-      _none_or_failed -> false
+  defp cities_wanted(cart, methods, snapshot, memo) do
+    now = System.monotonic_time(:millisecond)
+
+    Enum.reduce(methods, {false, %{}}, fn method, {wanted, kept} ->
+      {answer, kept} = city_wanted(cart, method, snapshot, memo, kept, now)
+      {wanted or answer, kept}
+    end)
+  end
+
+  defp city_wanted(cart, method, %{service: %Service{} = service}, _memo, kept, _now)
+       when method.uuid == cart.shipping_method_uuid,
+       do: {takes_city?(service), kept}
+
+  defp city_wanted(cart, method, _snapshot, memo, kept, now) do
+    key = memo_key(cart, method)
+
+    case Map.fetch(memo, key) do
+      {:ok, {:failed, at} = failed} when now - at < @retry_ms ->
+        {false, Map.put(kept, key, failed)}
+
+      {:ok, answer} when is_boolean(answer) ->
+        {answer, Map.put(kept, key, answer)}
+
+      _unknown_or_expired ->
+        answer =
+          case Shop.shipping_service_in_effect(cart, method) do
+            {:ok, %Service{} = service} -> takes_city?(service)
+            {:ok, nil} -> false
+            {:error, _reason} -> {:failed, now}
+          end
+
+        {answer == true, Map.put(kept, key, answer)}
     end
+  end
+
+  defp memo_key(cart, method) do
+    service =
+      if method.uuid == cart.shipping_method_uuid, do: Shop.cart_shipping_service_key(cart)
+
+    {method.uuid, method.updated_at, cart.shipping_country, service}
   end
 
   # A pickup point or an address is in a city, searched or typed in.
   defp takes_city?(%Service{destination: destination}),
     do: destination in [:pickup_point, :address]
 
+  # The city of the place on the cart, unless the place is known to be in
+  # another country than the cart's (a country changed after it was picked).
   defp place_city(cart) do
     case Shop.cart_shipping_destination(cart) do
-      %Destination{locality: %Locality{name: name}} when is_binary(name) and name != "" -> name
-      _none -> nil
+      %Destination{locality: %Locality{name: name, country: country}}
+      when is_binary(name) and name != "" ->
+        if country in [nil, cart.shipping_country], do: name
+
+      _none ->
+        nil
     end
   end
 

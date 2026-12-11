@@ -12,8 +12,11 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
 
   use PhoenixKitEcommerce.LiveCase, async: false
 
+  import Ecto.Query, only: [from: 2]
+
   alias PhoenixKitEcommerce, as: Shop
-  alias PhoenixKitEcommerce.Events
+  alias PhoenixKitEcommerce.{Cart, Events}
+  alias PhoenixKitEcommerce.Test.Repo
 
   alias PhoenixKitEcommerce.Shipping.{
     CartQuote,
@@ -133,7 +136,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
 
       assert_received {:shipping_selected, _}
       refute_received {:shipping_selected, _}
-      assert Shop.cart_preferred_city(reload(cart)) == "Kyiv"
+      assert Shop.cart_shipping_city(reload(cart)) == "Kyiv"
       # The picker, not the field, looked it up.
       assert count_calls(:search_localities) == 1
     end
@@ -146,7 +149,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       view |> element("#checkout-deliver-to-input") |> render_blur(%{"value" => " Kyiv "})
       settle(view)
 
-      assert Shop.cart_preferred_city(reload(cart)) == "Kyiv"
+      assert Shop.cart_shipping_city(reload(cart)) == "Kyiv"
       assert has_element?(view, "#checkout-deliver-to-input[value='Kyiv']")
     end
 
@@ -163,7 +166,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       view |> form("#checkout-deliver-to-form", %{"city" => "Springfield "}) |> render_submit()
 
       refute_received {:shipping_selected, _}
-      assert Shop.cart_preferred_city(reload(cart)) == nil
+      assert Shop.cart_shipping_city(reload(cart)) == nil
     end
 
     test "shows the billing city while no place is found for it", %{conn: conn} do
@@ -196,17 +199,117 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       refute has_element?(view, "#checkout-deliver-to-error")
     end
 
-    test "events of a shape nobody sends are ignored", %{conn: conn} do
+    test "events of a shape nobody sends change nothing: the stored city stays", %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{})
+      view |> form("#checkout-deliver-to-form", %{"city" => "Kyiv"}) |> render_submit()
+      settle(view)
+      assert Shop.cart_shipping_city(reload(cart)) == "Kyiv"
+
+      render_hook(view, "deliver_to", %{"city" => %{"nested" => "x"}})
+      render_hook(view, "deliver_to", %{})
+      render_hook(view, "deliver_to", %{"value" => ["x"]})
+      render_hook(view, "deliver_to_change", %{"city" => 42})
+      render_hook(view, "deliver_to_change", %{})
+      settle(view)
+
+      assert Shop.cart_shipping_city(reload(cart)) == "Kyiv"
+      assert has_element?(view, "#checkout-deliver-to-input[value='Kyiv']")
+      refute has_element?(view, "#checkout-deliver-to-error")
+    end
+
+    test "a huge text is refused and only its first bytes are kept in the field", %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{})
+      huge = String.duplicate("ж", 5_000)
+
+      view |> form("#checkout-deliver-to-form", %{"city" => huge}) |> render_change()
+      assert has_element?(view, "#checkout-deliver-to-error")
+
+      view |> form("#checkout-deliver-to-form", %{"city" => huge}) |> render_submit()
+      assert has_element?(view, "#checkout-deliver-to-error")
+
+      draft = :sys.get_state(view.pid).socket.assigns.shipping_city.draft
+      assert draft == String.duplicate("ж", 128)
+      refute Map.has_key?(reload(cart).metadata, "shipping_city")
+    end
+
+    test "a city sent while another step is shown is not stored", %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#checkout-deliver-to-form")
+
+      render_hook(view, "deliver_to", %{"city" => "Kyiv"})
+      render_hook(view, "deliver_to_change", %{"city" => "Kyiv"})
+
+      refute Map.has_key?(reload(cart).metadata, "shipping_city")
+
+      # Nor once the shopper went back from the shipping step.
+      to_shipping_step_with(view, %{})
+      view |> element("#checkout-shipping-back") |> render_click()
+      render_hook(view, "deliver_to", %{"city" => "Kyiv"})
+      refute Map.has_key?(reload(cart).metadata, "shipping_city")
+    end
+
+    test "a cart that is no longer active says the city could not be saved", %{conn: conn} do
       {conn, cart, _method} = cart_session(conn)
       {:ok, view, _html} = live(conn, "/checkout")
       to_shipping_step_with(view, %{})
 
-      render_hook(view, "deliver_to", %{"city" => %{"nested" => "x"}})
-      render_hook(view, "deliver_to", %{})
-      render_hook(view, "deliver_to_change", %{"city" => 42})
+      Repo.update_all(from(c in Cart, where: c.uuid == ^cart.uuid), set: [status: "converted"])
+      view |> form("#checkout-deliver-to-form", %{"city" => "Kyiv"}) |> render_submit()
 
-      assert render(view) =~ "checkout-deliver-to-input"
+      assert has_element?(view, "#checkout-deliver-to-error")
+      assert has_element?(view, "#checkout-deliver-to-input[value='Kyiv']")
       refute Map.has_key?(reload(cart).metadata, "shipping_city")
+    end
+
+    test "a failed service lookup hides the field only until the carrier answers again",
+         %{conn: conn} do
+      {conn, _cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{})
+      assert has_element?(view, "#checkout-deliver-to-input")
+
+      stub!(%{services: {:error, :timeout}})
+      send(view.pid, :shipping_recheck)
+      settle(view)
+      refute has_element?(view, "#checkout-deliver-to-form")
+
+      stub!()
+      send(view.pid, :shipping_recheck)
+      settle(view)
+      assert has_element?(view, "#checkout-deliver-to-input")
+    end
+
+    test "a failed lookup for a method that is not selected is asked again later",
+         %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, fixed} = fixed_method!()
+      {:ok, _cart} = Shop.set_cart_shipping(cart, fixed, "US")
+      {:ok, _cart} = Shop.clear_cart_shipping(reload(cart))
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{}, picker?: false)
+      assert has_element?(view, "#checkout-deliver-to-input")
+
+      # The lookup failed a moment ago.
+      put_city_memo(view, fn _answer -> {:failed, System.monotonic_time(:millisecond)} end)
+      flush_calls(:services)
+      send(view.pid, :shipping_recheck)
+      settle(view)
+
+      # Not within the retry window: no carrier asked for it, hidden.
+      refute has_element?(view, "#checkout-deliver-to-form")
+      assert count_calls(:services) == 0
+
+      put_city_memo(view, fn {:failed, at} -> {:failed, at - 30_001} end)
+      send(view.pid, :shipping_recheck)
+      settle(view)
+
+      assert count_calls(:services) > 0
+      assert has_element?(view, "#checkout-deliver-to-input")
     end
   end
 
@@ -233,7 +336,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       assert %Locality{id: "L2"} = Shop.cart_shipping_destination(cart).locality
       # Chosen for the shopper, as a billing city is.
       assert CartQuote.suggested?(cart.metadata)
-      assert Shop.cart_preferred_city(cart) == "Kyiv"
+      assert Shop.cart_shipping_city(cart) == "Kyiv"
     end
 
     test "several cities of that name, or none: the picker's search holds the city",
@@ -297,7 +400,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
 
       assert has_element?(view, "#checkout-deliver-to-input[value='Kyiv']")
       assert has_element?(view, ps("locality-selected"), "Kyiv")
-      assert Shop.cart_preferred_city(reload(cart)) == "Kyiv"
+      assert Shop.cart_shipping_city(reload(cart)) == "Kyiv"
 
       # The point picked keeps both on the same city.
       view |> element(ps("point-P1")) |> render_click()
@@ -320,10 +423,86 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       view |> form("#checkout-deliver-to-form", %{"city" => ""}) |> render_submit()
       settle(view)
 
-      assert Shop.cart_preferred_city(reload(cart)) == nil
+      assert Shop.cart_shipping_city(reload(cart)) == nil
       assert has_element?(view, "#checkout-deliver-to-input[value='Springfield']")
       assert has_element?(view, ps("locality-selected"), "Springfield")
       assert has_element?(view, ps("suggestion-hint"))
+    end
+
+    test "what was being typed gives way to a city picked in the picker", %{conn: conn} do
+      stub!(%{localities: by_name([@springfield, @kyiv])})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      # A change that reaches the page late, after the field was left.
+      view |> form("#checkout-deliver-to-form", %{"city" => "Ky"}) |> render_change()
+      assert has_element?(view, "#checkout-deliver-to-input[value='Ky']")
+
+      view |> element(ps("locality-change")) |> render_click()
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+      view |> element(ps("locality-option-L2")) |> render_click()
+      settle(view)
+
+      assert Shop.cart_shipping_city(reload(cart)) == "Kyiv"
+      assert has_element?(view, "#checkout-deliver-to-input[value='Kyiv']")
+    end
+
+    test "a late change equal to the stored city leaves no draft behind", %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{})
+
+      view |> element("#checkout-deliver-to-input") |> render_blur(%{"value" => "Kyiv"})
+      view |> form("#checkout-deliver-to-form", %{"city" => "Kyiv"}) |> render_change()
+      assert :sys.get_state(view.pid).socket.assigns.shipping_city.draft == nil
+
+      {:ok, _cart} = Shop.set_cart_shipping_city(reload(cart), "Tartu")
+      settle(view)
+      assert has_element?(view, "#checkout-deliver-to-input[value='Tartu']")
+    end
+
+    test "a refused save of a picker whose cart moved on rechecks instead of failing",
+         %{conn: conn} do
+      stub!(%{localities: by_name([@springfield, @kyiv])})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{})
+      view |> form(ps("locality-form"), %{"q" => "Kyiv"}) |> render_change()
+      settle(view)
+
+      # Another tab moved the cart; its broadcast has not reached this one.
+      Repo.update_all(from(c in Cart, where: c.uuid == ^cart.uuid), set: [shipping_country: "CA"])
+      flush_calls(:services)
+
+      view |> element(ps("locality-option-L2")) |> render_click()
+      settle(view)
+
+      refute has_element?(view, ps("save-error"))
+      assert count_calls(:services) > 0
+      assert Shop.cart_shipping_destination(reload(cart)) == nil
+    end
+
+    test "a refused save of a point rechecks instead of failing", %{conn: conn} do
+      stub!(%{localities: by_name([@springfield, @kyiv])})
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{})
+      view |> form("#checkout-deliver-to-form", %{"city" => "Kyiv"}) |> render_submit()
+      settle(view)
+      assert has_element?(view, ps("point-P1"))
+
+      Repo.update_all(from(c in Cart, where: c.uuid == ^cart.uuid), set: [shipping_country: "CA"])
+      flush_calls(:services)
+
+      view |> element(ps("point-P1")) |> render_click()
+      settle(view)
+
+      refute has_element?(view, ps("save-error"))
+      assert count_calls(:services) > 0
+      assert Shop.cart_shipping_destination(reload(cart)).pickup_point == nil
     end
 
     test "a new billing city does not replace the city the shopper typed", %{conn: conn} do
@@ -423,12 +602,72 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       settle(view)
 
       assert has_element?(view, "#cart-deliver-to-input[value='Pärnu']")
-      assert Shop.cart_preferred_city(reload(cart)) == "Pärnu"
+      assert Shop.cart_shipping_city(reload(cart)) == "Pärnu"
+    end
+
+    test "a place of the country the cart left is not shown as the city", %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn)
+
+      {:ok, cart} =
+        Shop.set_cart_shipping_destination(cart, %Destination{
+          locality: %Locality{id: "L1", name: "Springfield", country: "US"},
+          pickup_point: %PickupPoint{id: "P1", name: "Branch 1"}
+        })
+
+      {:ok, view, _html} = live(conn, "/cart")
+      assert has_element?(view, "#cart-deliver-to-input[value='Springfield']")
+
+      {:ok, _cart} = Shop.set_cart_shipping_country(cart, "CA")
+      {:ok, view, _html} = live(conn, "/cart")
+      settle(view)
+
+      assert has_element?(view, "#cart-deliver-to-country", "Canada")
+      assert has_element?(view, "#cart-deliver-to-input[value='']")
+      # What is stored is left as it was.
+      assert Shop.cart_shipping_destination(reload(cart)).pickup_point.id == "P1"
+    end
+
+    test "a cart with no country: a city typed is stored for none, then for the first",
+         %{conn: conn} do
+      stub!(%{localities: by_name([@springfield, @kyiv])})
+      {conn, cart, _method} = cart_session(conn, country: nil)
+      {:ok, view, _html} = live(conn, "/cart")
+      settle(view)
+
+      assert has_element?(view, "#cart-deliver-to-input")
+      refute has_element?(view, "#cart-deliver-to-country")
+
+      view |> form("#cart-deliver-to-form", %{"city" => "Kyiv"}) |> render_submit()
+      settle(view)
+      assert reload(cart).metadata["shipping_city"] == %{"name" => "Kyiv", "country" => nil}
+
+      # The checkout's billing country is the first one the cart gets.
+      position!("checkout")
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{"city" => "Springfield"})
+      settle(view)
+
+      assert reload(cart).metadata["shipping_city"] == %{"name" => "Kyiv", "country" => "US"}
+      assert has_element?(view, "#checkout-deliver-to-input[value='Kyiv']")
+    end
+
+    test "a cart with no country and no method that takes a place shows no field",
+         %{conn: conn} do
+      stub!(%{services: [%Service{key: "branch", label: "Flat", destination: :none}]})
+      {conn, cart, _method} = cart_session(conn, country: nil)
+      {:ok, view, _html} = live(conn, "/cart")
+
+      assert has_element?(view, "#cart-shipping-method-list")
+      refute has_element?(view, "#cart-deliver-to-form")
+
+      # A field that is not shown stores nothing.
+      render_hook(view, "deliver_to", %{"city" => "Kyiv"})
+      refute Map.has_key?(reload(cart).metadata, "shipping_city")
     end
 
     test "the page before it connects shows the stored city and asks nothing", %{conn: conn} do
       {conn, cart, _method} = cart_session(conn)
-      {:ok, _cart} = Shop.set_cart_preferred_city(cart, "Kyiv")
+      {:ok, _cart} = Shop.set_cart_shipping_city(cart, "Kyiv")
       flush_calls(:search_localities)
 
       html = conn |> get("/cart") |> html_response(200)
@@ -539,6 +778,16 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
     }
   end
 
+  # Rewrites every answer the page remembers of the methods' services.
+  defp put_city_memo(view, fun) do
+    :sys.replace_state(view.pid, fn %{socket: socket} = state ->
+      memo =
+        Map.new(socket.assigns.shipping_city.memo, fn {key, answer} -> {key, fun.(answer)} end)
+
+      %{state | socket: put_in(socket.assigns.shipping_city.memo, memo)}
+    end)
+  end
+
   defp fixed_method! do
     Shop.create_shipping_method(%{
       "name" => "Flat #{System.unique_integer([:positive])}",
@@ -588,7 +837,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
     method
   end
 
-  defp cart_session(conn) do
+  defp cart_session(conn, opts \\ []) do
     method = method!()
     session_id = "deliver-to-#{System.unique_integer([:positive])}"
 
@@ -605,7 +854,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
 
     {:ok, cart} = Shop.create_cart(session_id: session_id)
     {:ok, cart} = Shop.add_to_cart(cart, product, 1)
-    {:ok, cart} = Shop.set_cart_shipping(cart, method, "US")
+    {:ok, cart} = Shop.set_cart_shipping(cart, method, Keyword.get(opts, :country, "US"))
 
     session = %{"shop_session_id" => session_id, "shop_session_trusted" => true}
     Process.put(:picker_id, "shipping-picker-#{method.uuid}")

@@ -778,13 +778,14 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
   end
 
-  # The "Deliver to" field: checked while typed, stored on Enter or blur.
+  # The "Deliver to" field: checked while typed, stored on Enter or blur; only
+  # on the shipping step, the one that shows it.
   @impl true
-  def handle_event("deliver_to_change", params, socket),
+  def handle_event("deliver_to_change", params, %{assigns: %{step: :shipping}} = socket),
     do: {:noreply, ShippingCity.change(socket, params)}
 
   @impl true
-  def handle_event("deliver_to", params, socket) do
+  def handle_event("deliver_to", params, %{assigns: %{step: :shipping}} = socket) do
     case ShippingCity.commit(socket, params) do
       {:ok, cart, socket} -> {:noreply, put_cart(socket, cart)}
       {_noop_or_error, socket} -> {:noreply, socket}
@@ -1062,7 +1063,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       drop_stale_suggested_city(
         cart,
         socket.assigns.cart.shipping_country,
-        DestinationSuggestion.with_city(suggestion, Shop.cart_preferred_city(cart))
+        DestinationSuggestion.with_city(suggestion, Shop.cart_shipping_city(cart))
       )
 
     methods = Shop.get_available_shipping_methods(cart)

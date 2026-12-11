@@ -59,6 +59,7 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   @service_key "shipping_service"
   @city_key "shipping_city"
   @city_length 64
+  @city_bytes 256
   @statuses [:ok, :fallback, :unavailable]
   @default_max_age :timer.minutes(30)
   @fallback_max_age :timer.minutes(2)
@@ -195,22 +196,28 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   end
 
   @doc """
-  A city as the shopper typed it, ready to store: trimmed, `{:ok, nil}` when
-  blank. `:error` for anything but valid text of at most 64 characters with a
-  letter or a digit in it and no control characters.
+  A city as the shopper typed it, ready to store: trimmed, inner runs of
+  whitespace collapsed to one space, `{:ok, nil}` when blank. `:error` for
+  anything but valid text of at most 64 characters (and 256 bytes) with a
+  letter or a digit in it and no control, format (bidi controls, zero-width
+  characters, BOM) or line/paragraph separator characters.
   """
   @spec clean_city(term()) :: {:ok, String.t() | nil} | :error
   def clean_city(nil), do: {:ok, nil}
 
+  def clean_city(text) when is_binary(text) and byte_size(text) > @city_bytes, do: :error
+
   def clean_city(text) when is_binary(text) do
     with true <- String.valid?(text),
          trimmed = String.trim(text),
-         false <- Regex.match?(~r/\p{Cc}/u, trimmed) do
+         false <- Regex.match?(~r/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u, trimmed) do
+      city = Regex.replace(~r/\s+/u, trimmed, " ")
+
       cond do
-        trimmed == "" -> {:ok, nil}
-        String.length(trimmed) > @city_length -> :error
-        not Regex.match?(~r/[\p{L}\p{N}]/u, trimmed) -> :error
-        true -> {:ok, trimmed}
+        city == "" -> {:ok, nil}
+        String.length(city) > @city_length -> :error
+        not Regex.match?(~r/[\p{L}\p{N}]/u, city) -> :error
+        true -> {:ok, city}
       end
     else
       _invalid -> :error
@@ -219,9 +226,13 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
 
   def clean_city(_other), do: :error
 
-  @doc "The longest city name `clean_city/1` takes."
+  @doc "The longest city name `clean_city/1` takes, in characters."
   @spec city_length() :: pos_integer()
   def city_length, do: @city_length
+
+  @doc "The longest city text `clean_city/1` reads, in bytes."
+  @spec city_bytes() :: pos_integer()
+  def city_bytes, do: @city_bytes
 
   @doc "Whether the metadata holds a destination, a service choice or a quote."
   @spec any?(map()) :: boolean()

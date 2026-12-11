@@ -37,7 +37,7 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
       stays whole too.
 
   The city of the order the shopper named themselves (the "Deliver to" field,
-  or a city they picked for a method: `PhoenixKitEcommerce.cart_preferred_city/1`)
+  or a city they picked for a method: `PhoenixKitEcommerce.cart_shipping_city/1`)
   takes the place of the billing city: `with_city/2`. The street, house and
   postcode of the billing address are still offered when it is the same city,
   and dropped when it is another one. `city_source` says where the city came
@@ -140,6 +140,25 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   end
 
   def same_city?(_first, _second), do: false
+
+  @doc """
+  Whether `name` (a city a provider found) is the city the shopper named as
+  `city`: the same city (`same_city?/2`), or `city` followed by more words,
+  compared on the transliterated slug ("Parnu" names "Pärnu linn"). Never the
+  other way round and never part of a word: "Pärnu linn" does not name
+  "Pärnu", and "Tallinn" does not name "Tallinna linn".
+  """
+  @spec names_city?(term(), term()) :: boolean()
+  def names_city?(name, city) when is_binary(name) and is_binary(city) do
+    same_city?(name, city) or
+      (String.valid?(name) and String.valid?(city) and
+         word_prefix?(slug(String.trim(name)), slug(String.trim(city))))
+  end
+
+  def names_city?(_name, _city), do: false
+
+  defp word_prefix?(_name, ""), do: false
+  defp word_prefix?(name, city), do: String.starts_with?(name, city <> "-")
 
   defp same_trimmed_city?(first, second) do
     cond do
