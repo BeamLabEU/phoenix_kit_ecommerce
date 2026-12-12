@@ -18,7 +18,7 @@ E-commerce module for [PhoenixKit](https://github.com/BeamLabEU/phoenix_kit). Pr
 - **Real-time updates** — PubSub events for carts, products, categories, and inventory changes
 - **Admin dashboard** — LiveViews for managing products, categories, shipping, carts, imports, and settings
 - **User pages** — catalog, product detail, cart, checkout, order history, and order details
-- **Public read API** — full-text product search (PostgreSQL, per language, typo-tolerant with `pg_trgm`), product cards, category tree and similar products for AI agents and scripts, as REST and MCP tools of PhoenixKit core (needs a core with the public API; off until `api_public_enabled` is on)
+- **Public read API** — full-text product search (PostgreSQL, per language, typo-tolerant with `pg_trgm`), product cards, category tree and similar products for AI agents and scripts. Enable `api_public_enabled` to expose these tools over REST and MCP.
 - **Public cart API** — seven anonymous *write* tools that let a buyer's AI agent fill a cart and hand it to the site's checkout through a one-time link; no order, payment or address passes through the API (same switch, `api_public_enabled`)
 - **Auto-discovery** — implements `PhoenixKit.Module` behaviour; PhoenixKit finds it at startup with zero config
 
@@ -54,10 +54,12 @@ PhoenixKit auto-discovers the module at startup — no additional configuration 
 
 1. Add the dependency to `mix.exs`
 2. Run `mix deps.get`
-3. Add Oban queues to `config/config.exs`:
+3. Add `shop_imports` and `shop_search` to the host's Oban queues. Keep the
+   `default` queue running for order emails, shipment tracking and cart cleanup.
+   For example, in `config/config.exs`
    ```elixir
    config :my_app, Oban,
-     queues: [shop_imports: 5, shop_search: 2]
+     queues: [default: 10, shop_imports: 5, shop_search: 2]
    ```
 4. Run `mix phoenix_kit.update` to generate migrations
 5. Enable the Shop module in Admin -> Modules
@@ -362,11 +364,9 @@ on the site's own checkout.
 
 ### Admin API tools
 
-On a `phoenix_kit` core that ships the admin API (the tool registry), this
-module offers five admin tools over REST, and over MCP where the core also
-provides it, for an accounting system, a script or an AI agent. Shopify is not
-needed: on a shop without it, the API is how an outside system feeds the
-product list.
+The shop registers five catalogue tools with PhoenixKit's admin API. An
+accounting system, script or AI agent can use them over REST or MCP, with
+or without a Shopify connection.
 
 | Tool | Does | Scope |
 |---|---|---|
@@ -454,18 +454,18 @@ setting: it works out `totals.tax` from the tax rate (over the lines marked
 `PhoenixKitEcommerce.API.OrderExport.serialize/2` builds the same order map for
 code that sends an order to the external system itself.
 
-The module also offers the `shop_order` kind to Warehouse, so a shop order can
-be the basis of a goods issue. This needs the Warehouse module 0.5.3 or later,
-the first release where modules can declare source kinds.
+The optional `phoenix_kit_warehouse` dependency (`~> 0.7`) accepts `shop_order`
+as the source of a goods issue. Warehouse 0.8.0 adds support for separate
+lines per option selection. Enable `shop_warehouse_lines_by_options` to use
+this feature. Stock limits still apply to the total quantity of each item.
 
 ### Shopify Sync
 
-One-way, human-confirmed sync that keeps existing products current
-against a connected Shopify store — **not** a product importer. It
-updates products the shop already has (matched to Shopify by
-handle/slug); a Shopify product with no local match is skipped. To
-bring a new product in from Shopify, use [CSV Import](#csv-import)
-first, then this to keep it current.
+The sync compares Shopify products with local products and lets you
+confirm which changes to apply. With the Catalogue source, the **New in
+Shopify** tab also offers unmatched products within the configured sync
+scope after an Admin API check. With the Legacy source, use
+[CSV Import](#csv-import) to add new products.
 
 Setup (all through the UI, no environment variables). Shopify sync is
 off by default: first turn on **Enable Shopify sync** in Shop → Settings.
@@ -490,12 +490,12 @@ Integrations, and the sync page and its sidebar entry are hidden.
    Differences are grouped into one collapsed section per field —
    Prices, Titles, Descriptions, HTML texts, Tags, Statuses, Vendors —
    each showing how many products differ on it. Expand a section to
-   list them, 25 rows to a page; expand a row for a word-level diff of
-   what actually changed inside the text.
+   see the first 25 changes. Use **Load more** to show the next 25 in
+   that section. Expand a description row to see a word-level diff.
 
    Apply at whichever scope fits: a single field of one product, every
-   product in one section, a checkbox selection within the current
-   page, or everything at once. Each is confirmed in a dialog that
+   product in one section, a checkbox selection within the loaded
+   rows, or everything at once. Each is confirmed in a dialog that
    states the count and the field before anything is written.
 
    **Extreme price changes (a swing beyond 3x) are excluded from every
@@ -505,9 +505,9 @@ Integrations, and the sync page and its sidebar entry are hidden.
 
 Fields compared: title, description (derived from Shopify's `Body
 (HTML)`), the HTML body itself, vendor, tags, status, and price (the
-lowest current variant price). Not synced: new products,
-categories/collections, images, variants/options, and inventory
-quantity.
+lowest current variant price). With the Catalogue source, separate
+background jobs sync images, variants and collections. Inventory
+quantity stays outside this sync.
 
 **Base currency first.** While the shop has no base currency, the sync
 writes no price and adds no product: an amount stored with no currency
@@ -918,7 +918,9 @@ mix test                              # boots Test.Repo, runs core migrations, s
 Case templates live in `test/support/`: `PhoenixKitEcommerce.DataCase`
 (context/schema tests) and `PhoenixKitEcommerce.LiveCase` (LiveView
 tests). The test repo runs core's versioned migrations via
-`PhoenixKit.Migration.ensure_current/2` — no module-owned DDL.
+`PhoenixKit.Migration.ensure_current/2`, then applies the migration
+chains for billing, the shop and any installed optional modules that
+the suite uses.
 
 ## Troubleshooting
 
@@ -928,12 +930,12 @@ tests). The test repo runs core's versioned migrations via
 - Check that `enabled?/0` is not returning `false` (requires database access)
 
 ### CSV imports not processing
-- Ensure Oban is configured with the `shop_imports` queue (every shop worker — CSV import, image migration, Shopify media sync — runs on it)
+- Ensure Oban runs the `shop_imports` queue for CSV imports, image migration and Shopify media sync
 - Check Oban dashboard for failed jobs
 - Review import logs at `/admin/shop/imports` for error details
 
 ### Search finds nothing
-- Ensure Oban is configured with the `shop_search` queue (`queues: [shop_imports: 5, shop_search: 2]`). Without it the reindex and rebuild jobs stay `available` and the search index stays empty
+- Ensure Oban runs the `shop_search` queue. Without it the reindex and rebuild jobs stay `available` and the search index stays empty
 - An empty index is rebuilt by a job enqueued 30 seconds after boot, and every night; check the Oban dashboard for failed `SearchRebuildWorker` jobs
 - Typos are found only when the `pg_trgm` extension is installed and its operators are on the connection's search path; search works without it and logs a warning at boot
 

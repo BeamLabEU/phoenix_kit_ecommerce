@@ -105,8 +105,13 @@ defmodule PhoenixKitEcommerce.Web.CartCrossSellTest do
     [a, b, c, d, e] = for t <- ~w(A B C D E), do: product!("Extra #{t}")
     one = product!("One") |> cross_sells([a.uuid, b.uuid])
     two = product!("Two") |> cross_sells([b.uuid, c.uuid, d.uuid, e.uuid])
-    cart = put_in_cart(ctx.cart, one)
-    put_in_cart(cart, two)
+    cart = put_in_cart(ctx.cart, two)
+    cart = put_in_cart(cart, one)
+
+    # Set the first line's timestamp explicitly so neither physical row order
+    # nor the speed of the two inserts decides which offers get the four slots.
+    first = Enum.find(cart.items, &(&1.product_uuid == one.uuid))
+    first |> Ecto.Changeset.change(inserted_at: ~U[2020-01-01 00:00:00Z]) |> Repo.update!()
 
     {:ok, view, _html} = live(ctx.conn, "/cart")
 

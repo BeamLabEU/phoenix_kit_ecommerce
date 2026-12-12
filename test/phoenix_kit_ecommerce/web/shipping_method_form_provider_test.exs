@@ -609,14 +609,6 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodFormProviderTest do
       assert has_element?(view, "#shipping-locality-selected-sender_city", "Lviv")
     end
 
-    defp flush_stub_calls do
-      receive do
-        {:stub_called, _, _} -> flush_stub_calls()
-      after
-        0 -> :ok
-      end
-    end
-
     test "and saving changes nothing", %{conn: conn, method: method} do
       {:ok, view, _html} = live_narrowed(conn, "/en/admin/shop/shipping/#{method.uuid}/edit")
 

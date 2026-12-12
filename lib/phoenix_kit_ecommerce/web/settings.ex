@@ -1542,7 +1542,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                         <span class="badge badge-ghost badge-sm">{filter["type"]}</span>
                       </td>
                       <td>
-                        <form phx-change="update_filter_label" phx-debounce="500">
+                        <form phx-change="update_filter_label" phx-auto-recover="ignore" phx-debounce="500">
                           <input type="hidden" name="key" value={filter["key"]} />
                           <input
                             type="text"

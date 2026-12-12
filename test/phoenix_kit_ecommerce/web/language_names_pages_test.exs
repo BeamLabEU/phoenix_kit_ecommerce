@@ -7,7 +7,9 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
   """
   use PhoenixKitEcommerce.LiveCase, async: false
 
+  alias PhoenixKit.Modules.Languages
   alias PhoenixKit.Settings
+  alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
 
   setup %{conn: conn} do
@@ -43,26 +45,37 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
     %{"code" => code, "name" => name, "is_default" => default?, "is_enabled" => true}
   end
 
+  test "a single-language preview uses the shop's primary language", %{
+    conn: conn,
+    product: product
+  } do
+    {:ok, _} = Languages.set_primary_language("fr-FR")
+    {:ok, _} = Settings.update_setting("languages_enabled", "false")
+    {:ok, view, _html} = live(conn, Routes.path("/admin/shop/products/#{product.uuid}"))
+
+    button = ~s(button[phx-click="switch_preview_language"][phx-value-language="fr-FR"])
+    assert has_element?(view, button <> ~s([title="French"]), "🇫🇷")
+    assert has_element?(view, button, "fr")
+  end
+
   test "the product preview switcher names each language in its button's title", %{
     conn: conn,
     product: product
   } do
-    {:ok, view, _html} = live(conn, "/en/admin/shop/products/#{product.uuid}")
+    {:ok, view, _html} = live(conn, Routes.path("/admin/shop/products/#{product.uuid}"))
 
     for {code, name} <- [
           {"en-US", "English (United States)"},
           {"en-GB", "English (United Kingdom)"},
           {"fr-FR", "French"}
         ] do
-      assert has_element?(
-               view,
-               ~s(button[phx-click="switch_preview_language"][phx-value-language="#{code}"][title="#{name}"])
-             )
+      button = ~s(button[phx-click="switch_preview_language"][phx-value-language="#{code}"])
+      assert has_element?(view, button <> ~s([title="#{name}"][aria-label="#{name}"]))
     end
   end
 
   test "the order-email language menu", %{conn: conn} do
-    {:ok, view, _html} = live(conn, "/en/admin/shop/settings")
+    {:ok, view, _html} = live(conn, Routes.path("/admin/shop/settings"))
 
     for {code, name} <- [
           {"en-US", "English (United States)"},
@@ -72,19 +85,32 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
       assert has_element?(
                view,
                ~s(#shop-order-email-language option[value="#{code}"]),
-               name
+               ~r/^\s*#{Regex.escape(name)}\s*$/
              )
     end
   end
 
+  test "the preview keeps a lone region when the site requests it", %{
+    conn: conn,
+    product: product
+  } do
+    {:ok, _} = Languages.set_always_show_region(true)
+    on_exit(fn -> Languages.set_always_show_region(false) end)
+    {:ok, view, _html} = live(conn, Routes.path("/admin/shop/products/#{product.uuid}"))
+
+    button = ~s|button[phx-value-language="fr-FR"][title="French (France)"]|
+    view |> element(button) |> render_click()
+    assert has_element?(view, button <> ~s([aria-pressed="true"]))
+  end
+
   test "the translation tabs of the product form", %{conn: conn, product: product} do
-    {:ok, view, _html} = live(conn, "/en/admin/shop/products/#{product.uuid}/edit")
+    {:ok, view, _html} = live(conn, Routes.path("/admin/shop/products/#{product.uuid}/edit"))
 
     # The region of a lone variant is dropped.
     assert has_element?(
              view,
-             ~s(button[phx-click="switch_language"][phx-value-language="fr-FR"]),
-             "French"
+             ~s(button[phx-click="switch_language"][phx-value-language="fr-FR"] > span:first-child),
+             ~r/^\s*French\s*$/
            )
 
     british =

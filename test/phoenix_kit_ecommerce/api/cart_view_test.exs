@@ -11,7 +11,6 @@ defmodule PhoenixKitEcommerce.API.CartViewTest do
   import PhoenixKitEcommerce.SearchFixtures,
     only: [
       catalogue_category!: 3,
-      catalogue_item!: 2,
       catalogue_item!: 3,
       catalogue_source!: 0,
       legacy_category!: 2,
