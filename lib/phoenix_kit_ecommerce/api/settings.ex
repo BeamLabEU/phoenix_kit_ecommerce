@@ -8,8 +8,6 @@ defmodule PhoenixKitEcommerce.API.Settings do
   counts as the default, never as "no limit".
   """
 
-  @compile {:no_warn_undefined, PhoenixKit.API.Config}
-
   alias PhoenixKit.API.Config, as: CoreConfig
   alias PhoenixKit.Settings
 
@@ -46,14 +44,10 @@ defmodule PhoenixKitEcommerce.API.Settings do
     :exit, _ -> @default_pct
   end
 
-  @doc "Whether core ships the admin API. The settings page shows its card only then."
-  @spec core_available?() :: boolean()
-  def core_available?, do: Code.ensure_loaded?(CoreConfig)
-
-  @doc "Whether the admin API is switched on in core. `false` without core's API, and on any read error."
+  @doc "Whether the admin API is switched on in core. `false` on any read error."
   @spec admin_enabled?() :: boolean()
   def admin_enabled? do
-    core_available?() and CoreConfig.admin_enabled?() == true
+    CoreConfig.admin_enabled?() == true
   rescue
     _ -> false
   catch

@@ -29,10 +29,13 @@ Add `phoenix_kit_ecommerce` to your dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:phoenix_kit_ecommerce, "~> 0.5.0"}
+    {:phoenix_kit_ecommerce, "~> 0.18"}
   ]
 end
 ```
+
+It needs PhoenixKit core 3.12.0 or later (`phoenix_kit` `>= 3.12.0 and < 4.0.0`) and
+`phoenix_kit_billing` `~> 0.25`.
 
 Then fetch dependencies:
 
@@ -257,7 +260,7 @@ maps that language to a domain with `config :phoenix_kit, :canonical_host_resolv
 links the German domain. The resolver receives the language as the answer holds it (`de-DE`, `de-AT`,
 not the base code `de`), so it decides which dialects share a domain; a resolver that knows only base
 codes gives no domain for a dialect and those links keep the request's host. A language with no domain of its own keeps the request's host and its
-locale segment, and so does a core older than `PhoenixKit.Utils.Routes.canonical_absolute_or_nil/2`. Image
+locale segment. Image
 URLs and the cart claim link always use the request's host.
 
 Search reads `phoenix_kit_shop_search_index`, kept fresh by `PhoenixKitEcommerce.Search.Subscriber`
@@ -266,9 +269,8 @@ night (`oban_crons/0`; `mix phoenix_kit.update` adds the queue and the cron entr
 Oban config). Without the `pg_trgm` extension search still works and only skips the typo fallback.
 
 `/api/shop/v1` and `/mcp/shop` were the paths of these tools before core made its public API
-module-neutral. They are still served, as deprecated aliases of `/api/public/v1` and `/mcp/public`
-(every answer the API itself gives on them carries a `Deprecation` header and a `Link` to the canonical path), until core
-3.0.0 removes them. Point clients at the canonical paths. The tool names (`shop.*`) do not change.
+module-neutral. Core 3 no longer serves them: point clients at `/api/public/v1` and `/mcp/public`.
+The tool names (`shop.*`) do not change.
 
 ### Public API: cart tools
 
@@ -293,8 +295,7 @@ on the site's own checkout.
   limit, the idempotency scope and the confirmation of `shop.clear_cart`, and redacts it from stored
   replays; `shop.get_checkout_link` declares its `url` (the claim link) as a credential. The cart row
   is created by the first write only, under core's shared new-rows limits, per client network and
-  global (`session_id` starts with `api:`). Against a core older than the module-neutral API the
-  tools declare neither field and that core finds the token by its name.
+  global (`session_id` starts with `api:`).
 - **Hand-off.** The link opens `/checkout/claim/:token` (no locale prefix). A GET shows the cart and
   consumes nothing; the buyer's confirmation (a CSRF `POST`) consumes it once and moves the cart to
   the buyer's browser session, replaces the cart already there, or merges into it. The old token then

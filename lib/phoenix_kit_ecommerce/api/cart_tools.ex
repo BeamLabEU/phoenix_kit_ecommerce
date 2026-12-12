@@ -26,8 +26,6 @@ defmodule PhoenixKitEcommerce.API.CartTools do
   alias PhoenixKitEcommerce.API.Public.Schemas
   alias PhoenixKitEcommerce.API.PublicTools
 
-  @compile {:no_warn_undefined, [PhoenixKit.API.Tool, PhoenixKit.API.ControlFields]}
-
   @handlers PhoenixKitEcommerce.API.CartHandlers
 
   @token %{

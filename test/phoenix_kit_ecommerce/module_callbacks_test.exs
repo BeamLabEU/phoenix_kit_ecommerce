@@ -13,8 +13,6 @@ defmodule PhoenixKitEcommerce.ModuleCallbacksTest do
   """
   use ExUnit.Case, async: true
 
-  @compile {:no_warn_undefined, PhoenixKit.ObanCrons}
-
   alias PhoenixKit.Dashboard.Tab
 
   # The modules that build the tools `api_tools/0` hands over.

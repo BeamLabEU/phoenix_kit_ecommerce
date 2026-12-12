@@ -17,12 +17,14 @@ and checkout hands off to `phoenix_kit_billing` for orders and payment. It
 ships admin LiveViews for the whole workflow plus the public storefront
 pages.
 
-- **Depends on:** `phoenix_kit` `>= 3.5.0 and < 4.0.0` (Hex — the ecosystem's
-  minimum core, including the module callbacks `file_references/0` and
-  `expected_schema/0`, the public API tool registry and confirmation flow,
-  canonical language-domain URLs, `ImageProcessor.limit_args/0` and
-  `pinned_input/2`, `PhoenixKitWeb.Actor` and `Activity.log/3`; the compound
-  form keeps the ceiling open across later core 3.x minors), `phoenix_kit_billing`
+- **Depends on:** `phoenix_kit` `>= 3.12.0 and < 4.0.0` (Hex — the first core
+  with `Languages.display_name/2`, which names a language in the translation
+  tabs, the product preview switcher and the order-email language menu; it
+  also carries the module callbacks `file_references/0`, `expected_schema/0`,
+  `handoff_snapshot/1` and `handoff_apply/2`, the public API tool registry and
+  confirmation flow, canonical language-domain URLs,
+  `ImageProcessor.limit_args/0` and `pinned_input/2`, `PhoenixKitWeb.Actor`
+  and `Activity.log/3`; the compound form keeps the ceiling open across later core 3.x minors), `phoenix_kit_billing`
   `~> 0.25` (hard; 0.25 supplies durable order events for stock write-off and
   paid-order emails, above 0.20's
   `BillingProfileFields` and `BillingProfile.fields_changeset/3`, which
@@ -224,7 +226,6 @@ lib/phoenix_kit_ecommerce/
 ├── html_text.ex      # description sanitizing
 ├── html_to_markdown.ex # Shopify body_html -> Markdown on sync
 ├── name_prefix.ex    # display-time storefront name-prefix stripping
-├── language_names.ex # an enabled language's shown name: core's `display_name/2`, or its stored name on a core without it
 ├── ai_translatable.ex# duck-typed phoenix_kit_ai translation adapter (products)
 ├── category_ai_translatable.ex # the same for categories
 ├── translation_fingerprint.ex  # staleness: hash, four states, write-narrowing, candidate SQL
@@ -1199,8 +1200,9 @@ Postgres connection settings come from `PGUSER` (default `postgres`),
 machine whose Postgres has no `postgres` role, export `PGUSER` or integration
 tests fail as pool timeouts that look like flakiness.
 
-Core 3.5.0 supplies the i18n, transliteration, avatar-menu, single-language,
-public API, MCP, confirmation and canonical URL APIs unconditionally. Their
+Core 3.12.0 supplies the i18n, transliteration, avatar-menu, single-language,
+language-name, handoff, public API, MCP, confirmation and canonical URL APIs
+unconditionally. Their
 tests no longer have old-core capability exclusions. The language-domain API
 link tests always exercise canonical URLs.
 

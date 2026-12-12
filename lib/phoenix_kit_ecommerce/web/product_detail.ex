@@ -12,7 +12,6 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity
-  alias PhoenixKitEcommerce.LanguageNames
   alias PhoenixKitEcommerce.Options
   alias PhoenixKitEcommerce.Policy
   alias PhoenixKitEcommerce.SelectedSpecs
@@ -872,7 +871,7 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
             code: code,
             base: base,
             flag: (predefined && predefined.flag) || "🌐",
-            name: LanguageNames.display_name(lang, alongside: enabled) || code
+            name: Languages.display_name(lang, alongside: enabled) || code
           }
         end)
     end

@@ -22,8 +22,6 @@ defmodule PhoenixKitEcommerce.APICase do
   runs the same tools through the real `Executor.call/4`.
   """
 
-  @compile {:no_warn_undefined, PhoenixKit.API.Executor}
-
   alias PhoenixKit.API.Executor
 
   @doc "The tool named `name` as `PhoenixKitEcommerce.api_tools/0` hands it to core."

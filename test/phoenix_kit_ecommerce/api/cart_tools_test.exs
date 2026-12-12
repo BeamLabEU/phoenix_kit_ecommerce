@@ -3,19 +3,6 @@ defmodule PhoenixKitEcommerce.API.CartToolsTest do
 
   use PhoenixKitEcommerce.DataCase, async: false
 
-  # Core's API modules exist only in the core that carries the shop API; this file is
-  # compiled (and its tests excluded) against a core that has none, so they are named
-  # at run time only and the tools are matched as plain maps.
-  @compile {:no_warn_undefined,
-            [
-              PhoenixKit.API.ControlFields,
-              PhoenixKit.API.Executor,
-              PhoenixKit.API.Registry,
-              PhoenixKit.API.ToolLint,
-              {PhoenixKit.ModuleRegistry, :all_api_tools, 0},
-              {PhoenixKit.ModuleRegistry, :all_api_problems, 0}
-            ]}
-
   alias PhoenixKit.API.ControlFields
   alias PhoenixKit.API.Executor
   alias PhoenixKit.API.Registry
@@ -182,20 +169,15 @@ defmodule PhoenixKitEcommerce.API.CartToolsTest do
   test "the tools that take the cart token declare it as the client token, the checkout link as a credential" do
     tools = Map.new(CartTools.tools(), &{&1.name, &1})
 
-    if Map.has_key?(struct(PhoenixKit.API.Tool), :client_token) do
-      for {name, tool} <- tools, name != "shop.create_cart" do
-        assert tool.client_token == "cart_token", name
-      end
+    for {name, tool} <- tools, name != "shop.create_cart" do
+      assert tool.client_token == "cart_token", name
+    end
 
-      assert tools["shop.create_cart"].client_token == nil
-      assert tools["shop.get_checkout_link"].credentials == ["url"]
+    assert tools["shop.create_cart"].client_token == nil
+    assert tools["shop.get_checkout_link"].credentials == ["url"]
 
-      for {name, tool} <- tools, name != "shop.get_checkout_link" do
-        assert tool.credentials == [], name
-      end
-    else
-      # A core before the module-neutral API rejects the fields, so the tools carry neither.
-      for {_name, tool} <- tools, do: refute(Map.has_key?(tool, :client_token))
+    for {name, tool} <- tools, name != "shop.get_checkout_link" do
+      assert tool.credentials == [], name
     end
   end
 
@@ -244,12 +226,10 @@ defmodule PhoenixKitEcommerce.API.CartToolsTest do
   end
 
   test "core collects them from the module while it is enabled" do
-    if function_exported?(ModuleRegistry, :all_api_problems, 0) do
-      declared = ModuleRegistry.all_api_problems()
+    declared = ModuleRegistry.all_api_problems()
 
-      for {code, problem} <- PhoenixKitEcommerce.api_problems() do
-        assert declared[code] == problem, inspect(code)
-      end
+    for {code, problem} <- PhoenixKitEcommerce.api_problems() do
+      assert declared[code] == problem, inspect(code)
     end
   end
 

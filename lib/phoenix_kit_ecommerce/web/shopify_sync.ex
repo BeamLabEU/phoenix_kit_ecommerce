@@ -413,21 +413,17 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     end
   end
 
-  # One event per section rather than one event carrying the section:
-  # core's `load_more/1` renders its own button and forwards nothing, so
-  # `phx-value-field` cannot reach the DOM on a released core. (Fixed
-  # upstream in phoenix_kit#798; collapse these back into one event with
-  # a value once this package's floor carries it.)
-  def handle_event("load_more_rows:" <> field_str, _params, socket) do
+  # One event for every section: core's `<.load_more>` forwards `phx-value-*`
+  # from `rest`, so the section rides in the payload as `field`.
+  # `grow_section/2` ignores a field it does not know.
+  def handle_event("load_more_rows", %{"field" => field_str}, socket) do
     {:noreply, grow_section(socket, field_str)}
   end
 
   # "New in Shopify" and per-kind media error lists — the two plain
-  # `<.load_more>` lists this page has (as opposed to `load_more_rows:`
-  # above, which grows a server-diffed field section). This floor's
-  # `<.load_more>` forwards `phx-value-*` from `rest` (phoenix_kit#798),
-  # so the media-errors list can carry its `kind` as an ordinary payload
-  # key instead of needing one event name per kind.
+  # `<.load_more>` lists this page has (as opposed to `load_more_rows`
+  # above, which grows a server-diffed field section). The media-errors
+  # list carries its `kind` as a payload key the same way.
   def handle_event("load_more_new_products", _params, socket) do
     {:noreply,
      assign(
@@ -2587,8 +2583,9 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
                   id={"load-more-#{section.field}"}
                   loaded={length(section.rows)}
                   total={section.count}
-                  on_load_more={"load_more_rows:#{section.field}"}
+                  on_load_more="load_more_rows"
                   noun_plural={gettext("changes")}
+                  phx-value-field={section.field}
                 />
               </div>
             </div>

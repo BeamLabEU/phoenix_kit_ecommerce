@@ -2,15 +2,13 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
   @moduledoc """
   The three admin menus that show an enabled language by name.
 
-  Two variants of English are enabled, so every core keeps their regions in
-  the preview switcher and the order-email menu: one that collapses a lone
-  variant has two here, one that does not shows the stored name.
+  Core names them (`Languages.display_name/2`): two variants of English are
+  enabled, so both keep their regions, and French, a lone variant, loses its.
   """
   use PhoenixKitEcommerce.LiveCase, async: false
 
   alias PhoenixKit.Settings
   alias PhoenixKitEcommerce, as: Shop
-  alias PhoenixKitEcommerce.LanguageNames
 
   setup %{conn: conn} do
     {:ok, _} = Settings.update_boolean_setting_with_module("languages_enabled", true, "languages")
@@ -45,12 +43,6 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
     %{"code" => code, "name" => name, "is_default" => default?, "is_enabled" => true}
   end
 
-  # A lone variant: "French" on a core that names languages, the stored name
-  # on one that does not.
-  defp french do
-    if LanguageNames.available?(), do: "French", else: "French (France)"
-  end
-
   test "the product preview switcher names each language in its button's title", %{
     conn: conn,
     product: product
@@ -60,7 +52,7 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
     for {code, name} <- [
           {"en-US", "English (United States)"},
           {"en-GB", "English (United Kingdom)"},
-          {"fr-FR", french()}
+          {"fr-FR", "French"}
         ] do
       assert has_element?(
                view,
@@ -75,7 +67,7 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
     for {code, name} <- [
           {"en-US", "English (United States)"},
           {"en-GB", "English (United Kingdom)"},
-          {"fr-FR", french()}
+          {"fr-FR", "French"}
         ] do
       assert has_element?(
                view,
@@ -88,7 +80,7 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
   test "the translation tabs of the product form", %{conn: conn, product: product} do
     {:ok, view, _html} = live(conn, "/en/admin/shop/products/#{product.uuid}/edit")
 
-    # Both cores drop the region of a lone variant here.
+    # The region of a lone variant is dropped.
     assert has_element?(
              view,
              ~s(button[phx-click="switch_language"][phx-value-language="fr-FR"]),
@@ -100,7 +92,7 @@ defmodule PhoenixKitEcommerce.Web.LanguageNamesPagesTest do
       |> element(~s(button[phx-click="switch_language"][phx-value-language="en-GB"]))
       |> render()
 
-    # Beside en-US a core that names languages keeps the region.
-    assert british =~ "English (United Kingdom)" == LanguageNames.available?()
+    # Beside en-US the region stays, or the two tabs would read the same.
+    assert british =~ "English (United Kingdom)"
   end
 end

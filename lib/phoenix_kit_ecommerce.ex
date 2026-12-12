@@ -1080,8 +1080,8 @@ defmodule PhoenixKitEcommerce do
   end
 
   @doc """
-  Notification types this module contributes (duck-typed, discovered by
-  core's `Notifications.Types`).
+  Notification types this module contributes (discovered by core's
+  `Notifications.Types`).
 
   Two audiences, deliberately separate sub-types so a shop operator can
   mute the order firehose without silencing their own receipts — and so a
@@ -1092,6 +1092,7 @@ defmodule PhoenixKitEcommerce do
   notifications from registered actions, so an audit row written with a
   notify action would deliver a second, duplicate notification.
   """
+  @impl PhoenixKit.Module
   def notification_types do
     [
       %{
@@ -1334,7 +1335,7 @@ defmodule PhoenixKitEcommerce do
         group: :shop,
         # Also in the avatar dropdown, beside billing's "My Orders": with the
         # user dashboard deprecated that menu is how a shopper gets back to
-        # the cart from any page. A core without `:user_menu` ignores it.
+        # the cart from any page.
         user_menu: true,
         gettext_backend: PhoenixKitEcommerce.Gettext
       )
@@ -1374,9 +1375,7 @@ defmodule PhoenixKitEcommerce do
 
   # One entry per worker module, no args (core's contract for module crons).
   # `mix phoenix_kit.update` writes it into the host's Oban crontab.
-  # Defined WITHOUT `@impl`: `oban_crons/0` is an optional callback that only a
-  # core with the shop API declares, and an `@impl` for a callback the core does
-  # not declare is a compile warning.
+  @impl PhoenixKit.Module
   def oban_crons do
     [
       {"40 3 * * *", PhoenixKitEcommerce.Workers.SearchRebuildWorker},
@@ -1396,11 +1395,8 @@ defmodule PhoenixKitEcommerce do
   The tools of the shop API this module offers, for core's tool registry: the
   e-commerce tools of the admin API (`PhoenixKitEcommerce.API`), the public read
   tools and the cart tools. Core collects them while the module is enabled.
-  Defined without `@impl`, like `oban_crons/0`, `notification_types/0` and
-  `ai_translatables/0`: the callback is optional, and this package compiles
-  against cores that predate it. A core without the tool registry gets `[]`
-  from each group.
   """
+  @impl PhoenixKit.Module
   def api_tools do
     PhoenixKitEcommerce.API.tools() ++
       OrderTools.tools() ++ PublicTools.tools() ++ CartTools.tools()
@@ -1411,9 +1407,9 @@ defmodule PhoenixKitEcommerce do
   advice an agent reads after an error. The wire values (`code`, `status`,
   `title`) are a contract with clients. Core answered with these four before a
   module could declare codes (`PhoenixKit.API.Legacy`); from the neutral API on,
-  they are this module's. Defined without `@impl`, like `api_tools/0`: the
-  callback is optional, and a core that predates it never calls it.
+  they are this module's.
   """
+  @impl PhoenixKit.Module
   def api_problems do
     %{
       cart_not_found: %{
@@ -5922,8 +5918,7 @@ defmodule PhoenixKitEcommerce do
   Core's `PhoenixKit.Handoff` calls this, and `handoff_apply/2`, on the module
   it has registered for `module_key/0` (this one), found with
   `function_exported?/3`: they are the optional `PhoenixKit.Module` callbacks
-  `handoff_snapshot/1` and `handoff_apply/2` of the core release that ships the
-  handoff. Older supported cores do not invoke these hooks.
+  `handoff_snapshot/1` and `handoff_apply/2`.
 
   `context` is what core builds, `%{user_uuid: uuid | nil, session: map,
   cookies: map}`: `session` the request's Plug session (string keys),
@@ -5948,10 +5943,7 @@ defmodule PhoenixKitEcommerce do
   `user_uuid` included, answers `nil`.
   """
   @spec handoff_snapshot(term()) :: %{String.t() => String.t()} | nil
-  if {:handoff_snapshot, 1} in PhoenixKit.Module.behaviour_info(:callbacks) do
-    @impl PhoenixKit.Module
-  end
-
+  @impl PhoenixKit.Module
   def handoff_snapshot(context), do: PhoenixKitEcommerce.CartHandoff.snapshot(context)
 
   @doc """
@@ -6034,10 +6026,7 @@ defmodule PhoenixKitEcommerce do
              optional(:notices) => [String.t()],
              optional(:cookies) => [{String.t(), String.t(), keyword()}]
            }}
-  if {:handoff_apply, 2} in PhoenixKit.Module.behaviour_info(:callbacks) do
-    @impl PhoenixKit.Module
-  end
-
+  @impl PhoenixKit.Module
   def handoff_apply(context, payload),
     do: PhoenixKitEcommerce.CartHandoff.apply_payload(context, payload)
 
