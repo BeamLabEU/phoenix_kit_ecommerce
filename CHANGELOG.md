@@ -30,12 +30,28 @@ entities 0.9.0, AI 0.32.0, Warehouse 0.8.0.
 - The admin API card on the shop settings page is always shown: every supported core has the
   admin API.
 - The Shopify sync page sends one `load_more_rows` event with the section as its `field`
-  value, not one event name per section.
+  value, not one event name per section. Every event that names a section looks it up among
+  the page's own sections, so a missing or unknown `field` is ignored and no longer closes an
+  open confirmation.
+- A cart's lines are preloaded oldest first (`inserted_at`, then uuid), the order the public
+  cart API already used.
+- The admin carts page reads the carts once when it opens, not twice.
+- The filter forms of the admin products, categories and carts pages and of the shopper's
+  orders page are not replayed after a reconnect: the URL already holds the filter. The option, import-config and
+  category-option dialogs and the product page's quantity field have ids, so LiveView restores
+  what was typed.
+- The product preview switcher's buttons carry `aria-label` and `aria-pressed`.
 - Dependency upgrades (lockfile only). Warehouse 0.8.0 has `PhoenixKitWarehouse.LineOptions`,
   so `shop_warehouse_lines_by_options` can now be turned on with the current Hex release.
 
 ### Fixed
 
+- **The product preview of a single-language shop** showed a US flag and "English" whatever
+  the shop's language was. It now shows the name and flag of the site's primary language.
+- **The status filter of the admin carts page did nothing**: its select stood outside a form,
+  so LiveView never sent the change.
+- **Cross-sells on the cart page** follow the order of the cart's lines. The lines came back
+  in no fixed order, so the offers of a product added later could take all four places.
 - The README's install line named `~> 0.5.0`. It also still described the `/api/shop/v1` and
   `/mcp/shop` aliases as served; core 3 serves only `/api/public/v1` and `/mcp/public`.
 
