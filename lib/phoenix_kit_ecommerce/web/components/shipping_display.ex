@@ -8,6 +8,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   The functions take plain values (a `Quote` eta with atom keys or the string
   keyed map an order keeps), so the same lines render for a live cart and for
   a stored order.
+
+  `method_price/1` is the price cell of a method in the lists of the cart
+  page and the checkout, estimates included (`Web.ShippingEstimates`).
   """
 
   use Phoenix.Component
@@ -63,6 +66,77 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
       <.icon name="hero-information-circle" class="w-4 h-4 mt-0.5 shrink-0 text-warning" />
       <span>{gettext("Estimated price: the carrier did not respond")}</span>
     </p>
+    """
+  end
+
+  attr :id, :string, required: true, doc: "id of the cell; each state gets `<id>-<state>`"
+  attr :class, :any, default: nil
+  attr :presented, :map, required: true, doc: "`PhoenixKitEcommerce.present_shipping_method/2`"
+
+  attr :estimate, :any,
+    default: nil,
+    doc:
+      "the row of `Web.ShippingEstimates` (`:loading`, `{:ok, presented}`, `:unavailable`, `:none`) or `nil`"
+
+  attr :currency, :any, required: true, doc: "currency struct or code of the cart"
+
+  @doc """
+  The price cell of a method in a page's list of shipping methods. A
+  calculated method without its own current quote shows its estimate when
+  there is one (`<id>-estimate`, like a price), a skeleton while it is asked
+  (`<id>-loading`), "Not available" for a carrier's business error, and
+  "Calculated for your address" otherwise (`<id>-calculated`). The other
+  states: `<id>-pay-on-delivery`, `<id>-free`, `<id>-unavailable`,
+  `<id>-amount`. The cell is `aria-busy` while it is asked; the list around
+  the cells is the polite live region (one per list, not one per row).
+  """
+  def method_price(assigns) do
+    %{presented: presented} = assigns
+
+    busy? =
+      assigns.estimate == :loading and not presented.pay_on_delivery? and not presented.free? and
+        presented.quote_status in [:needs_destination, :missing, :stale]
+
+    assigns = assign(assigns, :busy?, busy?)
+
+    ~H"""
+    <div id={@id} class={@class} aria-busy={@busy? && "true"}>
+      <%= cond do %>
+        <% @presented.pay_on_delivery? -> %>
+          <span id={"#{@id}-pay-on-delivery"} class="badge badge-info badge-soft whitespace-nowrap">
+            {gettext("Paid on delivery")}
+          </span>
+        <% @presented.free? -> %>
+          <span id={"#{@id}-free"} class="badge badge-success">{gettext("FREE")}</span>
+        <% @presented.quote_status in [:needs_destination, :missing, :stale] -> %>
+          <%= case @estimate do %>
+            <% {:ok, estimate} -> %>
+              <span id={"#{@id}-estimate"} class="font-semibold">
+                {format_price(estimate.price, @currency)}
+              </span>
+            <% :loading -> %>
+              <span id={"#{@id}-loading"} class="skeleton inline-block h-4 w-16 align-middle">
+                <span class="sr-only">{gettext("Calculating the delivery price...")}</span>
+              </span>
+            <% :unavailable -> %>
+              <span id={"#{@id}-unavailable"} class="badge badge-error badge-soft whitespace-nowrap">
+                {gettext("Not available")}
+              </span>
+            <% _none -> %>
+              <span id={"#{@id}-calculated"} class="text-sm font-normal text-base-content/60">
+                {gettext("Calculated for your address")}
+              </span>
+          <% end %>
+        <% @presented.quote_status == :unavailable -> %>
+          <span id={"#{@id}-unavailable"} class="badge badge-error badge-soft whitespace-nowrap">
+            {gettext("Not available")}
+          </span>
+        <% true -> %>
+          <span id={"#{@id}-amount"} class="font-semibold">
+            {format_price(@presented.price, @currency)}
+          </span>
+      <% end %>
+    </div>
     """
   end
 

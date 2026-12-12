@@ -7,7 +7,11 @@ defmodule PhoenixKitEcommerce.Shipping.RateLimitTest do
   @table :phoenix_kit_ecommerce_shipping_rate_limit
 
   setup do
-    on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :shipping_lookup_rate) end)
+    on_exit(fn ->
+      Application.delete_env(:phoenix_kit_ecommerce, :shipping_lookup_rate)
+      Application.delete_env(:phoenix_kit_ecommerce, :shipping_estimate_rate)
+    end)
+
     :ok
   end
 
@@ -85,6 +89,23 @@ defmodule PhoenixKitEcommerce.Shipping.RateLimitTest do
       # The bucket held 50 and a few milliseconds refill a little more.
       allowed = Enum.count(results, &(&1 == :ok))
       assert allowed >= 50 and allowed < 100
+    end
+
+    test "estimates have a bucket and a rate of their own" do
+      assert RateLimit.rate(:estimate) == 10
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_rate, 2)
+      assert RateLimit.rate(:estimate) == 2
+
+      # Buckets that cannot refill during the test: empty lookups, one estimate.
+      future = System.monotonic_time(:millisecond) + 3_600_000
+      :ets.insert(@table, {"acme_post", 0, future})
+      :ets.insert(@table, {{"acme_post", :estimate}, 1_000, future})
+
+      assert RateLimit.take("acme_post") == :rate_limited
+      assert RateLimit.take("acme_post", :estimate) == :ok
+      :ets.insert(@table, {{"acme_post", :estimate}, 0, future})
+      assert RateLimit.take("acme_post", :estimate) == :rate_limited
+      assert RateLimit.take("other_post", :estimate) == :ok
     end
 
     test "reset refills every bucket" do

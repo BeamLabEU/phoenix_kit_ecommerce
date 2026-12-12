@@ -23,9 +23,9 @@ defmodule PhoenixKitEcommerce.Shipping do
     * `:unsupported_destination` - the provider declares `countries/0` and the
       context (or the request) names a country that is not among them, or no
       service of the provider serves that country
-    * `:rate_limited` - `search_localities/2` and `list_pickup_points/4` have
-      reached the calls per second one provider may get (see `RateLimit`);
-      transient, never cached
+    * `:rate_limited` - `search_localities/2` and `list_pickup_points/4`, or
+      `quote/2` for an estimate (`estimate: true`), have reached the calls per
+      second one provider may get (see `RateLimit`); transient, never cached
 
   `business_error?/1` tells the two families apart: a business error means
   "this method cannot serve this cart", everything else is transient.
@@ -39,15 +39,30 @@ defmodule PhoenixKitEcommerce.Shipping do
         shipping_cache_ttl: [lookups: :timer.hours(6), quotes: :timer.minutes(10)],
         shipping_cache_max_lookup_entries: 500,
         shipping_cache_max_list_size: 200,
-        shipping_lookup_rate: 20
+        shipping_lookup_rate: 20,
+        shipping_estimate_rate: 10
 
   See `PhoenixKitEcommerce.Shipping.Cache` for the cache bounds and
-  `PhoenixKitEcommerce.Shipping.RateLimit` for the lookup rate.
+  `PhoenixKitEcommerce.Shipping.RateLimit` for the lookup and estimate rates.
 
   ## Telemetry
 
   `[:phoenix_kit_ecommerce, :shipping, :provider]` span with metadata
   `%{provider: key, operation: atom}`; the stop event adds `status: :ok | :error`.
+  A quote asked for an estimate (the context option `estimate: true`, see
+  `PhoenixKitEcommerce.request_shipping_estimate/3`) adds `estimate: true`;
+  its errors, business or transient, are logged at debug level (a page asks
+  one per listed method), so an outage is seen in this span's `status`, not
+  in a warning per row.
+
+  `[:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]` - a binding quote
+  for a method differs from the estimate shown for the same state of the cart
+  (the provider broke the promise of its `Service.rate_scope`), emitted by
+  the pages that show estimates (`PhoenixKitEcommerce.Web.ShippingEstimates`).
+  Measurements `%{count: 1}`, metadata `%{method_uuid: uuid, provider: key,
+  estimate_amount: Decimal.t(), estimate_currency: code, quote_amount:
+  Decimal.t(), quote_currency: code}`. A warning with the same values is
+  logged at most once an hour per method and service on a node.
 
   ## Isolation
 
@@ -189,6 +204,8 @@ defmodule PhoenixKitEcommerce.Shipping do
     * `:currency` - defaults to the currency of the method
     * `:country` - ISO 3166-1 alpha-2 code of the destination country, `nil`
       when it is not known
+    * `:estimate` - `true` for a quote asked only to be displayed (see
+      Telemetry); kept in `ctx.opts`
     * `:credentials` - use these instead of looking them up in Integrations;
       `:integration_uuid` then names their connection (default: the uuid in
       `settings["integration"]`)
@@ -757,7 +774,10 @@ defmodule PhoenixKitEcommerce.Shipping do
   end
 
   defp run_call(key, ctx, operation, cache, fun) do
-    metadata = %{provider: key, operation: operation}
+    metadata =
+      if estimate?(ctx),
+        do: %{provider: key, operation: operation, estimate: true},
+        else: %{provider: key, operation: operation}
 
     :telemetry.span(@telemetry_event, metadata, fn ->
       result =
@@ -770,20 +790,26 @@ defmodule PhoenixKitEcommerce.Shipping do
   # Runs (and logs) only on a cache miss: a cached failure answers silently.
   defp run_logged(key, operation, ctx, fun) do
     result =
-      if rate_limited?(key, operation),
+      if rate_limited?(key, operation, ctx),
         do: {:error, :rate_limited},
         else: guarded(ctx, fun)
 
-    log_error(result, key, operation, ctx.credentials)
+    log_error(result, key, operation, ctx)
     result
   end
 
-  # Only the lookups a shopper's typing causes are limited, and only when
-  # they really go to the carrier.
-  defp rate_limited?(key, operation) when operation in @rate_limited_operations,
+  defp estimate?(%Context{opts: opts}), do: Keyword.get(opts, :estimate) == true
+
+  # Only the lookups a shopper's typing causes and the estimates of the
+  # method lists are limited, and only when they really go to the carrier;
+  # the quote a cart is charged never is.
+  defp rate_limited?(key, operation, _ctx) when operation in @rate_limited_operations,
     do: RateLimit.take(key) == :rate_limited
 
-  defp rate_limited?(_key, _operation), do: false
+  defp rate_limited?(key, :quote, ctx),
+    do: estimate?(ctx) and RateLimit.take(key, :estimate) == :rate_limited
+
+  defp rate_limited?(_key, _operation, _ctx), do: false
 
   # Never cached: the answer depends on nothing but the arguments.
   defp cached(:none, _provider_key, _operation, _ctx, fun), do: fun.()
@@ -933,19 +959,23 @@ defmodule PhoenixKitEcommerce.Shipping do
   defp status({:ok, _value}), do: :ok
   defp status(_error), do: :error
 
-  defp log_error({:error, reason}, key, operation, credentials) do
+  # Any error of an estimate is about one row of a list that is asked again
+  # for every state of the cart: an outage would be a warning per row (up to
+  # the estimate rate per provider). The quote a cart is charged still
+  # warns; the telemetry span reports every estimate's status.
+  defp log_error({:error, reason}, key, operation, ctx) do
     message =
       "Shipping provider #{key} #{operation} failed: " <>
-        crash_text(logged_reason(operation, reason), credentials)
+        crash_text(logged_reason(operation, reason), ctx.credentials)
 
     cond do
-      reason == :rate_limited -> Logger.debug(message)
+      reason == :rate_limited or estimate?(ctx) -> Logger.debug(message)
       business_error?(reason) -> Logger.info(message)
       true -> Logger.warning(message)
     end
   end
 
-  defp log_error(_ok, _key, _operation, _credentials), do: :ok
+  defp log_error(_ok, _key, _operation, _ctx), do: :ok
 
   # A shipment's error may quote the recipient (the carrier echoing a name or
   # a phone back), so only its shape reaches the log; the shipment stores the
