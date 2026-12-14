@@ -259,6 +259,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
       refute has_element?(view, "#checkout-shipping-choice")
 
       # Another method selected, while the shopper looks at another tab.
+      view |> element("#checkout-shipping-tab-pickup") |> render_click()
+      assert has_element?(view, "#checkout-shipping-tab-pickup[aria-pressed='true']")
       view |> element("#checkout-shipping-method-#{courier.uuid} input") |> render_click()
       settle(view)
       assert has_element?(view, "#checkout-shipping-tab-courier[aria-pressed='true']")

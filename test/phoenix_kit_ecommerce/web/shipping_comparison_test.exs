@@ -73,22 +73,24 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
           )
 
         case_name = inspect({pod?, free?, status, price, estimate})
+        cell = LazyHTML.from_fragment(html)
+        text = &(cell |> LazyHTML.query(&1) |> LazyHTML.text() |> String.trim())
+        present? = &(cell |> LazyHTML.query(&1) |> Enum.any?())
 
         case C.row_price(shown, estimate) do
           {:amount, amount} ->
-            assert html =~ ~r/id="cell-(amount|estimate)"/, case_name
-            assert html =~ Decimal.to_string(amount), case_name
+            assert text.("#cell-amount, #cell-estimate") =~ Decimal.to_string(amount), case_name
 
           :free ->
-            assert html =~ ~s(id="cell-free"), case_name
+            assert present?.("#cell-free"), case_name
 
           :loading ->
-            assert html =~ ~s(id="cell-loading"), case_name
+            assert present?.("#cell-loading"), case_name
 
           :none ->
-            refute html =~ ~r/id="cell-(estimate|free|loading)"/, case_name
+            refute present?.("#cell-estimate, #cell-free, #cell-loading"), case_name
             # A method without a price shows "-" in its amount cell.
-            refute html =~ ~r/id="cell-amount"[^>]*>\s*[^-\s]/, case_name
+            assert text.("#cell-amount") in ["", "-"], case_name
         end
       end
     end
@@ -584,10 +586,13 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
           radio_name: "r"
         )
 
-      assert html =~ ~s(id="x-shipping-method-list")
-      refute html =~ ~s(id="x-shipping-controls")
-      refute html =~ "x-shipping-row-"
-      refute html =~ ~s(id="x-shipping-choice")
+      document = LazyHTML.from_fragment(html)
+      present? = &(document |> LazyHTML.query(&1) |> Enum.any?())
+
+      assert present?.("#x-shipping-method-list")
+      refute present?.("#x-shipping-controls")
+      refute present?.("[id^='x-shipping-row-']")
+      refute present?.("#x-shipping-choice")
     end
 
     test "rows follow the order kept, new rows after it" do
