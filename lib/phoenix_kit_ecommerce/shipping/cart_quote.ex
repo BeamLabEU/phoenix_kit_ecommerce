@@ -68,6 +68,13 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
 
   @type status :: :ok | :fallback | :unavailable
 
+  @doc """
+  Whether a quote status of `PhoenixKitEcommerce.shipping_quote_snapshot/2`
+  leaves a method without a price of its own: it needs a destination, or
+  its quote is missing or stale. Such a row may show an estimate.
+  """
+  defguard is_unpriced_status(status) when status in [:needs_destination, :missing, :stale]
+
   @type stored :: %{
           request_hash: String.t() | nil,
           provider: String.t() | nil,

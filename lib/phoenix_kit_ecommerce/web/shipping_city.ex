@@ -25,10 +25,11 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
   method's default from `PhoenixKitEcommerce.shipping_service_in_effect/2`,
   remembered per method, country and service (a lookup that fails counts as
   no city for 30 s, then is asked again). A lookup that timed out is also
-  remembered on the node for the provider and country, by the one service
-  lookup the estimates use too (`PhoenixKitEcommerce.shipping_estimate_requests/3`):
-  a hanging provider costs the field and the estimates together one timeout
-  per 30 s.
+  remembered on the node for the provider and country, by the service lookup
+  of the list features the estimates use too
+  (`PhoenixKitEcommerce.shipping_estimate_requests/3`): a hanging provider
+  costs the field and the estimates together one timeout per 30 s. The
+  cart's own quote and the checkout gate never read that memo.
 
   Assigns `:shipping_city`: `%{shown?, value, draft, error, country,
   country_name, suggestion, memo, dropped}`; `suggestion` is what the pages pass to
