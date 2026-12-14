@@ -29,7 +29,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
       slot
     * `<id>-shipping-status` - the one polite live region: "Calculating
       delivery prices..." while an estimate is pending, "Delivery prices
-      updated." once they are final. Not the list itself: showing another
+      updated." once they are final and one of them answered (silent when
+      every estimate failed or was limited). Not the list itself: showing another
       group would read the whole list out.
 
   The groups are toggle buttons rather than ARIA tabs: the storefront runs no

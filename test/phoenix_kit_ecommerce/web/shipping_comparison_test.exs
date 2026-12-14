@@ -555,11 +555,19 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
       assert C.view([row("a"), row("b")], state(), "a").choice == nil
     end
 
-    test "the status of the live region: pending, then ready, else nothing" do
+    test "the status of the live region: pending, then ready once an estimate came, else nothing" do
       assert C.view([row("a", pending?: true, estimate: :loading)], state(), nil).status ==
                :pending
 
-      assert C.view([row("a", estimate: :none)], state(), nil).status == :ready
+      for answer <- [{:ok, est("1")}, :unavailable] do
+        rows = [row("a", estimate: answer), row("b", estimate: :none)]
+        assert C.view(rows, state(), nil).status == :ready, inspect(answer)
+      end
+
+      # Every estimate failed or was limited: nothing was updated.
+      assert C.view([row("a", estimate: :none), row("b", estimate: :none)], state(), nil).status ==
+               nil
+
       assert C.view([row("a")], state(), nil).status == nil
     end
 

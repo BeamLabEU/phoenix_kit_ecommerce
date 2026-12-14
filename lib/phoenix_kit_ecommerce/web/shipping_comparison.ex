@@ -381,8 +381,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   # choice, status}`. `tabs` is `[]` with fewer than two groups (then `active`
   # is `nil` and every row is shown); each row gets `hidden?`, `selected?` and
   # `cheapest?`; `choice` is the selected row while it is hidden; `status` is
-  # `:pending` while any row is pending, `:ready` once rows with estimates are
-  # final, else `nil`.
+  # `:pending` while any row is pending, `:ready` once final with at least one
+  # estimate answered (a price or "not available"), else `nil`.
   @spec view([map()], map(), String.t() | nil) :: map()
   def view(rows, state, selected) do
     groups = group(rows)
@@ -426,13 +426,19 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
     }
   end
 
+  # Ready once an estimate changed a cell: a price, or "not available"; not
+  # when every estimate failed or was limited (`:none`).
   defp status(rows) do
     cond do
       Enum.any?(rows, & &1.pending?) -> :pending
-      Enum.any?(rows, &(not is_nil(&1.estimate))) -> :ready
+      Enum.any?(rows, &answered?(&1.estimate)) -> :ready
       true -> nil
     end
   end
+
+  defp answered?({:ok, _presented}), do: true
+  defp answered?(:unavailable), do: true
+  defp answered?(_none), do: false
 
   # Group by group in tab order; within a group the order kept for the sort,
   # rows it does not know after it in the shop's order.
