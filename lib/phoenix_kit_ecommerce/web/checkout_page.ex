@@ -1582,7 +1582,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   def handle_info({:shipping_estimates_wave, _ref} = message, socket),
     do: {:noreply, ShippingEstimates.handle_info(message, socket)}
 
-  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
+  def handle_info({:shipping_estimate, _wave, _uuid, _key, _answer} = message, socket),
     do: {:noreply, ShippingEstimates.handle_info(message, socket)}
 
   # Catch-all: an unrecognised message must not take the LiveView down.
