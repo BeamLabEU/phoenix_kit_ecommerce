@@ -728,7 +728,11 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                       <span>{gettext("No shipping methods available for your selection")}</span>
                     </div>
                   <% else %>
-                    <div id="cart-shipping-method-list" class="space-y-3" aria-live="polite">
+                    <ShippingDisplay.estimates_status
+                      id="cart-shipping-status"
+                      estimates={@shipping_estimate_rows}
+                    />
+                    <div id="cart-shipping-method-list" class="space-y-3">
                       <%= for method <- @shipping_methods do %>
                         <div class="space-y-2">
                           <label class={[

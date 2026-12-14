@@ -97,12 +97,20 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
         refute has_element?(view, "#{cell(method)}-estimate")
       end
 
-      # One live region for the list, not one per row.
-      assert has_element?(view, "#checkout-shipping-method-list[aria-live='polite']")
+      # One live status beside the list, not the list nor its rows.
+      assert has_element?(
+               view,
+               "#checkout-shipping-status[role='status'][aria-live='polite']",
+               "Calculating delivery prices..."
+             )
+
+      refute has_element?(view, "#checkout-shipping-method-list[aria-live]")
       refute has_element?(view, "#checkout-shipping-method-list [aria-live]")
 
       release_all(2)
       settle(view)
+
+      refute has_element?(view, "#checkout-shipping-status", "Calculating delivery prices...")
 
       for method <- [a, b] do
         refute has_element?(view, "#{cell(method)}-loading")
@@ -751,7 +759,11 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert has_element?(view, "#cart-shipping-price-#{a.uuid}-estimate", "2.50")
       assert has_element?(view, "#cart-shipping-price-#{b.uuid}-estimate", "2.50")
       assert quote_calls() == 2
-      assert has_element?(view, "#cart-shipping-method-list[aria-live='polite']")
+      # One live status beside the list; the picker of the selected method
+      # (inside the list) is not in a live region.
+      assert has_element?(view, "#cart-shipping-status[role='status'][aria-live='polite']")
+      assert has_element?(view, "#cart-shipping-method-list #shipping-picker-#{a.uuid}")
+      refute has_element?(view, "#cart-shipping-method-list[aria-live]")
       refute has_element?(view, "#cart-shipping-method-list [aria-live]")
     end
 

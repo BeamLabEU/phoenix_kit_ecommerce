@@ -2054,7 +2054,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
         <%= cond do %>
           <% @methods != [] -> %>
-            <div id="checkout-shipping-method-list" class="space-y-3" aria-live="polite">
+            <ShippingDisplay.estimates_status id="checkout-shipping-status" estimates={@estimates} />
+            <div id="checkout-shipping-method-list" class="space-y-3">
               <div :for={method <- @methods} class="space-y-2">
                 <label
                   id={"checkout-shipping-method-#{method.uuid}"}
