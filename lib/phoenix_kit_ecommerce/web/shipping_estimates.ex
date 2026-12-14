@@ -84,11 +84,11 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
 
   import Phoenix.Component, only: [assign: 3]
   import Phoenix.LiveView, only: [cancel_async: 3, connected?: 1, start_async: 3]
+  import PhoenixKitEcommerce.Web.Components.ShippingDisplay, only: [is_unpriced_status: 1]
 
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Shipping.{Cache, CartQuote, Quote}
 
-  @unpriced_statuses [:needs_destination, :missing, :stale]
   @mismatch_event [:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]
   @default_delay 300
   @default_waves [max: 20, per_ms: 60_000]
@@ -543,7 +543,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
 
   # The selected method whose own quote is in effect: its row shows that.
   defp bound_method_uuid(%{shipping_method_uuid: uuid}, %{status: status})
-       when is_binary(uuid) and status not in @unpriced_statuses,
+       when is_binary(uuid) and not is_unpriced_status(status),
        do: uuid
 
   defp bound_method_uuid(_cart, _snapshot), do: nil
