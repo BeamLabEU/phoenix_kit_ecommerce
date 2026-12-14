@@ -18,7 +18,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
       or more methods; each `<id>-shipping-sort-<name>` (`aria-pressed`)
     * `<id>-shipping-choice` - while the selected method is in a hidden
       group: its name, its price cell (`<id>-shipping-choice-price`) and a
-      button to its group (`<id>-shipping-choice-show`)
+      button to its group (`<id>-shipping-choice-show`, named after the
+      group; it moves the focus to the group's button, as the line goes)
     * `<id>-shipping-method-list` - the list (a labelled `role="group"`);
       its children are each method's block `<id>-shipping-row-<uuid>`
       (`hidden` when its group is not shown), holding the radio row
@@ -47,6 +48,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
   import PhoenixKitEcommerce.Web.Helpers, only: [format_price: 2]
   import PhoenixKitWeb.Components.Core.Icon
 
+  alias Phoenix.LiveView.JS
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.ShippingComparison
   alias PhoenixKitWeb.Components.Core.NavTabs
@@ -163,14 +165,19 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
         estimate={@view.choice.estimate}
         currency={@currency}
       />
+      <%!-- The line goes away once the group shows: the focus moves to the
+           group's button, which stays. --%>
       <button
         type="button"
         id={"#{@id}-shipping-choice-show"}
-        phx-click="shipping_tab"
-        phx-value-tab={ShippingComparison.tab_slug(@view.choice.kind)}
+        aria-label={gettext("Show the %{group} options", group: tab_label(@view.choice.kind))}
+        phx-click={
+          JS.push("shipping_tab", value: %{tab: ShippingComparison.tab_slug(@view.choice.kind)})
+          |> JS.focus(to: "##{tab_id(@id, @view.choice.kind)}")
+        }
         class="btn btn-link btn-sm ml-auto min-h-11 px-0 sm:min-h-0"
       >
-        {gettext("Show")}
+        {pgettext("shipping choice: show its group", "Show")}
       </button>
     </div>
 

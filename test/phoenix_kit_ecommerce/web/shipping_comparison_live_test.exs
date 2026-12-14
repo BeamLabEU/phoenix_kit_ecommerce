@@ -218,7 +218,14 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
       assert has_element?(view, "#checkout-shipping-choice", "Your choice: #{courier.name}")
       assert has_element?(view, "#checkout-shipping-choice-price", "6.00")
 
-      view |> element("#checkout-shipping-choice-show") |> render_click()
+      # The button names its group, and leaves the focus on that group's
+      # button: the line it sits in goes away once the group shows.
+      show = "#checkout-shipping-choice-show"
+      assert has_element?(view, "#{show}[aria-label='Show the Courier options']", "Show")
+
+      assert ["focus", %{"to" => "#checkout-shipping-tab-courier"}] in js_ops(view, show)
+
+      view |> element(show) |> render_click()
 
       assert has_element?(view, "#checkout-shipping-tab-courier[aria-pressed='true']")
       refute has_element?(view, "#checkout-shipping-choice")
@@ -830,6 +837,16 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
   end
 
   defp current_cart(_view), do: Shop.get_cart!(Process.get(:cart_uuid))
+
+  # The JS commands of an element's `phx-click`.
+  defp js_ops(view, selector) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(selector)
+    |> LazyHTML.attribute("phx-click")
+    |> Enum.flat_map(&Jason.decode!/1)
+  end
 
   # The methods whose radio is checked, of every group.
   defp checked_radios(view, prefix) do
