@@ -5311,8 +5311,10 @@ defmodule PhoenixKitEcommerce do
   returned and a method is looked up again only when the method, the
   country, the service or the locale changed. A failed lookup (a timeout, a
   provider that is down) is remembered for 30 seconds: the method gets no
-  estimate meanwhile, and a hanging provider costs one timeout per 30
-  seconds, not one per call.
+  estimate meanwhile. A lookup that timed out is remembered for the
+  provider and the country, so none of that provider's methods is looked up
+  there meanwhile: a hanging provider costs one timeout per 30 seconds,
+  however many methods it prices, not one per method or per call.
 
   A method gets one when it is priced by a carrier, the cart ships something
   to a country the provider serves, the method is neither free for the cart
@@ -5394,20 +5396,20 @@ defmodule PhoenixKitEcommerce do
   end
 
   defp estimate_scope(method, country, service_key, scopes) do
-    memo_key =
-      {method.uuid, method.updated_at, country, service_key,
-       Gettext.get_locale(PhoenixKitEcommerce.Gettext)}
-
+    locale = Gettext.get_locale(PhoenixKitEcommerce.Gettext)
+    memo_key = {method.uuid, method.updated_at, country, service_key, locale}
+    # A timeout says the provider hangs, whichever of its methods asked.
+    provider_key = {:timed_out, CartQuote.provider(method), country, locale}
     now = System.monotonic_time(:millisecond)
 
-    case Map.fetch(scopes, memo_key) do
-      {:ok, {:failed, at}} when now - at < @estimate_scope_retry_ms ->
+    cond do
+      failed_recently?(scopes, provider_key, now) or failed_recently?(scopes, memo_key, now) ->
         {nil, scopes}
 
-      {:ok, scope} when not is_tuple(scope) ->
-        {scope, scopes}
+      match?({:ok, scope} when not is_tuple(scope), Map.fetch(scopes, memo_key)) ->
+        {Map.fetch!(scopes, memo_key), scopes}
 
-      _unknown_or_expired ->
+      true ->
         case shipping_service(method, country, service_key) do
           {:ok, %ShippingService{rate_scope: scope}, _context} ->
             {scope, Map.put(scopes, memo_key, scope)}
@@ -5415,9 +5417,20 @@ defmodule PhoenixKitEcommerce do
           {:ok, nil, _context} ->
             {nil, Map.put(scopes, memo_key, nil)}
 
+          {:error, :timeout} ->
+            {nil,
+             scopes |> Map.put(memo_key, {:failed, now}) |> Map.put(provider_key, {:failed, now})}
+
           {:error, _reason} ->
             {nil, Map.put(scopes, memo_key, {:failed, now})}
         end
+    end
+  end
+
+  defp failed_recently?(scopes, key, now) do
+    case Map.fetch(scopes, key) do
+      {:ok, {:failed, at}} -> now - at < @estimate_scope_retry_ms
+      _other -> false
     end
   end
 

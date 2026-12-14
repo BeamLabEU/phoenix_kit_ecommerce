@@ -408,6 +408,28 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       end)
     end
 
+    test "a provider whose service list times out is waited for once, not once per method" do
+      methods = for _ <- 1..3, do: method!()
+      other = method!(provider: "other", service: "locker")
+      cart = selected_cart!(hd(methods))
+      StubProvider.put(%{services: services(:country), modes: %{services: :hang}})
+      flush_services_calls()
+
+      {requests, scopes} = Shop.shipping_estimate_requests(cart, methods ++ [other])
+
+      # One timeout for the provider in this country; another provider is
+      # asked as usual.
+      assert Map.keys(requests) == [other.uuid]
+      assert_received {:stub_called, :services, _}
+      refute_received {:stub_called, :services, _}
+
+      # The memo carries it to the next call, which waits for nothing.
+      assert {^requests, _scopes} =
+               Shop.shipping_estimate_requests(cart, methods ++ [other], scopes)
+
+      refute_received {:stub_called, :services, _}
+    end
+
     test "free and pay-on-delivery rows ask no carrier" do
       free = method!(free_above: "1")
       on_delivery = method!(pay_on_delivery: true)
