@@ -86,7 +86,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
 
   import Phoenix.Component, only: [assign: 3]
   import Phoenix.LiveView, only: [cancel_async: 3, connected?: 1, start_async: 3]
-  import PhoenixKitEcommerce.Web.Components.ShippingDisplay, only: [is_unpriced_status: 1]
+  import PhoenixKitEcommerce.Shipping.CartQuote, only: [is_unpriced_status: 1]
 
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Shipping.{Cache, CartQuote, Quote}
