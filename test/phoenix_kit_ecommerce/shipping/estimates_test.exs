@@ -408,7 +408,8 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       end)
     end
 
-    test "a provider whose service list times out is waited for once, not once per method" do
+    test "a provider whose service list times out is waited for once, not once per method or page" do
+      start_supervised!(Cache)
       methods = for _ <- 1..3, do: method!()
       other = method!(provider: "other", service: "locker")
       cart = selected_cart!(hd(methods))
@@ -428,6 +429,16 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
                Shop.shipping_estimate_requests(cart, methods ++ [other], scopes)
 
       refute_received {:stub_called, :services, _}
+
+      # Nor does another page's first call (no memo of its own): the timeout
+      # is remembered on the node.
+      assert {^requests, _scopes} = Shop.shipping_estimate_requests(cart, methods ++ [other])
+      refute_received {:stub_called, :services, _}
+
+      # Once the 30 seconds are over, the provider is asked again.
+      Cache.clear()
+      Shop.shipping_estimate_requests(cart, methods)
+      assert_received {:stub_called, :services, _}
     end
 
     test "free and pay-on-delivery rows ask no carrier" do

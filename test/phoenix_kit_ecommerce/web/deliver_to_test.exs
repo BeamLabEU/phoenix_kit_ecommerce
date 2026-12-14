@@ -19,6 +19,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
   alias PhoenixKitEcommerce.Test.Repo
 
   alias PhoenixKitEcommerce.Shipping.{
+    Cache,
     CartQuote,
     Destination,
     Locality,
@@ -734,6 +735,29 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
   end
 
   describe "the estimates of the list" do
+    test "a hanging provider is waited for once per 30 s, by the estimates and the field together",
+         %{conn: conn} do
+      start_supervised!(Cache)
+      position!("cart")
+      stub!(%{services: scoped_services(:country), modes: %{services: :hang}})
+      {conn, cart, _method} = cart_session(conn)
+      # A flat rate selected: no picker; every carrier method is a listed one.
+      {:ok, flat} = fixed_method!()
+      {:ok, _cart} = Shop.set_cart_shipping(cart, flat, "US")
+      _others = [method!(), method!()]
+      flush_calls(:services)
+
+      {:ok, view, _html} = live(conn, "/cart")
+      settle(view)
+      assert has_element?(view, "#cart-shipping-method-list")
+
+      # The dead render, the connected page, its field and its estimates:
+      # one lookup of the provider, which timed out; none of three methods
+      # gets an estimate.
+      assert count_calls(:services) == 1
+      assert quote_calls() == 0
+    end
+
     test "rows priced by country are not asked again for another city", %{conn: conn} do
       stub!(%{services: scoped_services(:country), localities: by_name([@springfield, @kyiv])})
       {conn, _cart, _method} = cart_session(conn)

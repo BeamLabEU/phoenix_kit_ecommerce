@@ -860,6 +860,56 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert has_element?(view, "#{cell(a)}-amount", "9.00")
     end
 
+    test "a row being asked when its own quote comes into effect, then refused by the rate limit, is asked once no longer bound",
+         %{conn: conn} do
+      # No retry by the clock: a retry would have to come from a timer.
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_retry_delay, 60_000)
+      test = self()
+      # Held while set: the first wave's estimates wait for the test.
+      hold = :counters.new(1, [])
+      :counters.put(hold, 1, 1)
+
+      stub!(:country, fn request, ctx ->
+        cond do
+          request.destination.pickup_point -> by_declared_value(request, ctx)
+          :counters.get(hold, 1) == 1 -> gated(test).(request, ctx)
+          true -> by_declared_value(request, ctx)
+        end
+      end)
+
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+      workers = for _ <- 1..2, do: assert_receive({:quote_waiting, worker}, 5_000) && worker
+
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      bind!(current_cart(view))
+      # Not `settle/1`: it would wait for the wave the test holds.
+      _ = :sys.get_state(view.pid)
+      assert %{answer: :loading, key: key, wave: wave} = estimates(view)[a.uuid]
+
+      # The carrier's rate limit refuses it while it is bound: no wave asks a
+      # bound row, so it is not left waiting for a retry.
+      send(view.pid, {:shipping_estimate, wave, a.uuid, key, {:error, :rate_limited}})
+      _ = :sys.get_state(view.pid)
+      refute Map.has_key?(estimates(view), a.uuid)
+
+      :counters.put(hold, 1, 0)
+      for worker <- workers, do: send(worker, :answer)
+      settle(view)
+      assert has_element?(view, "#{cell(b)}-estimate", "2.50")
+      flush_quote_calls()
+
+      # Another method chosen: the row is no longer bound, a wave asks it and
+      # it is final.
+      view |> element("#checkout-shipping-method-#{b.uuid} input[type='radio']") |> render_click()
+      settle(view)
+      settle(view)
+
+      assert estimate_calls() == 1
+      assert {:ok, _estimate} = estimates(view)[a.uuid].answer
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+    end
+
     test "a wave that stops the one asking the bound row drops that row", %{conn: conn} do
       test = self()
 

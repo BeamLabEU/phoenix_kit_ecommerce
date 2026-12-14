@@ -24,7 +24,12 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   alias PhoenixKitEcommerce.Shipping.Codec
   alias PhoenixKitEcommerce.Web.StatusLabels
 
-  @unpriced_statuses [:needs_destination, :missing, :stale]
+  @doc """
+  Whether a quote status (`PhoenixKitEcommerce.shipping_quote_snapshot/2`)
+  leaves a method without a price of its own: it needs a destination, or
+  its quote is missing or stale. Such a row may show an estimate.
+  """
+  defguard is_unpriced_status(status) when status in [:needs_destination, :missing, :stale]
 
   attr :id, :string, required: true, doc: "prefix of the ids of the lines"
   attr :eta, :any, default: nil
@@ -160,7 +165,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   def price_state(%{pay_on_delivery?: true}, _estimate), do: :pay_on_delivery
   def price_state(%{free?: true}, _estimate), do: :free
 
-  def price_state(%{quote_status: status}, estimate) when status in @unpriced_statuses do
+  def price_state(%{quote_status: status}, estimate) when is_unpriced_status(status) do
     case estimate do
       {:ok, estimate} -> {:estimate, estimate.price}
       :loading -> :loading
