@@ -26,7 +26,23 @@ defmodule PhoenixKitEcommerce.Web.ShippingDisplayTest do
                "Delivery in 2 days"
 
       assert ShippingDisplay.eta_text(%{min_days: 1, max_days: 1}) == "Delivery in 1 day"
-      assert ShippingDisplay.eta_text(%{min_days: 0, max_days: 2}) == "Delivery in 0–2 days"
+    end
+
+    test "a lower bound of 0 promises nothing: up to the upper bound" do
+      assert ShippingDisplay.eta_text(%{min_days: 0, max_days: 2}) == "Delivery in up to 2 days"
+      assert ShippingDisplay.eta_text(%{min_days: 2, max_days: 0}) == "Delivery in up to 2 days"
+    end
+
+    test "a negative bound is no bound (a carrier's answer is not trusted)" do
+      assert ShippingDisplay.eta_text(%{min_days: nil, max_days: -1}) == nil
+      assert ShippingDisplay.eta_text(%{min_days: -3, max_days: -1}) == nil
+      assert ShippingDisplay.eta_text(%{min_days: -1, max_days: 2}) == "Delivery in up to 2 days"
+
+      assert ShippingDisplay.eta_text(%{min_days: 3, max_days: -1}) ==
+               "Delivery in at least 3 days"
+
+      assert ShippingDisplay.eta_text(%{"min_days" => "-2", "max_days" => "3"}) ==
+               "Delivery in up to 3 days"
     end
 
     test "only the upper bound: up to that many days" do

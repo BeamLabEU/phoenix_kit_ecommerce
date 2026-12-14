@@ -122,6 +122,17 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
                nil
     end
 
+    test "an ETA that says nothing does not hide the next one" do
+      method = %{estimated_days_min: 5, estimated_days_max: 6}
+      days = %{min_days: 5, max_days: 6, date: nil}
+
+      for empty <- [%{}, %{min_days: 0, max_days: nil, date: nil}, %{max_days: -1}] do
+        own = presented(quote_status: :ok, estimate: %{eta: empty})
+        assert C.eta(own, nil, method) == days, inspect(empty)
+        assert C.eta(presented(), {:ok, est("1", empty)}, method) == days, inspect(empty)
+      end
+    end
+
     test "a bounded time: the slowest day, then the earliest" do
       assert C.eta_key(%{min_days: 1, max_days: 3}, @today) == {0, 3, 1}
       assert C.eta_key(%{min_days: 3, max_days: 1}, @today) == {0, 3, 1}
@@ -140,6 +151,12 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
       assert C.eta_key(%{min_days: nil, max_days: nil}, @today) == nil
       assert C.eta_key(%{min_days: 0, max_days: nil}, @today) == nil
       assert C.eta_key(nil, @today) == nil
+    end
+
+    test "a negative bound is no bound, as in the text" do
+      assert C.eta_key(%{min_days: nil, max_days: -1}, @today) == nil
+      assert C.eta_key(%{min_days: -1, max_days: 2}, @today) == {0, 2, 0}
+      assert C.eta_key(%{min_days: 3, max_days: -1}, @today) == {1, 3, 3}
     end
   end
 

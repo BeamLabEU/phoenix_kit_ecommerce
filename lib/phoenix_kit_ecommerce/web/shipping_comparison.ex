@@ -60,7 +60,6 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   import Phoenix.Component, only: [assign: 3]
 
-  alias PhoenixKitEcommerce.Shipping.Codec
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.ShippingEstimates
 
@@ -201,10 +200,14 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   @doc false
   # The delivery time of a row: the ETA of the cart's own quote, else of the
-  # estimate, else the method's estimated days; `nil` without any.
+  # estimate, else the method's estimated days, the first that says
+  # something (`ShippingDisplay.eta_bounds/1`); `nil` without any.
   @spec eta(map(), term(), map()) :: map() | nil
   def eta(presented, estimate, method) do
-    quote_eta(presented) || estimate_eta(estimate) || method_eta(method)
+    Enum.find(
+      [quote_eta(presented), estimate_eta(estimate), method_eta(method)],
+      &ShippingDisplay.eta_bounds/1
+    )
   end
 
   defp quote_eta(%{estimate: %{eta: eta}}) when is_map(eta), do: eta
@@ -220,26 +223,19 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   defp method_eta(_method), do: nil
 
   @doc false
-  # How a delivery time sorts, the same reading as `ShippingDisplay.eta_text/1`:
-  # `{0, slowest, earliest}` for a bounded time (a date counts from `today`;
-  # "up to N days" is `{0, N, 0}`), `{1, N, N}` for an open-ended "at least N days",
-  # `nil` for none (a lower bound of 0 alone is none).
+  # How a delivery time sorts, the same reading as `ShippingDisplay.eta_text/1`
+  # (`ShippingDisplay.eta_bounds/1`): `{0, slowest, earliest}` for a bounded
+  # time (a date counts from `today`; "up to N days" is `{0, N, 0}`),
+  # `{1, N, N}` for an open-ended "at least N days", `nil` for none.
   @spec eta_key(term(), Date.t()) :: {0 | 1, non_neg_integer(), non_neg_integer()} | nil
-  def eta_key(eta, today) when is_map(eta) do
-    date = eta |> Codec.get(:date) |> Codec.date()
-    min = eta |> Codec.get(:min_days) |> Codec.integer()
-    max = eta |> Codec.get(:max_days) |> Codec.integer()
-
-    cond do
-      date -> {0, max(Date.diff(date, today), 0), max(Date.diff(date, today), 0)}
-      min && max -> {0, max(min, max), min(min, max)}
-      max -> {0, max, 0}
-      min && min > 0 -> {1, min, min}
-      true -> nil
+  def eta_key(eta, today) do
+    case ShippingDisplay.eta_bounds(eta) do
+      {:date, date} -> {0, max(Date.diff(date, today), 0), max(Date.diff(date, today), 0)}
+      {:days, min, nil} -> {1, min, min}
+      {:days, min, max} -> {0, max, min || 0}
+      nil -> nil
     end
   end
-
-  def eta_key(_eta, _today), do: nil
 
   defp tab_kind(kind) when kind in [:pickup_point, :address], do: kind
   defp tab_kind(_none_or_unknown), do: :none

@@ -276,34 +276,77 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   end
 
   @doc """
-  The delivery time as a sentence that promises no more than it knows: a
-  date ("by 12.10.2026"); both bounds, a range of days or a number of days
-  (both 0: the same day); only the upper bound, "up to" that many days (0:
-  the same day); only a lower bound above 0, at least that many days. `nil`
-  when the carrier or the method gave none (a lower bound of 0 alone says
-  nothing).
+  The delivery time as a sentence that promises no more than it knows
+  (`eta_bounds/1`): a date ("by 12.10.2026"); both bounds, a range of days
+  or a number of days; only the upper bound, "up to" that many days (0: the
+  same day); only a lower bound, at least that many days. `nil` when the
+  carrier or the method gave none.
   """
   @spec eta_text(term()) :: String.t() | nil
-  def eta_text(eta) when is_map(eta) do
-    date = eta |> Codec.get(:date) |> Codec.date()
-    min = eta |> Codec.get(:min_days) |> Codec.integer()
-    max = eta |> Codec.get(:max_days) |> Codec.integer()
+  def eta_text(eta) do
+    case eta_bounds(eta) do
+      {:date, date} ->
+        gettext("Delivery by %{date}", date: UtilsDate.format_date_with_user_format(date))
 
-    cond do
-      date -> gettext("Delivery by %{date}", date: UtilsDate.format_date_with_user_format(date))
-      min && max -> bounded_days(min(min, max), max(min, max))
-      max == 0 -> gettext("Same-day delivery")
-      max -> up_to_days(max)
-      min && min > 0 -> at_least_days(min)
-      true -> nil
+      {:days, nil, 0} ->
+        gettext("Same-day delivery")
+
+      {:days, nil, max} ->
+        up_to_days(max)
+
+      {:days, min, nil} ->
+        at_least_days(min)
+
+      {:days, days, days} ->
+        days_count(days)
+
+      {:days, min, max} ->
+        days_range(min, max)
+
+      nil ->
+        nil
     end
   end
 
-  def eta_text(_other), do: nil
+  @doc """
+  What a delivery time (a `Quote` eta with atom keys, or the string keyed
+  map an order keeps) says: `{:date, date}`, `{:days, min, max}` with at
+  least one bound, or `nil`. A carrier's answer is not trusted: a negative
+  bound is no bound, swapped bounds are put in order, and a lower bound of 0
+  promises nothing (`{:days, nil, max}`, and alone `nil`).
+  """
+  @spec eta_bounds(term()) ::
+          {:date, Date.t()}
+          | {:days, pos_integer() | nil, non_neg_integer() | nil}
+          | nil
+  def eta_bounds(eta) when is_map(eta) do
+    date = eta |> Codec.get(:date) |> Codec.date()
+    bounds = Enum.map([:min_days, :max_days], &(eta |> Codec.get(&1) |> days()))
 
-  defp bounded_days(0, 0), do: gettext("Same-day delivery")
-  defp bounded_days(days, days), do: days_count(days)
-  defp bounded_days(min, max), do: days_range(min, max)
+    case {date, bounds} do
+      {%Date{}, _bounds} ->
+        {:date, date}
+
+      {nil, [min, max]} when is_integer(min) and is_integer(max) ->
+        days_bounds(min(min, max), max(min, max))
+
+      {nil, [min, max]} ->
+        days_bounds(min, max)
+    end
+  end
+
+  def eta_bounds(_other), do: nil
+
+  defp days(value) do
+    case Codec.integer(value) do
+      days when is_integer(days) and days >= 0 -> days
+      _none_or_negative -> nil
+    end
+  end
+
+  defp days_bounds(min, max) when min in [0, nil] and is_nil(max), do: nil
+  defp days_bounds(0, max), do: {:days, nil, max}
+  defp days_bounds(min, max), do: {:days, min, max}
 
   defp days_range(min, max) do
     ngettext("Delivery in %{min}–%{max} day", "Delivery in %{min}–%{max} days", max,
