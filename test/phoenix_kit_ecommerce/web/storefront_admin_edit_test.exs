@@ -242,7 +242,7 @@ defmodule PhoenixKitEcommerce.Web.StorefrontAdminEditTest do
   describe "admin list and detail pages" do
     # See the tag note on "with the catalogue source on..." above.
     @tag :catalogue
-    test "the products list edits in the catalogue and returns to the list", %{conn: conn} do
+    test "the products list edits in the catalogue and returns to the list" do
       # Created first: with the catalogue source on, the legacy writer
       # refuses, and this fixture only needs a uuid to build a path from.
       {:ok, product} =

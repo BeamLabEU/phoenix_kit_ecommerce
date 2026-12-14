@@ -14,8 +14,6 @@ defmodule PhoenixKitEcommerce.API.OrderToolsTest do
 
   @moduletag :billing_order_sync
 
-  @compile {:no_warn_undefined, [PhoenixKit.API.ToolLint]}
-
   import PhoenixKitEcommerce.OrderFixtures
 
   alias PhoenixKit.API.ToolLint

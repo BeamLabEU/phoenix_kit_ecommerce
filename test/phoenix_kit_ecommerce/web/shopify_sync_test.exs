@@ -933,6 +933,12 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncTest do
       html = view |> element("#apply-row-vendor-#{first_on_page_1.uuid}") |> render_click()
       assert html =~ "Update #{first_on_page_1.title["en"]}: Vendor"
 
+      # Only a load for a real section should dismiss the confirmation.
+      for params <- [%{}, %{"field" => "uuid"}, %{"field" => ["vendor"]}] do
+        assert render_click(view, "load_more_rows", params) =~
+                 "Update #{first_on_page_1.title["en"]}: Vendor"
+      end
+
       html = view |> element("#load-more-vendor button") |> render_click()
       refute html =~ "Update #{first_on_page_1.title["en"]}: Vendor"
 

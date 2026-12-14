@@ -398,6 +398,7 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
             </h3>
 
             <.form
+              id="shop-import-config-form"
               for={%{}}
               phx-change="validate_form"
               phx-submit="save_config"

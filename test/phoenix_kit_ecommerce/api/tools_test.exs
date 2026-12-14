@@ -8,9 +8,6 @@ defmodule PhoenixKitEcommerce.API.ToolsTest do
 
   use PhoenixKitEcommerce.DataCase, async: false
 
-  @compile {:no_warn_undefined,
-            [PhoenixKit.API.Tool, PhoenixKit.API.Executor, PhoenixKit.API.ToolLint]}
-
   alias PhoenixKit.API.Executor
   alias PhoenixKit.API.Tool
   alias PhoenixKit.API.ToolLint

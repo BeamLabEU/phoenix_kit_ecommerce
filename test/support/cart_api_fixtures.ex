@@ -17,16 +17,6 @@ defmodule PhoenixKitEcommerce.CartApiFixtures do
   alias PhoenixKitEcommerce.CartClaim
   alias PhoenixKitEcommerce.SearchFixtures
 
-  # Core's API modules are only named at run time here: no struct literal, no
-  # compile-time reference.
-  @compile {:no_warn_undefined,
-            [
-              PhoenixKit.API.Actor,
-              PhoenixKit.API.Auth,
-              PhoenixKit.API.Executor,
-              PhoenixKit.API.MCP
-            ]}
-
   @secret String.duplicate("s", 64)
 
   @doc """

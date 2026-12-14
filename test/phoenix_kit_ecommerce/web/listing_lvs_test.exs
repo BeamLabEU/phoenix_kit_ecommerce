@@ -11,6 +11,7 @@ defmodule PhoenixKitEcommerce.Web.ListingLvsTest do
 
   use PhoenixKitEcommerce.LiveCase, async: true
 
+  alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
 
   setup %{conn: conn} do
@@ -100,6 +101,18 @@ defmodule PhoenixKitEcommerce.Web.ListingLvsTest do
   end
 
   describe "Carts" do
+    test "changing and clearing the status filter keeps the search", %{conn: conn} do
+      session = "filter-cart-1234"
+      {:ok, _cart} = Shop.create_cart(session_id: session)
+      {:ok, view, _html} = live(conn, Routes.path("/admin/shop/carts?search=#{session}"))
+
+      assert view |> form("#shop-carts-status", status: "expired") |> render_change() =~
+               "No carts found"
+
+      assert view |> form("#shop-carts-status", status: "") |> render_change() =~ session
+      assert has_element?(view, ~s(#shop-carts-search input[value="#{session}"]))
+    end
+
     test "mounts and shows the empty state", %{conn: conn} do
       {:ok, _view, html} = live(conn, "/en/admin/shop/carts")
       assert html =~ "Carts"

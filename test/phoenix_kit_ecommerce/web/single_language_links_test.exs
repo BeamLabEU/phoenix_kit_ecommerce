@@ -200,7 +200,7 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
   # A confirmed signed-in shopper with a default billing profile (so the page
   # opens on the review step), checking out `product` on `path`; returns the
   # redirect target and the buyer's notification links after the order.
-  defp checkout_as_user(conn, product, path, session \\ %{}) do
+  defp checkout_as_user(conn, product, path, session) do
     user = PhoenixKitEcommerce.DataCase.fixture_user()
     confirm_user!(user)
     {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)

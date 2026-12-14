@@ -19,7 +19,6 @@ defmodule PhoenixKitEcommerce.Web.Settings do
   alias PhoenixKitEcommerce.API.CartSettings
   alias PhoenixKitEcommerce.API.Settings, as: ApiSettings
   alias PhoenixKitEcommerce.Errors
-  alias PhoenixKitEcommerce.LanguageNames
   alias PhoenixKitEcommerce.NamePrefix
   alias PhoenixKitEcommerce.Notifications, as: ShopNotifications
   alias PhoenixKitEcommerce.OrderEmails
@@ -139,7 +138,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
     if Translations.languages_enabled?() do
       Enum.map(
         Languages.get_enabled_languages(),
-        &{LanguageNames.display_name(&1) || &1.code, &1.code}
+        &{Languages.display_name(&1) || &1.code, &1.code}
       )
     else
       []
@@ -205,7 +204,6 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
   defp assign_api(socket) do
     socket
-    |> assign(:api_available, ApiSettings.core_available?())
     |> assign(:api_admin_enabled, ApiSettings.admin_enabled?())
     |> assign(:api_confirm_pct, ApiSettings.price_change_pct())
     |> assign(:api_manager, Authz.can_manage_api?(socket))
@@ -1386,7 +1384,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
              API. It says where the API's keys and its on/off switch live, whether it is
              on, what it means for a shop with and without Shopify, and holds the one
              e-commerce setting of the API: the confirmation threshold for price moves. --%>
-        <div :if={@api_available} class="card bg-base-100 shadow-xl mb-6" id="shop-api-card">
+        <div class="card bg-base-100 shadow-xl mb-6" id="shop-api-card">
           <div class="card-body">
             <h2 class="card-title text-xl mb-2">
               <.icon name="hero-key" class="w-6 h-6" />
@@ -1544,7 +1542,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                         <span class="badge badge-ghost badge-sm">{filter["type"]}</span>
                       </td>
                       <td>
-                        <form phx-change="update_filter_label" phx-debounce="500">
+                        <form phx-change="update_filter_label" phx-auto-recover="ignore" phx-debounce="500">
                           <input type="hidden" name="key" value={filter["key"]} />
                           <input
                             type="text"

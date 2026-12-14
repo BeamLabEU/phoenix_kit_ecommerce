@@ -118,11 +118,8 @@ defmodule PhoenixKitEcommerce.Web.CSPInlineTagsTest do
       assert File.regular?(@bundle)
       assert "priv/static" in Mix.Project.config()[:package][:files]
 
-      if Code.ensure_loaded?(PhoenixKitJsSources) and
-           function_exported?(PhoenixKitJsSources, :normalize_entry, 1) do
-        assert %{app: :phoenix_kit_ecommerce, file: ^file, global: "PhoenixKitEcommerceHooks"} =
-                 PhoenixKitJsSources.normalize_entry(entry)
-      end
+      assert %{app: :phoenix_kit_ecommerce, file: ^file, global: "PhoenixKitEcommerceHooks"} =
+               PhoenixKitJsSources.normalize_entry(entry)
     end
 
     test "handles every data-pkec-* attribute the markup uses" do

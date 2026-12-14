@@ -1,12 +1,8 @@
 defmodule PhoenixKitEcommerce.API.PublicToolsTest do
   @moduledoc """
   The tool declarations: shape, schemas and registration through core.
-  Needs a core with the shop API (`PhoenixKit.API.Tool`, `Registry`).
   """
   use PhoenixKitEcommerce.DataCase, async: true
-
-  @compile {:no_warn_undefined,
-            [PhoenixKit.API.Registry, PhoenixKit.API.Tool, PhoenixKit.API.ToolLint]}
 
   import ExUnit.CaptureLog
 

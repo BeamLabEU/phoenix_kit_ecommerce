@@ -41,7 +41,7 @@ defmodule PhoenixKitEcommerce.API.OrderTools do
     SetOrderSync
   }
 
-  @compile {:no_warn_undefined, [PhoenixKit.API.Tool, PhoenixKitBilling]}
+  @compile {:no_warn_undefined, PhoenixKitBilling}
 
   @scope_customer "ecommerce.orders:customer"
   @max_refs 100

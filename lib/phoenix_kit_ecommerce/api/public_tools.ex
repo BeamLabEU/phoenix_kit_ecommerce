@@ -20,8 +20,6 @@ defmodule PhoenixKitEcommerce.API.PublicTools do
   alias PhoenixKitEcommerce.API.Public.Catalog
   alias PhoenixKitEcommerce.API.Public.Search
 
-  @compile {:no_warn_undefined, PhoenixKit.API.Tool}
-
   @read_only %{read_only: true, destructive: false, idempotent: true, open_world: false}
 
   @spec tools() :: [struct()]

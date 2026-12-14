@@ -3,9 +3,8 @@ defmodule PhoenixKitEcommerce.API.Public.SearchCatalogueTest do
   `shop.search_products` on the Catalogue product source: the index is built
   from catalogue items, and the answer is built from live items.
 
-  Needs a core with the shop API (`PhoenixKit.API.Actor`). `async: false`: the
-  shop's catalogue is found by name across the database, and Billing's currency
-  cache is node-global.
+  `async: false`: the shop's catalogue is found by name across the database, and
+  Billing's currency cache is node-global.
   """
   use PhoenixKitEcommerce.DataCase, async: false
 
@@ -45,7 +44,7 @@ defmodule PhoenixKitEcommerce.API.Public.SearchCatalogueTest do
 
     Map.merge(
       %{
-        actor: struct(Actor, kind: :anonymous, ip: ip),
+        actor: %Actor{kind: :anonymous, ip: ip},
         scopes: [],
         audience: :public,
         language: "en",

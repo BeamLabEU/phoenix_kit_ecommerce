@@ -32,7 +32,6 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
   use Gettext, backend: PhoenixKitEcommerce.Gettext
 
   alias PhoenixKit.Modules.Languages
-  alias PhoenixKitEcommerce.LanguageNames
   alias PhoenixKitEcommerce.Translations
 
   @doc """
@@ -57,8 +56,6 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
   def translation_tabs(assigns) do
     # Calculate translation status for each language
     # Extract fields into plain maps to allow adding :status key
-    core_names? = LanguageNames.available?()
-
     languages_with_status =
       Enum.map(assigns.languages, fn lang ->
         code = lang.code
@@ -66,7 +63,7 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
 
         %{
           code: code,
-          name: tab_name(lang, assigns.languages, core_names?),
+          name: tab_name(lang, assigns.languages),
           is_default: lang.is_default,
           status: status
         }
@@ -220,36 +217,15 @@ defmodule PhoenixKitEcommerce.Web.Components.TranslationTabs do
   end
 
   @doc false
-  # A tab's label. A core with `Languages.display_name/2` names the language
-  # (region only beside another variant of it, or when the site always shows
-  # regions); an older core keeps this component's own rule, which drops the
-  # region always. A name that is just the code shows as the code upper-cased.
-  @spec tab_name(map(), [map()], boolean()) :: String.t()
-  def tab_name(lang, languages, core_names?) do
+  # A tab's label: core's name for the language (its region only beside
+  # another variant of it, or when the site always shows regions). A name that
+  # is just the code shows as the code upper-cased.
+  @spec tab_name(map(), [map()]) :: String.t()
+  def tab_name(lang, languages) do
     code = lang.code
+    name = Languages.display_name(lang, alongside: languages) || code
 
-    if core_names? do
-      name = LanguageNames.display_name(lang, alongside: languages) || code
-      if String.downcase(name) == String.downcase(code), do: String.upcase(code), else: name
-    else
-      format_display_name(lang.name || code, code)
-    end
-  end
-
-  defp format_display_name(name, code) do
-    # Extract base language name, removing region part
-    base_name =
-      name
-      |> String.split("(")
-      |> List.first()
-      |> String.trim()
-
-    # If name is same as code, use code uppercase
-    if String.downcase(base_name) == String.downcase(code) do
-      String.upcase(code)
-    else
-      base_name
-    end
+    if String.downcase(name) == String.downcase(code), do: String.upcase(code), else: name
   end
 
   defp calculate_status(translations, language, fields) when is_list(fields) do

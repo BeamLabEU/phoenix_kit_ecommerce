@@ -1,8 +1,6 @@
 defmodule PhoenixKitEcommerce.API.Public.SchemasTest do
   use ExUnit.Case, async: true
 
-  @compile {:no_warn_undefined, PhoenixKit.API.Validator}
-
   alias PhoenixKit.API.Validator
   alias PhoenixKitEcommerce.API.Public.Schemas
 

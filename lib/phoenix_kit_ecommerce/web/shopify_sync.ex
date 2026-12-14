@@ -24,10 +24,10 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   `apply_change/2` / `apply_changes/2`, never by writing to a product
   directly.
 
-  Only updates products that already exist locally (matched by Shopify's
-  `handle` against the product's slug). A Shopify product with no local
-  match is skipped — creating new products is the CSV import's job, not
-  this sync's.
+  The Changes tab updates matching products. With the Catalogue source
+  and an Admin API listing, New in Shopify also offers unmatched products
+  within the configured sync scope. The Legacy source uses CSV import
+  to create products.
 
   ## Applying changes: request → confirm, never a direct write
 
@@ -44,18 +44,18 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   `data-confirm` (a bare browser `confirm()`, which cannot show the
   extreme-price exclusion notice below) with PhoenixKit's own modal.
 
-  ## Selection is a bulk scope, scoped to one section, one page
+  ## Selection covers the loaded rows in one section
 
   A checkbox column (`<.bulk_select_scope>` / `bulk_select_cell`) lets an
   operator pick specific rows within one expanded section and apply just
   that field to just those products via "Apply selection" — distinct from
   "Apply section" (every row) and a single row's own "Apply" button.
   Selection is client-side (see `BulkSelectScope`'s JS-hook moduledoc) and
-  scoped to the section's CURRENT PAGE of `@per_page`; paging re-renders
-  the row set, which prunes any selection that isn't on the new page — so
-  selection deliberately does not persist across pages. Like "Apply
-  section", it excludes extreme price changes (`price_extreme?`) from the
-  bulk write; see `split_bulk_eligible/2`.
+  covers the rows currently on screen. Loading another chunk appends
+  rows and preserves the existing selection, but closes any pending
+  confirmation. Like "Apply section", the selection excludes extreme
+  price changes (`price_extreme?`) from the bulk write. See
+  `split_bulk_eligible/2`.
   """
 
   use PhoenixKitEcommerce.Web, :live_view
@@ -94,6 +94,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   # never sees, and `gettext/1` refuses a runtime variable as its key, so
   # there was no way to translate them from where they were stored.
   @sections [:price, :title, :description, :body_html, :tags, :status, :vendor]
+  @section_fields Map.new(@sections, &{Atom.to_string(&1), &1})
 
   # Fields long enough to need a word-level diff instead of a plain
   # current → incoming line. `TextDiff.summary/2` and `TextDiff.words/2`
@@ -413,21 +414,17 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     end
   end
 
-  # One event per section rather than one event carrying the section:
-  # core's `load_more/1` renders its own button and forwards nothing, so
-  # `phx-value-field` cannot reach the DOM on a released core. (Fixed
-  # upstream in phoenix_kit#798; collapse these back into one event with
-  # a value once this package's floor carries it.)
-  def handle_event("load_more_rows:" <> field_str, _params, socket) do
-    {:noreply, grow_section(socket, field_str)}
+  # One event for every section: core's `<.load_more>` forwards `phx-value-*`
+  # from `rest`, so the section rides in the payload as `field`.
+  # `grow_section/2` ignores a field it does not know.
+  def handle_event("load_more_rows", params, socket) do
+    {:noreply, grow_section(socket, params["field"])}
   end
 
   # "New in Shopify" and per-kind media error lists — the two plain
-  # `<.load_more>` lists this page has (as opposed to `load_more_rows:`
-  # above, which grows a server-diffed field section). This floor's
-  # `<.load_more>` forwards `phx-value-*` from `rest` (phoenix_kit#798),
-  # so the media-errors list can carry its `kind` as an ordinary payload
-  # key instead of needing one event name per kind.
+  # `<.load_more>` lists this page has (as opposed to `load_more_rows`
+  # above, which grows a server-diffed field section). The media-errors
+  # list carries its `kind` as a payload key the same way.
   def handle_event("load_more_new_products", _params, socket) do
     {:noreply,
      assign(
@@ -1185,11 +1182,8 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
         count = field_change_count(socket, field)
         current = current_page(socket.assigns.page, field, count)
 
-        # A pending confirmation is scoped to the rows visible when it was
-        # opened (a row's or a selection's uuids belong to THAT page) — see
-        # the moduledoc's note that selection deliberately doesn't persist
-        # across pages. Paging away must not leave a modal open that could
-        # still confirm into a write for rows no longer on screen.
+        # A confirmation describes the rows visible when it was opened.
+        # Ask again after changing the set of loaded rows.
         socket
         |> assign(:page, Map.put(socket.assigns.page, field, current + 1))
         |> assign(:pending, nil)
@@ -1203,15 +1197,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     |> length()
   end
 
-  # `phx-value-field` is always rendered from a known `@sections` field
-  # (see the template), so this succeeds for any legitimate client
-  # interaction; a bogus/tampered event value fails closed to `nil`
-  # instead of crashing the LiveView process.
-  defp to_field(field_str) do
-    String.to_existing_atom(field_str)
-  rescue
-    ArgumentError -> nil
-  end
+  defp to_field(field_str), do: Map.get(@section_fields, field_str)
 
   # Core gates the Integrations pages on `integrations_system`, which is
   # independent of every `shop.*` key — a link to them shown to a
@@ -2587,8 +2573,9 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
                   id={"load-more-#{section.field}"}
                   loaded={length(section.rows)}
                   total={section.count}
-                  on_load_more={"load_more_rows:#{section.field}"}
+                  on_load_more="load_more_rows"
                   noun_plural={gettext("changes")}
+                  phx-value-field={section.field}
                 />
               </div>
             </div>
