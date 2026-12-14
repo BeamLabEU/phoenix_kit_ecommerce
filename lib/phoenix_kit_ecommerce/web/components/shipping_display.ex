@@ -332,11 +332,11 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
       {%Date{}, _bounds} ->
         {:date, date}
 
-      {nil, [min, max]} when is_integer(min) and is_integer(max) ->
-        days_bounds(min(min, max), max(min, max))
+      {nil, [first, second]} when is_integer(first) and is_integer(second) ->
+        days_bounds(min(first, second), max(first, second))
 
-      {nil, [min, max]} ->
-        days_bounds(min, max)
+      {nil, [low, high]} ->
+        days_bounds(low, high)
     end
   end
 
@@ -349,9 +349,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
     end
   end
 
-  defp days_bounds(min, max) when min in [0, nil] and is_nil(max), do: nil
-  defp days_bounds(0, max), do: {:days, nil, max}
-  defp days_bounds(min, max), do: {:days, min, max}
+  defp days_bounds(low, high) when low in [0, nil] and is_nil(high), do: nil
+  defp days_bounds(0, high), do: {:days, nil, high}
+  defp days_bounds(low, high), do: {:days, low, high}
 
   defp days_range(min, max) do
     ngettext("Delivery in %{min}–%{max} day", "Delivery in %{min}–%{max} days", max,
