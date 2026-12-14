@@ -54,7 +54,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   so the list never names a price the cell does not show.
 
   The state is the `:shipping_comparison` assign: `%{methods, tab, sort,
-  order, selected, choice, view}` (`choice`: the choices refused so far). Tab and sort events change nothing else and ask
+  order, selected, refused, view}` (`refused`: how many choices of method
+  the page refused so far). Tab and sort events change nothing else and ask
   nothing.
   """
 
@@ -142,7 +143,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   """
   @spec refused_choice(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
   def refused_choice(socket) do
-    socket |> put_state(choice: state(socket).choice + 1) |> refresh()
+    socket |> put_state(refused: state(socket).refused + 1) |> refresh()
   end
 
   @doc "The value of `phx-value-tab` of a group's button."
@@ -161,7 +162,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
         sort: :recommended,
         order: nil,
         selected: nil,
-        choice: 0,
+        refused: 0,
         view: nil
       }
   end
@@ -444,7 +445,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
       rows: rows,
       choice: Enum.find(rows, &(&1.selected? and &1.hidden?)),
       status: status(rows),
-      refused: state.choice
+      refused: state.refused
     }
   end
 
