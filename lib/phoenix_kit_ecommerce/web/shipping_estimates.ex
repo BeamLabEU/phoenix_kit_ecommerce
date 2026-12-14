@@ -58,9 +58,14 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
   another currency is shown in it without asking a carrier again.
 
   The selected method is not asked while the cart's own quote is current
-  (that quote is what its row shows). When that quote arrives for the same
-  key as the estimate shown before and the carrier's amounts differ, the
-  provider broke the promise of its `rate_scope`:
+  (that quote is what its row shows). A row of it that waits for a wave
+  (`:queued`, `:capped`, `:limited`) when the quote comes into effect is
+  dropped, and so is one being asked (`:loading`) when a newer wave stops
+  the one asking it: no wave would answer either. A row being asked keeps
+  its request in flight otherwise, and its answer is kept. Once the quote
+  is no longer in effect a dropped row is asked afresh. When that quote
+  arrives for the same key as the estimate shown before and the carrier's
+  amounts differ, the provider broke the promise of its `rate_scope`:
   `[:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]` is emitted once
   per key and page, and a warning is logged at most once an hour per method
   and service on a node (through `PhoenixKitEcommerce.Shipping.Cache`;
@@ -86,6 +91,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
   @row_timeout 5_000
   @mismatch_log_ttl :timer.hours(1)
   @waiting [:queued, :loading, :capped, :limited]
+  # Waiting for a wave to ask them; `:loading` rows are being asked.
+  @unasked [:queued, :capped, :limited]
 
   @doc "How many rows of a wave are asked at the same time."
   @spec max_concurrency() :: pos_integer()
@@ -212,6 +219,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
             {Map.put(acc, uuid, entry), true}
         end
       end)
+
+    # Its own quote is in effect: no wave asks a waiting row of it.
+    estimates = drop_bound(estimates, bound, @unasked)
 
     socket
     |> assign(:shipping_estimates, estimates)
@@ -342,12 +352,27 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
         page = self()
         locale = Gettext.get_locale(PhoenixKitEcommerce.Gettext)
 
+        # The wave in flight stops: a bound row it was asking would wait
+        # for ever.
         socket
         |> cancel_async(:shipping_estimates, {:shutdown, :superseded})
         |> start_async(:shipping_estimates, fn -> run_wave(page, rows, locale) end)
-        |> assign(:shipping_estimates, loading)
+        |> assign(:shipping_estimates, drop_bound(loading, bound, [:loading]))
         |> assign(:shipping_estimate_state, %{state | waves: [now | recent]})
         |> assign_rows()
+    end
+  end
+
+  # The selected row whose own quote is in effect is never in a wave: a row
+  # of it in one of `answers` would wait for ever, so it is dropped (and
+  # asked afresh once the quote is no longer in effect).
+  defp drop_bound(estimates, bound, answers) do
+    case estimates do
+      %{^bound => %{answer: answer}} ->
+        if answer in answers, do: Map.delete(estimates, bound), else: estimates
+
+      _none ->
+        estimates
     end
   end
 

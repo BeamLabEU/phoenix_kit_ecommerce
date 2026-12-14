@@ -739,6 +739,109 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
     end
   end
 
+  describe "the selected row's own quote" do
+    test "a row bound while still queued is asked once it is no longer bound", %{conn: conn} do
+      # The timer is fired by hand below, never by the clock.
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_delay, 60_000)
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+      assert %{answer: :queued} = estimates(view)[a.uuid]
+
+      # Its own quote comes into effect inside the debounce: no wave asks it,
+      # so it does not wait for one.
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      bind!(current_cart(view))
+      settle(view)
+      refute Map.has_key?(estimates(view), a.uuid)
+      fire_wave(view)
+      assert estimate_calls() == 1
+
+      # Another method chosen: the row is no longer bound and is asked.
+      view |> element("#checkout-shipping-method-#{b.uuid} input[type='radio']") |> render_click()
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-loading")
+
+      fire_wave(view)
+      assert estimate_calls() == 1
+      refute has_element?(view, "#{cell(a)}-loading")
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+    end
+
+    test "a row being asked when its own quote comes into effect keeps its answer, compared with the quote",
+         %{conn: conn} do
+      ref = attach_mismatch()
+      test = self()
+
+      stub!(:country, fn request, ctx ->
+        if request.destination.pickup_point,
+          do: {:ok, %Quote{amount: Decimal.new("9.00"), currency: ctx.currency}},
+          else: gated(test).(request, ctx)
+      end)
+
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      assert_receive {:quote_waiting, worker}, 5_000
+
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      bind!(current_cart(view))
+      # Not `settle/1`: it would wait for the wave the test holds.
+      _ = :sys.get_state(view.pid)
+      assert has_element?(view, "#{cell(a)}-amount")
+      assert %{answer: :loading} = estimates(view)[a.uuid]
+
+      log =
+        capture_log(fn ->
+          send(worker, :answer)
+          settle(view)
+        end)
+
+      assert {:ok, %Quote{}} = estimates(view)[a.uuid].answer
+      assert_received {^ref, %{count: 1}, %{estimate_amount: _, quote_amount: _}}
+      assert log =~ "rate_scope"
+      assert has_element?(view, "#{cell(a)}-amount", "9.00")
+    end
+
+    test "a wave that stops the one asking the bound row drops that row", %{conn: conn} do
+      test = self()
+
+      stub!(:country, fn request, ctx ->
+        if request.destination.pickup_point,
+          do: by_declared_value(request, ctx),
+          else: gated(test).(request, ctx)
+      end)
+
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+      first = for _ <- 1..2, do: assert_receive({:quote_waiting, worker}, 5_000) && worker
+
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      bind!(current_cart(view))
+      # Not `settle/1`: it would wait for the wave the test holds.
+      _ = :sys.get_state(view.pid)
+      assert has_element?(view, "#{cell(a)}-amount")
+      assert %{answer: :loading} = estimates(view)[a.uuid]
+
+      # The other row waits for a new wave, which stops the one in flight.
+      ref = make_ref()
+
+      :sys.replace_state(view.pid, fn %{socket: socket} = state ->
+        socket = put_in(socket.assigns.shipping_estimates[b.uuid].answer, :queued)
+        %{state | socket: put_in(socket.assigns.shipping_estimate_state.timer, {nil, ref})}
+      end)
+
+      send(view.pid, {:shipping_estimates_wave, ref})
+      assert_receive {:quote_waiting, second}, 5_000
+
+      # The bound row's request died with the old wave: it waits for nothing.
+      refute Map.has_key?(estimates(view), a.uuid)
+
+      for worker <- [second | first], do: send(worker, :answer)
+      settle(view)
+      assert has_element?(view, "#{cell(b)}-estimate", "2.50")
+      assert has_element?(view, "#{cell(a)}-amount", "2.50")
+    end
+  end
+
   # -- the cart page ----------------------------------------------------
 
   describe "the cart page" do
@@ -829,6 +932,19 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
     assert index && index > 0
     Enum.at(callers, index - 1)
   end
+
+  # The carrier calls for an estimate: one of the country carries no
+  # destination, a binding quote does.
+  defp estimate_calls(count \\ 0) do
+    receive do
+      {:stub_called, :quote, [request]} ->
+        estimate_calls(if(request.destination == %Destination{}, do: count + 1, else: count))
+    after
+      0 -> count
+    end
+  end
+
+  defp estimates(view), do: :sys.get_state(view.pid).socket.assigns.shipping_estimates
 
   defp estimate_state(view),
     do: :sys.get_state(view.pid).socket.assigns.shipping_estimate_state
