@@ -469,6 +469,18 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
       end
     end
 
+    test "punctuation attached to a word, and words after the city, still name it" do
+      for {name, city} <- [
+            {"Tallinn, Harju maakond", "Tallinn"},
+            {"Rīga (centrs)", "Rīga"},
+            {"Tartu linn", "Tartu"},
+            {"Kohtla-Järve 2", "Kohtla-Järve"},
+            {"Vilnius 1.", "Vilnius"}
+          ] do
+        assert DestinationSuggestion.names_city?(name, city), "#{name} did not name #{city}"
+      end
+    end
+
     test "a separator standing alone after more words names no city either" do
       refute DestinationSuggestion.names_city?("Narva linn /", "Narva")
       refute DestinationSuggestion.names_city?("Narva - linn", "Narva")
