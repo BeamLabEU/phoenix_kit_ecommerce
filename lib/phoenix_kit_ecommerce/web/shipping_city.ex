@@ -24,7 +24,11 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
   selected method's service comes from the page's snapshot, every other
   method's default from `PhoenixKitEcommerce.shipping_service_in_effect/2`,
   remembered per method, country and service (a lookup that fails counts as
-  no city for 30 s, then is asked again).
+  no city for 30 s, then is asked again). A lookup that timed out is also
+  remembered on the node for the provider and country, by the one service
+  lookup the estimates use too (`PhoenixKitEcommerce.shipping_estimate_requests/3`):
+  a hanging provider costs the field and the estimates together one timeout
+  per 30 s.
 
   Assigns `:shipping_city`: `%{shown?, value, draft, error, country,
   country_name, suggestion, memo, dropped}`; `suggestion` is what the pages pass to
