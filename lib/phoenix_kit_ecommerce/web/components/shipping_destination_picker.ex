@@ -978,7 +978,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   defp pick_locality(socket, locality) do
     case store_locality(drop_suggestion(socket), locality, :manual) do
       {:ok, socket} -> {:noreply, socket}
-      {:error, :stale} -> {:noreply, recheck(socket)}
+      {:error, :stale} -> {:noreply, refused_as_stale(socket)}
       {:error, reason} -> {:noreply, assign(socket, save_error: save_error(reason))}
     end
   end
@@ -1020,14 +1020,20 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   # The destination is complete: store it and close the editor. The quote
   # starts when the parent passes the new cart down (`maybe_auto_quote/1`).
   # Refused as stale (the cart moved to another country, method or service
-  # meanwhile), the parent looks again, as for a refused service choice.
+  # meanwhile), see `refused_as_stale/1`.
   defp save_complete(socket, %Destination{} = destination) do
     case Shop.pick_shipping_destination(socket.assigns.cart, destination) do
       {:ok, _cart} -> {:noreply, stop_editing(socket)}
-      {:error, :stale} -> {:noreply, recheck(socket)}
+      {:error, :stale} -> {:noreply, refused_as_stale(socket)}
       {:error, reason} -> {:noreply, assign(socket, save_error: save_error(reason))}
     end
   end
+
+  # A save refused as stale: the cart moved on (another tab, say) and this
+  # page may not have heard of it yet. The shopper is told, and the parent
+  # looks again, as for a refused service choice.
+  defp refused_as_stale(socket),
+    do: socket |> assign(save_error: save_error(:stale)) |> recheck()
 
   defp stop_editing(socket) do
     socket |> cancel_lookups() |> reset_editor() |> assign(editing: false)
@@ -1110,6 +1116,12 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
   defp save_error(:invalid_destination),
     do: gettext("These delivery details are too long or not valid. Please shorten them.")
+
+  defp save_error(:stale),
+    do:
+      gettext(
+        "Your delivery details changed in another window. Please reload the page and choose again."
+      )
 
   defp save_error(_reason),
     do: gettext("The delivery details could not be saved. Please try again.")

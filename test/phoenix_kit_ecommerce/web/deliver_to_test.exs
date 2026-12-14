@@ -492,7 +492,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       assert has_element?(view, "#checkout-deliver-to-input[value='Tartu']")
     end
 
-    test "a refused save of a picker whose cart moved on rechecks instead of failing",
+    test "a refused save of a picker whose cart moved on says so and rechecks",
          %{conn: conn} do
       stub!(%{localities: by_name([@springfield, @kyiv])})
       {conn, cart, _method} = cart_session(conn)
@@ -508,12 +508,12 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       view |> element(ps("locality-option-L2")) |> render_click()
       settle(view)
 
-      refute has_element?(view, ps("save-error"))
+      assert has_element?(view, ps("save-error"), "changed in another window")
       assert count_calls(:services) > 0
       assert Shop.cart_shipping_destination(reload(cart)) == nil
     end
 
-    test "a refused save of a point rechecks instead of failing", %{conn: conn} do
+    test "a refused save of a point says so and rechecks", %{conn: conn} do
       stub!(%{localities: by_name([@springfield, @kyiv])})
       {conn, cart, _method} = cart_session(conn)
       {:ok, view, _html} = live(conn, "/checkout")
@@ -528,7 +528,7 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       view |> element(ps("point-P1")) |> render_click()
       settle(view)
 
-      refute has_element?(view, ps("save-error"))
+      assert has_element?(view, ps("save-error"), "changed in another window")
       assert count_calls(:services) > 0
       assert Shop.cart_shipping_destination(reload(cart)).pickup_point == nil
     end
