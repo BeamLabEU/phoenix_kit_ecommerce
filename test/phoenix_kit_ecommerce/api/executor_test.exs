@@ -16,19 +16,6 @@ defmodule PhoenixKitEcommerce.API.ExecutorTest do
 
   @moduletag :catalogue_api
 
-  @compile {:no_warn_undefined,
-            [
-              PhoenixKit.API.Auth,
-              PhoenixKit.API.Executor,
-              PhoenixKit.API.Keys,
-              PhoenixKit.API.Keys.Cache,
-              PhoenixKit.Cache,
-              PhoenixKit.Cache.Registry,
-              PhoenixKit.Users.Auth.Scope,
-              PhoenixKit.Users.Permissions,
-              PhoenixKit.Users.Roles
-            ]}
-
   import Plug.Conn
 
   alias PhoenixKit.API.Auth

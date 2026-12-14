@@ -8,10 +8,6 @@ defmodule PhoenixKitEcommerce.API.CartApiTest do
   # async: false - settings, the key-less public buckets and the signing secret are shared.
   use PhoenixKitEcommerce.DataCase, async: false
 
-  # Core's API modules exist only in the core that carries the shop API; this file is
-  # compiled (and its tests excluded) against a core that has none.
-  @compile {:no_warn_undefined, [PhoenixKit.API.Idempotency, PhoenixKit.API.Validator]}
-
   import PhoenixKitEcommerce.CartApiFixtures
 
   alias PhoenixKit.API.Idempotency

@@ -89,7 +89,12 @@ defmodule PhoenixKitEcommerce.Cart do
     field :converted_at, :utc_datetime
     field :merged_into_cart_uuid, UUIDv7
 
-    has_many :items, CartItem, foreign_key: :cart_uuid, references: :uuid
+    # Keep cart rows and their cross-sells in the same order as API.CartView,
+    # including when several lines were added in the same second.
+    has_many :items, CartItem,
+      foreign_key: :cart_uuid,
+      references: :uuid,
+      preload_order: [asc: :inserted_at, asc: :uuid]
 
     timestamps(type: :utc_datetime)
   end

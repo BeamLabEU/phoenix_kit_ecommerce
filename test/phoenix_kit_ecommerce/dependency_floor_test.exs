@@ -26,6 +26,31 @@ defmodule PhoenixKitEcommerce.DependencyFloorTest do
     assert macro_exported?(PhoenixKitWeb.Live.UrlState, :__using__, 1)
   end
 
+  test "the phoenix_kit floor names languages" do
+    # The translation tabs, the product preview switcher and the order-email
+    # language menu call `Languages.display_name/2` directly; it arrived in
+    # core 3.12. Below it every one of those pages raises on render.
+    assert Code.ensure_loaded?(PhoenixKit.Modules.Languages)
+    assert function_exported?(PhoenixKit.Modules.Languages, :display_name, 2)
+  end
+
+  test "the phoenix_kit floor declares the callbacks this module marks @impl" do
+    # An `@impl` for a callback core does not declare is a compile warning,
+    # which fails a host that builds with --warnings-as-errors.
+    callbacks = PhoenixKit.Module.behaviour_info(:callbacks)
+
+    for callback <- [
+          api_tools: 0,
+          api_problems: 0,
+          oban_crons: 0,
+          notification_types: 0,
+          handoff_snapshot: 1,
+          handoff_apply: 2
+        ] do
+      assert callback in callbacks, "#{inspect(callback)} is not a PhoenixKit.Module callback"
+    end
+  end
+
   test "the phoenix_kit floor ships the runtime migration-version accessor" do
     # `payment_option_column_available?/0` asks core, at runtime, whether the
     # host has migrated past V162. Its rescue clause fails closed, so an

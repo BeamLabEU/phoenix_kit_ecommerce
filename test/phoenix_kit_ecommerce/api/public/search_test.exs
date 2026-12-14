@@ -3,12 +3,9 @@ defmodule PhoenixKitEcommerce.API.Public.SearchTest do
   The two search handlers, called the way the executor calls them:
   `apply(Search, :search_products, [input, ctx])`.
 
-  Needs a core with the shop API (`PhoenixKit.API.Actor`, `Validator`).
   `async: false`: Billing's currency cache is node-global.
   """
   use PhoenixKitEcommerce.DataCase, async: false
-
-  @compile {:no_warn_undefined, PhoenixKit.API.Validator}
 
   import ExUnit.CaptureLog
   import PhoenixKitEcommerce.SearchFixtures
@@ -32,9 +29,7 @@ defmodule PhoenixKitEcommerce.API.Public.SearchTest do
 
     Map.merge(
       %{
-        # struct/2, not a %Actor{} literal: a literal is expanded at compile time
-        # and fails the whole test run on a core without PhoenixKit.API.Actor.
-        actor: struct(Actor, kind: :anonymous, ip: ip),
+        actor: %Actor{kind: :anonymous, ip: ip},
         scopes: [],
         audience: :public,
         language: "en",

@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.MixProject do
   use Mix.Project
 
-  @version "0.17.0"
+  @version "0.18.0"
   @source_url "https://github.com/BeamLabEU/phoenix_kit_ecommerce"
 
   def project do
@@ -102,13 +102,16 @@ defmodule PhoenixKitEcommerce.MixProject do
 
   defp deps do
     [
-      # PhoenixKit core. Floor 3.5.0, the ecosystem-wide minimum; it carries
-      # everything this module calls (the `file_references/0` and
-      # `expected_schema/0` callbacks, the public API tool registry, the
-      # `ImageProcessor` limits, `PhoenixKitWeb.Actor`, `Activity.log/3`).
-      # Patch-precise floor in the compound form, so the ceiling stays open
-      # through every core 3.x (see test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.5.0 and < 4.0.0"),
+      # PhoenixKit core. Floor 3.12.0: the storefront and the admin forms name
+      # a language through `Languages.display_name/2`, which no older core
+      # has, and the `handoff_snapshot/1` / `handoff_apply/2` callbacks are
+      # declared from 3.8. It carries everything else this module calls too
+      # (the `file_references/0` and `expected_schema/0` callbacks, the public
+      # API tool registry, the `ImageProcessor` limits, `PhoenixKitWeb.Actor`,
+      # `Activity.log/3`). Patch-precise floor in the compound form, so the
+      # ceiling stays open through every core 3.x (see
+      # test/core_pin_conformance_test.exs).
+      pk_dep(:phoenix_kit, ">= 3.12.0 and < 4.0.0"),
 
       # Gettext for per-module i18n of sidebar tab labels.
       {:gettext, "~> 1.0"},

@@ -47,8 +47,6 @@ defmodule PhoenixKitEcommerce.API.CartStockTest do
     answer
   end
 
-  defp by_id(answer), do: Map.new(answer.results, &{&1[:id] || &1.ref, &1})
-
   test "a new line above the stock is its own error and the others go on", ctx do
     answer = set(ctx, [{ctx.vase, 4}, {ctx.plate, 2}])
 

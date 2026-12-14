@@ -24,17 +24,11 @@ defmodule PhoenixKitEcommerce.Web.Carts do
   end
 
   defp do_mount(_params, _session, socket) do
-    {carts, total} = Shop.list_carts_with_count(per_page: @per_page)
-
+    # handle_params loads the requested page after the permission check.
     socket =
       socket
       |> assign_shop_trail(gettext("Carts"))
-      |> assign(:carts, carts)
-      |> assign(:total, total)
-      |> assign(:page, 1)
       |> assign(:per_page, @per_page)
-      |> assign(:status_filter, nil)
-      |> assign(:search, "")
 
     {:ok, socket}
   end
@@ -121,7 +115,7 @@ defmodule PhoenixKitEcommerce.Web.Carts do
             <%!-- Search --%>
             <div class="flex-1">
               <label class="label"><span class="fieldset-legend">{gettext("Search")}</span></label>
-              <form phx-submit="search" phx-change="search">
+              <form id="shop-carts-search" phx-auto-recover="ignore" phx-submit="search" phx-change="search">
                 <input
                   type="text"
                   name="search"
@@ -136,18 +130,19 @@ defmodule PhoenixKitEcommerce.Web.Carts do
             <%!-- Status Filter --%>
             <div class="w-full lg:w-48">
               <label class="label"><span class="fieldset-legend">{gettext("Status")}</span></label>
-              <select
-                class="select w-full focus:select-primary"
-                phx-change="filter_status"
-                name="status"
-              >
-                <option value="" selected={is_nil(@status_filter)}>{gettext("All Status")}</option>
-                <option value="active" selected={@status_filter == "active"}>{gettext("Active")}</option>
-                <option value="converted" selected={@status_filter == "converted"}>{gettext("Converted")}</option>
-                <option value="abandoned" selected={@status_filter == "abandoned"}>{gettext("Abandoned")}</option>
-                <option value="expired" selected={@status_filter == "expired"}>{gettext("Expired")}</option>
-                <option value="merged" selected={@status_filter == "merged"}>{gettext("Merged")}</option>
-              </select>
+              <form id="shop-carts-status" phx-auto-recover="ignore" phx-change="filter_status">
+                <select
+                  class="select w-full focus:select-primary"
+                  name="status"
+                >
+                  <option value="" selected={is_nil(@status_filter)}>{gettext("All Status")}</option>
+                  <option value="active" selected={@status_filter == "active"}>{gettext("Active")}</option>
+                  <option value="converted" selected={@status_filter == "converted"}>{gettext("Converted")}</option>
+                  <option value="abandoned" selected={@status_filter == "abandoned"}>{gettext("Abandoned")}</option>
+                  <option value="expired" selected={@status_filter == "expired"}>{gettext("Expired")}</option>
+                  <option value="merged" selected={@status_filter == "merged"}>{gettext("Merged")}</option>
+                </select>
+              </form>
             </div>
           </div>
         </div>

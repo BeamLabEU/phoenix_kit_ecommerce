@@ -308,7 +308,7 @@ defmodule PhoenixKitEcommerce.Web.Products do
             <%!-- Search --%>
             <div class="lg:col-span-2">
               <label class="label"><span class="fieldset-legend">{gettext("Search")}</span></label>
-              <form phx-submit="search" phx-change="search">
+              <form id="shop-products-search" phx-auto-recover="ignore" phx-submit="search" phx-change="search">
                 <input
                   type="text"
                   name="search"
@@ -323,7 +323,7 @@ defmodule PhoenixKitEcommerce.Web.Products do
             <%!-- Status Filter --%>
             <div>
               <label class="label"><span class="fieldset-legend">{gettext("Status")}</span></label>
-              <form phx-change="filter_status">
+              <form id="shop-products-status" phx-auto-recover="ignore" phx-change="filter_status">
                 <select class="select w-full focus:select-primary" name="status">
                   <option value="" selected={is_nil(@status_filter)}>{gettext("All Status")}</option>
                   <option value="active" selected={@status_filter == "active"}>{gettext("Active")}</option>
@@ -336,7 +336,7 @@ defmodule PhoenixKitEcommerce.Web.Products do
             <%!-- Type Filter --%>
             <div>
               <label class="label"><span class="fieldset-legend">{gettext("Type")}</span></label>
-              <form phx-change="filter_type">
+              <form id="shop-products-type" phx-auto-recover="ignore" phx-change="filter_type">
                 <select class="select w-full focus:select-primary" name="type">
                   <option value="" selected={is_nil(@type_filter)}>{gettext("All Types")}</option>
                   <option value="physical" selected={@type_filter == "physical"}>{gettext("Physical")}</option>
@@ -348,7 +348,7 @@ defmodule PhoenixKitEcommerce.Web.Products do
             <%!-- Category Filter --%>
             <div>
               <label class="label"><span class="fieldset-legend">{gettext("Category")}</span></label>
-              <form phx-change="filter_category">
+              <form id="shop-products-category" phx-auto-recover="ignore" phx-change="filter_category">
                 <select class="select w-full focus:select-primary" name="category">
                   <option value="" selected={is_nil(@category_filter)}>{gettext("All Categories")}</option>
                   <%= for category <- @categories do %>

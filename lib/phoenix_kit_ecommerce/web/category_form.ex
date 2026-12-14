@@ -823,6 +823,7 @@ defmodule PhoenixKitEcommerce.Web.CategoryForm do
             </h3>
 
             <.form
+              id="shop-category-option-form"
               for={%{}}
               phx-change="validate_opt_form"
               phx-submit="save_category_option"

@@ -12,7 +12,6 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity
-  alias PhoenixKitEcommerce.LanguageNames
   alias PhoenixKitEcommerce.Options
   alias PhoenixKitEcommerce.Policy
   alias PhoenixKitEcommerce.SelectedSpecs
@@ -53,7 +52,7 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
     product_seo_description = Translations.get(product, :seo_description, default_lang)
 
     # Get enabled languages for preview switcher
-    available_languages = get_available_languages()
+    available_languages = get_available_languages(default_lang)
 
     # Get all images for the gallery
     all_images = get_all_product_images(product)
@@ -218,6 +217,8 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
                     phx-click="switch_preview_language"
                     phx-value-language={lang.code}
                     title={lang.name}
+                    aria-label={lang.name}
+                    aria-pressed={to_string(lang.code == @current_language)}
                     class={[
                       "join-item btn btn-sm",
                       if(lang.code == @current_language, do: "btn-primary", else: "btn-ghost")
@@ -855,26 +856,26 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
     Helpers.format_price(value, currency)
   end
 
-  # Get available languages for preview switcher
-  defp get_available_languages do
+  defp get_available_languages(default_lang) do
     case Languages.get_enabled_languages() do
       [] ->
-        # Fallback to default language when no languages enabled
-        [%{code: Translations.default_language(), base: "en", flag: "🇺🇸", name: "English"}]
+        # A single-language shop can store content under a base code ("fr")
+        # while core knows the full locale ("fr-FR") for the name and flag.
+        [preview_language(%{code: Languages.primary_language_code()}, default_lang, [])]
 
       enabled ->
-        Enum.map(enabled, fn lang ->
-          code = lang.code
-          base = DialectMapper.extract_base(code)
-          predefined = Languages.get_predefined_language(code)
-
-          %{
-            code: code,
-            base: base,
-            flag: (predefined && predefined.flag) || "🌐",
-            name: LanguageNames.display_name(lang, alongside: enabled) || code
-          }
-        end)
+        Enum.map(enabled, &preview_language(&1, &1.code, enabled))
     end
+  end
+
+  defp preview_language(lang, code, enabled) do
+    predefined = Languages.get_predefined_language(lang.code)
+
+    %{
+      code: code,
+      base: DialectMapper.extract_base(code),
+      flag: (predefined && predefined.flag) || "🌐",
+      name: Languages.display_name(lang, alongside: enabled) || code
+    }
   end
 end

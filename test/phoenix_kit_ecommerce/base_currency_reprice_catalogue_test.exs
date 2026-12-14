@@ -954,7 +954,7 @@ defmodule PhoenixKitEcommerce.BaseCurrencyRepriceCatalogueTest do
 
     test "a shop catalogue permanently deleted after the name lookup refuses with :no_shop_catalogue instead of repricing a phantom" do
       {:ok, shop} = APIFixtures.create_shop_catalogue()
-      item = create_item!(shop, %{base_price: Decimal.new("100.00")}, %{"currency" => "USD"})
+      create_item!(shop, %{base_price: Decimal.new("100.00")}, %{"currency" => "USD"})
       test = self()
 
       # Fires on the name lookup itself (the first catalogues-table SELECT

@@ -207,16 +207,12 @@ defmodule PhoenixKitEcommerce.Services.ImageDownloaderTest do
   end
 
   describe "a content type the server made up" do
-    import ExUnit.CaptureLog, only: [capture_log: 1]
+    import ExUnit.CaptureLog, only: [capture_log: 2]
 
     test "reaches the log cut short and printable, and the answer keeps the type" do
       type = "text/\e[31m\t\x7f" <> String.duplicate("a", 3000)
 
-      Req.Test.stub(@stub, fn conn ->
-        conn |> Plug.Conn.put_resp_header("content-type", type) |> Plug.Conn.send_resp(200, "x")
-      end)
-
-      log = capture_log(fn -> assert {:error, {:invalid_content_type, _}} = download() end)
+      log = invalid_type_log(type)
 
       assert log =~ "Invalid content type for image download: text/?[31m??aaaa"
       refute log =~ String.duplicate("a", 200)
@@ -228,16 +224,23 @@ defmodule PhoenixKitEcommerce.Services.ImageDownloaderTest do
     test "combining marks do not get past the cap" do
       type = "text/a" <> String.duplicate("\u0301", 4000)
 
-      Req.Test.stub(@stub, fn conn ->
-        conn |> Plug.Conn.put_resp_header("content-type", type) |> Plug.Conn.send_resp(200, "x")
-      end)
-
-      log = capture_log(fn -> assert {:error, {:invalid_content_type, ^type}} = download() end)
+      log = invalid_type_log(type)
 
       assert [_, logged] = Regex.run(~r/Invalid content type for image download: (\S+)/, log)
       assert byte_size(logged) <= 80
       assert String.starts_with?(logged, "text/a?")
       refute log =~ "\u0301"
+    end
+
+    defp invalid_type_log(type) do
+      Req.Test.stub(@stub, fn conn ->
+        conn |> Plug.Conn.put_resp_header("content-type", type) |> Plug.Conn.send_resp(200, "x")
+      end)
+
+      # Keep the logger's own ANSI escapes out of the value under test.
+      capture_log([colors: [enabled: false]], fn ->
+        assert {:error, {:invalid_content_type, ^type}} = download()
+      end)
     end
 
     defp download, do: ImageDownloader.download_image(@url, opts())
