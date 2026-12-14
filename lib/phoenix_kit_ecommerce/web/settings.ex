@@ -82,8 +82,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       |> assign(:category_display_mode, Helpers.category_display())
       |> assign(:related_fallback, RelatedProducts.fallback() == :category)
       |> assign(:related_limit, RelatedProducts.limit())
-      |> assign(:show_cart_bar, get_show_cart_bar())
-      |> assign(:show_admin_edit_button, get_show_admin_edit_button())
+      |> assign(:show_cart_bar, Helpers.cart_bar_enabled?())
+      |> assign(:show_admin_edit_button, Helpers.admin_edit_button_enabled?())
       |> assign(:show_index_breadcrumbs, Helpers.index_breadcrumbs_enabled?())
       |> assign(:storefront_filters, storefront_filters)
       |> assign(:discovered_options, discovered_options)
@@ -215,14 +215,6 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
   defp get_category_icon_mode do
     Settings.get_setting_cached("shop_category_icon_mode", "none")
-  end
-
-  defp get_show_cart_bar do
-    Settings.get_setting_cached("shop_show_cart_bar", "true") == "true"
-  end
-
-  defp get_show_admin_edit_button do
-    Settings.get_setting_cached("shop_show_admin_edit_button", "false") == "true"
   end
 
   defp get_sidebar_show_categories do
@@ -1743,6 +1735,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
             <%!-- Storefront cart bar --%>
             <.setting_toggle
+              id="toggle-shop-show-cart-bar"
               title={gettext("Show the storefront cart bar")}
               description={
                 gettext(
@@ -2871,6 +2864,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
     case Settings.update_setting("shop_show_cart_bar", value_str) do
       {:ok, _} ->
+        Activity.log("shop.cart_bar_changed",
+          actor_uuid: Activity.actor_uuid(socket),
+          actor_role: Activity.actor_role(socket),
+          resource_type: "setting",
+          metadata: %{"show_cart_bar" => new_value}
+        )
+
         {:noreply,
          socket
          |> assign(:show_cart_bar, new_value)
@@ -2893,6 +2893,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
     case Settings.update_setting("shop_show_admin_edit_button", value_str) do
       {:ok, _} ->
+        Activity.log("shop.admin_edit_button_changed",
+          actor_uuid: Activity.actor_uuid(socket),
+          actor_role: Activity.actor_role(socket),
+          resource_type: "setting",
+          metadata: %{"show_admin_edit_button" => new_value}
+        )
+
         {:noreply,
          socket
          |> assign(:show_admin_edit_button, new_value)
