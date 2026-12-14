@@ -777,8 +777,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
              method,
              socket.assigns.cart.shipping_country
            ) do
-      {:ok, cart} -> {:noreply, put_cart(socket, cart)}
-      _ -> {:noreply, socket}
+      {:ok, cart} ->
+        {:noreply, put_cart(socket, cart)}
+
+      # Not listed any more, or not saved: the flash changes the page, so the
+      # radio the shopper clicked is patched back to the selection.
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("Failed to set shipping method"))}
     end
   end
 

@@ -173,7 +173,9 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
           {:noreply, put_flash(socket, :error, gettext("Failed to set shipping method"))}
       end
     else
-      {:noreply, socket}
+      # Not listed any more: the flash changes the page, so the radio the
+      # shopper clicked is patched back to the selection.
+      {:noreply, put_flash(socket, :error, gettext("Failed to set shipping method"))}
     end
   end
 

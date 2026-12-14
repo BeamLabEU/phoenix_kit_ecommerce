@@ -173,6 +173,37 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
       refute has_element?(view, "#checkout-shipping-choice")
     end
 
+    test "choosing across tabs and back leaves exactly one radio checked", %{conn: conn} do
+      pickup = method!(price: "2.00")
+      courier = method!(price: "6.00", service: "courier")
+      {:ok, view} = to_shipping_step(conn, selected: pickup)
+      settle(view)
+
+      for method <- [courier, pickup] do
+        view |> element("#checkout-shipping-method-#{method.uuid} input") |> render_click()
+        settle(view)
+
+        assert checked_radios(view, "checkout") == [method.uuid]
+        assert current_cart(view).shipping_method_uuid == method.uuid
+      end
+    end
+
+    test "a method that can no longer be chosen says so, and keeps the selection", %{conn: conn} do
+      pickup = method!(price: "2.00")
+      _courier = method!(price: "6.00", service: "courier")
+      {:ok, view} = to_shipping_step(conn, selected: pickup)
+      settle(view)
+      refute has_element?(view, "#test-flash-error")
+
+      # A method no longer listed (an admin turned it off since the list
+      # rendered): the page changes, so the radios are patched back.
+      render_click(view, "select_checkout_shipping", %{"method_uuid" => UUIDv7.generate()})
+
+      assert has_element?(view, "#test-flash-error", "Failed to set shipping method")
+      assert checked_radios(view, "checkout") == [pickup.uuid]
+      assert current_cart(view).shipping_method_uuid == pickup.uuid
+    end
+
     test "the selected method in a hidden tab: a line names it, and a button shows its tab",
          %{conn: conn} do
       _pickup = method!(price: "2.00")
@@ -625,6 +656,21 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
       view |> element("#cart-shipping-method-#{p2.uuid} input") |> render_click()
       assert query_count(queries) > 0
     end
+
+    test "a method that can no longer be chosen says so, and keeps the selection", %{conn: conn} do
+      _pickup = method!(price: "2.00")
+      courier = method!(price: "6.00", service: "courier")
+      conn = cart_session(conn, selected: courier, country: "US")
+      {:ok, view, _html} = live(conn, "/cart")
+      settle(view)
+      refute has_element?(view, "#test-flash-error")
+
+      render_click(view, "select_shipping", %{"method_uuid" => UUIDv7.generate()})
+
+      assert has_element?(view, "#test-flash-error", "Failed to set shipping method")
+      assert checked_radios(view, "cart") == [courier.uuid]
+      assert current_cart(view).shipping_method_uuid == courier.uuid
+    end
   end
 
   # -- helpers ----------------------------------------------------------
@@ -784,6 +830,15 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
   end
 
   defp current_cart(_view), do: Shop.get_cart!(Process.get(:cart_uuid))
+
+  # The methods whose radio is checked, of every group.
+  defp checked_radios(view, prefix) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("##{prefix}-shipping-method-list input[type='radio'][checked]")
+    |> LazyHTML.attribute("value")
+  end
 
   defp settle(view) do
     for _round <- 1..3 do
