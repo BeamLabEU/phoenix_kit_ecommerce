@@ -12,7 +12,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
       cart, the methods or the locale changed; an event that changes none of
       them reads nothing. The scope of each method's service is remembered
       per method, country, service and locale (a failed lookup for 30
-      seconds). A page that stops listing the methods (another checkout
+      seconds), and a lookup that timed out for the provider and country,
+      on the node, for every method, page and field that looks a service up
+      (`PhoenixKitEcommerce.shipping_estimate_requests/3`). A page that stops listing the methods (another checkout
       step) keeps the answered rows, so listing them again asks nothing for
       the keys that did not change.
     * **Debounce.** Rows whose key changed show a skeleton, and one wave of

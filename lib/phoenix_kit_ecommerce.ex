@@ -5311,10 +5311,11 @@ defmodule PhoenixKitEcommerce do
   returned and a method is looked up again only when the method, the
   country, the service or the locale changed. A failed lookup (a timeout, a
   provider that is down) is remembered for 30 seconds: the method gets no
-  estimate meanwhile. A lookup that timed out is remembered for the
-  provider and the country, so none of that provider's methods is looked up
-  there meanwhile: a hanging provider costs one timeout per 30 seconds,
-  however many methods it prices, not one per method or per call.
+  estimate meanwhile. A lookup that timed out is also remembered on the
+  node for the provider and the country (through `Shipping.Cache`), so no
+  lookup of that provider is made there meanwhile, for any of its methods,
+  on any page: a hanging provider costs one timeout per 30 seconds, not
+  one per method, call or page.
 
   A method gets one when it is priced by a carrier, the cart ships something
   to a country the provider serves, the method is neither free for the cart
@@ -5398,12 +5399,10 @@ defmodule PhoenixKitEcommerce do
   defp estimate_scope(method, country, service_key, scopes) do
     locale = Gettext.get_locale(PhoenixKitEcommerce.Gettext)
     memo_key = {method.uuid, method.updated_at, country, service_key, locale}
-    # A timeout says the provider hangs, whichever of its methods asked.
-    provider_key = {:timed_out, CartQuote.provider(method), country, locale}
     now = System.monotonic_time(:millisecond)
 
     cond do
-      failed_recently?(scopes, provider_key, now) or failed_recently?(scopes, memo_key, now) ->
+      failed_recently?(scopes, memo_key, now) ->
         {nil, scopes}
 
       match?({:ok, scope} when not is_tuple(scope), Map.fetch(scopes, memo_key)) ->
@@ -5416,10 +5415,6 @@ defmodule PhoenixKitEcommerce do
 
           {:ok, nil, _context} ->
             {nil, Map.put(scopes, memo_key, nil)}
-
-          {:error, :timeout} ->
-            {nil,
-             scopes |> Map.put(memo_key, {:failed, now}) |> Map.put(provider_key, {:failed, now})}
 
           {:error, _reason} ->
             {nil, Map.put(scopes, memo_key, {:failed, now})}
@@ -5741,7 +5736,24 @@ defmodule PhoenixKitEcommerce do
   # `{:ok, service | nil, context}` (`nil`: the provider has no services to
   # choose from) or `{:error, reason}`. `service` is the key of the service in
   # effect for the cart.
+  #
+  # A lookup that timed out says the provider hangs, whichever of its methods
+  # asked: no lookup of that provider in that country is made for
+  # `Shipping.Cache.ttl(:negative)` (30 s) on this node, whatever page or
+  # field asks; each gets `{:error, :timeout}` at once. Only the timeout is
+  # remembered here (`0`: no answer is). Without the cache process, every
+  # lookup is made.
   defp shipping_service(method, country, service) do
+    Shipping.Cache.fetch(
+      {:shipping_lookup_timed_out, CartQuote.provider(method), country},
+      0,
+      fn -> look_up_shipping_service(method, country, service) end,
+      negative_ttl: Shipping.Cache.ttl(:negative),
+      cacheable_error?: &(&1 == :timeout)
+    )
+  end
+
+  defp look_up_shipping_service(method, country, service) do
     context =
       Shipping.context(method,
         credentials: nil,
