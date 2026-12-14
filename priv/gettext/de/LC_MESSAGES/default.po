@@ -6370,7 +6370,7 @@ msgstr "Standardpaket aktualisiert"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:376
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1349
-#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:267
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:277
 #, elixir-autogen, elixir-format
 msgid "Deliver to"
 msgstr "Liefern an"
@@ -6521,7 +6521,7 @@ msgstr "Für diese Suche wurden keine Abholstellen gefunden."
 msgid "No rounding"
 msgstr "Keine Rundung"
 
-#: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:522
+#: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:523
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1799
 #, elixir-autogen, elixir-format
 msgid "No. %{number}"
@@ -6703,7 +6703,7 @@ msgstr "Der Versanddienstleister hat nicht rechtzeitig geantwortet. Bitte versuc
 msgid "The carrier does not accept this delivery place. Please choose another one."
 msgstr "Der Versanddienstleister akzeptiert diesen Lieferort nicht. Bitte wählen Sie einen anderen."
 
-#: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:402
+#: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:403
 #, elixir-autogen, elixir-format
 msgid "The carrier rate is unavailable at the moment, the standard price applies."
 msgstr "Der Tarif des Versanddienstleisters ist derzeit nicht verfügbar, es gilt der Standardpreis."
@@ -7552,7 +7552,7 @@ msgstr "Prozentualen Aufschlag für jeden Wert festlegen (0 für keine Änderung
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Preisaufschlag für jeden Wert festlegen (0 für keine Änderung)"
 
-#: lib/phoenix_kit_ecommerce.ex:7353
+#: lib/phoenix_kit_ecommerce.ex:7369
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Versand: %{method}"
@@ -9197,22 +9197,23 @@ msgstr "Wenn aktiviert, übergibt eine Shop-Bestellung dem Lager eine Zeile je A
 msgid "Calculating delivery prices..."
 msgstr "Versandpreise werden berechnet …"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:151
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:161
 #, elixir-autogen, elixir-format
 msgid "Please enter the name of a city (up to %{count} characters)."
 msgstr "Bitte geben Sie den Namen einer Stadt ein (bis zu %{count} Zeichen)."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:139
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:149
 #, elixir-autogen, elixir-format
 msgid "The city could not be saved. Please try again."
 msgstr "Die Stadt konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:268
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:278
 #, elixir-autogen, elixir-format
 msgid "Your city"
 msgstr "Ihre Stadt"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1122
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:142
 #, elixir-autogen, elixir-format
 msgid "Your delivery details changed in another window. Please reload the page and choose again."
 msgstr "Ihre Lieferangaben wurden in einem anderen Fenster geändert. Bitte laden Sie die Seite neu und wählen Sie erneut."

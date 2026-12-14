@@ -269,6 +269,19 @@ defmodule PhoenixKitEcommerce.Web.DeliverToTest do
       refute Map.has_key?(reload(cart).metadata, "shipping_city")
     end
 
+    test "a city typed in a tab whose cart moved to another country says so", %{conn: conn} do
+      {conn, cart, _method} = cart_session(conn)
+      {:ok, view, _html} = live(conn, "/checkout")
+      to_shipping_step_with(view, %{})
+
+      # Another tab moved the cart; its broadcast has not reached this one.
+      Repo.update_all(from(c in Cart, where: c.uuid == ^cart.uuid), set: [shipping_country: "CA"])
+      view |> form("#checkout-deliver-to-form", %{"city" => "Kyiv"}) |> render_submit()
+
+      assert has_element?(view, "#checkout-deliver-to-error", "changed in another window")
+      refute Map.has_key?(reload(cart).metadata, "shipping_city")
+    end
+
     test "a failed service lookup hides the field only until the carrier answers again",
          %{conn: conn} do
       {conn, _cart, _method} = cart_session(conn)

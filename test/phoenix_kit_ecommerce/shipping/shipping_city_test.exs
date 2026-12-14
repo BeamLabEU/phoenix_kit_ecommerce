@@ -179,6 +179,28 @@ defmodule PhoenixKitEcommerce.Shipping.ShippingCityTest do
       assert Shop.cart_shipping_city(cart) == "TALLINN"
     end
 
+    test "a place whose provider name holds invisible characters is in the same city" do
+      cart = cart_with!(method!())
+      shy = %Locality{id: "T1", name: "Tal\u00ADlinn"}
+      {:ok, cart} = Shop.set_cart_shipping_destination(cart, point("P1", shy))
+
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+
+      assert %PickupPoint{id: "P1"} = Shop.cart_shipping_destination(cart).pickup_point
+    end
+
+    test "a city typed in a tab whose cart moved to another country is refused" do
+      cart = cart_with!(method!())
+      {:ok, _other_tab} = Shop.set_cart_shipping_country(cart, "LV")
+
+      assert {:error, :stale} = Shop.set_cart_shipping_city(cart, "Tallinn")
+      refute Map.has_key?(reload(cart).metadata, "shipping_city")
+
+      # The cart as it is now takes it, for its own country.
+      assert {:ok, cart} = Shop.set_cart_shipping_city(reload(cart), "Riga")
+      assert cart.metadata["shipping_city"] == %{"name" => "Riga", "country" => "LV"}
+    end
+
     test "clearing the city takes the place in that city off the cart, not one elsewhere" do
       cart = cart_with!(method!())
       {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
@@ -225,6 +247,17 @@ defmodule PhoenixKitEcommerce.Shipping.ShippingCityTest do
       end
 
       refute Map.has_key?(reload(cart).metadata, "shipping_city")
+    end
+
+    test "trims surrounding whitespace, line breaks and line separators included" do
+      cart = cart_with!(method!())
+
+      for char <- ~w(0009 000A 0085 2028 2029) do
+        text = "Tallinn" <> <<String.to_integer(char, 16)::utf8>>
+
+        assert {:ok, updated} = Shop.set_cart_shipping_city(cart, text), "U+#{char} was refused"
+        assert updated.metadata["shipping_city"]["name"] == "Tallinn", "U+#{char} was kept"
+      end
     end
 
     test "refuses a text over 256 bytes, even one letter with thousands of marks" do
@@ -559,6 +592,19 @@ defmodule PhoenixKitEcommerce.Shipping.ShippingCityTest do
 
       assert {:error, :invalid_destination} = Shop.update_suggested_shipping_city(cart, @tallinn)
       assert Shop.cart_shipping_destination(reload(cart)) == nil
+    end
+
+    test "is stored for the city of the order whatever invisible characters its name holds" do
+      cart = cart_with!(method!())
+      {:ok, cart} = Shop.set_cart_shipping_city(cart, "Tallinn")
+
+      assert {:ok, cart} =
+               Shop.update_suggested_shipping_city(cart, %Locality{
+                 id: "T1",
+                 name: "Tal\u200Blinn"
+               })
+
+      assert %Locality{id: "T1"} = Shop.cart_shipping_destination(cart).locality
     end
 
     test "is stored for the cart the picker showed" do

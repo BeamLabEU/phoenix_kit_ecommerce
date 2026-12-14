@@ -6425,7 +6425,7 @@ msgstr "Посилку за замовчуванням оновлено"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:376
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1349
-#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:267
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:277
 #, elixir-autogen, elixir-format
 msgid "Deliver to"
 msgstr "Доставити до"
@@ -6578,7 +6578,7 @@ msgstr "За цим запитом пунктів видачі не знайде
 msgid "No rounding"
 msgstr "Без округлення"
 
-#: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:522
+#: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:523
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1799
 #, elixir-autogen, elixir-format
 msgid "No. %{number}"
@@ -6760,7 +6760,7 @@ msgstr "Перевізник не відповів вчасно. Спробуй�
 msgid "The carrier does not accept this delivery place. Please choose another one."
 msgstr "Перевізник не приймає це місце доставки. Виберіть інше."
 
-#: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:402
+#: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:403
 #, elixir-autogen, elixir-format
 msgid "The carrier rate is unavailable at the moment, the standard price applies."
 msgstr "Тариф перевізника зараз недоступний, діє стандартна ціна."
@@ -7612,7 +7612,7 @@ msgstr "Задайте відсоткову надбавку для кожног
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Задайте надбавку до ціни для кожного значення (0 — без змін)"
 
-#: lib/phoenix_kit_ecommerce.ex:7353
+#: lib/phoenix_kit_ecommerce.ex:7369
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Доставка: %{method}"
@@ -9261,22 +9261,23 @@ msgstr "Якщо увімкнено, замовлення магазину пе�
 msgid "Calculating delivery prices..."
 msgstr "Розрахунок вартості доставки…"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:151
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:161
 #, elixir-autogen, elixir-format
 msgid "Please enter the name of a city (up to %{count} characters)."
 msgstr "Введіть назву міста (до %{count} символів)."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:139
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:149
 #, elixir-autogen, elixir-format
 msgid "The city could not be saved. Please try again."
 msgstr "Не вдалося зберегти місто. Спробуйте ще раз."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:268
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:278
 #, elixir-autogen, elixir-format
 msgid "Your city"
 msgstr "Ваше місто"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1122
+#: lib/phoenix_kit_ecommerce/web/shipping_city.ex:142
 #, elixir-autogen, elixir-format
 msgid "Your delivery details changed in another window. Please reload the page and choose again."
 msgstr "Дані доставки змінилися в іншому вікні. Оновіть сторінку та виберіть знову."
