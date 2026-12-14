@@ -4959,7 +4959,7 @@ defmodule PhoenixKitEcommerce do
          %Destination{locality: %Locality{name: name}},
          country
        ) do
-    with {:ok, name} when is_binary(name) <- CartQuote.clean_city(name),
+    with name when is_binary(name) <- place_city_name(name),
          false <-
            DestinationSuggestion.names_city?(name, CartQuote.city_in_effect(metadata, country)) do
       CartQuote.put_city(metadata, name, country)
@@ -4987,7 +4987,7 @@ defmodule PhoenixKitEcommerce do
   defp in_city_of_order?(locked, %Destination{locality: %Locality{name: name}}) do
     case CartQuote.city_in_effect(locked.metadata, locked.shipping_country) do
       nil -> true
-      city -> DestinationSuggestion.names_city?(name, city)
+      city -> DestinationSuggestion.names_city?(place_city_name(name), city)
     end
   end
 
@@ -5017,11 +5017,15 @@ defmodule PhoenixKitEcommerce do
   city the shopper typed into "Deliver to", stored for the cart's country.
 
   The text loses harmless invisible characters (soft hyphens, zero-width
-  characters, direction marks), is trimmed and inner runs of whitespace
-  become one space; one over 64 characters or 256 bytes, without a letter or
-  a digit, with a control, bidi override or isolate or line separator
-  character, or that is not a string is refused
-  (`PhoenixKitEcommerce.Shipping.CartQuote.clean_city/1`). A place on
+  characters, direction marks), is trimmed (of any whitespace, line breaks
+  and line separators included) and inner runs of whitespace become one
+  space; one over 64 characters or 256 bytes, without a letter or a digit,
+  with a control, bidi override or isolate or line separator character left
+  inside it, or that is not a string is refused
+  (`PhoenixKitEcommerce.Shipping.CartQuote.clean_city/1`). The city is stored
+  for the country of `cart` as the caller shows it: when the cart moved to
+  another country meanwhile (another tab), nothing is written and the result
+  is `{:error, :stale}`. A place on
   the cart in another city goes with its quote (the selected method's picker
   then looks the new city up); a place in the same city
   (`DestinationSuggestion.names_city?/2`) stays. Clearing it
@@ -5031,13 +5035,13 @@ defmodule PhoenixKitEcommerce do
   writes nothing and announces nothing.
 
   Returns `{:ok, cart}` (reloaded, with items), or `{:error, reason}`
-  (`:invalid_destination`, `:cart_not_active`, `:cart_not_found`).
+  (`:invalid_destination`, `:stale`, `:cart_not_active`, `:cart_not_found`).
   """
   @spec set_cart_shipping_city(Cart.t(), String.t() | nil) :: {:ok, Cart.t()} | {:error, term()}
   def set_cart_shipping_city(%Cart{} = cart, text) do
     with {:ok, city} <- CartQuote.clean_city(text),
          {:ok, {changed?, updated}} <-
-           repo().transaction(fn -> store_shipping_city(cart.uuid, city) end) do
+           repo().transaction(fn -> store_shipping_city(cart, city) end) do
       if changed?, do: broadcast_shipping_change({:ok, updated}), else: {:ok, updated}
     else
       :error -> {:error, :invalid_destination}
@@ -5046,11 +5050,13 @@ defmodule PhoenixKitEcommerce do
   end
 
   # `{changed?, cart}`, inside the transaction.
-  defp store_shipping_city(cart_uuid, city) do
+  defp store_shipping_city(cart, city) do
     locked =
-      cart_uuid
+      cart.uuid
       |> lock_active_cart!()
       |> repo().preload([:items, :shipping_method], force: true)
+
+    if locked.shipping_country != cart.shipping_country, do: repo().rollback(:stale)
 
     metadata = locked.metadata || %{}
     next = shipping_city_metadata(metadata, city, locked.shipping_country)
@@ -5099,9 +5105,19 @@ defmodule PhoenixKitEcommerce do
   end
 
   defp place_in_city?(%Destination{locality: %Locality{name: name}}, city),
-    do: DestinationSuggestion.names_city?(name, city)
+    do: DestinationSuggestion.names_city?(place_city_name(name), city)
 
   defp place_in_city?(_destination, _city), do: false
+
+  # The name of a place's city as a provider gave it, read like a city the
+  # shopper typed (`CartQuote.clean_city/1`: invisible characters removed,
+  # whitespace collapsed); `nil` for a name that is no city.
+  defp place_city_name(name) do
+    case CartQuote.clean_city(name) do
+      {:ok, name} -> name
+      :error -> nil
+    end
+  end
 
   # A place belongs to the service in effect when it was picked, including
   # the default. This also replaces a choice the method no longer allows.
@@ -5495,8 +5511,10 @@ defmodule PhoenixKitEcommerce do
   returned and a method is looked up again only when the method, the
   country, the service or the locale changed. A failed lookup (a timeout, a
   provider that is down) is remembered for 30 seconds: the method gets no
-  estimate meanwhile, and a hanging provider costs one timeout per 30
-  seconds, not one per call.
+  estimate meanwhile. A lookup that timed out is remembered for the
+  provider and the country, so none of that provider's methods is looked up
+  there meanwhile: a hanging provider costs one timeout per 30 seconds,
+  however many methods it prices, not one per method or per call.
 
   A method gets one when it is priced by a carrier, the cart ships something
   to a country the provider serves, the method is neither free for the cart
@@ -5606,20 +5624,20 @@ defmodule PhoenixKitEcommerce do
   end
 
   defp estimate_scope(method, country, service_key, scopes) do
-    memo_key =
-      {method.uuid, method.updated_at, country, service_key,
-       Gettext.get_locale(PhoenixKitEcommerce.Gettext)}
-
+    locale = Gettext.get_locale(PhoenixKitEcommerce.Gettext)
+    memo_key = {method.uuid, method.updated_at, country, service_key, locale}
+    # A timeout says the provider hangs, whichever of its methods asked.
+    provider_key = {:timed_out, CartQuote.provider(method), country, locale}
     now = System.monotonic_time(:millisecond)
 
-    case Map.fetch(scopes, memo_key) do
-      {:ok, {:failed, at}} when now - at < @estimate_scope_retry_ms ->
+    cond do
+      failed_recently?(scopes, provider_key, now) or failed_recently?(scopes, memo_key, now) ->
         {nil, scopes}
 
-      {:ok, scope} when not is_tuple(scope) ->
-        {scope, scopes}
+      match?({:ok, scope} when not is_tuple(scope), Map.fetch(scopes, memo_key)) ->
+        {Map.fetch!(scopes, memo_key), scopes}
 
-      _unknown_or_expired ->
+      true ->
         case shipping_service(method, country, service_key) do
           {:ok, %ShippingService{rate_scope: scope}, _context} ->
             {scope, Map.put(scopes, memo_key, scope)}
@@ -5627,9 +5645,20 @@ defmodule PhoenixKitEcommerce do
           {:ok, nil, _context} ->
             {nil, Map.put(scopes, memo_key, nil)}
 
+          {:error, :timeout} ->
+            {nil,
+             scopes |> Map.put(memo_key, {:failed, now}) |> Map.put(provider_key, {:failed, now})}
+
           {:error, _reason} ->
             {nil, Map.put(scopes, memo_key, {:failed, now})}
         end
+    end
+  end
+
+  defp failed_recently?(scopes, key, now) do
+    case Map.fetch(scopes, key) do
+      {:ok, {:failed, at}} -> now - at < @estimate_scope_retry_ms
+      _other -> false
     end
   end
 

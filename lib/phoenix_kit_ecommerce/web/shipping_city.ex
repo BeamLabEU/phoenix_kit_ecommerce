@@ -138,6 +138,16 @@ defmodule PhoenixKitEcommerce.Web.ShippingCity do
         {:error, :invalid_destination} ->
           {:error, update_field(socket, draft: cap(text), error: invalid_message())}
 
+        # Another tab moved the cart to another country; this page has not
+        # heard of it yet.
+        {:error, :stale} ->
+          message =
+            gettext(
+              "Your delivery details changed in another window. Please reload the page and choose again."
+            )
+
+          {:error, update_field(socket, draft: cap(text), error: message)}
+
         {:error, _reason} ->
           message = gettext("The city could not be saved. Please try again.")
           {:error, update_field(socket, draft: cap(text), error: message)}

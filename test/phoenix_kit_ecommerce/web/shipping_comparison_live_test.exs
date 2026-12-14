@@ -412,14 +412,14 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
         assert row_ids(view, "checkout") == [a.uuid, b.uuid, c.uuid]
         refute has_element?(view, "[id^='checkout-shipping-cheapest-']")
         assert has_element?(view, "#checkout-shipping-status", "Calculating delivery prices")
-        fire_wave(view)
+        fire_retry(view)
       end
 
       assert row_ids(view, "checkout") == [a.uuid, b.uuid, c.uuid]
       refute has_element?(view, "[id^='checkout-shipping-cheapest-']")
 
       # The third retry, limited too, is the last: the row is final.
-      fire_wave(view)
+      fire_retry(view)
       assert estimate_state(view).timer == nil
       assert row_ids(view, "checkout") == [b.uuid, a.uuid, c.uuid]
       assert has_element?(view, "#checkout-shipping-cheapest-#{b.uuid}")
@@ -814,7 +814,10 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
 
   defp await_estimate(view, method) do
     uuid = method.uuid
-    assert_receive {:trace, _page, :receive, {:shipping_estimate, ^uuid, _key, _answer}}, 5_000
+
+    assert_receive {:trace, _page, :receive, {:shipping_estimate, _wave, ^uuid, _key, _answer}},
+                   5_000
+
     _ = :sys.get_state(view.pid)
     assert has_element?(view, "#checkout-shipping-price-#{uuid}-estimate")
   end
@@ -827,6 +830,25 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
     assert %{timer: {_timer, ref}} = estimate_state(view)
     send(view.pid, {:shipping_estimates_wave, ref})
     settle(view)
+  end
+
+  # A retry whose backoff is over: the limited rows' retry times moved back,
+  # then the pending timer fired by hand.
+  defp fire_retry(view) do
+    :sys.replace_state(view.pid, fn %{socket: socket} = state ->
+      aged =
+        Map.new(socket.assigns.shipping_estimates, fn
+          {uuid, %{retry_at: at} = entry} when is_integer(at) ->
+            {uuid, %{entry | retry_at: at - 3_600_000}}
+
+          other ->
+            other
+        end)
+
+      %{state | socket: put_in(socket.assigns.shipping_estimates, aged)}
+    end)
+
+    fire_wave(view)
   end
 
   # Moves the page's waves a window back in time: the cap's window is free.

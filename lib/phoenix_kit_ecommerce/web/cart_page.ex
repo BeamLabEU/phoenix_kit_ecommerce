@@ -529,7 +529,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     do:
       {:noreply, message |> ShippingEstimates.handle_info(socket) |> ShippingComparison.refresh()}
 
-  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
+  def handle_info({:shipping_estimate, _wave, _uuid, _key, _answer} = message, socket),
     do:
       {:noreply, message |> ShippingEstimates.handle_info(socket) |> ShippingComparison.refresh()}
 

@@ -198,11 +198,12 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuote do
   @doc """
   A city as the shopper typed it, ready to store: harmless invisible
   characters removed (soft hyphen, zero-width spaces and joiners, direction
-  marks, word joiner, BOM), trimmed, inner runs of whitespace collapsed to one
-  space, `{:ok, nil}` when blank. `:error` for anything but valid text of at
-  most 64 characters (and 256 bytes) with a letter or a digit in it and no
-  control, other format (bidi overrides and isolates) or line/paragraph
-  separator characters.
+  marks, word joiner, BOM), trimmed of any surrounding whitespace (tabs, line
+  breaks, NEL and line/paragraph separators included), inner runs of
+  whitespace collapsed to one space, `{:ok, nil}` when blank. `:error` for
+  anything but valid text of at most 64 characters (and 256 bytes) with a
+  letter or a digit in it and, once trimmed, no control, other format (bidi
+  overrides and isolates) or line/paragraph separator characters.
   """
   @spec clean_city(term()) :: {:ok, String.t() | nil} | :error
   def clean_city(nil), do: {:ok, nil}

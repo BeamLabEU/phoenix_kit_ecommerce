@@ -13,6 +13,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
   import ExUnit.CaptureLog
 
+  require Logger
+
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitBilling.Currency
   alias PhoenixKitEcommerce, as: Shop
@@ -97,13 +99,20 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
         refute has_element?(view, "#{cell(method)}-estimate")
       end
 
-      # One live region for the list's prices, not one per row, not the list.
-      assert has_element?(view, "#checkout-shipping-status[aria-live='polite']")
+      # One live status beside the list, not the list nor its rows.
+      assert has_element?(
+               view,
+               "#checkout-shipping-status[role='status'][aria-live='polite']",
+               "Calculating delivery prices..."
+             )
+
       refute has_element?(view, "#checkout-shipping-method-list[aria-live]")
       refute has_element?(view, "#checkout-shipping-method-list [aria-live]")
 
       release_all(2)
       settle(view)
+
+      refute has_element?(view, "#checkout-shipping-status", "Calculating delivery prices...")
 
       for method <- [a, b] do
         refute has_element?(view, "#{cell(method)}-loading")
@@ -156,7 +165,10 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
       assert_receive {:quote_waiting, first}, 5_000
       old_wave = wave_task(first, view)
+      old_row = row_task(first, view)
+      assert old_row != old_wave
       monitor = Process.monitor(old_wave)
+      row_monitor = Process.monitor(old_row)
 
       # Two pieces: another request, asked again.
       [item] = current_cart(view).items
@@ -165,6 +177,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert_receive {:quote_waiting, second}, 5_000
 
       assert_receive {:DOWN, ^monitor, :process, ^old_wave, {:shutdown, :superseded}}, 5_000
+      # Its row task goes with it (the carrier call already made does not).
+      assert_receive {:DOWN, ^row_monitor, :process, ^old_row, _reason}, 5_000
       assert wave_task(second, view) != old_wave
       assert has_element?(view, "#{cell(a)}-loading")
 
@@ -174,14 +188,32 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert has_element?(view, "#{cell(a)}-estimate", "5.00")
     end
 
+    test "an answer of a superseded wave is ignored", %{conn: conn} do
+      stub!(:country, gated(self()))
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      assert_receive {:quote_waiting, worker}, 5_000
+      %{key: key, answer: :loading} = estimates(view)[a.uuid]
+
+      # The refusal of an older wave, still in the mailbox when this one asks.
+      send(view.pid, {:shipping_estimate, make_ref(), a.uuid, key, {:error, :rate_limited}})
+      _ = :sys.get_state(view.pid)
+      assert %{answer: :loading, retries: 0} = estimates(view)[a.uuid]
+
+      send(worker, :answer)
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+    end
+
     test "an answer for a key the row no longer has is ignored", %{conn: conn} do
       stub!(:country, gated(self()))
       a = method!()
       {:ok, view} = to_shipping_step(conn)
       assert_receive {:quote_waiting, worker}, 5_000
+      %{wave: wave} = estimates(view)[a.uuid]
 
       late = {:ok, %Quote{amount: Decimal.new("1.00"), currency: "USD"}}
-      send(view.pid, {:shipping_estimate, a.uuid, :an_older_key, late})
+      send(view.pid, {:shipping_estimate, wave, a.uuid, :an_older_key, late})
       _ = :sys.get_state(view.pid)
 
       assert has_element?(view, "#{cell(a)}-loading")
@@ -303,7 +335,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
       # Room in the bucket again: the retry prices the rows, the cart unchanged.
       RateLimit.reset()
-      fire_wave(view)
+      fire_retry(view)
       assert quote_calls() == 2
       for method <- [a, b], do: assert(has_element?(view, "#{cell(method)}-estimate", "2.50"))
     end
@@ -318,7 +350,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       settle(view)
 
       # The first answer and three retries, all limited.
-      for _retry <- 1..3, do: fire_wave(view)
+      for _retry <- 1..3, do: fire_retry(view)
 
       assert estimate_state(view).timer == nil
       assert has_element?(view, "#{cell(a)}-calculated")
@@ -335,12 +367,36 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       settle(view)
 
       RateLimit.reset()
-      fire_wave(view)
+      fire_retry(view)
 
       # Capped, not asked: the one wave of the window is spent.
       assert length(estimate_state(view).waves) == 1
       assert quote_calls() == 0
       assert has_element?(view, "#{cell(a)}-calculated")
+    end
+
+    test "a limited row is not asked before its backoff is over, whatever wave comes first",
+         %{conn: conn} do
+      start_supervised!(Cache)
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_retry_delay, 60_000)
+      empty_estimate_bucket()
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      settle(view)
+      assert %{answer: :limited, retries: 1} = estimates(view)[a.uuid]
+      RateLimit.reset()
+
+      # An earlier wave (a debounce, another row's retry) leaves it waiting,
+      # with a timer for its own retry.
+      fire_wave(view)
+      assert quote_calls() == 0
+      assert %{answer: :limited, retries: 1} = estimates(view)[a.uuid]
+      assert %{timer: {timer, _ref}} = estimate_state(view)
+      assert Process.read_timer(timer) > 50_000
+
+      fire_retry(view)
+      assert quote_calls() == 1
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
     end
 
     test "the selected row is not asked once its own quote is in effect", %{conn: conn} do
@@ -402,8 +458,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       {:ok, view} = to_shipping_step(conn)
       assert_receive {:quote_waiting, worker}, 5_000
 
-      %{key: key} = :sys.get_state(view.pid).socket.assigns.shipping_estimates[a.uuid]
-      ShippingEstimates.report_row({:exit, {{a.uuid, key, a, nil}, :timeout}}, view.pid)
+      %{key: key, wave: wave} = estimates(view)[a.uuid]
+      ShippingEstimates.report_row({:exit, {{a.uuid, key, a, nil}, :timeout}}, view.pid, wave)
       _ = :sys.get_state(view.pid)
 
       assert has_element?(view, "#{cell(a)}-calculated")
@@ -470,11 +526,21 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
         }
       end)
 
-      fire_wave(view)
-      assert [_request] = quote_requests(1)
+      level = Logger.level()
+      Logger.configure(level: :debug)
+      on_exit(fn -> Logger.configure(level: level) end)
+
+      log =
+        capture_log([level: :debug], fn ->
+          fire_wave(view)
+          assert [_request] = quote_requests(1)
+        end)
 
       assert has_element?(view, "#{cell(a)}-calculated", "Calculated for your address")
       assert has_element?(view, "#{cell(b)}-estimate", "2.50")
+      # A bug of the shop's own code is told apart from a carrier's "no price".
+      assert log =~ "Shipping estimate of method #{a.uuid} raised"
+      assert log =~ "FunctionClauseError"
     end
 
     test "a method that leaves the list while asked does not crash the page", %{conn: conn} do
@@ -732,9 +798,108 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
     end
   end
 
-  # -- the cart page ----------------------------------------------------
-
   describe "the selected row's own quote" do
+    test "a row bound while still queued is asked once it is no longer bound", %{conn: conn} do
+      # The timer is fired by hand below, never by the clock.
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_estimate_delay, 60_000)
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+      assert %{answer: :queued} = estimates(view)[a.uuid]
+
+      # Its own quote comes into effect inside the debounce: no wave asks it,
+      # so it does not wait for one.
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      bind!(current_cart(view))
+      settle(view)
+      refute Map.has_key?(estimates(view), a.uuid)
+      fire_wave(view)
+      assert estimate_calls() == 1
+
+      # Another method chosen: the row is no longer bound and is asked.
+      view |> element("#checkout-shipping-method-#{b.uuid} input[type='radio']") |> render_click()
+      settle(view)
+      assert has_element?(view, "#{cell(a)}-loading")
+
+      fire_wave(view)
+      assert estimate_calls() == 1
+      refute has_element?(view, "#{cell(a)}-loading")
+      assert has_element?(view, "#{cell(a)}-estimate", "2.50")
+    end
+
+    test "a row being asked when its own quote comes into effect keeps its answer, compared with the quote",
+         %{conn: conn} do
+      ref = attach_mismatch()
+      test = self()
+
+      stub!(:country, fn request, ctx ->
+        if request.destination.pickup_point,
+          do: {:ok, %Quote{amount: Decimal.new("9.00"), currency: ctx.currency}},
+          else: gated(test).(request, ctx)
+      end)
+
+      a = method!()
+      {:ok, view} = to_shipping_step(conn)
+      assert_receive {:quote_waiting, worker}, 5_000
+
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      bind!(current_cart(view))
+      # Not `settle/1`: it would wait for the wave the test holds.
+      _ = :sys.get_state(view.pid)
+      assert has_element?(view, "#{cell(a)}-amount")
+      assert %{answer: :loading} = estimates(view)[a.uuid]
+
+      log =
+        capture_log(fn ->
+          send(worker, :answer)
+          settle(view)
+        end)
+
+      assert {:ok, %Quote{}} = estimates(view)[a.uuid].answer
+      assert_received {^ref, %{count: 1}, %{estimate_amount: _, quote_amount: _}}
+      assert log =~ "rate_scope"
+      assert has_element?(view, "#{cell(a)}-amount", "9.00")
+    end
+
+    test "a wave that stops the one asking the bound row drops that row", %{conn: conn} do
+      test = self()
+
+      stub!(:country, fn request, ctx ->
+        if request.destination.pickup_point,
+          do: by_declared_value(request, ctx),
+          else: gated(test).(request, ctx)
+      end)
+
+      [a, b] = [method!(), method!()]
+      {:ok, view} = to_shipping_step(conn)
+      first = for _ <- 1..2, do: assert_receive({:quote_waiting, worker}, 5_000) && worker
+
+      view |> element("#checkout-shipping-method-#{a.uuid} input[type='radio']") |> render_click()
+      bind!(current_cart(view))
+      # Not `settle/1`: it would wait for the wave the test holds.
+      _ = :sys.get_state(view.pid)
+      assert has_element?(view, "#{cell(a)}-amount")
+      assert %{answer: :loading} = estimates(view)[a.uuid]
+
+      # The other row waits for a new wave, which stops the one in flight.
+      ref = make_ref()
+
+      :sys.replace_state(view.pid, fn %{socket: socket} = state ->
+        socket = put_in(socket.assigns.shipping_estimates[b.uuid].answer, :queued)
+        %{state | socket: put_in(socket.assigns.shipping_estimate_state.timer, {nil, ref})}
+      end)
+
+      send(view.pid, {:shipping_estimates_wave, ref})
+      assert_receive {:quote_waiting, second}, 5_000
+
+      # The bound row's request died with the old wave: it waits for nothing.
+      refute Map.has_key?(estimates(view), a.uuid)
+
+      for worker <- [second | first], do: send(worker, :answer)
+      settle(view)
+      assert has_element?(view, "#{cell(b)}-estimate", "2.50")
+      assert has_element?(view, "#{cell(a)}-amount", "2.50")
+    end
+
     test "a row still queued when its quote comes into effect is not pending; the quote going stale asks it afresh",
          %{conn: conn} do
       # The timer is fired by hand below, never by the clock.
@@ -776,6 +941,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       # A binding quote is never limited by the estimate bucket.
       bind_selected!(view, a)
       RateLimit.reset()
+      age_retries(view)
       settled_with_badge!(view, a, b)
     end
   end
@@ -798,6 +964,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
     end
   end
 
+  # -- the cart page ----------------------------------------------------
+
   describe "the cart page" do
     test "the dead render asks nothing, the connected page asks each row once", %{conn: conn} do
       position!("cart")
@@ -816,7 +984,10 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert has_element?(view, "#cart-shipping-price-#{a.uuid}-estimate", "2.50")
       assert has_element?(view, "#cart-shipping-price-#{b.uuid}-estimate", "2.50")
       assert quote_calls() == 2
-      assert has_element?(view, "#cart-shipping-status[aria-live='polite']")
+      # One live status beside the list; the picker of the selected method
+      # (inside the list) is not in a live region.
+      assert has_element?(view, "#cart-shipping-status[role='status'][aria-live='polite']")
+      assert has_element?(view, "#cart-shipping-method-list #shipping-picker-#{a.uuid}")
       refute has_element?(view, "#cart-shipping-method-list[aria-live]")
       refute has_element?(view, "#cart-shipping-method-list [aria-live]")
     end
@@ -884,6 +1055,15 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
     Enum.at(callers, index - 1)
   end
 
+  # The wave's row task a provider call runs under: the caller right below
+  # the wave task.
+  defp row_task(worker, view) do
+    callers = callers(worker)
+    index = Enum.find_index(callers, &(&1 == view.pid))
+    assert index && index > 1
+    Enum.at(callers, index - 2)
+  end
+
   # The carrier calls for an estimate: one of the country carries no
   # destination, a binding quote does.
   defp estimate_calls(count \\ 0) do
@@ -934,6 +1114,28 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
     assert has_element?(view, "#{cell(other)}-estimate", "9.00")
     assert has_element?(view, "#checkout-shipping-cheapest-#{bound.uuid}")
     assert has_element?(view, "#checkout-shipping-status", "Delivery prices updated.")
+  end
+
+  # Moves the retry times of the page's limited rows back: their backoff is over.
+  defp age_retries(view) do
+    :sys.replace_state(view.pid, fn %{socket: socket} = state ->
+      aged =
+        Map.new(socket.assigns.shipping_estimates, fn
+          {uuid, %{retry_at: at} = entry} when is_integer(at) ->
+            {uuid, %{entry | retry_at: at - 3_600_000}}
+
+          other ->
+            other
+        end)
+
+      %{state | socket: put_in(socket.assigns.shipping_estimates, aged)}
+    end)
+  end
+
+  # A retry whose backoff is over: the pending timer, fired by hand.
+  defp fire_retry(view) do
+    age_retries(view)
+    fire_wave(view)
   end
 
   defp estimate_state(view),
