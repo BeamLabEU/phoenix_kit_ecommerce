@@ -25,6 +25,13 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   alias PhoenixKitEcommerce.Shipping.Codec
   alias PhoenixKitEcommerce.Web.StatusLabels
 
+  @doc """
+  Whether a quote status (`PhoenixKitEcommerce.shipping_quote_snapshot/2`)
+  leaves a method without a price of its own: it needs a destination, or
+  its quote is missing or stale. Such a row may show an estimate.
+  """
+  defguard is_unpriced_status(status) when status in [:needs_destination, :missing, :stale]
+
   attr :id, :string, required: true, doc: "prefix of the ids of the lines"
   attr :eta, :any, default: nil
   attr :cod_fee, :any, default: nil, doc: "Decimal or numeric string"
@@ -97,7 +104,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
 
     busy? =
       assigns.estimate == :loading and not presented.pay_on_delivery? and not presented.free? and
-        presented.quote_status in [:needs_destination, :missing, :stale]
+        is_unpriced_status(presented.quote_status)
 
     assigns = assign(assigns, :busy?, busy?)
 
@@ -110,7 +117,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
           </span>
         <% @presented.free? -> %>
           <span id={"#{@id}-free"} class="badge badge-success">{gettext("FREE")}</span>
-        <% @presented.quote_status in [:needs_destination, :missing, :stale] -> %>
+        <% is_unpriced_status(@presented.quote_status) -> %>
           <%= case @estimate do %>
             <% {:ok, estimate} -> %>
               <span id={"#{@id}-estimate"} class="font-semibold">

@@ -12,7 +12,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
       cart, the methods or the locale changed; an event that changes none of
       them reads nothing. The scope of each method's service is remembered
       per method, country, service and locale (a failed lookup for 30
-      seconds). A page that stops listing the methods (another checkout
+      seconds), and a lookup that timed out for the provider and country,
+      on the node, for every method, page and field that looks a service up
+      (`PhoenixKitEcommerce.shipping_estimate_requests/3`). A page that stops listing the methods (another checkout
       step) keeps the answered rows, so listing them again asks nothing for
       the keys that did not change.
     * **Debounce.** Rows whose key changed show a skeleton, and one wave of
@@ -67,8 +69,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
   (that quote is what its row shows). A row of it that waits for a wave
   (`:queued`, `:capped`, `:limited`) when the quote comes into effect is
   dropped, and so is one being asked (`:loading`) when a newer wave stops
-  the one asking it: no wave would answer either. A row being asked keeps
-  its request in flight otherwise, and its answer is kept. Once the quote
+  the one asking it, or when the carrier's rate limit refuses it (no wave
+  would ask it again): no wave would answer any of them. A row being asked
+  keeps its request in flight otherwise, and its answer is kept. Once the quote
   is no longer in effect a dropped row is asked afresh. When that quote
   arrives for the same key as the estimate shown before and the carrier's
   amounts differ, the provider broke the promise of its `rate_scope`:
@@ -83,11 +86,11 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
 
   import Phoenix.Component, only: [assign: 3]
   import Phoenix.LiveView, only: [cancel_async: 3, connected?: 1, start_async: 3]
+  import PhoenixKitEcommerce.Web.Components.ShippingDisplay, only: [is_unpriced_status: 1]
 
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Shipping.{Cache, CartQuote, Quote}
 
-  @unpriced_statuses [:needs_destination, :missing, :stale]
   @mismatch_event [:phoenix_kit_ecommerce, :shipping, :estimate_mismatch]
   @default_delay 300
   @default_waves [max: 20, per_ms: 60_000]
@@ -146,13 +149,26 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
     case Map.get(estimates, uuid) do
       %{key: ^key, answer: :loading, wave: ^wave, retries: retries} = entry
       when answer == {:error, :rate_limited} and retries < @max_retries ->
-        retry(socket, estimates, uuid, entry)
+        retry_unless_bound(socket, estimates, uuid, entry)
 
       %{key: ^key, answer: :loading, wave: ^wave} = entry ->
         store(socket, estimates, uuid, answer, entry)
 
       _late_or_unknown ->
         socket
+    end
+  end
+
+  # The selected row whose own quote is in effect is in no wave, so it waits
+  # for no retry: dropped, it is asked afresh once that quote is no longer in
+  # effect (as `drop_bound/3`).
+  defp retry_unless_bound(socket, estimates, uuid, entry) do
+    if uuid == bound_method_uuid(socket.assigns.cart, socket.assigns[:shipping_snapshot]) do
+      socket
+      |> assign(:shipping_estimates, drop_bound(estimates, uuid, [:loading]))
+      |> assign_rows()
+    else
+      retry(socket, estimates, uuid, entry)
     end
   end
 
@@ -529,7 +545,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
 
   # The selected method whose own quote is in effect: its row shows that.
   defp bound_method_uuid(%{shipping_method_uuid: uuid}, %{status: status})
-       when is_binary(uuid) and status not in @unpriced_statuses,
+       when is_binary(uuid) and not is_unpriced_status(status),
        do: uuid
 
   defp bound_method_uuid(_cart, _snapshot), do: nil
