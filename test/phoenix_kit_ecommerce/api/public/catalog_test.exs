@@ -6,8 +6,6 @@ defmodule PhoenixKitEcommerce.API.Public.CatalogTest do
   """
   use PhoenixKitEcommerce.DataCase, async: false
 
-  @compile {:no_warn_undefined, PhoenixKit.API.Validator}
-
   import PhoenixKitEcommerce.SearchFixtures
 
   alias PhoenixKit.API.Validator

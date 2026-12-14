@@ -16,34 +16,33 @@ require Logger
 # chain (`PhoenixKitEcommerce.Migrations`) on top, and lets the Ecto
 # sandbox handle isolation.
 
-# Elixir 1.19's `mix test` no longer auto-loads modules from
-# `:elixirc_paths` test directories at test-helper time — only files
-# matching `:test_load_filters` get loaded by the test runner. Explicit
-# `Code.require_file/2` is needed before `test_helper.exs` references
-# the support modules.
+# Mix normally compiles test/support via elixirc_paths. Load those modules
+# before the harness uses them, requiring source only if the BEAM is absent.
 support_dir = Path.expand("support", __DIR__)
 
 [
-  "test_repo.ex",
-  "test_layouts.ex",
-  "hooks.ex",
-  "test_router.ex",
-  "test_endpoint.ex",
-  "activity_log_assertions.ex",
-  "notification_assertions.ex",
-  "checkout_fixtures.ex",
-  "shopify_fixtures.ex",
-  "search_fixtures.ex",
-  "data_case.ex",
-  "live_case.ex",
-  "cart_api_fixtures.ex",
-  "api_fixtures.ex",
-  "api_case.ex",
-  "order_fixtures.ex",
-  "fake_online_payment.ex",
-  "stock_fixtures.ex"
+  {PhoenixKitEcommerce.Test.Repo, "test_repo.ex"},
+  {PhoenixKitEcommerce.Test.Layouts, "test_layouts.ex"},
+  {PhoenixKitEcommerce.Test.Hooks, "hooks.ex"},
+  {PhoenixKitEcommerce.Test.Router, "test_router.ex"},
+  {PhoenixKitEcommerce.Test.Endpoint, "test_endpoint.ex"},
+  {PhoenixKitEcommerce.ActivityLogAssertions, "activity_log_assertions.ex"},
+  {PhoenixKitEcommerce.NotificationAssertions, "notification_assertions.ex"},
+  {PhoenixKitEcommerce.CheckoutFixtures, "checkout_fixtures.ex"},
+  {PhoenixKitEcommerce.ShopifyFixtures, "shopify_fixtures.ex"},
+  {PhoenixKitEcommerce.SearchFixtures, "search_fixtures.ex"},
+  {PhoenixKitEcommerce.DataCase, "data_case.ex"},
+  {PhoenixKitEcommerce.LiveCase, "live_case.ex"},
+  {PhoenixKitEcommerce.CartApiFixtures, "cart_api_fixtures.ex"},
+  {PhoenixKitEcommerce.APIFixtures, "api_fixtures.ex"},
+  {PhoenixKitEcommerce.APICase, "api_case.ex"},
+  {PhoenixKitEcommerce.OrderFixtures, "order_fixtures.ex"},
+  {PhoenixKitEcommerce.Test.FakeOnlinePayment, "fake_online_payment.ex"},
+  {PhoenixKitEcommerce.StockFixtures, "stock_fixtures.ex"}
 ]
-|> Enum.each(&Code.require_file(&1, support_dir))
+|> Enum.each(fn {module, file} ->
+  unless Code.ensure_loaded?(module), do: Code.require_file(file, support_dir)
+end)
 
 alias PhoenixKitEcommerce.Test.Repo, as: TestRepo
 

@@ -1035,7 +1035,7 @@ defmodule PhoenixKitEcommerce.Web.CatalogProduct do
                       >
                         <.icon name="hero-minus" class="w-4 h-4" />
                       </button>
-                      <form phx-change="set_quantity" class="inline">
+                      <form id={"shop-quantity-#{@product.uuid}"} phx-change="set_quantity" class="inline">
                         <input
                           type="number"
                           value={@quantity}

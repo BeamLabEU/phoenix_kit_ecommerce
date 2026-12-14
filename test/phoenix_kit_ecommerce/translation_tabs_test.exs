@@ -154,4 +154,22 @@ defmodule PhoenixKitEcommerce.TranslationTabsTest do
       assert attrs.name == %{@default => "New name"}
     end
   end
+
+  describe "tab_name/2" do
+    @en_us %{code: "en-US", name: "English (United States)"}
+
+    # Both variants are in the list, so core keeps their regions: without them
+    # the two tabs would read the same.
+    test "keeps the region beside another variant of the language" do
+      langs = [@en_us, %{code: "en-GB", name: "English (United Kingdom)"}]
+
+      assert TT.tab_name(@en_us, langs) == "English (United States)"
+    end
+
+    test "a name that is just the code shows the code upper-cased" do
+      lang = %{code: "xx", name: nil}
+
+      assert TT.tab_name(lang, [lang]) == "XX"
+    end
+  end
 end

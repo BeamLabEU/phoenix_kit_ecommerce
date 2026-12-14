@@ -17,12 +17,17 @@ and checkout hands off to `phoenix_kit_billing` for orders and payment. It
 ships admin LiveViews for the whole workflow plus the public storefront
 pages.
 
-- **Depends on:** `phoenix_kit` `>= 3.5.0 and < 4.0.0` (Hex — the ecosystem's
-  minimum core, including the module callbacks `file_references/0` and
-  `expected_schema/0`, the public API tool registry and confirmation flow,
-  canonical language-domain URLs, `ImageProcessor.limit_args/0` and
-  `pinned_input/2`, `PhoenixKitWeb.Actor` and `Activity.log/3`; the compound
-  form keeps the ceiling open across later core 3.x minors), `phoenix_kit_billing`
+- **Depends on:** `phoenix_kit` `>= 3.12.0 and < 4.0.0` (Hex — the first core
+  with `Languages.display_name/2`, which names a language in the translation
+  tabs, the product preview switcher and the order-email language menu).
+  On single-language shops, the preview uses the primary locale for the name
+  and flag and the content code for the button value. Core also carries the
+  module callbacks `file_references/0`, `expected_schema/0`,
+  `handoff_snapshot/1` and `handoff_apply/2`, the public API tool registry and
+  confirmation flow, canonical language-domain URLs,
+  `ImageProcessor.limit_args/0` and `pinned_input/2`, `PhoenixKitWeb.Actor`
+  and `Activity.log/3`. The compound requirement accepts later core 3.x minors.
+  The shop requires `phoenix_kit_billing`
   `~> 0.25` (hard; 0.25 supplies durable order events for stock write-off and
   paid-order emails, above 0.20's
   `BillingProfileFields` and `BillingProfile.fields_changeset/3`, which
@@ -224,7 +229,6 @@ lib/phoenix_kit_ecommerce/
 ├── html_text.ex      # description sanitizing
 ├── html_to_markdown.ex # Shopify body_html -> Markdown on sync
 ├── name_prefix.ex    # display-time storefront name-prefix stripping
-├── language_names.ex # an enabled language's shown name: core's `display_name/2`, or its stored name on a core without it
 ├── ai_translatable.ex# duck-typed phoenix_kit_ai translation adapter (products)
 ├── category_ai_translatable.ex # the same for categories
 ├── translation_fingerprint.ex  # staleness: hash, four states, write-narrowing, candidate SQL
@@ -324,8 +328,9 @@ different server) and turns events into Oban jobs; it never indexes inline.
 
 ### Admin API tools
 
-`PhoenixKitEcommerce.api_tools/0` (no `@impl`, like `notification_types/0`)
-returns `PhoenixKitEcommerce.API.tools/0`: `ecommerce.get_prices`,
+The `PhoenixKit.Module` callback `PhoenixKitEcommerce.api_tools/0` includes
+the catalogue tools from `PhoenixKitEcommerce.API.tools/0`,
+`ecommerce.get_prices`,
 `ecommerce.set_prices`, `ecommerce.set_availability`, `ecommerce.attach_images`,
 `ecommerce.detach_images`.
 `api_tools/0` adds `PhoenixKitEcommerce.API.OrderTools.tools/0` (list_orders,
@@ -745,7 +750,8 @@ All stored via `PhoenixKit.Settings`. Keys are **`shop_`-prefixed**, except `api
   merchant next saves the form (a legacy product's form drops a deleted product
   from its chips; the catalogue picker does the same); nothing sweeps them. The cart's "Add to your order" block (`CartPage`,
   `Web.Components.CrossSells`) is `RelatedProducts.cross_sells/2`: the
-  cross-sell lists of the products in the cart together, in cart order,
+  cross-sell lists of the products in the cart together, in cart order
+  (oldest `inserted_at` first, then ascending line UUID to break ties),
   minus what is already in the cart (a catalogue line is matched by
   `metadata["catalogue_item_uuid"]`). Its "Add" button only exists for a
   product with nothing to choose (no selectable option); any other gets a
@@ -1183,9 +1189,9 @@ single-language site (`/admin/shop`). The test router serves BOTH shapes inside
 one `live_session`, because a `push_patch` may not cross sessions — so build an
 expected admin href with `Routes.path/1`, never as a literal.
 
-Support modules under `test/support/` are loaded with explicit
-`Code.require_file/2` — Elixir 1.19's `mix test` no longer auto-loads them at
-test-helper time, so a new support file must be added to that list:
+Register each new support file and its module in `test/test_helper.exs`.
+The helper loads the compiled module with `Code.ensure_loaded?/1` and falls
+back to `Code.require_file/2` if its BEAM is missing.
 
 - `PhoenixKitEcommerce.DataCase` — context/schema tests: sandbox connection
   plus Ecto query/changeset helpers.
@@ -1201,9 +1207,9 @@ Postgres connection settings come from `PGUSER` (default `postgres`),
 machine whose Postgres has no `postgres` role, export `PGUSER` or integration
 tests fail as pool timeouts that look like flakiness.
 
-Core 3.5.0 supplies the i18n, transliteration, avatar-menu, single-language,
-public API, MCP, confirmation and canonical URL APIs unconditionally. Their
-tests no longer have old-core capability exclusions. The language-domain API
+Core 3.12.0 supplies the i18n, transliteration, avatar-menu, single-language,
+language-name, handoff, public API, MCP, confirmation and canonical URL APIs
+unconditionally. Their tests run on every supported core. The language-domain API
 link tests always exercise canonical URLs.
 
 These tag families are excluded when their prerequisite is missing:
@@ -1225,7 +1231,7 @@ count. `test/support/api_case.ex` and `api_fixtures.ex` are the shared case
 and fixtures.
 
 Three conformance tests run without a database and guard cross-repo contracts:
-`core_pin_conformance_test.exs` (the two-segment core floor),
+`core_pin_conformance_test.exs` (the compound core requirement),
 `phoenix_kit_ecommerce/dependency_floor_test.exs` (the core migration
 version the floor promises),
 and `schema_prefix_conformance_test.exs` (every table-backed schema uses

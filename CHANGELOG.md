@@ -4,6 +4,57 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.18.0 - 2026-12-12
+
+PhoenixKit core 3.12.0 is now the minimum, and the shop names languages the way core does
+(PR #130). No migration. Locked against core 3.12.0, billing 0.31.0, catalogue 0.51.0,
+entities 0.9.0, AI 0.32.0, Warehouse 0.8.0.
+
+**Upgrading.** The `phoenix_kit` requirement is now `>= 3.12.0 and < 4.0.0` (it was
+`>= 3.5.0`). A host on an older core must update core first, and run
+`mix phoenix_kit.update` for core's own migrations. Billing stays `~> 0.25`.
+
+### Changed
+
+- **Language names follow core's rule** (`Languages.display_name/2`) in the translation tabs
+  of the product and category forms, the product preview switcher and the order-email language
+  menu: `English` while `en-US` is the only English enabled, `English (United States)` beside
+  `en-GB`, and always with the region when Settings → Languages says so. The translation tabs
+  used to drop the region always, so two variants of one language read the same. The preview
+  switcher's buttons now carry the language name as their title.
+- `phoenix_kit` `>= 3.12.0 and < 4.0.0`. The run-time check for a core that names languages,
+  `PhoenixKitEcommerce.LanguageNames`, is gone; the pages call core directly.
+- `api_tools/0`, `api_problems/0`, `oban_crons/0`, `notification_types/0`,
+  `handoff_snapshot/1` and `handoff_apply/2` are marked `@impl PhoenixKit.Module`, so a
+  renamed or removed core callback is a compile warning here.
+- The admin API card on the shop settings page is always shown: every supported core has the
+  admin API.
+- The Shopify sync page sends one `load_more_rows` event with the section as its `field`
+  value, not one event name per section. Every event that names a section looks it up among
+  the page's own sections, so a missing or unknown `field` is ignored and no longer closes an
+  open confirmation.
+- A cart's lines are preloaded oldest first (`inserted_at`, then uuid), the order the public
+  cart API already used.
+- The admin carts page reads the carts once when it opens, not twice.
+- The filter forms of the admin products, categories and carts pages and of the shopper's
+  orders page are not replayed after a reconnect: the URL already holds the filter. The option, import-config and
+  category-option dialogs and the product page's quantity field have ids, so LiveView restores
+  what was typed.
+- The product preview switcher's buttons carry `aria-label` and `aria-pressed`.
+- Dependency upgrades (lockfile only). Warehouse 0.8.0 has `PhoenixKitWarehouse.LineOptions`,
+  so `shop_warehouse_lines_by_options` can now be turned on with the current Hex release.
+
+### Fixed
+
+- **The product preview of a single-language shop** showed a US flag and "English" whatever
+  the shop's language was. It now shows the name and flag of the site's primary language.
+- **The status filter of the admin carts page did nothing**: its select stood outside a form,
+  so LiveView never sent the change.
+- **Cross-sells on the cart page** follow the order of the cart's lines. The lines came back
+  in no fixed order, so the offers of a product added later could take all four places.
+- The README's install line named `~> 0.5.0`. It also still described the `/api/shop/v1` and
+  `/mcp/shop` aliases as served; core 3 serves only `/api/public/v1` and `/mcp/public`.
+
 ## 0.17.0 - 2026-12-05
 
 PRs #128 and #129, dependency upgrades and a review of all of it. No migration. Same

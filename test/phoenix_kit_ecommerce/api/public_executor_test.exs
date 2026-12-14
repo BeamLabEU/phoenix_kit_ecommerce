@@ -9,8 +9,6 @@ defmodule PhoenixKitEcommerce.API.PublicExecutorTest do
   """
   use PhoenixKitEcommerce.DataCase, async: false
 
-  @compile {:no_warn_undefined, PhoenixKit.API.Executor}
-
   import PhoenixKitEcommerce.SearchFixtures
 
   alias PhoenixKit.API.Executor

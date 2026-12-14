@@ -37,8 +37,6 @@ defmodule PhoenixKitEcommerce.API do
     SetPrices
   }
 
-  @compile {:no_warn_undefined, [PhoenixKit.API.Tool, PhoenixKit.API.Keys, PhoenixKit.API.Flow]}
-
   # Core holds a dangerous call for confirmation only when it has both the
   # confirmation codes and the enforcement; the catalogue's tools judge the
   # same two markers.

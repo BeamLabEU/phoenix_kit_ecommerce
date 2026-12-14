@@ -432,7 +432,7 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
               {if @editing_option, do: gettext("Edit Option"), else: gettext("Add Option")}
             </h3>
 
-            <.form for={%{}} phx-change="validate_form" phx-submit="save_option" class="space-y-4">
+            <.form id="shop-option-form" for={%{}} phx-change="validate_form" phx-submit="save_option" class="space-y-4">
               <%!-- Label --%>
               <div class="fieldset">
                 <label class="label"><span class="fieldset-legend">{gettext("Label")} *</span></label>
