@@ -170,12 +170,10 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
           {:noreply, put_cart(socket, updated_cart)}
 
         {:error, _} ->
-          {:noreply, put_flash(socket, :error, gettext("Failed to set shipping method"))}
+          {:noreply, refused_choice(socket)}
       end
     else
-      # Not listed any more: the flash changes the page, so the radio the
-      # shopper clicked is patched back to the selection.
-      {:noreply, put_flash(socket, :error, gettext("Failed to set shipping method"))}
+      {:noreply, refused_choice(socket)}
     end
   end
 
@@ -341,6 +339,14 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     |> assign(:shipping_position, position)
     |> assign(:shipping_required_here, shipping_required_here)
     |> assign_shipping_view()
+  end
+
+  # Not listed any more, or not saved: the radios are rendered anew, so the
+  # one the shopper clicked is patched back to the selection.
+  defp refused_choice(socket) do
+    socket
+    |> put_flash(:error, gettext("Failed to set shipping method"))
+    |> ShippingComparison.refused_choice()
   end
 
   defp put_cart(socket, cart) do

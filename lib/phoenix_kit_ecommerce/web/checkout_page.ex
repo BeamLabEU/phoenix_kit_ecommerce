@@ -780,10 +780,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       {:ok, cart} ->
         {:noreply, put_cart(socket, cart)}
 
-      # Not listed any more, or not saved: the flash changes the page, so the
-      # radio the shopper clicked is patched back to the selection.
+      # Not listed any more, or not saved: the radios are rendered anew, so
+      # the one the shopper clicked is patched back to the selection.
       _ ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to set shipping method"))}
+        {:noreply,
+         socket
+         |> put_flash(:error, gettext("Failed to set shipping method"))
+         |> ShippingComparison.refused_choice()}
     end
   end
 

@@ -196,11 +196,22 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
       refute has_element?(view, "#test-flash-error")
 
       # A method no longer listed (an admin turned it off since the list
-      # rendered): the page changes, so the radios are patched back.
-      render_click(view, "select_checkout_shipping", %{"method_uuid" => UUIDv7.generate()})
+      # rendered), clicked twice: each time the radios are rendered anew, so
+      # the browser's checked radio is patched back to the selection (the
+      # flash alone changes nothing the second time).
+      stale = UUIDv7.generate()
 
-      assert has_element?(view, "#test-flash-error", "Failed to set shipping method")
-      assert checked_radios(view, "checkout") == [pickup.uuid]
+      renders =
+        for _click <- 1..2 do
+          render_click(view, "select_checkout_shipping", %{"method_uuid" => stale})
+
+          assert has_element?(view, "#test-flash-error", "Failed to set shipping method")
+          assert checked_radios(view, "checkout") == [pickup.uuid]
+          radio_renders(view, "checkout")
+        end
+
+      assert [first, second] = renders
+      assert first != second
       assert current_cart(view).shipping_method_uuid == pickup.uuid
     end
 
@@ -674,10 +685,19 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
       settle(view)
       refute has_element?(view, "#test-flash-error")
 
-      render_click(view, "select_shipping", %{"method_uuid" => UUIDv7.generate()})
+      stale = UUIDv7.generate()
 
-      assert has_element?(view, "#test-flash-error", "Failed to set shipping method")
-      assert checked_radios(view, "cart") == [courier.uuid]
+      renders =
+        for _click <- 1..2 do
+          render_click(view, "select_shipping", %{"method_uuid" => stale})
+
+          assert has_element?(view, "#test-flash-error", "Failed to set shipping method")
+          assert checked_radios(view, "cart") == [courier.uuid]
+          radio_renders(view, "cart")
+        end
+
+      assert [first, second] = renders
+      assert first != second
       assert current_cart(view).shipping_method_uuid == courier.uuid
     end
   end
@@ -848,6 +868,20 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
     |> LazyHTML.query(selector)
     |> LazyHTML.attribute("phx-click")
     |> Enum.flat_map(&Jason.decode!/1)
+  end
+
+  # The render marks of every radio (`data-choice`): they change when the
+  # radios are rendered anew.
+  defp radio_renders(view, prefix) do
+    marks =
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("##{prefix}-shipping-method-list input[type='radio']")
+      |> LazyHTML.attribute("data-choice")
+
+    assert marks != [] and length(Enum.uniq(marks)) == 1
+    marks
   end
 
   # The methods whose radio is checked, of every group.

@@ -38,7 +38,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
   group has its own `name` (`<radio_name>-<slug>`), so the group shown always
   has a Tab stop even when the checked radio is hidden in another group, and
   the arrow keys move within it. A click sends `select_event` with
-  `method_uuid` (the name is never read). The groups send `"shipping_tab"`
+  `method_uuid` (the name is never read); a choice the page refuses renders
+  every radio anew (`data-choice`, `Web.ShippingComparison.refused_choice/1`)
+  so the browser's checked radio follows the selection again. The groups send `"shipping_tab"`
   (`tab`), the sort `"shipping_sort"` (`sort`): the page hands them to
   `Web.ShippingComparison`.
   """
@@ -213,6 +215,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
             value={row.uuid}
             class="radio radio-primary mt-0.5 shrink-0"
             checked={row.selected?}
+            data-choice={@view.refused}
             phx-click={@select_event}
             phx-value-method_uuid={row.uuid}
           />

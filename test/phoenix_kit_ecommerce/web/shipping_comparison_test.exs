@@ -677,7 +677,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
 
   defp view(socket), do: socket.assigns.shipping_comparison.view
 
-  defp state, do: %{tab: nil, sort: :recommended, order: nil}
+  defp state, do: %{tab: nil, sort: :recommended, order: nil, choice: 0}
 
   defp ids(rows), do: Enum.map(rows, & &1.uuid)
 end

@@ -54,7 +54,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   so the list never names a price the cell does not show.
 
   The state is the `:shipping_comparison` assign: `%{methods, tab, sort,
-  order, selected, view}`. Tab and sort events change nothing else and ask
+  order, selected, choice, view}` (`choice`: the choices refused so far). Tab and sort events change nothing else and ask
   nothing.
   """
 
@@ -134,6 +134,17 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   def select_sort(socket, _params), do: socket
 
+  @doc """
+  After a choice of method the page refused (no longer listed, not saved):
+  the radios are rendered anew (their `data-choice` changes), so the
+  browser's checked radio follows the selection again even when nothing
+  else on the page changed. Nothing is asked or written.
+  """
+  @spec refused_choice(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def refused_choice(socket) do
+    socket |> put_state(choice: state(socket).choice + 1) |> refresh()
+  end
+
   @doc "The value of `phx-value-tab` of a group's button."
   @spec tab_slug(kind()) :: String.t()
   def tab_slug(kind), do: Keyword.fetch!(@tabs, kind)
@@ -144,7 +155,15 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   defp state(socket) do
     Map.get(socket.assigns, :shipping_comparison) ||
-      %{methods: [], tab: nil, sort: :recommended, order: nil, selected: nil, view: nil}
+      %{
+        methods: [],
+        tab: nil,
+        sort: :recommended,
+        order: nil,
+        selected: nil,
+        choice: 0,
+        view: nil
+      }
   end
 
   defp put_state(socket, changes) do
@@ -379,7 +398,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   @doc false
   # What the list renders: `%{tabs, active, sort, sorts, sortable?, rows,
-  # choice, status}`. `tabs` is `[]` with fewer than two groups (then `active`
+  # choice, status, refused}` (`refused`: how many choices were refused, see
+  # `refused_choice/1`). `tabs` is `[]` with fewer than two groups (then `active`
   # is `nil` and every row is shown); each row gets `hidden?`, `selected?` and
   # `cheapest?`; `choice` is the selected row while it is hidden; `status` is
   # `:pending` while any row is pending, `:ready` once final with at least one
@@ -423,7 +443,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
       sortable?: length(rows) >= 2,
       rows: rows,
       choice: Enum.find(rows, &(&1.selected? and &1.hidden?)),
-      status: status(rows)
+      status: status(rows),
+      refused: state.choice
     }
   end
 
