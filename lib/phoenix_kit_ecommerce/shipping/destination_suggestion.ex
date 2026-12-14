@@ -148,7 +148,9 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   word, and each is compared on its transliterated slug ("Parnu" names
   "Pärnu linn"). Never the other way round and never part of a word: "Pärnu
   linn" does not name "Pärnu", "Narva-Jõesuu" does not name "Narva", and
-  "Tallinna linn" does not name "Tallinn".
+  "Tallinna linn" does not name "Tallinn". A name with a word that has no
+  letter or digit (a dash or slash standing alone, as in "Narva - Jõesuu")
+  names only the same city.
   """
   @spec names_city?(term(), term()) :: boolean()
   def names_city?(name, city) when is_binary(name) and is_binary(city) do
@@ -162,6 +164,7 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
 
   defp leading_words?(name_words, city_words) do
     city_words != [] and Enum.all?(city_words, &(&1 != "")) and
+      Enum.all?(name_words, &(&1 != "")) and
       length(city_words) < length(name_words) and
       Enum.take(name_words, length(city_words)) == city_words
   end
