@@ -516,7 +516,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   def handle_info({:shipping_estimates_wave, _ref} = message, socket),
     do: {:noreply, ShippingEstimates.handle_info(message, socket)}
 
-  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
+  def handle_info({:shipping_estimate, _wave, _uuid, _key, _answer} = message, socket),
     do: {:noreply, ShippingEstimates.handle_info(message, socket)}
 
   # Catch-all: an unrecognised message must not take the LiveView down.
@@ -744,13 +744,17 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                       <span>{gettext("No shipping methods available for your selection")}</span>
                     </div>
                   <% else %>
+                    <ShippingDisplay.estimates_status
+                      id="cart-shipping-status"
+                      estimates={@shipping_estimate_rows}
+                    />
                     <ShippingCity.deliver_to
                       :if={@shipping_city.shown?}
                       id="cart-deliver-to"
                       city={@shipping_city}
                     />
 
-                    <div id="cart-shipping-method-list" class="space-y-3" aria-live="polite">
+                    <div id="cart-shipping-method-list" class="space-y-3">
                       <%= for method <- @shipping_methods do %>
                         <div class="space-y-2">
                           <label class={[

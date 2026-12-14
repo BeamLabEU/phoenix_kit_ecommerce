@@ -10,7 +10,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   a stored order.
 
   `method_price/1` is the price cell of a method in the lists of the cart
-  page and the checkout, estimates included (`Web.ShippingEstimates`).
+  page and the checkout, estimates included (`Web.ShippingEstimates`), and
+  `estimates_status/1` the one live region beside such a list.
   """
 
   use Phoenix.Component
@@ -87,8 +88,9 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   (`<id>-loading`), "Not available" for a carrier's business error, and
   "Calculated for your address" otherwise (`<id>-calculated`). The other
   states: `<id>-pay-on-delivery`, `<id>-free`, `<id>-unavailable`,
-  `<id>-amount`. The cell is `aria-busy` while it is asked; the list around
-  the cells is the polite live region (one per list, not one per row).
+  `<id>-amount`. The cell is `aria-busy` while it is asked; the list's live
+  region is `estimates_status/1`, beside it (not one per row, and not the
+  list, which holds the destination picker).
   """
   def method_price(assigns) do
     %{presented: presented} = assigns
@@ -137,6 +139,23 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
           </span>
       <% end %>
     </div>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :estimates, :map, required: true, doc: "the rows of `Web.ShippingEstimates`"
+
+  @doc """
+  The one polite live region of a list of shipping methods, read by screen
+  readers only: "Calculating delivery prices..." while an estimate is
+  asked, empty otherwise. It sits outside the list, so the destination
+  picker's results and the rows' skeletons are not announced.
+  """
+  def estimates_status(assigns) do
+    ~H"""
+    <p id={@id} role="status" aria-live="polite" class="sr-only">
+      {if :loading in Map.values(@estimates), do: gettext("Calculating delivery prices...")}
+    </p>
     """
   end
 

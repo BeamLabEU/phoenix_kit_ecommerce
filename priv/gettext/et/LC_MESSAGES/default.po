@@ -47,10 +47,10 @@ msgstr "Tooted"
 msgid "Categories"
 msgstr "Kategooriad"
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:835
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:839
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1688
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2074
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2582
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2583
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:31
 #: lib/phoenix_kit_ecommerce/web/trail.ex:47
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:145
@@ -405,7 +405,7 @@ msgstr "Põhiandmed"
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:388
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:401
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1887
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2245
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2246
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:153
 #, elixir-autogen, elixir-format
 msgid "Billing Information"
@@ -914,9 +914,9 @@ msgid "Digital Products"
 msgstr "Digitaalsed tooted"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:319
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:858
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:862
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:493
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2612
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2613
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:113
 #, elixir-autogen, elixir-format
 msgid "Discount"
@@ -1737,7 +1737,7 @@ msgstr "Tellimus %{number}"
 msgid "Order Date"
 msgstr "Tellimuse kuupäev"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2345
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2346
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:39
 #, elixir-autogen, elixir-format
 msgid "Order Items"
@@ -1749,8 +1749,8 @@ msgstr "Tellimuse kaubad"
 msgid "Order Number"
 msgstr "Tellimuse number"
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:821
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2566
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:825
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2567
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:200
 #, elixir-autogen, elixir-format
 msgid "Order Summary"
@@ -2319,9 +2319,9 @@ msgid "Tags:"
 msgstr "Märksõnad:"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:317
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:865
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:869
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:486
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2605
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2606
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:106
 #, elixir-autogen, elixir-format
 msgid "Tax"
@@ -2378,11 +2378,11 @@ msgid "Title:"
 msgstr "Pealkiri:"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:320
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:873
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:877
 #: lib/phoenix_kit_ecommerce/web/carts.ex:158
 #: lib/phoenix_kit_ecommerce/web/carts.ex:177
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:499
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2620
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2621
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:119
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:232
 #, elixir-autogen, elixir-format
@@ -3417,11 +3417,11 @@ msgstr "Kinnita oma konto"
 msgid "Don't see it? Check your spam or junk folder. The email may take a minute to arrive."
 msgstr "Ei näe kirja? Kontrolli rämpsposti kausta. Kirja saabumine võib võtta minuti."
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:849
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2303
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2596
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:853
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2304
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2597
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1730
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:110
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:112
 #, elixir-autogen, elixir-format
 msgid "FREE"
 msgstr "Tasuta"
@@ -3481,8 +3481,8 @@ msgstr "Ükski toode ei vasta filtritele"
 msgid "No shipping methods available for your selection"
 msgstr "Sinu valikule pole tarneviise saadaval"
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:837
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2584
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:841
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2585
 #, elixir-autogen, elixir-format
 msgid "Not needed"
 msgstr "Pole vajalik"
@@ -3552,19 +3552,19 @@ msgstr "Vahemik:"
 msgid "Review your items before checkout"
 msgstr "Vaata tooted enne tellimuse vormistamist üle"
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:927
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:931
 #, elixir-autogen, elixir-format
 msgid "Secure checkout powered by PhoenixKit"
 msgstr "Turvaline tellimuse vormistamine – PhoenixKit"
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:841
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2588
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:845
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2589
 #, elixir-autogen, elixir-format
 msgid "Select method"
 msgstr "Vali viis"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:739
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2284
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2285
 #, elixir-autogen, elixir-format
 msgid "Shipping Method"
 msgstr "Tarneviis"
@@ -3677,7 +3677,7 @@ msgstr "Lisamine..."
 msgid "Filters"
 msgstr "Filtrid"
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:922
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:926
 #, elixir-autogen, elixir-format
 msgid "Proceed to Checkout"
 msgstr "Vormista tellimus"
@@ -3859,7 +3859,7 @@ msgstr "Teenuse lisamine ostukorvi ebaõnnestus. Värskenda lehte ja proovi uues
 msgid "What the storefront calls what you sell. Each option is separately translated, not a swapped word, so it reads correctly in every language."
 msgstr "Kuidas pood nimetab seda, mida müüte. Iga variant on eraldi tõlgitud, mitte asendatud sõna, seega on sõnastus igas keeles korrektne."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2423
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2424
 #, elixir-autogen, elixir-format
 msgid "Account already exists"
 msgstr "Konto on juba olemas"
@@ -3869,7 +3869,7 @@ msgstr "Konto on juba olemas"
 msgid "After placing your order, we'll send a confirmation email to verify your address. Check your inbox and click the link to activate your account and track your order."
 msgstr "Pärast tellimuse vormistamist saadame aadressi kinnitamiseks kirja. Kontrolli postkasti ja klõpsa lingil, et konto aktiveerida ja tellimust jälgida."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2425
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2426
 #, elixir-autogen, elixir-format
 msgid "An account with this email is already registered. Please log in to complete your order."
 msgstr "Selle e-postiga konto on juba registreeritud. Tellimuse lõpetamiseks logi sisse."
@@ -3879,7 +3879,7 @@ msgstr "Selle e-postiga konto on juba registreeritud. Tellimuse lõpetamiseks lo
 msgid "Checking out as a guest"
 msgstr "Vormistamine külalisena"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2438
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2439
 #, elixir-autogen, elixir-format
 msgid "Log in to continue"
 msgstr "Jätkamiseks logi sisse"
@@ -3995,9 +3995,9 @@ msgstr "Juurdepääs keelatud"
 msgid "Billing"
 msgstr "Arveldusandmed"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2216
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2251
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2286
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2217
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2252
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2287
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:387
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1347
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2516
@@ -4019,7 +4019,7 @@ msgstr "Tühjenda"
 msgid "Completed"
 msgstr "Täidetud"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2520
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2521
 #, elixir-autogen, elixir-format
 msgid "Confirm Order"
 msgstr "Kinnita tellimus"
@@ -4044,7 +4044,7 @@ msgstr "Edasi ülevaate juurde"
 msgid "Default"
 msgstr "Vaikimisi"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2347
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2348
 #, elixir-autogen, elixir-format
 msgid "Edit Cart"
 msgstr "Muuda ostukorvi"
@@ -4071,9 +4071,9 @@ msgid "Insufficient stock (only %{count} available).\nPlease reduce quantity."
 msgstr "Laos ei ole piisavalt (saadaval ainult %{count}).\nPalun vähenda kogust."
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:369
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:897
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:901
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:507
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2641
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2642
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:90
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:127
 #, elixir-autogen, elixir-format
@@ -4101,24 +4101,24 @@ msgstr "Valikut „%{option}“ ei ole olemas.\nToodet muudeti — palun laadi l
 msgid "Option \"%{option}: %{value}\" is no longer available.\nPlease refresh the page for current options."
 msgstr "Valik „%{option}: %{value}“ ei ole enam saadaval.\nPalun laadi leht uuesti, et näha praeguseid valikuid."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2213
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2214
 #, elixir-autogen, elixir-format
 msgid "Payment Method"
 msgstr "Makseviis"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2513
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2518
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2514
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2519
 #, elixir-autogen, elixir-format
 msgid "Processing..."
 msgstr "Töötlemine..."
 
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:1111
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2390
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2391
 #, elixir-autogen, elixir-format
 msgid "Qty: %{count}"
 msgstr "Kogus: %{count}"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2392
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2393
 #, elixir-autogen, elixir-format
 msgid "Qty: %{count} × %{price}"
 msgstr "Kogus: %{count} × %{price}"
@@ -4152,8 +4152,8 @@ msgid_plural "Showing %{shown} of %{total} services"
 msgstr[0] "Näidatakse %{shown} / %{total} teenuse"
 msgstr[1] "Näidatakse %{shown} / %{total} teenust"
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:826
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2573
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:830
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2574
 #, elixir-autogen, elixir-format
 msgid "Subtotal (%{count} item)"
 msgid_plural "Subtotal (%{count} items)"
@@ -4195,8 +4195,8 @@ msgstr "määra konto seadetes vaikimisi profiil"
 msgid "Buyer proceeded to checkout"
 msgstr "Ostja liikus tellimuse vormistamisele"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2140
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2155
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2141
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2156
 #, elixir-autogen, elixir-format
 msgid "Continue"
 msgstr "Jätka"
@@ -4228,7 +4228,7 @@ msgstr "Ei õnnestunud saajaid uuendada"
 msgid "First item added to a cart"
 msgstr "Esimene toode lisatud korvi"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2162
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2163
 #, elixir-autogen, elixir-format
 msgid "No shipping methods are available for your country."
 msgstr "Teie riigi jaoks pole saadaval ühtegi tarneviisi."
@@ -4265,7 +4265,7 @@ msgstr "Saajad"
 msgid "Save recipients"
 msgstr "Salvesta saajad"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2148
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2149
 #, elixir-autogen, elixir-format
 msgid "Shipping to your country will be arranged individually - we will contact you to confirm delivery and details after you place the order."
 msgstr "Tarne teie riiki lepitakse kokku individuaalselt — pärast tellimuse esitamist võtame teiega ühendust, et täpsustada tarnet ja üksikasju."
@@ -4305,7 +4305,7 @@ msgstr "Sul puudub juurdepääs sellele tellimusele"
 msgid "Allow the order through when nothing covers the country - contact the buyer afterwards"
 msgstr "Luba tellimus läbi, kui ükski viis riiki ei kata - võta ostjaga hiljem ühendust"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2186
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2187
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr "Tagasi"
@@ -6199,12 +6199,12 @@ msgid "Carrier rates, paid on delivery"
 msgstr "Vedaja hinnakirja järgi, tasumine kättesaamisel"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:305
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:847
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:851
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:453
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2301
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2594
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2302
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2595
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1728
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:107
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:109
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:82
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:161
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:70
@@ -6218,9 +6218,9 @@ msgid "Paid on delivery at carrier rates"
 msgstr "Tasumine kättesaamisel vedaja hinnakirja järgi"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:371
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:905
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:909
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:513
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2647
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2648
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:133
 #, elixir-autogen, elixir-format
 msgid "Shipping is not included in this total: you pay the carrier at their rates on delivery."
@@ -6302,18 +6302,18 @@ msgstr "Korter"
 msgid "Calculate the delivery price"
 msgstr "Arvuta tarnehind"
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:127
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:129
 #, elixir-autogen, elixir-format
 msgid "Calculated for your address"
 msgstr "Arvutatakse sinu aadressi jaoks"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1704
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:119
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:121
 #, elixir-autogen, elixir-format
 msgid "Calculating the delivery price..."
 msgstr "Tarnehinda arvutatakse..."
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:56
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:57
 #, elixir-autogen, elixir-format
 msgid "Cash-on-delivery fee %{fee}, paid by the recipient to the carrier"
 msgstr "Kättesaamisel tasumise tasu %{fee}, mille maksab saaja vedajale"
@@ -6324,12 +6324,12 @@ msgstr "Kättesaamisel tasumise tasu %{fee}, mille maksab saaja vedajale"
 msgid "Change city"
 msgstr "Muuda linna"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2334
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2335
 #, elixir-autogen, elixir-format
 msgid "Change delivery details"
 msgstr "Muuda tarneandmeid"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2491
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2492
 #, elixir-autogen, elixir-format
 msgid "Check delivery details"
 msgstr "Kontrolli tarneandmeid"
@@ -6373,7 +6373,7 @@ msgstr "Vaikimisi pakk uuendatud"
 msgid "Deliver to"
 msgstr "Tarne sihtkoht"
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:257
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:276
 #, elixir-autogen, elixir-format
 msgid "Delivery by %{date}"
 msgstr "Tarne kuni %{date}"
@@ -6383,21 +6383,21 @@ msgstr "Tarne kuni %{date}"
 msgid "Delivery from (days)"
 msgstr "Tarne alates (päeva)"
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:274
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:293
 #, elixir-autogen, elixir-format
 msgid "Delivery in %{count} day"
 msgid_plural "Delivery in %{count} days"
 msgstr[0] "Tarne %{count} päeva jooksul"
 msgstr[1] "Tarne %{count} päeva jooksul"
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:267
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:286
 #, elixir-autogen, elixir-format
 msgid "Delivery in %{min}–%{max} day"
 msgid_plural "Delivery in %{min}–%{max} days"
 msgstr[0] "Tarne %{min}–%{max} päeva jooksul"
 msgstr[1] "Tarne %{min}–%{max} päeva jooksul"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2469
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2470
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1309
 #, elixir-autogen, elixir-format
 msgid "Delivery options are temporarily unavailable. Please try again in a moment."
@@ -6415,7 +6415,7 @@ msgstr "Tarnepunkt"
 msgid "Delivery to (days)"
 msgstr "Tarne kuni (päeva)"
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:67
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:68
 #, elixir-autogen, elixir-format
 msgid "Estimated price: the carrier did not respond"
 msgstr "Hinnanguline hind: vedaja ei vastanud"
@@ -6525,10 +6525,10 @@ msgstr "Ümardamata"
 msgid "No. %{number}"
 msgstr "Nr %{number}"
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:843
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2590
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:123
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:132
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:847
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2591
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:125
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:134
 #, elixir-autogen, elixir-format
 msgid "Not available"
 msgstr "Pole saadaval"
@@ -6716,8 +6716,8 @@ msgstr "Vedaja teenuseid ei õnnestunud laadida. Laadi leht uuesti ja proovi uue
 msgid "The chosen point can't take this parcel (weight/size/value). Please choose another one."
 msgstr "Valitud punkt ei saa seda pakki vastu võtta (kaal/mõõtmed/väärtus). Palun valige mõni muu."
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:888
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2634
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:892
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2635
 #, elixir-autogen, elixir-format
 msgid "The delivery cost is still to be calculated: the total will change."
 msgstr "Tarnekulu tuleb alles arvutada: kogusumma muutub."
@@ -6743,7 +6743,7 @@ msgid "The delivery price has to be calculated before the order can be placed."
 msgstr "Tarnehind tuleb enne tellimuse esitamist arvutada."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1381
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2481
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2482
 #, elixir-autogen, elixir-format
 msgid "The delivery price needs to be confirmed - please check your delivery details"
 msgstr "Tarnehind tuleb kinnitada – palun kontrolli oma tarneandmeid"
@@ -6803,27 +6803,27 @@ msgstr "See kood ei tundu õige. Palun kontrolli seda."
 msgid "This code is too long. Please check it."
 msgstr "See kood on liiga pikk. Palun kontrolli seda."
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:292
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:311
 #, elixir-autogen, elixir-format
 msgid "This delivery method does not deliver to the chosen place."
 msgstr "See tarneviis ei vii valitud kohta."
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:295
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:314
 #, elixir-autogen, elixir-format
 msgid "This delivery method is not available for this order."
 msgstr "See tarneviis pole selle tellimuse jaoks saadaval."
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:283
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:302
 #, elixir-autogen, elixir-format
 msgid "This delivery method is not available: the order is too heavy for it."
 msgstr "See tarneviis pole saadaval: tellimus on selle jaoks liiga raske."
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:286
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:305
 #, elixir-autogen, elixir-format
 msgid "This delivery method is not available: the order is too large for it."
 msgstr "See tarneviis pole saadaval: tellimus on selle jaoks liiga suur."
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:289
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:308
 #, elixir-autogen, elixir-format
 msgid "This delivery service is not available right now."
 msgstr "See tarneteenus pole praegu saadaval."
@@ -6833,20 +6833,20 @@ msgstr "See tarneteenus pole praegu saadaval."
 msgid "This provider is no longer installed. Choose another one; until then the method keeps its fixed price."
 msgstr "See teenusepakkuja pole enam paigaldatud. Vali mõni teine; seni jääb viisile fikseeritud hind."
 
-#: lib/phoenix_kit_ecommerce/web/cart_page.ex:845
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2592
+#: lib/phoenix_kit_ecommerce/web/cart_page.ex:849
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2593
 #, elixir-autogen, elixir-format
 msgid "To be calculated"
 msgstr "Arvutatakse"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2477
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2478
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1318
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1488
 #, elixir-autogen, elixir-format
 msgid "Try again"
 msgstr "Proovi uuesti"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2459
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2460
 #, elixir-autogen, elixir-format
 msgid "Updating the delivery price..."
 msgstr "Tarnehinda uuendatakse..."
@@ -7550,7 +7550,7 @@ msgstr "Määra igale väärtusele protsendimuutus (0 tähendab muutuseta)"
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Määra igale väärtusele hinnamuutus (0 tähendab muutuseta)"
 
-#: lib/phoenix_kit_ecommerce.ex:7340
+#: lib/phoenix_kit_ecommerce.ex:7353
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Tarne: %{method}"
@@ -8962,7 +8962,7 @@ msgstr "Saata"
 msgid "Tracking link (optional)"
 msgstr "Jälgimislink (valikuline)"
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:209
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:228
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1106
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1393
 #, elixir-autogen, elixir-format
@@ -9075,7 +9075,7 @@ msgstr "Tellimus saadetud"
 msgid "Sent to the buyer once per shipment, when the carrier reports the parcel on its way, with the tracking number and link."
 msgstr "Saadetakse ostjale üks kord iga saadetise kohta, kui vedaja teatab, et pakk on teel, koos jälgimisnumbri ja lingiga."
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:240
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:259
 #, elixir-autogen, elixir-format
 msgid "Track your parcel"
 msgstr "Jälgi oma pakki"
@@ -9189,6 +9189,11 @@ msgstr "Selleks on vaja laomooduli uuemat versiooni. Seni liidetakse artikli kog
 #, elixir-autogen, elixir-format
 msgid "When on, a shop order gives the warehouse one line per item and chosen options, so the keeper sees which size or colour to pick. Stock is still counted per item. When off, the quantities of an item are added into one line."
 msgstr "Kui sisse lülitatud, annab poe tellimus laole ühe rea iga artikli ja valitud valikute kohta, nii et laohoidja näeb, mis suurust või värvi võtta. Laoseisu arvestatakse endiselt artikli kaupa. Kui välja lülitatud, liidetakse artikli kogused üheks reaks."
+
+#: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:157
+#, elixir-autogen, elixir-format
+msgid "Calculating delivery prices..."
+msgstr "Tarnehindade arvutamine…"
 
 #: lib/phoenix_kit_ecommerce/web/shipping_city.ex:151
 #, elixir-autogen, elixir-format

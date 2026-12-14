@@ -1603,7 +1603,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   def handle_info({:shipping_estimates_wave, _ref} = message, socket),
     do: {:noreply, ShippingEstimates.handle_info(message, socket)}
 
-  def handle_info({:shipping_estimate, _uuid, _key, _answer} = message, socket),
+  def handle_info({:shipping_estimate, _wave, _uuid, _key, _answer} = message, socket),
     do: {:noreply, ShippingEstimates.handle_info(message, socket)}
 
   # Catch-all: an unrecognised message must not take the LiveView down.
@@ -2075,9 +2075,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
         <%= cond do %>
           <% @methods != [] -> %>
+            <ShippingDisplay.estimates_status id="checkout-shipping-status" estimates={@estimates} />
             <ShippingCity.deliver_to :if={@city.shown?} id="checkout-deliver-to" city={@city} />
 
-            <div id="checkout-shipping-method-list" class="space-y-3" aria-live="polite">
+            <div id="checkout-shipping-method-list" class="space-y-3">
               <div :for={method <- @methods} class="space-y-2">
                 <label
                   id={"checkout-shipping-method-#{method.uuid}"}
