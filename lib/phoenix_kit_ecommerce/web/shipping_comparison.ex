@@ -27,8 +27,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
       (known prices up, a free method as 0; rows the price cell shows no
       amount for - waiting, "Calculated for your address", not available,
       paid on delivery - after them; ties keep the shop's order),
-      `:fastest` (offered only when at least two rows know their delivery
-      time: the carrier's ETA, else the method's estimated days; by the
+      `:fastest` (offered only when at least two rows of the group shown
+      know their delivery time: the carrier's ETA, else the method's estimated days; by the
       slowest day, then the earliest; an open-ended time, "at least N days", after
       every bounded one; rows without one last). Per group, kept for the
       page's life, never stored on the cart.
@@ -314,7 +314,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   end
 
   @doc false
-  # Whether at least two rows know their delivery time (`:fastest` is offered).
+  # Whether at least two rows know their delivery time (`:fastest` is offered
+  # for the group shown).
   @spec fastest?([map()]) :: boolean()
   def fastest?(rows), do: Enum.count(rows, & &1.days) >= 2
 
@@ -388,8 +389,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
     groups = group(rows)
     tabbed? = length(groups) >= 2
     active = if tabbed?, do: active_tab(groups, state.tab, selected)
-    sort = effective_sort(state.sort, rows)
     shown = if tabbed?, do: Enum.filter(rows, &(tab_kind(&1.kind) == active)), else: rows
+    sort = effective_sort(state.sort, shown)
     badges = cheapest(shown)
 
     tabs =
@@ -418,7 +419,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
       tabs: tabs,
       active: active,
       sort: sort,
-      sorts: if(fastest?(rows), do: Keyword.keys(@sorts), else: [:recommended, :cheapest]),
+      sorts: if(fastest?(shown), do: Keyword.keys(@sorts), else: [:recommended, :cheapest]),
       sortable?: length(rows) >= 2,
       rows: rows,
       choice: Enum.find(rows, &(&1.selected? and &1.hidden?)),

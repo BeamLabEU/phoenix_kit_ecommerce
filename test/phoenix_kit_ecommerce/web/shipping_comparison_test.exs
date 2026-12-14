@@ -610,6 +610,25 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
                ]
     end
 
+    test "fastest follows the group shown: two of its own rows must know their time" do
+      rows = [
+        row("p1", index: 0, kind: :pickup_point, days: {0, 2, 2}),
+        row("p2", index: 1, kind: :pickup_point, days: {0, 1, 1}),
+        row("c1", index: 2, kind: :address, days: {0, 3, 3}),
+        row("c2", index: 3, kind: :address)
+      ]
+
+      state = %{state() | sort: :fastest}
+
+      courier = C.view(rows, %{state | tab: :address}, nil)
+      assert courier.sorts == [:recommended, :cheapest]
+      assert courier.sort == :recommended
+
+      pickup = C.view(rows, %{state | tab: :pickup_point}, nil)
+      assert pickup.sorts == [:recommended, :cheapest, :fastest]
+      assert pickup.sort == :fastest
+    end
+
     test "a sort no longer offered reads as recommended" do
       rows = [row("a", index: 0), row("b", index: 1)]
       view = C.view(rows, %{state() | sort: :fastest, order: %{address: ~w(b a)}}, nil)
