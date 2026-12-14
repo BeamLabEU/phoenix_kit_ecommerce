@@ -13,8 +13,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
       them reads nothing. The scope of each method's service is remembered
       per method, country, service and locale (a failed lookup for 30
       seconds), and a lookup that timed out for the provider and country,
-      on the node, for every method, page and field that looks a service up
-      (`PhoenixKitEcommerce.shipping_estimate_requests/3`). A page that stops listing the methods (another checkout
+      on the node, for every method, page and field of the list features
+      (`PhoenixKitEcommerce.shipping_estimate_requests/3`); the cart's own
+      quote and the checkout gate are never held back by it. A page that stops listing the methods (another checkout
       step) keeps the answered rows, so listing them again asks nothing for
       the keys that did not change.
     * **Debounce.** Rows whose key changed show a skeleton, and one wave of
@@ -86,7 +87,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimates do
 
   import Phoenix.Component, only: [assign: 3]
   import Phoenix.LiveView, only: [cancel_async: 3, connected?: 1, start_async: 3]
-  import PhoenixKitEcommerce.Web.Components.ShippingDisplay, only: [is_unpriced_status: 1]
+  import PhoenixKitEcommerce.Shipping.CartQuote, only: [is_unpriced_status: 1]
 
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Shipping.{Cache, CartQuote, Quote}

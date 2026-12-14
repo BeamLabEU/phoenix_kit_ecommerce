@@ -16,6 +16,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   use Phoenix.Component
   use Gettext, backend: PhoenixKitEcommerce.Gettext
 
+  import PhoenixKitEcommerce.Shipping.CartQuote, only: [is_unpriced_status: 1]
   import PhoenixKitEcommerce.Web.Helpers, only: [format_price: 2]
   import PhoenixKitWeb.Components.Core.Icon
 
@@ -23,13 +24,6 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
   alias PhoenixKitEcommerce.Shipments
   alias PhoenixKitEcommerce.Shipping.Codec
   alias PhoenixKitEcommerce.Web.StatusLabels
-
-  @doc """
-  Whether a quote status (`PhoenixKitEcommerce.shipping_quote_snapshot/2`)
-  leaves a method without a price of its own: it needs a destination, or
-  its quote is missing or stale. Such a row may show an estimate.
-  """
-  defguard is_unpriced_status(status) when status in [:needs_destination, :missing, :stale]
 
   attr :id, :string, required: true, doc: "prefix of the ids of the lines"
   attr :eta, :any, default: nil
