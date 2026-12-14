@@ -5313,9 +5313,11 @@ defmodule PhoenixKitEcommerce do
   provider that is down) is remembered for 30 seconds: the method gets no
   estimate meanwhile. A lookup that timed out is also remembered on the
   node for the provider and the country (through `Shipping.Cache`), so no
-  lookup of that provider is made there meanwhile, for any of its methods,
-  on any page: a hanging provider costs one timeout per 30 seconds, not
-  one per method, call or page.
+  list lookup of that provider is made there meanwhile, for any of its
+  methods, on any page: a hanging provider costs the list features one
+  timeout per 30 seconds, not one per method, call or page. The memo is for
+  the list features only: the cart's own quote, its destination check and
+  the checkout gate always make their own lookup.
 
   A method gets one when it is priced by a carrier, the cart ships something
   to a country the provider serves, the method is neither free for the cart
@@ -5409,7 +5411,7 @@ defmodule PhoenixKitEcommerce do
         {Map.fetch!(scopes, memo_key), scopes}
 
       true ->
-        case shipping_service(method, country, service_key) do
+        case listed_shipping_service(method, country, service_key) do
           {:ok, %ShippingService{rate_scope: scope}, _context} ->
             {scope, Map.put(scopes, memo_key, scope)}
 
@@ -5733,27 +5735,30 @@ defmodule PhoenixKitEcommerce do
   defp point_fits_request?(%Destination{pickup_point: point}, request),
     do: Shipping.fits_point?(point, request.parcels, request.declared_value)
 
-  # `{:ok, service | nil, context}` (`nil`: the provider has no services to
-  # choose from) or `{:error, reason}`. `service` is the key of the service in
-  # effect for the cart.
-  #
-  # A lookup that timed out says the provider hangs, whichever of its methods
-  # asked: no lookup of that provider in that country is made for
-  # `Shipping.Cache.ttl(:negative)` (30 s) on this node, whatever page or
-  # field asks; each gets `{:error, :timeout}` at once. Only the timeout is
-  # remembered here (`0`: no answer is). Without the cache process, every
+  # `shipping_service/3` for the list features only (estimates, the city
+  # field, the groups), which show what a method may cost or deliver to and
+  # never bind it. A lookup of theirs that timed out says the provider hangs,
+  # whichever of its methods asked: no list lookup of that provider in that
+  # country is made for `Shipping.Cache.ttl(:negative)` (30 s) on this node,
+  # whatever page or field asks; each gets `{:error, :timeout}` at once. Only
+  # the timeout is remembered (`0`: no answer is). The cart's own lookups (its
+  # quote, its destination check, the checkout gate) call `shipping_service/3`
+  # and always make their own attempt. Without the cache process, every
   # lookup is made.
-  defp shipping_service(method, country, service) do
+  defp listed_shipping_service(method, country, service) do
     Shipping.Cache.fetch(
-      {:shipping_lookup_timed_out, CartQuote.provider(method), country},
+      {:shipping_list_lookup_timed_out, CartQuote.provider(method), country},
       0,
-      fn -> look_up_shipping_service(method, country, service) end,
+      fn -> shipping_service(method, country, service) end,
       negative_ttl: Shipping.Cache.ttl(:negative),
       cacheable_error?: &(&1 == :timeout)
     )
   end
 
-  defp look_up_shipping_service(method, country, service) do
+  # `{:ok, service | nil, context}` (`nil`: the provider has no services to
+  # choose from) or `{:error, reason}`. `service` is the key of the service in
+  # effect for the cart.
+  defp shipping_service(method, country, service) do
     context =
       Shipping.context(method,
         credentials: nil,

@@ -441,6 +441,41 @@ defmodule PhoenixKitEcommerce.Shipping.EstimatesTest do
       assert_received {:stub_called, :services, _}
     end
 
+    test "a timeout the list remembers does not stop the selected method's own lookups" do
+      start_supervised!(Cache)
+      [method, other] = [method!(), method!()]
+      cart = selected_cart!(method)
+      {:ok, cart} = Shop.set_cart_shipping_destination(cart, branch())
+
+      # The list's lookup times out: the provider is remembered as hanging.
+      StubProvider.put(%{services: services(:country), modes: %{services: :hang}})
+      flush_services_calls()
+      Shop.shipping_estimate_requests(cart, [other])
+      assert_received {:stub_called, :services, _}
+
+      # The carrier is back. The cart's own lookups each make an attempt.
+      stub!(:country, quote_with("4.00"))
+      flush_services_calls()
+
+      # The checkout gate, and the snapshot the pages show it from.
+      assert Shop.shipping_quote_status(cart) == :missing
+      assert_received {:stub_called, :services, _}
+      assert %{status: :missing} = Shop.shipping_quote_snapshot(cart)
+
+      # The destination check of the cart's request.
+      assert {:ok, _request} = Shop.build_cart_rate_request(cart)
+
+      # The cart's own quote.
+      assert {:ok, quoted} = Shop.quote_cart_shipping(cart)
+      assert Shop.shipping_quote_status(quoted) == :ok
+      assert_received {:stub_called, :quote, _}
+
+      # The list still waits for nothing until the 30 seconds are over.
+      flush_services_calls()
+      assert {%{}, _scopes} = Shop.shipping_estimate_requests(cart, [other])
+      refute_received {:stub_called, :services, _}
+    end
+
     test "free and pay-on-delivery rows ask no carrier" do
       free = method!(free_above: "1")
       on_delivery = method!(pay_on_delivery: true)
