@@ -6202,24 +6202,57 @@ defmodule PhoenixKitEcommerce do
 
   defp do_merge_guest_cart_items(guest, user) do
     repo().transaction(fn ->
-      # Move items from guest to user cart
-      Enum.each(guest.items, fn item ->
-        merge_cart_item(user, item, guest)
-      end)
+      # Both cart rows locked, in uuid order like `CartMove`, and the guest's
+      # lines read again under the lock. The structs were read without one,
+      # and the same guest cart has other consumers: a cross-domain handoff
+      # (`CartMove`) that empties it and marks it `merged`, or a second
+      # sign-in of the same browser. Copying the stale `guest.items` put the
+      # lines in both carts. A guest cart that is no longer active has been
+      # dealt with already; nothing is copied.
+      {guest, user} = lock_merge_pair!(guest, user)
 
-      # Mark guest cart as merged
-      guest
-      |> Cart.status_changeset("merged", %{
-        merged_into_cart_uuid: user.uuid
-      })
-      |> repo().update!()
-
-      # Recalculate user cart
-      recalculate_cart_totals!(user)
-
-      repo().get_by!(Cart, uuid: user.uuid)
-      |> repo().preload([:items, :shipping_method])
+      if guest.status == "active" do
+        merge_locked_guest_items(guest, user)
+      else
+        repo().get_by!(Cart, uuid: user.uuid) |> repo().preload([:items, :shipping_method])
+      end
     end)
+  end
+
+  defp lock_merge_pair!(guest, user) do
+    locked =
+      Cart
+      |> where([c], c.uuid in ^[guest.uuid, user.uuid])
+      |> order_by([c], asc: c.uuid)
+      |> lock("FOR UPDATE")
+      |> repo().all()
+      |> Map.new(&{&1.uuid, &1})
+
+    case {Map.get(locked, guest.uuid), Map.get(locked, user.uuid)} do
+      {%Cart{} = locked_guest, %Cart{status: "active"} = locked_user} ->
+        {repo().preload(locked_guest, :items), locked_user}
+
+      {_guest, %Cart{}} ->
+        repo().rollback(:cart_not_active)
+
+      _missing ->
+        repo().rollback(:cart_not_found)
+    end
+  end
+
+  defp merge_locked_guest_items(guest, user) do
+    Enum.each(guest.items, fn item ->
+      merge_cart_item(user, item, guest)
+    end)
+
+    guest
+    |> Cart.status_changeset("merged", %{merged_into_cart_uuid: user.uuid})
+    |> repo().update!()
+
+    recalculate_cart_totals!(user)
+
+    repo().get_by!(Cart, uuid: user.uuid)
+    |> repo().preload([:items, :shipping_method])
   end
 
   defp merge_cart_item(user_cart, item, guest_cart) do
@@ -8004,7 +8037,13 @@ defmodule PhoenixKitEcommerce do
   table can never end up disagreeing about which currency is base. A direct
   call (no transaction open) wraps the whole operation in one of its own,
   with no time limit, and rolls it back on `{:error, _}`, so it too is all or
-  nothing. Inside billing's transaction the caller's timeout applies instead.
+  nothing. Inside billing's transaction the caller's timeout applies instead:
+  `PhoenixKitBilling.change_base_currency/2` opens its transaction with the
+  repo's default `:timeout` (15 s unless the host configures one) and takes
+  no option to raise it, and DBConnection's deadline covers the whole
+  transaction. A catalogue large enough to need longer (each item is several
+  round trips) makes every attempt raise and roll back until the host raises
+  its repo's `:timeout`.
   A lock wait that is cut short (a deadlock Postgres resolves, a timeout) does
   not come back as `{:error, _}`: it RAISES, and the transaction is rolled
   back.
@@ -8672,18 +8711,29 @@ defmodule PhoenixKitEcommerce do
   defp write_if_changed({options, count}, options), do: {:unchanged, count}
   defp write_if_changed({new_options, count}, _stored), do: {:ok, new_options, count}
 
+  # A definition with no `modifier_type` is a fixed one: the storefront
+  # prices it that way (`Options.get_effective_modifier_info/3`'s fallback,
+  # `Map.get(opt, "modifier_type", "fixed")` elsewhere), and a catalogue
+  # category's `option_schema` is stored as written, without the
+  # `put_new("modifier_type", "fixed")` the legacy schemas get. Matching only
+  # an explicit `"fixed"` left such a surcharge in the old currency.
   defp reprice_option_definitions(options, multiplier, decimal_places) do
     Enum.map_reduce(options, 0, fn opt, count ->
-      case opt do
-        %{"modifier_type" => "fixed", "price_modifiers" => modifiers} when is_map(modifiers) ->
-          {new_modifiers, changed} = reprice_modifier_map(modifiers, multiplier, decimal_places)
-          {Map.put(opt, "price_modifiers", new_modifiers), count + changed}
+      if fixed_definition?(opt) do
+        {new_modifiers, changed} =
+          reprice_modifier_map(opt["price_modifiers"], multiplier, decimal_places)
 
-        _ ->
-          {opt, count}
+        {Map.put(opt, "price_modifiers", new_modifiers), count + changed}
+      else
+        {opt, count}
       end
     end)
   end
+
+  defp fixed_definition?(%{"price_modifiers" => modifiers} = opt) when is_map(modifiers),
+    do: Map.get(opt, "modifier_type", "fixed") == "fixed"
+
+  defp fixed_definition?(_opt), do: false
 
   defp reprice_modifier_map(modifiers, multiplier, decimal_places) do
     Enum.reduce(modifiers, {%{}, 0}, fn {value, amount_str}, {acc, count} ->
@@ -8917,9 +8967,14 @@ defmodule PhoenixKitEcommerce do
         end
       end)
 
+    # Taken in both branches: a refusal that rolled nothing back inside the
+    # catalogue (an ambiguous override, a malformed row) comes back as
+    # `{:ok, {:error, _}}` and must not leave the key in the caller's process.
+    failure = Process.delete(@item_write_failure_key)
+
     case result do
       {:ok, outcome} -> outcome
-      {:error, generic} -> {:error, Process.delete(@item_write_failure_key) || generic}
+      {:error, generic} -> {:error, failure || generic}
     end
   end
 
@@ -9192,8 +9247,11 @@ defmodule PhoenixKitEcommerce do
     data = category.data || %{}
     ecommerce = Map.put(Map.get(data, "ecommerce") || %{}, "option_schema", new_options)
 
+    # The item writes log their changed paths; the category write logs its one
+    # path the same way, so its `category.updated` entry shows the change.
     opts = [
       data_owned_paths: [["ecommerce", "option_schema"]],
+      logged_data_paths: [["ecommerce", "option_schema"]],
       mode: "auto",
       broadcast: false,
       log_metadata: @base_change_log_metadata

@@ -435,6 +435,46 @@ defmodule PhoenixKitEcommerce.BaseCurrencyRepriceCatalogueTest do
     assert finish["price_modifiers"]["Standard"] == "0"
   end
 
+  test "a category option with no modifier_type is repriced as the fixed surcharge the storefront charges" do
+    n = System.unique_integer([:positive])
+
+    {:ok, cat} = PhoenixKitEcommerce.APIFixtures.create_shop_catalogue()
+
+    # Stored as written: `CategoryCommerce` validates the schema (a missing
+    # type defaults to fixed there too) but keeps it without the key.
+    {:ok, category} =
+      Catalogue.create_category(%{
+        name: "Untyped Category #{n}",
+        catalogue_uuid: cat.uuid,
+        data: %{
+          "ecommerce" => %{
+            "option_schema" => [
+              %{
+                "key" => "size",
+                "label" => "Size",
+                "type" => "select",
+                "options" => ["S", "L"],
+                "affects_price" => true,
+                "price_modifiers" => %{"S" => "0", "L" => "10.00"}
+              }
+            ]
+          }
+        }
+      })
+
+    [size] = Catalogue.get_category!(category.uuid).data["ecommerce"]["option_schema"]
+    refute Map.has_key?(size, "modifier_type")
+    assert {"fixed", _} = PhoenixKitEcommerce.Options.get_effective_modifier_info(size, "L", %{})
+
+    assert {:ok, %{catalogue_category_modifiers: 2}} =
+             Shop.reprice_for_base_change("USD", "EUR", Decimal.new("0.909091"))
+
+    [size] = Catalogue.get_category!(category.uuid).data["ecommerce"]["option_schema"]
+    assert Decimal.equal?(Decimal.new(size["price_modifiers"]["L"]), Decimal.new("9.09"))
+    assert Decimal.equal?(Decimal.new(size["price_modifiers"]["S"]), Decimal.new("0"))
+    refute Map.has_key?(size, "modifier_type")
+  end
+
   test "reprices an item with no category without crashing; price_modifiers resolve only against the global schema" do
     n = System.unique_integer([:positive])
 

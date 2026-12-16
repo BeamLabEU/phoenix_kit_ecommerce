@@ -57,14 +57,44 @@ defmodule PhoenixKitEcommerce.ErrorsTest do
             "This shop has no base currency yet, so prices from Shopify cannot be written. Set a base currency first."
         )
 
-    test "{:unsupported_product_source, source} — the base-currency change refusal",
-      do:
-        assert(
-          Errors.message(
-            {:unsupported_product_source, PhoenixKitEcommerce.ProductSource.Catalogue}
-          ) ==
-            "This shop's product source cannot change its base currency yet. Nothing was changed and every price is still in the current base currency."
-        )
+    test "the base-currency reprice refusals name no changeset" do
+      changeset = Ecto.Changeset.change(%PhoenixKitEcommerce.Product{}, %{price: Decimal.new(1)})
+
+      assert Errors.message({:invalid_multiplier, Decimal.new(0)}) ==
+               "The exchange rate of the new base currency must be a positive number. Nothing was changed and every price is still in the current base currency."
+
+      assert Errors.message({:unknown_currency, "XYZ"}) ==
+               "The currency XYZ is not known. Nothing was changed and every price is still in the current base currency."
+
+      assert Errors.message({:ambiguous_modifier_overrides, [%{}]}) ==
+               "One option price override has a price type that differs from its option's, so its amount cannot be converted safely. Fix it and try again. Nothing was changed and every price is still in the current base currency."
+
+      assert Errors.message({:ambiguous_modifier_overrides, [%{}, %{}]}) ==
+               "2 option price overrides have a price type that differs from their option's, so their amounts cannot be converted safely. Fix them and try again. Nothing was changed and every price is still in the current base currency."
+
+      assert Errors.message({:global_options_reprice_failed, changeset}) ==
+               "The shop's global options could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
+
+      for tag <- [
+            :product_reprice_failed,
+            :category_options_reprice_failed,
+            :shipping_method_reprice_failed,
+            :catalogue_item_reprice_failed,
+            :catalogue_category_reprice_failed
+          ] do
+        message = Errors.message({tag, "0190-row", changeset})
+
+        assert message ==
+                 "A record (0190-row) could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
+
+        refute message =~ "Changeset"
+      end
+
+      assert Errors.message(
+               {:catalogue_item_reprice_failed, "0190-row", :malformed_ecommerce_data}
+             ) =~
+               "(0190-row)"
+    end
 
     test ":no_shop_catalogue — the base-currency change refusal",
       do:

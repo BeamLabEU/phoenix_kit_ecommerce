@@ -123,9 +123,17 @@ defmodule PhoenixKitEcommerce.Errors do
           | :unknown_format
           | :unknown_provider
           | :unknown_service
-          | {:unsupported_product_source, module()}
           | {:search_rebuild_failed, term()}
           | :no_shop_catalogue
+          | {:invalid_multiplier, term()}
+          | {:unknown_currency, term()}
+          | {:ambiguous_modifier_overrides, list()}
+          | {:global_options_reprice_failed, term()}
+          | {:product_reprice_failed, term(), term()}
+          | {:category_options_reprice_failed, term(), term()}
+          | {:shipping_method_reprice_failed, term(), term()}
+          | {:catalogue_item_reprice_failed, term(), term()}
+          | {:catalogue_category_reprice_failed, term(), term()}
 
   @doc """
   Translates an error reason (atom, string, or any term) into a
@@ -435,14 +443,6 @@ defmodule PhoenixKitEcommerce.Errors do
   def message(:payment_start_failed),
     do: gettext("We could not start the payment. Please try again.")
 
-  # `reprice_for_base_change/3`'s refusal: a product source it does not know
-  # how to reprice (neither legacy nor catalogue) is refused before any write.
-  def message({:unsupported_product_source, _source}),
-    do:
-      gettext(
-        "This shop's product source cannot change its base currency yet. Nothing was changed and every price is still in the current base currency."
-      )
-
   def message(:no_shop_catalogue),
     do:
       gettext(
@@ -454,6 +454,50 @@ defmodule PhoenixKitEcommerce.Errors do
       gettext(
         "The search index rebuild could not be queued. The base currency change was rolled back."
       )
+
+  # The rest of `reprice_for_base_change/3`'s refusals. Every one of them
+  # rolls the whole change back. A failed write names the row (its uuid) and
+  # never the changeset, whose changes hold the row's whole `data` map.
+  def message({:invalid_multiplier, _multiplier}),
+    do:
+      gettext(
+        "The exchange rate of the new base currency must be a positive number. Nothing was changed and every price is still in the current base currency."
+      )
+
+  def message({:unknown_currency, code}),
+    do:
+      gettext(
+        "The currency %{code} is not known. Nothing was changed and every price is still in the current base currency.",
+        code: label(code)
+      )
+
+  def message({:ambiguous_modifier_overrides, mismatches}) when is_list(mismatches),
+    do:
+      ngettext(
+        "One option price override has a price type that differs from its option's, so its amount cannot be converted safely. Fix it and try again. Nothing was changed and every price is still in the current base currency.",
+        "%{count} option price overrides have a price type that differs from their option's, so their amounts cannot be converted safely. Fix them and try again. Nothing was changed and every price is still in the current base currency.",
+        length(mismatches)
+      )
+
+  def message({:global_options_reprice_failed, _reason}),
+    do:
+      gettext(
+        "The shop's global options could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
+      )
+
+  def message({tag, uuid, _reason})
+      when tag in [
+             :product_reprice_failed,
+             :category_options_reprice_failed,
+             :shipping_method_reprice_failed,
+             :catalogue_item_reprice_failed,
+             :catalogue_category_reprice_failed
+           ],
+      do:
+        gettext(
+          "A record (%{uuid}) could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency.",
+          uuid: label(uuid)
+        )
 
   def message(reason) when is_binary(reason), do: reason
 
