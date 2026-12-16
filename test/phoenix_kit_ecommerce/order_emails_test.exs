@@ -356,6 +356,118 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
     end
   end
 
+  describe "the delivery line" do
+    @store %{
+      "type" => "shipping",
+      "name" => "Доставка: Самовивіз зі складу",
+      "method_name" => "Самовивіз зі складу",
+      "description" => "вул. Складська, 5, пн-пт 9-18",
+      "pickup" => true,
+      "quantity" => 1,
+      "unit_price" => "0",
+      "total" => "0"
+    }
+
+    test "names the method once, under the template's own label", %{user: user} do
+      SearchFixtures.enable_languages!(["en", "uk"])
+
+      order =
+        order(user, %{
+          "line_items" => [@vase, Map.delete(@store, "pickup")],
+          "metadata" => %{"source" => "shop_checkout", "checkout_language" => "uk"}
+        })
+
+      mail = delivered("buyer_placed", order)
+
+      assert mail.text_body =~ "Доставка: Самовивіз зі складу — Pikk 1, 10111, Tallinn, EE"
+      refute mail.text_body =~ "Доставка: Доставка:"
+      assert mail.html_body =~ "Самовивіз зі складу — Pikk 1"
+      refute mail.html_body =~ ~r/Доставка:(<\/strong>)?\s*Доставка:/
+    end
+
+    test "a pickup method says where to collect the order, not the buyer's address",
+         %{user: user} do
+      SearchFixtures.enable_languages!(["en", "uk"])
+
+      order =
+        order(user, %{
+          "line_items" => [@vase, @store],
+          "metadata" => %{"source" => "shop_checkout", "checkout_language" => "uk"}
+        })
+
+      mail = delivered("buyer_placed", order)
+
+      for body <- [mail.text_body, mail.html_body] do
+        assert body =~ "Самовивіз зі складу — вул. Складська, 5, пн-пт 9-18"
+        refute body =~ "Pikk 1"
+      end
+    end
+
+    test "the shop's email shows the same, and the buyer's address as theirs", %{user: user} do
+      mail_to_shop!()
+      order = order(user, %{"line_items" => [@vase, @store]})
+
+      mail = delivered("shop", order)
+
+      assert mail.text_body =~ "Delivery: Самовивіз зі складу — вул. Складська, 5, пн-пт 9-18"
+
+      assert mail.text_body =~ "Address: Pikk 1, 10111, Tallinn, EE"
+      refute mail.text_body =~ "Delivery: Самовивіз зі складу — Pikk 1"
+    end
+
+    test "a method that goes to the buyer keeps the billing address", %{user: user} do
+      line = Map.put(@post, "method_name", "Post")
+      order = order(user, %{"line_items" => [@vase, line]})
+
+      mail = delivered("buyer_placed", order)
+
+      assert mail.text_body =~ "Delivery: Post — Pikk 1, 10111, Tallinn, EE"
+    end
+
+    test "with no address on the order, the method's description stands in", %{user: user} do
+      line = Map.merge(@post, %{"method_name" => "Post", "description" => "Collect at the desk"})
+
+      order =
+        order(user, %{
+          "line_items" => [@vase, line],
+          "billing_snapshot" => Map.drop(@snapshot, ~w(address_line1 postal_code city country))
+        })
+
+      assert delivered("buyer_placed", order).text_body =~ "Delivery: Post — Collect at the desk"
+    end
+
+    test "the shipping line of a converted cart carries the method's own name" do
+      {:ok, product} =
+        Shop.create_product(%{
+          "title" => %{"en" => "Delivery Line Widget"},
+          "price" => Decimal.new("25.00"),
+          "status" => "active",
+          "currency" => "USD",
+          "product_type" => "physical",
+          "requires_shipping" => true,
+          "weight_grams" => 500
+        })
+
+      {:ok, method} =
+        Shop.create_shipping_method(%{
+          "name" => "Courier #{System.unique_integer([:positive])}",
+          "price" => Decimal.new("5.00"),
+          "active" => true
+        })
+
+      {:ok, cart} = Shop.create_cart(session_id: "delivery-line-#{System.unique_integer()}")
+      {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+      {:ok, cart} = Shop.set_cart_shipping(cart, method, "EE")
+
+      {:ok, order} =
+        Shop.convert_cart_to_order(cart, billing_data: complete_billing("EE", "delivery-line"))
+
+      line = Enum.find(order.line_items, &(&1["type"] == "shipping"))
+      assert line["method_name"] == method.name
+      assert line["name"] == "Shipping: #{method.name}"
+    end
+  end
+
   describe "the link to the order" do
     test "an account opens its own order page", %{user: user} do
       user |> Ecto.Changeset.change(confirmed_at: now()) |> Repo.update!()

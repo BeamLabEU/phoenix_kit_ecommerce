@@ -376,8 +376,9 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
     |> Enum.join(" ")
   end
 
-  # A pickup point's label says where the parcel goes; otherwise it goes to the
-  # billing address, the only address an order has.
+  # The method, then where the order goes or is collected; the templates put
+  # their own "Delivery:" label in front, so the line's stored name ("Shipping:
+  # <method>") is used only for a line stored before `"method_name"` was.
   defp delivery(order) do
     case Enum.find(order.line_items || [], &(&1["type"] == "shipping")) do
       nil ->
@@ -386,9 +387,30 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
           else: ""
 
       line ->
-        [line["name"], line["destination_label"] || address(order.billing_snapshot || %{})]
+        [method_name(line), destination(line, order)]
         |> Enum.reject(&(&1 in [nil, ""]))
         |> Enum.join(" — ")
+    end
+  end
+
+  defp method_name(%{"method_name" => name}) when is_binary(name) and name != "", do: name
+  defp method_name(line), do: line["name"]
+
+  # A carrier's label (a pickup point, a city) says where the parcel goes. A
+  # pickup method has the buyer collect the order: where and when is its
+  # description, and the billing address is not a destination. Otherwise the
+  # order goes to the billing address, the only address an order has; with
+  # none, the description is all there is.
+  defp destination(%{"destination_label" => label}, _order)
+       when is_binary(label) and label != "",
+       do: label
+
+  defp destination(%{"pickup" => true} = line, _order), do: PriceDisplay.line_description(line)
+
+  defp destination(line, order) do
+    case address(order.billing_snapshot || %{}) do
+      "" -> PriceDisplay.line_description(line)
+      address -> address
     end
   end
 
@@ -473,7 +495,7 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
       "order_table_html" => table_html(rows),
       "order_text" => table_text(rows),
       "order_notes" => "",
-      "delivery" => "Shipping: Courier — Example street 1, 10111, Tallinn, EE",
+      "delivery" => "Courier — Example street 1, 10111, Tallinn, EE",
       "order_url" => "https://example.com/dashboard/orders/42",
       "admin_order_url" => "https://example.com/admin/billing/orders/42",
       "customer_name" => "Jane Doe",
