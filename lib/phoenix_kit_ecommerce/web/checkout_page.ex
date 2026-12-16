@@ -10,6 +10,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   use PhoenixKitEcommerce.Web, :live_view
 
   alias PhoenixKit.Utils.CountryData
+  alias PhoenixKit.Utils.IpAddress
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitBilling.BillingProfile
   alias PhoenixKitBilling.PaymentOption
@@ -21,6 +22,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.ItemImage
   alias PhoenixKitEcommerce.NamePrefix
   alias PhoenixKitEcommerce.OnlinePayment
+  alias PhoenixKitEcommerce.OrderEmails
   alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.SelectedSpecs
   alias PhoenixKitEcommerce.Shipping.CartQuote
@@ -66,6 +68,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   end
 
   defp do_mount(_params, session, socket) do
+    # Readable during mount only: core limits a guest's sign-in links per IP
+    # address (`create_account`), and a link asked without one skips that limit.
+    socket = assign(socket, :client_ip, client_ip(socket))
     user = get_current_user(socket)
     session_id = session["shop_session_id"]
     user_uuid = if user, do: user.uuid
@@ -265,6 +270,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:guest_account_mode, Shop.guest_account_mode())
     # `opt_in` offers a guest an account; see `Shop.guest_account_choice?/0`.
     |> assign(:offer_guest_account, assigns.is_guest and Shop.guest_account_choice?())
+    |> assign(:buyer_emails?, OrderEmails.buyer_emails_enabled?())
     |> assign(:authenticated, assigns.authenticated)
     |> assign(:payment_options, assigns.payment_options)
     |> assign(:selected_payment_option, assigns.selected_payment_option)
@@ -904,7 +910,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     ] ++
       if(save_profile?, do: [save_billing_profile: true], else: []) ++
       if(guest_account_outcome(socket.assigns) == "login_link",
-        do: [create_account: true],
+        do: [create_account: true, ip_address: socket.assigns[:client_ip]],
         else: []
       )
   end
@@ -916,6 +922,20 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       user_uuid: user_uuid,
       language: socket.assigns[:current_locale]
     ]
+  end
+
+  defp client_ip(socket) do
+    if connected?(socket), do: IpAddress.client_address_from_socket(socket)
+  end
+
+  # Whether the order's own emails reach the buyer at once: they can be turned
+  # off, and an order awaiting online payment gets them once it is paid.
+  defp order_details_notice(false, _payment_option), do: :none
+
+  defp order_details_notice(true, payment_option) do
+    if match?(%{type: "online"}, payment_option) and OnlinePayment.supported?(),
+      do: :after_payment,
+      else: :now
   end
 
   # What a guest checkout will give the buyer, as the context decides it
@@ -1733,17 +1753,26 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                     )}
                   <% "login_link" -> %>
                     {gettext(
-                      "After placing your order, we'll email you a sign-in link. It confirms your address and opens your orders."
+                      "After placing your order, we'll email you a link to sign in to your account. It also confirms your address."
                     )}
                   <% "none" -> %>
                     <%= if @offer_guest_account do %>
                       {gettext(
-                        "Your order will be placed without an account. Tick \"Create an account\" to track your orders: we'll email you a sign-in link."
+                        "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link to sign in to it."
                       )}
                     <% else %>
-                      {gettext(
-                        "Your order will be placed without an account. We'll email you the order details."
-                      )}
+                      <%= case order_details_notice(@buyer_emails?, @selected_payment_option) do %>
+                        <% :now -> %>
+                          {gettext(
+                            "Your order will be placed without an account. We'll email you the order details."
+                          )}
+                        <% :after_payment -> %>
+                          {gettext(
+                            "Your order will be placed without an account. We'll email you the order details once it is paid."
+                          )}
+                        <% :none -> %>
+                          {gettext("Your order will be placed without an account.")}
+                      <% end %>
                     <% end %>
                 <% end %>
               </div>

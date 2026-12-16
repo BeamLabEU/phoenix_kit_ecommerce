@@ -77,6 +77,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       |> assign(:hide_zero_decimals, Helpers.hide_zero_decimals?())
       |> assign(:require_phone, Shop.require_phone_at_checkout?())
       |> assign(:guest_account_mode, Shop.guest_account_mode())
+      |> assign(:magic_link_login?, PhoenixKitWeb.Users.Auth.magic_link_login_enabled?())
       |> assign(:category_icon_mode, get_category_icon_mode())
       |> assign(:sidebar_show_categories, get_sidebar_show_categories())
       |> assign(:sidebar_enabled, Helpers.sidebar_enabled?())
@@ -1966,6 +1967,15 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                 />
                 <span>{gettext("Create a guest's account only when they ask")}</span>
               </label>
+              <p
+                :if={@guest_account_mode == :opt_in and not @magic_link_login?}
+                id="shop-guest-account-magic-link-off"
+                class="text-sm text-warning mt-2"
+              >
+                {gettext(
+                  "Sign-in links are off in the authentication settings, so no guest gets an account: every guest order is placed without one."
+                )}
+              </p>
             </div>
 
             <div class="divider"></div>

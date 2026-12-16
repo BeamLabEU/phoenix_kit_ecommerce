@@ -79,7 +79,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   # after subscribing: a payment recorded in between would otherwise be missed
   # and the page would wait for a message that is gone.
   defp follow_order(socket, order) do
-    if connected?(socket) do
+    if connected?(socket) and is_binary(order.user_uuid) do
       Billing.Events.subscribe_user_orders(order.user_uuid)
       Billing.get_order_by_uuid(order.uuid) || order
     else
@@ -167,6 +167,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
     |> assign(:billing_profile, billing_profile)
     |> assign(:is_guest_order, is_guest_order)
     |> assign(:guest_account_notice, is_guest_order && guest_account_notice(order))
+    |> assign(:guest_link_refused?, order.metadata["guest_account_mail"] == "refused")
     |> assign(:order_email, order_email)
     |> assign(:authenticated, authenticated)
     |> assign_shipments(order)
@@ -190,17 +191,22 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   defp live_billing_profile(%{billing_profile_uuid: nil}), do: nil
   defp live_billing_profile(%{billing_profile_uuid: uuid}), do: Billing.get_billing_profile(uuid)
 
+  # The address shown is the one the buyer typed (the snapshot's), whatever
+  # account the order belongs to: an account's own spelling of it would tell
+  # a guest's earlier account apart from somebody else's.
   defp check_guest_order(%{user_uuid: nil} = order) do
-    email = get_in(order.billing_snapshot, ["email"])
+    email = snapshot_email(order)
     {not is_nil(email), email}
   end
 
-  defp check_guest_order(%{user_uuid: user_uuid}) do
+  defp check_guest_order(%{user_uuid: user_uuid} = order) do
     case Auth.get_user(user_uuid) do
-      %{confirmed_at: nil, email: email} -> {true, email}
+      %{confirmed_at: nil, email: email} -> {true, snapshot_email(order) || email}
       _ -> {false, nil}
     end
   end
+
+  defp snapshot_email(order), do: get_in(order.billing_snapshot || %{}, ["email"])
 
   # The email the conversion sent a guest, from the order's `guest_account`
   # stamp: none at all, a sign-in link, or (an order from before the stamp,
@@ -340,8 +346,35 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
           <% end %>
         <% end %>
 
+        <%!-- Guest Order Sign-in Link: refused by a limit or the mail server --%>
+        <%= if @guest_account_notice == :login_link and @guest_link_refused? do %>
+          <div id="guest-account-notice" class="card bg-warning/10 border border-warning mb-6">
+            <div class="card-body">
+              <div class="flex items-start gap-4">
+                <.icon name="hero-exclamation-triangle" class="w-8 h-8 text-warning flex-shrink-0" />
+                <div>
+                  <h3 class="font-semibold text-lg">
+                    {gettext("We couldn't send the sign-in link")}
+                  </h3>
+                  <p class="text-sm mt-1">
+                    {gettext("Your order is placed. Ask for a link on the sign-in page with")}
+                    <strong>{@order_email}</strong>.
+                  </p>
+                  <.link
+                    id="guest-account-sign-in"
+                    href={Helpers.page_path(assigns, "/users/magic-link")}
+                    class="btn btn-sm btn-primary mt-3"
+                  >
+                    {gettext("Go to the sign-in page")}
+                  </.link>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
         <%!-- Guest Order Sign-in Link Reminder --%>
-        <%= if @guest_account_notice == :login_link do %>
+        <%= if @guest_account_notice == :login_link and not @guest_link_refused? do %>
           <div id="guest-account-notice" class="card bg-info/10 border border-info mb-6">
             <div class="card-body">
               <div class="flex items-start gap-4">
@@ -349,18 +382,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
                 <div>
                   <h3 class="font-semibold text-lg">{gettext("Check your inbox")}</h3>
                   <p class="text-sm mt-1">
-                    {gettext("We've sent a sign-in link to")}
+                    {gettext("We've sent a link to sign in to your account to")}
                     <strong>{@order_email}</strong>.
                   </p>
                   <p class="text-sm mt-3 text-base-content/80">
-                    {gettext(
-                      "Click the link in the email: it confirms your address, signs you in and opens your orders."
-                    )}
+                    {gettext("Click it to confirm your address and sign in.")}
                   </p>
                   <p class="text-xs text-base-content/50 mt-3">
-                    {gettext(
-                      "The link works for %{minutes} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder.",
-                      minutes: MagicLink.expiry_minutes()
+                    {ngettext(
+                      "The link works for %{count} minute. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder.",
+                      "The link works for %{count} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder.",
+                      MagicLink.expiry_minutes()
                     )}
                   </p>
                 </div>

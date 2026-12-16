@@ -12,10 +12,13 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
 
   use PhoenixKitEcommerce.DataCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.User
   alias PhoenixKit.Users.MagicLink
+  alias PhoenixKit.Users.RateLimiter
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.OrderEmailHandler
   alias PhoenixKitEcommerce.OrderEmails
@@ -202,6 +205,75 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert Auth.get_user(squatter.uuid).first_name == "Squat"
     end
 
+    test "records that the link went" do
+      assert {:ok, order} = convert(unique_email(), %{}, create_account: true)
+      assert order.metadata["guest_account_mail"] == "sent"
+      assert PhoenixKitBilling.get_order(order.uuid).metadata["guest_account_mail"] == "sent"
+    end
+
+    test "records a link core refused, and logs it with the order number" do
+      email = unique_email()
+      exhaust_link_limit!(email)
+
+      log =
+        capture_log(fn ->
+          assert {:ok, order} = convert(email, %{}, create_account: true)
+          send(self(), {:order, order})
+        end)
+
+      assert_received {:order, order}
+      assert order.metadata["guest_account_mail"] == "refused"
+      assert PhoenixKitBilling.get_order(order.uuid).metadata["guest_account_mail"] == "refused"
+      assert account_mails() == []
+      assert log =~ order.order_number
+    end
+
+    test "a service account gets no link, and the order reads as if it went" do
+      user = confirmed_user()
+      user |> Ecto.Changeset.change(api_only: true) |> Repo.update!()
+
+      assert {:ok, order} = convert(user.email, %{}, create_account: true)
+
+      assert is_nil(order.user_uuid)
+      assert order.metadata["guest_account_mail"] == "sent"
+      assert account_mails() == []
+    end
+
+    test "asks core for the link with the buyer's IP address, so its limit holds" do
+      ip = "203.0.113.7"
+
+      Enum.find_value(1..50, fn _ ->
+        match?(
+          {:error, :rate_limit_exceeded},
+          RateLimiter.check_magic_link_rate_limit(unique_email(), ip)
+        )
+      end) || flunk("core's per-IP limit was never reached")
+
+      assert {:ok, order} = convert(unique_email(), %{}, create_account: true, ip_address: ip)
+      assert order.metadata["guest_account_mail"] == "refused"
+
+      assert {:ok, other} = convert(unique_email(), %{}, create_account: true)
+      assert other.metadata["guest_account_mail"] == "sent"
+    end
+
+    test "a found account costs the same password hash as a new one" do
+      own = unique_email()
+      {:ok, _first} = convert(own, %{}, create_account: true)
+      registered = confirmed_user()
+
+      assert [] =
+               tracing({Bcrypt, :no_user_verify, :_}, fn ->
+                 convert(unique_email(), %{}, create_account: true)
+               end)
+
+      for email <- [own, registered.email] do
+        assert [_ | _] =
+                 tracing({Bcrypt, :no_user_verify, :_}, fn ->
+                   convert(email, %{}, create_account: true)
+                 end)
+      end
+    end
+
     test "is not honoured while sign-in links are off" do
       Settings.update_boolean_setting("magic_link_login_enabled", false)
       email = unique_email()
@@ -274,6 +346,49 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       {:email, mail} -> collect(acc ++ [mail])
     after
       0 -> acc
+    end
+  end
+
+  defp exhaust_link_limit!(email) do
+    Enum.find_value(1..50, fn _ ->
+      match?({:error, :rate_limit_exceeded}, RateLimiter.check_magic_link_rate_limit(email))
+    end) || flunk("core's per-address limit was never reached")
+  end
+
+  # The arguments of every call of `mfa` while `fun` runs, in this process.
+  # The trace goes to another process: a process is never told of its own calls.
+  defp tracing({module, function, arity}, fun) do
+    test = self()
+
+    collector =
+      spawn_link(fn ->
+        receive do
+          :ready -> collect_calls(test, [])
+        end
+      end)
+
+    :erlang.trace(self(), true, [:call, {:tracer, collector}])
+    :erlang.trace_pattern({module, function, arity}, true, [:local])
+
+    try do
+      fun.()
+    after
+      :erlang.trace_pattern({module, function, arity}, false, [:local])
+      :erlang.trace(self(), false, [:call])
+    end
+
+    ref = :erlang.trace_delivered(self())
+    assert_receive {:trace_delivered, _pid, ^ref}
+    send(collector, :ready)
+    assert_receive {:calls, calls}
+    calls
+  end
+
+  defp collect_calls(test, acc) do
+    receive do
+      {:trace, _pid, :call, {_module, _function, args}} -> collect_calls(test, acc ++ [args])
+    after
+      0 -> send(test, {:calls, acc})
     end
   end
 
