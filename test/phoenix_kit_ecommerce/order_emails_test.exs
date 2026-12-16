@@ -359,9 +359,9 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
   describe "the delivery line" do
     @store %{
       "type" => "shipping",
-      "name" => "Доставка: Самовивіз зі складу",
-      "method_name" => "Самовивіз зі складу",
-      "description" => "вул. Складська, 5, пн-пт 9-18",
+      "name" => "Доставка: Store pickup",
+      "method_name" => "Store pickup",
+      "description" => "Example Street 5, Mon-Fri 9-18",
       "pickup" => true,
       "quantity" => 1,
       "unit_price" => "0",
@@ -379,13 +379,13 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
 
       mail = delivered("buyer_placed", order)
 
-      assert mail.text_body =~ "Доставка: Самовивіз зі складу — Pikk 1, 10111, Tallinn, EE"
+      assert mail.text_body =~ "Доставка: Store pickup — Pikk 1, 10111, Tallinn, EE"
       refute mail.text_body =~ "Доставка: Доставка:"
-      assert mail.html_body =~ "Самовивіз зі складу — Pikk 1"
+      assert mail.html_body =~ "Store pickup — Pikk 1"
       refute mail.html_body =~ ~r/Доставка:(<\/strong>)?\s*Доставка:/
     end
 
-    test "a pickup method says where to collect the order, not the buyer's address",
+    test "a pickup method says where to collect the order, once, not the buyer's address",
          %{user: user} do
       SearchFixtures.enable_languages!(["en", "uk"])
 
@@ -398,21 +398,26 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
       mail = delivered("buyer_placed", order)
 
       for body <- [mail.text_body, mail.html_body] do
-        assert body =~ "Самовивіз зі складу — вул. Складська, 5, пн-пт 9-18"
+        assert body =~ "Store pickup — Example Street 5, Mon-Fri 9-18"
+        assert occurrences(body, "Example Street 5") == 1
         refute body =~ "Pikk 1"
       end
     end
 
-    test "the shop's email shows the same, and the buyer's address as theirs", %{user: user} do
+    test "the shop's email shows the same, and the buyer's address as theirs, in both bodies",
+         %{user: user} do
       mail_to_shop!()
       order = order(user, %{"line_items" => [@vase, @store]})
 
       mail = delivered("shop", order)
 
-      assert mail.text_body =~ "Delivery: Самовивіз зі складу — вул. Складська, 5, пн-пт 9-18"
-
+      assert mail.text_body =~ "Delivery: Store pickup — Example Street 5, Mon-Fri 9-18"
       assert mail.text_body =~ "Address: Pikk 1, 10111, Tallinn, EE"
-      refute mail.text_body =~ "Delivery: Самовивіз зі складу — Pikk 1"
+      refute mail.text_body =~ "Delivery: Store pickup — Pikk 1"
+
+      assert mail.html_body =~ ~r/Delivery:(<\/strong>)?\s*Store pickup — Example Street 5/
+      assert mail.html_body =~ ~r/Address:(<\/strong>)?\s*Pikk 1, 10111, Tallinn, EE/
+      assert occurrences(mail.html_body, "Example Street 5") == 1
     end
 
     test "a method that goes to the buyer keeps the billing address", %{user: user} do
@@ -424,16 +429,70 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
       assert mail.text_body =~ "Delivery: Post — Pikk 1, 10111, Tallinn, EE"
     end
 
-    test "with no address on the order, the method's description stands in", %{user: user} do
+    test "with only the country on the order, the method's description stands in, once",
+         %{user: user} do
       line = Map.merge(@post, %{"method_name" => "Post", "description" => "Collect at the desk"})
 
       order =
         order(user, %{
           "line_items" => [@vase, line],
-          "billing_snapshot" => Map.drop(@snapshot, ~w(address_line1 postal_code city country))
+          "billing_snapshot" => Map.drop(@snapshot, ~w(address_line1 postal_code city))
         })
 
-      assert delivered("buyer_placed", order).text_body =~ "Delivery: Post — Collect at the desk"
+      body = delivered("buyer_placed", order).text_body
+
+      assert body =~ "Delivery: Post — Collect at the desk"
+      refute body =~ "— EE"
+      assert occurrences(body, "Collect at the desk") == 1
+    end
+
+    test "a line stored before method_name takes the name of the method it names",
+         %{user: user} do
+      {:ok, method} =
+        Shop.create_shipping_method(%{
+          "name" => "Courier #{System.unique_integer([:positive])}",
+          "price" => Decimal.new("5.00"),
+          "active" => true
+        })
+
+      order =
+        order(user, %{
+          "metadata" => %{
+            "source" => "shop_checkout",
+            "checkout_language" => "en",
+            "shipping_method_uuid" => method.uuid
+          }
+        })
+
+      for kind <- ~w(buyer_placed buyer_paid) do
+        body = delivered(kind, order).text_body
+        assert body =~ "Delivery: #{method.name} — Pikk 1"
+        refute body =~ "Delivery: Shipping:"
+      end
+    end
+
+    test "a line stored before method_name, its method deleted, loses its label",
+         %{user: user} do
+      SearchFixtures.enable_languages!(["en", "uk"])
+
+      order =
+        order(user, %{
+          "line_items" => [@vase, %{@post | "name" => "Доставка: Post"}],
+          "metadata" => %{
+            "source" => "shop_checkout",
+            "checkout_language" => "uk",
+            "shipping_method_uuid" => Ecto.UUID.generate()
+          }
+        })
+
+      mail_to_shop!()
+
+      # The shop's email is in the shop's language, not the buyer's.
+      for kind <- ~w(buyer_paid shop) do
+        body = delivered(kind, order).text_body
+        assert body =~ ~r/(Delivery|Доставка): Post — Pikk 1/
+        refute body =~ ~r/(Delivery|Доставка): Доставка:/
+      end
     end
 
     test "the shipping line of a converted cart carries the method's own name" do
@@ -467,6 +526,8 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
       assert line["name"] == "Shipping: #{method.name}"
     end
   end
+
+  defp occurrences(body, text), do: length(String.split(body, text)) - 1
 
   describe "the link to the order" do
     test "an account opens its own order page", %{user: user} do
