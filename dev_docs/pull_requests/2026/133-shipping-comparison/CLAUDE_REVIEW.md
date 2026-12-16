@@ -81,7 +81,9 @@ A pass by hand on the stand is worth doing before the release that ships it.
 On the stack merged onto `main` (`c0bbdf0`), as the PRs are: `mix test` 6242 tests, 0
 failures, 4 excluded.
 
-With the prepared fixes of the three reviews (#131: one test; #132: the picked city,
-four tests, the guide's row), one commit on top of that merge: `mix precommit` clean,
-`mix test` 6247 tests, 0 failures, 4 excluded. The fixes are not on any branch of the
-PRs: they wait for the merge of the stack.
+With the fixes of the three reviews (#131: one test; #132: the picked city, four
+tests, the guide's row) on top of that merge: `mix precommit` clean, `mix test` 6247
+tests, 0 failures, 4 excluded.
+
+The stack was merged onto `main` on 2026-12-16 in one merge commit that carries these
+fixes. Its code is the tree the gate above ran on.

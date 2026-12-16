@@ -6,7 +6,7 @@
 - **Reviewer:** Claude, 2026-12-16, read as `main...af23dd8` and run as the whole
   stack (`d9f892e`) merged onto `main` at `c0bbdf0` in a scratch worktree
 
-**Verdict:** safe to merge. No bug found. One test gap (a fix is prepared) and one
+**Verdict:** safe to merge. No bug found. One test gap (closed with the merge) and one
 limit of the page that the description states more favourably than the code behaves.
 
 ## What was checked
@@ -64,7 +64,7 @@ Checked by taking `:const` out: all 121 tests of the two files still pass, and t
 estimate bucket then lets every call through, because the `ArgumentError` is rescued
 as `:ok`.
 
-**Fix (prepared):** a test in `rate_limit_test.exs` that takes a burst of three from
+**Fix (applied with the merge of the stack):** a test in `rate_limit_test.exs` that takes a burst of three from
 an estimate bucket of rate 3 and expects the fourth to be refused, and the lookups'
 bucket to be untouched. It fails without `:const`.
 
@@ -101,4 +101,4 @@ say "not before 30 s, and only when the cart changes".
 ## Gate
 
 On the stack merged onto `main` (`c0bbdf0`): `mix test` 6242 tests, 0 failures, 4
-excluded. With the prepared fixes of the three reviews: see #133's review.
+excluded. With the fixes of the three reviews: see #133's review.

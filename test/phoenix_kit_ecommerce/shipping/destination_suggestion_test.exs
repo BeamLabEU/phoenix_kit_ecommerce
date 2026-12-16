@@ -447,6 +447,46 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestionTest do
     end
   end
 
+  describe "names_city?/2" do
+    test "a city followed by more words names it" do
+      assert DestinationSuggestion.names_city?("Pärnu linn", "Pärnu")
+      assert DestinationSuggestion.names_city?("Pärnu linn", "parnu")
+      assert DestinationSuggestion.names_city?("Narva-Jõesuu linn", "Narva-Jõesuu")
+      assert DestinationSuggestion.names_city?("Нарва місто", "Нарва")
+    end
+
+    test "a separator standing alone between words is no word of the name" do
+      for name <- [
+            "Narva - Jõesuu",
+            "Narva – Jõesuu",
+            "Narva — Jõesuu",
+            "Narva / Jõesuu",
+            "Narva | Jõesuu",
+            "Нарва - Йыесуу"
+          ] do
+        city = if name =~ "Нарва", do: "Нарва", else: "Narva"
+        refute DestinationSuggestion.names_city?(name, city), "#{name} named #{city}"
+      end
+    end
+
+    test "punctuation attached to a word, and words after the city, still name it" do
+      for {name, city} <- [
+            {"Tallinn, Harju maakond", "Tallinn"},
+            {"Rīga (centrs)", "Rīga"},
+            {"Tartu linn", "Tartu"},
+            {"Kohtla-Järve 2", "Kohtla-Järve"},
+            {"Vilnius 1.", "Vilnius"}
+          ] do
+        assert DestinationSuggestion.names_city?(name, city), "#{name} did not name #{city}"
+      end
+    end
+
+    test "a separator standing alone after more words names no city either" do
+      refute DestinationSuggestion.names_city?("Narva linn /", "Narva")
+      refute DestinationSuggestion.names_city?("Narva - linn", "Narva")
+    end
+  end
+
   describe "a number that is the billing postcode is no house or apartment" do
     @postcoded [
       {"8001 Zürich", "8001"},

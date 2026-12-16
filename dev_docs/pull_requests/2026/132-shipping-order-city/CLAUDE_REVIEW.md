@@ -6,7 +6,7 @@
 - **Reviewer:** Claude, 2026-12-16, read as `af23dd8...b195264` and run as the whole
   stack (`d9f892e`) merged onto `main` at `c0bbdf0` in a scratch worktree
 
-**Verdict:** merge with the prepared fix. One bug: a place picked while the field
+**Verdict:** merge with the fix below (applied with the merge). One bug: a place picked while the field
 shows the billing city replaces that city with the provider's spelling, and the next
 method loses the billing address. The rest holds.
 
@@ -39,7 +39,7 @@ Reproduced at both levels: `pick_shipping_destination/2` with a point in "Pärnu
 leaves `cart_shipping_city/1` at "Pärnu linn", and `with_city/2` then drops the
 street.
 
-**Fix (prepared):** `pick_shipping_destination/3` takes `shown_city:`, the city the
+**Fix (applied with the merge of the stack):** `pick_shipping_destination/3` takes `shown_city:`, the city the
 page shows for the order, which the picker reads from the suggestion it already holds.
 With no city stored, a place that names the shown city (`names_city?/2`) stores that
 spelling; any other place stores the provider's name, as before. A stored city still
@@ -111,4 +111,4 @@ error and no destination, so it belongs in the CHANGELOG entry of the release.
 ## Gate
 
 On the stack merged onto `main` (`c0bbdf0`): `mix test` 6242 tests, 0 failures, 4
-excluded. With the prepared fixes of the three reviews: see #133's review.
+excluded. With the fixes of the three reviews: see #133's review.
