@@ -17,6 +17,8 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
   alias PhoenixKit.Users.Auth.User
   alias PhoenixKit.Users.MagicLink
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.OrderEmailHandler
+  alias PhoenixKitEcommerce.OrderEmails
 
   setup do
     on_exit(fn ->
@@ -77,6 +79,24 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert order.metadata["guest_account"] == "none"
       assert is_nil(Auth.get_user_by_email(email))
       assert account_mails() == []
+    end
+
+    test "the order without an account is paid, and its emails reach the typed address" do
+      email = unique_email()
+      {:ok, order} = convert(email)
+      assert is_nil(order.user_uuid)
+
+      assert {:ok, confirmed} = PhoenixKitBilling.confirm_order(order)
+      assert {:ok, paid} = PhoenixKitBilling.mark_order_paid(confirmed)
+      assert paid.status == "paid"
+      assert :ok = OrderEmailHandler.handle_order_event(:paid, paid)
+
+      for kind <- ~w(buyer_placed buyer_paid) do
+        assert :ok = OrderEmails.deliver(kind, PhoenixKitBilling.get_order(paid.uuid))
+        assert [mail] = account_mails()
+        assert Enum.any?(mail.to, fn {_name, address} -> address == email end)
+        refute (mail.html_body || "") =~ "/dashboard/orders"
+      end
     end
 
     test "leaves an existing confirmed account alone" do
