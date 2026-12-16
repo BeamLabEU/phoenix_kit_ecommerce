@@ -3694,6 +3694,21 @@ msgstr ""
 msgid "We've sent a confirmation email to"
 msgstr ""
 
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:352
+#, elixir-autogen, elixir-format
+msgid "We've sent a sign-in link to"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:356
+#, elixir-autogen, elixir-format
+msgid "Click the link in the email: it confirms your address, signs you in and opens your orders."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:361
+#, elixir-autogen, elixir-format
+msgid "The link works for %{minutes} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
+msgstr ""
+
 #: lib/phoenix_kit_ecommerce/vocabulary.ex:129
 #, elixir-autogen, elixir-format
 msgid "Add some services to get started"
@@ -3879,6 +3894,26 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1693
 #, elixir-autogen, elixir-format
 msgid "Checking out as a guest"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1724
+#, elixir-autogen, elixir-format
+msgid "After placing your order, we'll email you a sign-in link. It confirms your address and opens your orders."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1729
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. Tick \"Create an account\" to track your orders: we'll email you a sign-in link."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1733
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. We'll email you the order details."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2068
+#, elixir-autogen, elixir-format
+msgid "Create an account"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2412
@@ -7986,6 +8021,31 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1938
 #, elixir-autogen, elixir-format
 msgid "Require a phone number at checkout"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1953
+#, elixir-autogen, elixir-format
+msgid "Guest accounts"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1955
+#, elixir-autogen, elixir-format
+msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest gets an account only by ticking \"Create an account\", and then one sign-in link that confirms the address. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1967
+#, elixir-autogen, elixir-format
+msgid "Create a guest's account only when they ask"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2539
+#, elixir-autogen, elixir-format
+msgid "Guest account setting updated"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2543
+#, elixir-autogen, elixir-format
+msgid "Failed to update the guest account setting"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:217

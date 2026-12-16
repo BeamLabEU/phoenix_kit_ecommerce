@@ -3703,6 +3703,21 @@ msgstr "Перейти до кошика"
 msgid "We've sent a confirmation email to"
 msgstr "Ми надіслали лист із підтвердженням на"
 
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:352
+#, elixir-autogen, elixir-format
+msgid "We've sent a sign-in link to"
+msgstr "Ми надіслали посилання для входу на"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:356
+#, elixir-autogen, elixir-format
+msgid "Click the link in the email: it confirms your address, signs you in and opens your orders."
+msgstr "Перейдіть за посиланням у листі: воно підтвердить вашу адресу, виконає вхід і відкриє ваші замовлення."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:361
+#, elixir-autogen, elixir-format
+msgid "The link works for %{minutes} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
+msgstr "Посилання діє %{minutes} хв. Якщо воно вже не діє, запросіть нове на сторінці входу. Не бачите листа? Перевірте папку «Спам»."
+
 #: lib/phoenix_kit_ecommerce/vocabulary.ex:129
 #, elixir-autogen, elixir-format
 msgid "Add some services to get started"
@@ -3889,6 +3904,26 @@ msgstr "Обліковий запис із цією адресою email уже 
 #, elixir-autogen, elixir-format
 msgid "Checking out as a guest"
 msgstr "Ви оформлюєте замовлення як гість"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1724
+#, elixir-autogen, elixir-format
+msgid "After placing your order, we'll email you a sign-in link. It confirms your address and opens your orders."
+msgstr "Після оформлення замовлення ми надішлемо вам посилання для входу. Воно підтвердить вашу адресу й відкриє ваші замовлення."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1729
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. Tick \"Create an account\" to track your orders: we'll email you a sign-in link."
+msgstr "Замовлення буде оформлено без облікового запису. Позначте «Створити обліковий запис», щоб відстежувати замовлення: ми надішлемо вам посилання для входу."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1733
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. We'll email you the order details."
+msgstr "Замовлення буде оформлено без облікового запису. Деталі замовлення ми надішлемо на вашу електронну пошту."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2068
+#, elixir-autogen, elixir-format
+msgid "Create an account"
+msgstr "Створити обліковий запис"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2412
 #, elixir-autogen, elixir-format
@@ -8048,6 +8083,31 @@ msgstr "Заповніть платіжні дані та додайте ном�
 #, elixir-autogen, elixir-format
 msgid "Require a phone number at checkout"
 msgstr "Вимагати номер телефону під час оформлення замовлення"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1953
+#, elixir-autogen, elixir-format
+msgid "Guest accounts"
+msgstr "Облікові записи гостей"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1955
+#, elixir-autogen, elixir-format
+msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest gets an account only by ticking \"Create an account\", and then one sign-in link that confirms the address. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Вимкнено: кожне замовлення гостя створює обліковий запис і надсилає лист для підтвердження. Увімкнено: гість отримує обліковий запис, лише якщо позначить «Створити обліковий запис», і тоді одне посилання для входу, яке підтверджує адресу. Потрібно, щоб вхід за посиланням (magic link) був увімкнений у налаштуваннях автентифікації; поки він вимкнений, гості оформлюють замовлення без облікового запису."
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1967
+#, elixir-autogen, elixir-format
+msgid "Create a guest's account only when they ask"
+msgstr "Створювати обліковий запис гостя лише на його прохання"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2539
+#, elixir-autogen, elixir-format
+msgid "Guest account setting updated"
+msgstr "Налаштування облікових записів гостей оновлено"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2543
+#, elixir-autogen, elixir-format
+msgid "Failed to update the guest account setting"
+msgstr "Не вдалося оновити налаштування облікових записів гостей"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:217
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:283

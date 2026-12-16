@@ -31,6 +31,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
     ]
 
   alias PhoenixKit.Users.Auth
+  alias PhoenixKit.Users.MagicLink
 
   @impl true
   def mount(%{"uuid" => uuid} = params, session, socket) do
@@ -165,6 +166,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
     |> assign(:currency, currency)
     |> assign(:billing_profile, billing_profile)
     |> assign(:is_guest_order, is_guest_order)
+    |> assign(:guest_account_notice, is_guest_order && guest_account_notice(order))
     |> assign(:order_email, order_email)
     |> assign(:authenticated, authenticated)
     |> assign_shipments(order)
@@ -199,6 +201,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
       _ -> {false, nil}
     end
   end
+
+  # The email the conversion sent a guest, from the order's `guest_account`
+  # stamp: none at all, a sign-in link, or (an order from before the stamp,
+  # and `shop_guest_account_mode: "always"`) the account confirmation.
+  defp guest_account_notice(%{metadata: %{"guest_account" => "none"}}), do: nil
+  defp guest_account_notice(%{metadata: %{"guest_account" => "login_link"}}), do: :login_link
+  defp guest_account_notice(_order), do: :confirm
 
   defp redirect_with_error(socket, message) do
     socket
@@ -331,9 +340,38 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
           <% end %>
         <% end %>
 
+        <%!-- Guest Order Sign-in Link Reminder --%>
+        <%= if @guest_account_notice == :login_link do %>
+          <div id="guest-account-notice" class="card bg-info/10 border border-info mb-6">
+            <div class="card-body">
+              <div class="flex items-start gap-4">
+                <.icon name="hero-envelope" class="w-8 h-8 text-info flex-shrink-0" />
+                <div>
+                  <h3 class="font-semibold text-lg">{gettext("Check your inbox")}</h3>
+                  <p class="text-sm mt-1">
+                    {gettext("We've sent a sign-in link to")}
+                    <strong>{@order_email}</strong>.
+                  </p>
+                  <p class="text-sm mt-3 text-base-content/80">
+                    {gettext(
+                      "Click the link in the email: it confirms your address, signs you in and opens your orders."
+                    )}
+                  </p>
+                  <p class="text-xs text-base-content/50 mt-3">
+                    {gettext(
+                      "The link works for %{minutes} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder.",
+                      minutes: MagicLink.expiry_minutes()
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
         <%!-- Guest Order Email Confirmation Reminder --%>
-        <%= if @is_guest_order do %>
-          <div class="card bg-info/10 border border-info mb-6">
+        <%= if @guest_account_notice == :confirm do %>
+          <div id="guest-account-notice" class="card bg-info/10 border border-info mb-6">
             <div class="card-body">
               <div class="flex items-start gap-4">
                 <.icon name="hero-envelope" class="w-8 h-8 text-info flex-shrink-0" />

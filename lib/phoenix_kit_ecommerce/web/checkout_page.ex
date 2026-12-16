@@ -262,6 +262,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:page_title, gettext("Checkout"))
     |> assign_cart(assigns.cart)
     |> assign(:is_guest, assigns.is_guest)
+    |> assign(:guest_account_mode, Shop.guest_account_mode())
+    # `opt_in` offers a guest an account; see `Shop.guest_account_choice?/0`.
+    |> assign(:offer_guest_account, assigns.is_guest and Shop.guest_account_choice?())
     |> assign(:authenticated, assigns.authenticated)
     |> assign(:payment_options, assigns.payment_options)
     |> assign(:selected_payment_option, assigns.selected_payment_option)
@@ -299,6 +302,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:billing_type, "individual")
     |> assign(:billing_validate?, false)
     |> assign(:save_billing_profile, true)
+    |> assign(:create_guest_account, false)
     |> assign(:billing_collected?, false)
     |> assign(:save_profile_hint?, false)
     |> assign_billing_form()
@@ -448,6 +452,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     socket
     |> assign(:billing_data, Map.merge(socket.assigns.billing_data, fields))
     |> assign(:save_billing_profile, save_profile_param(params, socket))
+    |> assign(:create_guest_account, create_account_param(params, socket))
     |> assign_billing_form()
   end
 
@@ -526,6 +531,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       |> clean_for_type(type)
       |> Map.put("type", type)
       |> Map.put("save_profile", to_string(socket.assigns.save_billing_profile))
+      |> Map.put("create_account", to_string(socket.assigns.create_guest_account))
 
     %BillingProfile{}
     |> BillingProfile.fields_changeset(params,
@@ -560,6 +566,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # happens for a payload that does not carry the checkbox at all.
   defp save_profile_param(%{"save_profile" => value}, _socket), do: value == "true"
   defp save_profile_param(_params, socket), do: socket.assigns.save_billing_profile
+
+  defp create_account_param(%{"create_account" => value}, _socket), do: value == "true"
+  defp create_account_param(_params, socket), do: socket.assigns.create_guest_account
 
   # Fields of the type that is NOT selected stay in the form state while the
   # shopper flips between the two (so nothing typed is lost), but must not
@@ -893,7 +902,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       user_uuid: user_uuid,
       language: socket.assigns[:current_locale]
     ] ++
-      if(save_profile?, do: [save_billing_profile: true], else: [])
+      if(save_profile?, do: [save_billing_profile: true], else: []) ++
+      if(guest_account_outcome(socket.assigns) == "login_link",
+        do: [create_account: true],
+        else: []
+      )
   end
 
   defp convert_opts(socket, user_uuid, _save_profile?) do
@@ -904,6 +917,23 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       language: socket.assigns[:current_locale]
     ]
   end
+
+  # What a guest checkout will give the buyer, as the context decides it
+  # (`Shop.convert_cart_to_order/2`'s `create_account`): the notice and the
+  # order options both follow it.
+  defp guest_account_outcome(assigns) do
+    %{
+      guest_account_mode: mode,
+      offer_guest_account: offered?,
+      create_guest_account: ticked?
+    } = assigns
+
+    guest_account_outcome(mode, offered?, ticked?)
+  end
+
+  defp guest_account_outcome(:always, _offered?, _ticked?), do: "confirm"
+  defp guest_account_outcome(_mode, true, true), do: "login_link"
+  defp guest_account_outcome(_mode, _offered?, _ticked?), do: "none"
 
   # The profile was created inside the conversion transaction, so an order
   # that came back carrying a profile uuid means it was saved and committed.
@@ -1687,14 +1717,35 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
         <%!-- Guest Checkout Info --%>
         <%= if @is_guest do %>
-          <div class="alert alert-info mb-6">
+          <div id="checkout-guest-notice" class="alert alert-info mb-6">
             <.icon name="hero-envelope" class="w-5 h-5" />
             <div>
               <div class="font-semibold">{gettext("Checking out as a guest")}</div>
               <div class="text-sm">
-                {gettext(
-                  "After placing your order, we'll send a confirmation email to verify your address. Check your inbox and click the link to activate your account and track your order."
-                )}
+                <%= case guest_account_outcome(
+                           @guest_account_mode,
+                           @offer_guest_account,
+                           @create_guest_account
+                         ) do %>
+                  <% "confirm" -> %>
+                    {gettext(
+                      "After placing your order, we'll send a confirmation email to verify your address. Check your inbox and click the link to activate your account and track your order."
+                    )}
+                  <% "login_link" -> %>
+                    {gettext(
+                      "After placing your order, we'll email you a sign-in link. It confirms your address and opens your orders."
+                    )}
+                  <% "none" -> %>
+                    <%= if @offer_guest_account do %>
+                      {gettext(
+                        "Your order will be placed without an account. Tick \"Create an account\" to track your orders: we'll email you a sign-in link."
+                      )}
+                    <% else %>
+                      {gettext(
+                        "Your order will be placed without an account. We'll email you the order details."
+                      )}
+                    <% end %>
+                <% end %>
               </div>
             </div>
           </div>
@@ -1725,6 +1776,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   require_address={@require_billing_address}
                   require_phone={@require_phone}
                   save_profile_hint={@save_profile_hint?}
+                  offer_guest_account={@offer_guest_account}
                   payment_options={@payment_options}
                 />
               <% :shipping -> %>
@@ -1873,6 +1925,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
             require_phone={@require_phone}
             show_save_profile={not @is_guest}
             save_profile_hint={@save_profile_hint}
+            show_create_account={@offer_guest_account}
           />
         <% else %>
           <%!-- Authenticated user with multiple profiles - show selector --%>
@@ -2019,6 +2072,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
             "This profile could not be saved. Untick \"Save as a billing profile\" to place the order without saving it."
           )}
         </p>
+        <.checkbox
+          :if={@show_create_account}
+          field={@billing_form[:create_account]}
+          id="checkout-create-account"
+          label={gettext("Create an account")}
+        />
       </BillingProfileFields.billing_profile_fields>
     </.form>
     """

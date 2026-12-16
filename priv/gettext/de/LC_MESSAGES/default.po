@@ -3695,6 +3695,21 @@ msgstr "Warenkorb ansehen"
 msgid "We've sent a confirmation email to"
 msgstr "Wir haben eine Bestätigungs-E-Mail gesendet an"
 
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:352
+#, elixir-autogen, elixir-format
+msgid "We've sent a sign-in link to"
+msgstr "Wir haben einen Anmeldelink gesendet an"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:356
+#, elixir-autogen, elixir-format
+msgid "Click the link in the email: it confirms your address, signs you in and opens your orders."
+msgstr "Klicken Sie auf den Link in der E-Mail: Er bestätigt Ihre Adresse, meldet Sie an und öffnet Ihre Bestellungen."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:361
+#, elixir-autogen, elixir-format
+msgid "The link works for %{minutes} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
+msgstr "Der Link gilt %{minutes} Minuten. Ist er abgelaufen, fordern Sie auf der Anmeldeseite einen neuen an. Keine E-Mail erhalten? Sehen Sie im Spam-Ordner nach."
+
 #: lib/phoenix_kit_ecommerce/vocabulary.ex:129
 #, elixir-autogen, elixir-format
 msgid "Add some services to get started"
@@ -3881,6 +3896,26 @@ msgstr "Ein Konto mit dieser E-Mail-Adresse ist bereits registriert. Bitte melde
 #, elixir-autogen, elixir-format
 msgid "Checking out as a guest"
 msgstr "Als Gast zur Kasse gehen"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1724
+#, elixir-autogen, elixir-format
+msgid "After placing your order, we'll email you a sign-in link. It confirms your address and opens your orders."
+msgstr "Nach der Bestellung senden wir Ihnen einen Anmeldelink. Er bestätigt Ihre Adresse und öffnet Ihre Bestellungen."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1729
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. Tick \"Create an account\" to track your orders: we'll email you a sign-in link."
+msgstr "Ihre Bestellung wird ohne Konto aufgegeben. Wählen Sie „Konto erstellen“, um Ihre Bestellungen zu verfolgen: Wir senden Ihnen einen Anmeldelink."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1733
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. We'll email you the order details."
+msgstr "Ihre Bestellung wird ohne Konto aufgegeben. Die Bestelldetails senden wir Ihnen per E-Mail."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2068
+#, elixir-autogen, elixir-format
+msgid "Create an account"
+msgstr "Konto erstellen"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2412
 #, elixir-autogen, elixir-format
@@ -7988,6 +8023,31 @@ msgstr "Bitte vervollständigen Sie Ihre Rechnungsdaten und geben Sie eine Telef
 #, elixir-autogen, elixir-format
 msgid "Require a phone number at checkout"
 msgstr "Telefonnummer an der Kasse verlangen"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1953
+#, elixir-autogen, elixir-format
+msgid "Guest accounts"
+msgstr "Gastkonten"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1955
+#, elixir-autogen, elixir-format
+msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest gets an account only by ticking \"Create an account\", and then one sign-in link that confirms the address. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Aus: Jede Gastbestellung legt ein Konto an und sendet eine Bestätigungs-E-Mail. An: Ein Gast erhält ein Konto nur, wenn er „Konto erstellen“ wählt, und dann einen Anmeldelink, der die Adresse bestätigt. Erfordert, dass die Anmeldung per Link (Magic Link) in den Authentifizierungseinstellungen aktiviert ist; solange sie aus ist, bestellen Gäste ohne Konto."
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1967
+#, elixir-autogen, elixir-format
+msgid "Create a guest's account only when they ask"
+msgstr "Gastkonto nur auf Wunsch anlegen"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2539
+#, elixir-autogen, elixir-format
+msgid "Guest account setting updated"
+msgstr "Einstellung für Gastkonten aktualisiert"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2543
+#, elixir-autogen, elixir-format
+msgid "Failed to update the guest account setting"
+msgstr "Einstellung für Gastkonten konnte nicht aktualisiert werden"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:217
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:283

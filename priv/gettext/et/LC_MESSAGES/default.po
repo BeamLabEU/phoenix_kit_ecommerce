@@ -3693,6 +3693,21 @@ msgstr "Vaata ostukorvi"
 msgid "We've sent a confirmation email to"
 msgstr "Saatsime kinnituskirja aadressile"
 
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:352
+#, elixir-autogen, elixir-format
+msgid "We've sent a sign-in link to"
+msgstr "Saatsime sisselogimislingi aadressile"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:356
+#, elixir-autogen, elixir-format
+msgid "Click the link in the email: it confirms your address, signs you in and opens your orders."
+msgstr "Klõpsake kirjas olevat linki: see kinnitab teie aadressi, logib teid sisse ja avab teie tellimused."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:361
+#, elixir-autogen, elixir-format
+msgid "The link works for %{minutes} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
+msgstr "Link kehtib %{minutes} minutit. Kui see on aegunud, küsige sisselogimislehelt uus. Kirja pole? Vaadake rämpspostikausta."
+
 #: lib/phoenix_kit_ecommerce/vocabulary.ex:129
 #, elixir-autogen, elixir-format
 msgid "Add some services to get started"
@@ -3879,6 +3894,26 @@ msgstr "Selle e-postiga konto on juba registreeritud. Tellimuse lõpetamiseks lo
 #, elixir-autogen, elixir-format
 msgid "Checking out as a guest"
 msgstr "Vormistamine külalisena"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1724
+#, elixir-autogen, elixir-format
+msgid "After placing your order, we'll email you a sign-in link. It confirms your address and opens your orders."
+msgstr "Pärast tellimuse vormistamist saadame teile sisselogimislingi. See kinnitab teie aadressi ja avab teie tellimused."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1729
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. Tick \"Create an account\" to track your orders: we'll email you a sign-in link."
+msgstr "Tellimus vormistatakse ilma kontota. Märkige „Loo konto“, et oma tellimusi jälgida: saadame teile sisselogimislingi."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1733
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. We'll email you the order details."
+msgstr "Tellimus vormistatakse ilma kontota. Saadame tellimuse andmed teie e-posti aadressile."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2068
+#, elixir-autogen, elixir-format
+msgid "Create an account"
+msgstr "Loo konto"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2412
 #, elixir-autogen, elixir-format
@@ -7986,6 +8021,31 @@ msgstr "Palun täitke arveldusandmed ja lisage telefoninumber - selle poe tellim
 #, elixir-autogen, elixir-format
 msgid "Require a phone number at checkout"
 msgstr "Nõua kassas telefoninumbrit"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1953
+#, elixir-autogen, elixir-format
+msgid "Guest accounts"
+msgstr "Külaliste kontod"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1955
+#, elixir-autogen, elixir-format
+msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest gets an account only by ticking \"Create an account\", and then one sign-in link that confirms the address. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Väljas: iga külalise tellimus loob konto ja saadab kinnituskirja. Sees: külaline saab konto ainult siis, kui märgib „Loo konto“, ja siis ühe sisselogimislingi, mis kinnitab aadressi. Vajab, et lingiga sisselogimine (magic link) oleks autentimise seadetes sees; kuni see on väljas, tellivad külalised ilma kontota."
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1967
+#, elixir-autogen, elixir-format
+msgid "Create a guest's account only when they ask"
+msgstr "Loo külalisele konto ainult tema soovil"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2539
+#, elixir-autogen, elixir-format
+msgid "Guest account setting updated"
+msgstr "Külaliste kontode seade on uuendatud"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2543
+#, elixir-autogen, elixir-format
+msgid "Failed to update the guest account setting"
+msgstr "Külaliste kontode seadet ei õnnestunud uuendada"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:217
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:283
