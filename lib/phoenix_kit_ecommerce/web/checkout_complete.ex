@@ -58,7 +58,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
 
   defp handle_order_access(socket, order, user, shop_session_id, payment_hint) do
     if has_order_access?(order, user, shop_session_id) do
-      order = follow_order(socket, order)
+      {socket, order} = follow_order(assign(socket, :poll_expired, false), order)
 
       {:ok,
        socket
@@ -78,13 +78,35 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   # shop. The topic is only known once the order is, so the order is read again
   # after subscribing: a payment recorded in between would otherwise be missed
   # and the page would wait for a message that is gone.
-  defp follow_order(socket, order) do
-    if connected?(socket) and is_binary(order.user_uuid) do
-      Billing.Events.subscribe_user_orders(order.user_uuid)
-      Billing.get_order_by_uuid(order.uuid) || order
+  #
+  # An order with no account has no topic of its own (billing broadcasts it on
+  # the user topic with an empty suffix, shared by every such order), so its
+  # page reads the order again every few seconds while it awaits payment, for
+  # a while (`:order_page_poll`, default every 5 s for 15 minutes); then it
+  # asks the buyer to reload.
+  defp follow_order(socket, %{user_uuid: nil} = order) do
+    if connected?(socket) and OnlinePayment.awaiting?(order) do
+      {every_ms, for_ms} = poll_config()
+      Process.send_after(self(), :poll_order, every_ms)
+      assign(socket, :poll_until, System.monotonic_time(:millisecond) + for_ms)
     else
-      order
+      socket
     end
+    |> then(&{&1, order})
+  end
+
+  defp follow_order(socket, order) do
+    if connected?(socket) do
+      Billing.Events.subscribe_user_orders(order.user_uuid)
+      {socket, Billing.get_order_by_uuid(order.uuid) || order}
+    else
+      {socket, order}
+    end
+  end
+
+  defp poll_config do
+    config = Application.get_env(:phoenix_kit_ecommerce, :order_page_poll, [])
+    {Keyword.get(config, :every_ms, 5_000), Keyword.get(config, :for_ms, 15 * 60_000)}
   end
 
   # Who may read an order confirmation — including its billing snapshot
@@ -272,6 +294,23 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
     {:noreply, refresh_order(socket)}
   end
 
+  def handle_info(:poll_order, socket) do
+    socket = refresh_order(socket)
+
+    cond do
+      not socket.assigns.awaiting_payment ->
+        {:noreply, socket}
+
+      System.monotonic_time(:millisecond) >= socket.assigns.poll_until ->
+        {:noreply, assign(socket, :poll_expired, true)}
+
+      true ->
+        {every_ms, _for_ms} = poll_config()
+        Process.send_after(self(), :poll_order, every_ms)
+        {:noreply, socket}
+    end
+  end
+
   def handle_info(message, socket), do: Helpers.ignore_message(message, socket)
 
   defp refresh_order(socket) do
@@ -296,9 +335,22 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
               <.icon name="hero-credit-card" class="w-12 h-12 text-warning" />
             </div>
             <h1 class="text-3xl font-bold mb-2">{gettext("Awaiting payment")}</h1>
-            <p :if={@payment_hint == "success"} id="payment-processing" class="text-base-content/60">
+            <p
+              :if={@payment_hint == "success" and not @poll_expired}
+              id="payment-processing"
+              class="text-base-content/60"
+            >
               {gettext(
                 "Thank you! Your payment is being processed. This page updates as soon as it is confirmed."
+              )}
+            </p>
+            <p
+              :if={@payment_hint == "success" and @poll_expired}
+              id="payment-poll-expired"
+              class="text-base-content/60"
+            >
+              {gettext(
+                "Thank you! Your payment is still being processed. Reload this page to see whether it has been confirmed."
               )}
             </p>
             <p :if={@payment_hint != "success"} class="text-base-content/60">

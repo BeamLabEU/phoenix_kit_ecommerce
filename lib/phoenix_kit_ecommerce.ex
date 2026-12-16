@@ -7419,15 +7419,18 @@ defmodule PhoenixKitEcommerce do
   # `Auth.create_guest_user/1` writes the typed name onto the unconfirmed row
   # it finds, so it is called only when no account holds the email.
   #
-  # A new account costs a password hash (`create_guest_user/1`); a found one
-  # costs the same (`equalize_account_timing/0`), so how long the checkout
-  # takes does not tell whether the address has an account.
+  # Where the page is the same for every address (a guest who asked for an
+  # account under `opt_in`), a new account costs a password hash
+  # (`create_guest_user/1`) and a found one costs the same
+  # (`equalize_account_timing/0`), so how long the checkout takes does not
+  # tell whether the address has an account. Under `always` a foreign account
+  # is refused openly, so there is nothing to hide.
   defp create_guest_user_and_assign_cart(cart, billing_data, guest_account) do
     email = billing_data["email"]
 
     case is_binary(email) && Auth.get_user_by_email(email) do
       %{} = user ->
-        equalize_account_timing()
+        if guest_account == "login_link", do: equalize_account_timing()
 
         if guest_checkout_account?(user),
           do: assign_cart_and_return(cart, user),

@@ -274,6 +274,18 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       end
     end
 
+    test "no stand-in hash where no link goes" do
+      own = unique_email()
+      {:ok, _first} = convert(own, %{}, create_account: true)
+      Settings.update_setting_with_module("shop_guest_account_mode", "always", "shop")
+
+      assert [] =
+               tracing({Bcrypt, :no_user_verify, :_}, fn ->
+                 convert(own)
+                 convert(confirmed_user().email)
+               end)
+    end
+
     test "is not honoured while sign-in links are off" do
       Settings.update_boolean_setting("magic_link_login_enabled", false)
       email = unique_email()
