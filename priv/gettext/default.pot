@@ -7554,7 +7554,7 @@ msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce.ex:6927
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:432
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:436
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr ""
@@ -8215,7 +8215,7 @@ msgstr ""
 msgid "Hello {{customer_name}},"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:506
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:513
 #, elixir-autogen, elixir-format
 msgid "New order for the shop"
 msgstr ""
@@ -8236,7 +8236,7 @@ msgstr ""
 msgid "Open the order: {{admin_order_url}}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:496
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:503
 #, elixir-autogen, elixir-format
 msgid "Order confirmation"
 msgstr ""
@@ -8246,7 +8246,7 @@ msgstr ""
 msgid "Order emails"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:501
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:508
 #, elixir-autogen, elixir-format
 msgid "Order paid"
 msgstr ""
@@ -8272,17 +8272,17 @@ msgstr ""
 msgid "Sent automatically, whatever each user's notification preferences say. The templates can be previewed and overridden like the other emails."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:502
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:509
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer when an order becomes paid."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:497
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:504
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer when an order is placed, unless it awaits online payment."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:507
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:514
 #, elixir-autogen, elixir-format
 msgid "Sent to the shop's order email addresses when an order is placed, or paid if it waited for online payment."
 msgstr ""
@@ -9064,12 +9064,12 @@ msgstr ""
 msgid "Track your parcel: {{tracking_url}}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:513
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:520
 #, elixir-autogen, elixir-format
 msgid "Order shipped"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:514
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:521
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer once per shipment, when the carrier reports the parcel on its way, with the tracking number and link."
 msgstr ""

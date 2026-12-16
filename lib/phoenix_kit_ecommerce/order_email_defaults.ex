@@ -418,7 +418,11 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
     |> Enum.find_value(name, fn {prefix, suffix} ->
       if String.starts_with?(name, prefix) and String.ends_with?(name, suffix) and
            byte_size(name) > byte_size(prefix) + byte_size(suffix) do
-        binary_part(name, byte_size(prefix), byte_size(name) - byte_size(prefix) - byte_size(suffix))
+        binary_part(
+          name,
+          byte_size(prefix),
+          byte_size(name) - byte_size(prefix) - byte_size(suffix)
+        )
       end
     end)
   end
@@ -480,8 +484,11 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
       )
 
     case lines do
-      [] -> ""
-      lines -> (lines ++ [snapshot["country"]]) |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(", ")
+      [] ->
+        ""
+
+      lines ->
+        (lines ++ [snapshot["country"]]) |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(", ")
     end
   end
 
