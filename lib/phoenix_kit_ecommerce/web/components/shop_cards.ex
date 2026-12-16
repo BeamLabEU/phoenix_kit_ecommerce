@@ -206,10 +206,10 @@ defmodule PhoenixKitEcommerce.Web.Components.ShopCards do
     # One settings read per render, not one per `:if` that consults it.
     assigns =
       assigns
-      |> assign(:show_cart_bar, show_cart_bar?())
+      |> assign(:show_cart_bar, Helpers.cart_bar_enabled?())
       |> assign(
         :show_edit_button,
-        not is_nil(assigns.admin_edit_url) and show_admin_edit_button?()
+        not is_nil(assigns.admin_edit_url) and Helpers.admin_edit_button_enabled?()
       )
 
     ~H"""
@@ -245,20 +245,5 @@ defmodule PhoenixKitEcommerce.Web.Components.ShopCards do
       </.link>
     </div>
     """
-  end
-
-  defp show_admin_edit_button? do
-    PhoenixKit.Settings.get_setting_cached("shop_show_admin_edit_button", "false") == "true"
-  rescue
-    # Fail toward the default: off.
-    _ -> false
-  end
-
-  defp show_cart_bar? do
-    PhoenixKit.Settings.get_setting_cached("shop_show_cart_bar", "true") == "true"
-  rescue
-    # Fail toward SHOWING it: a shopper with no way to their cart is worse
-    # than a duplicate link.
-    _ -> true
   end
 end

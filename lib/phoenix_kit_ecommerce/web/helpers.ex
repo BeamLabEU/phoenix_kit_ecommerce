@@ -319,6 +319,34 @@ defmodule PhoenixKitEcommerce.Web.Helpers do
   end
 
   @doc """
+  Whether the storefront bar shows its Shop/Cart links (`shop_show_cart_bar`,
+  default `true`; only an explicit `"false"` turns it off). The storefront
+  renders inside the host's layout, so a host whose header already links to
+  the cart turns it off. A settings-layer error counts as on: a shopper with
+  no way to their cart is worse than a duplicate link.
+  """
+  @spec cart_bar_enabled?() :: boolean()
+  def cart_bar_enabled? do
+    PhoenixKit.Settings.get_setting_cached("shop_show_cart_bar", "true") != "false"
+  rescue
+    _ -> true
+  end
+
+  @doc """
+  Whether the storefront bar shows the in-page admin Edit button
+  (`shop_show_admin_edit_button`, default `false`; only an explicit `"true"`
+  turns it on). The page's Edit target goes to the host layout either way
+  (see `maybe_assign_admin_edit/4`); this button is for a host layout that
+  does not show it. A settings-layer error counts as off.
+  """
+  @spec admin_edit_button_enabled?() :: boolean()
+  def admin_edit_button_enabled? do
+    PhoenixKit.Settings.get_setting_cached("shop_show_admin_edit_button", "false") == "true"
+  rescue
+    _ -> false
+  end
+
+  @doc """
   How the storefront shows its categories above the products
   (`shop_category_display`): `"cards"` (default) or `"buttons"`. A stored value
   neither reader understands counts as `"cards"`.

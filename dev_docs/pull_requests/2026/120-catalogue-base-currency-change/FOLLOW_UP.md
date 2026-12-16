@@ -10,3 +10,10 @@ The full suite reported 5,254 tests, zero failures and four exclusions. The fina
 ## Release-range review
 
 **BUG - MEDIUM** — A malformed `price_modifiers` array raised during the initial scan, and a boolean `ecommerce` value could be overwritten as if it were missing. The locked write now refuses both with the item UUID and `:malformed_ecommerce_data`. Regression tests verify that the earlier item and shipping price roll back and no rebuild job survives.
+
+## Claude review (2026-12-14)
+
+- **BUG - MEDIUM** — A catalogue category option with no `modifier_type` is now repriced as fixed, the storefront's default. Pinned by a catalogue reprice test with a schema stored without the key.
+- **IMPROVEMENT - MEDIUM** — Every refusal of the reprice run has a translated `Errors.message/1` clause that names a failed row by uuid and never inspects its changeset. Pinned in `errors_test.exs`.
+- **IMPROVEMENT - MEDIUM** — The default-timeout cap through `PhoenixKitBilling.change_base_currency/2` is documented in the function doc and the engineering reference. The fix belongs in billing: forward a `:timeout`, or use `:infinity` like the direct path.
+- **NITPICKS** — The relayed write error is cleared on both branches, the category write logs its option-schema diff, and the dead `{:unsupported_product_source, _}` clause is removed.
