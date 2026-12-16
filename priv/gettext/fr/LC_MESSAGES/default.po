@@ -6235,6 +6235,16 @@ msgstr "La livraison n'est pas incluse dans ce total : vous la payez au transpor
 msgid "The customer pays the carrier at their rates on delivery. The shop charges nothing for shipping: the price is saved as 0 and the free-shipping threshold is cleared."
 msgstr "Le client paie le transporteur à ses tarifs à la livraison. La boutique ne facture pas la livraison : le prix est enregistré à 0 et le seuil de livraison gratuite est supprimé."
 
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:451
+#, elixir-autogen, elixir-format
+msgid "Pickup by the customer"
+msgstr "Retrait par le client"
+
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:454
+#, elixir-autogen, elixir-format
+msgid "The customer collects the order, so checkout does not ask for their address. Say where and when to collect it in the description: the order and its emails show it."
+msgstr "Le client retire lui-même la commande : la validation ne demande donc pas son adresse. Indiquez dans la description où et quand la retirer : la commande et ses e-mails l’affichent."
+
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1864
 #, elixir-autogen, elixir-format
 msgid "Back to saved profiles"

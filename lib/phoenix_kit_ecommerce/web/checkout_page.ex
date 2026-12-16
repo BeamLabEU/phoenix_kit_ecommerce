@@ -485,7 +485,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
     socket
     |> assign(:billing_form, to_form(changeset, as: :billing))
-    |> assign(:require_billing_address, Shop.cart_requires_shipping?(socket.assigns.cart))
+    |> assign(:require_billing_address, Shop.cart_requires_billing_address?(socket.assigns.cart))
     |> assign(:require_phone, Shop.require_phone_at_checkout?())
     |> assign(
       :subdivision_label,
@@ -514,9 +514,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     do: @shared_billing_fields ++ ~w(first_name middle_name last_name)a
 
   # The shop adds to billing's rules: the country is always needed (it drives
-  # tax and shipping), and a cart that ships needs the full address. Validate
-  # only the selected type; the other type's draft stays available in `data`
-  # without hidden errors blocking the form.
+  # tax and shipping), and a cart that ships needs the full address unless its
+  # shipping method is a pickup (`Shop.cart_requires_billing_address?/1`).
+  # Validate only the selected type; the other type's draft stays available
+  # in `data` without hidden errors blocking the form.
   defp billing_changeset(socket) do
     %{billing_data: data, billing_type: type, cart: cart} = socket.assigns
     phone? = Shop.require_phone_at_checkout?()
@@ -530,7 +531,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     %BillingProfile{}
     |> BillingProfile.fields_changeset(params,
       require_email: true,
-      require_address: Shop.cart_requires_shipping?(cart),
+      require_address: Shop.cart_requires_billing_address?(cart),
       require_phone: phone?
     )
     |> require_phone(phone?)
@@ -591,7 +592,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
           "Please complete your billing details and add a phone number - this shop needs one to place an order"
         )
 
-      Shop.cart_requires_shipping?(cart) ->
+      Shop.cart_requires_billing_address?(cart) ->
         gettext("Please complete the billing address - a physical order needs one")
 
       true ->
