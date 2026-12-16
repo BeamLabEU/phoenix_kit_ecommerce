@@ -2782,8 +2782,11 @@ defmodule PhoenixKitEcommerce do
 
   defp pickup_shipping?(%Cart{shipping_method_uuid: nil}), do: false
 
-  defp pickup_shipping?(%Cart{shipping_method: %ShippingMethod{} = method}),
-    do: ShippingMethod.pickup?(method)
+  defp pickup_shipping?(%Cart{
+         shipping_method_uuid: uuid,
+         shipping_method: %ShippingMethod{uuid: uuid} = method
+       }),
+       do: ShippingMethod.pickup?(method)
 
   defp pickup_shipping?(%Cart{shipping_method_uuid: uuid}),
     do: uuid |> get_shipping_method() |> ShippingMethod.pickup?()
@@ -6722,6 +6725,18 @@ defmodule PhoenixKitEcommerce do
     end
   rescue
     _ -> {:error, :payment_option_unavailable}
+  end
+
+  @doc """
+  The billing check `convert_cart_to_order/2` applies, asked ahead of it:
+  `:ok`, or `{:error, {:billing_incomplete, missing}}` for the details it would
+  refuse. `opts` as for that function (`:billing_data` or
+  `:billing_profile_uuid`); nothing is written.
+  """
+  @spec check_billing_completeness(Cart.t(), keyword()) ::
+          :ok | {:error, term()}
+  def check_billing_completeness(%Cart{} = cart, opts) do
+    validate_billing_completeness(%{cart | items: cart_items_loaded(cart)}, opts)
   end
 
   # A cart with a shippable line needs a deliverable address — enforced in

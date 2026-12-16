@@ -2,9 +2,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPickupTest do
   @moduledoc """
   Checkout with a pickup shipping method (`metadata["pickup"]`): the address
   fields stay on the billing form but are not required, an order placed
-  without them goes through, and its confirmation page shows no empty
-  address parts. A cart that switches to a delivered method needs the
-  address again.
+  without them goes through, and its billing snapshot keeps no blank address
+  fields. A cart that switches to a delivered method needs the address
+  again.
   """
 
   use PhoenixKitEcommerce.LiveCase, async: false
@@ -67,14 +67,22 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPickupTest do
       assert Shop.get_cart!(cart.uuid).status == "converted"
     end
 
-    test "the confirmation page shows no empty address parts", %{conn: conn, cart: cart} do
-      {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: no_address())
+    test "the order placed from the form keeps no blank address fields",
+         %{conn: conn, cart: cart} do
+      {:ok, view, _html} = live(conn, "/checkout")
+      continue(view)
+      view |> element("button[phx-click='confirm_order']") |> render_click()
+      assert_redirect(view)
 
-      {:ok, _view, html} = live(conn, "/checkout/complete/#{order.uuid}")
+      [order] =
+        PhoenixKitBilling.list_orders() |> Enum.filter(&(&1.metadata["cart_uuid"] == cart.uuid))
 
-      assert html =~ "Pat"
-      refute html =~ ", ,"
-      refute html =~ ", EE"
+      assert order.billing_snapshot["first_name"] == "Pat"
+      assert order.billing_snapshot["country"] == "EE"
+
+      for key <- ~w(address_line1 address_line2 city state postal_code) do
+        refute Map.has_key?(order.billing_snapshot, key), "#{key} is stored blank"
+      end
     end
 
     test "a switch to a delivered method asks for the address again",

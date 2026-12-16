@@ -11,6 +11,7 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
   alias PhoenixKit.Settings
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.OrderEmails
   alias PhoenixKitEcommerce.ShippingMethod
 
   @no_address %{
@@ -66,6 +67,21 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
 
       {:ok, pickup_cart} = Shop.set_cart_shipping(cart, method!("Store", pickup: true), "EE")
       refute Shop.cart_requires_billing_address?(pickup_cart)
+    end
+
+    test "does not trust a loaded method that is no longer the selected one", %{cart: cart} do
+      {:ok, courier_cart} = Shop.set_cart_shipping(cart, method!("Courier", price: "5.00"), "EE")
+      {:ok, pickup_cart} = Shop.set_cart_shipping(cart, method!("Store", pickup: true), "EE")
+
+      assert Shop.cart_requires_billing_address?(%{
+               courier_cart
+               | shipping_method: pickup_cart.shipping_method
+             })
+
+      refute Shop.cart_requires_billing_address?(%{
+               pickup_cart
+               | shipping_method: courier_cart.shipping_method
+             })
     end
 
     test "reads the method when the association is not loaded", %{cart: cart} do
@@ -155,14 +171,6 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
     test "a pickup order still needs the phone when the shop requires one", %{cart: cart} do
       Settings.update_boolean_setting_with_module("shop_require_phone_at_checkout", true, "shop")
 
-      on_exit(fn ->
-        Settings.update_boolean_setting_with_module(
-          "shop_require_phone_at_checkout",
-          false,
-          "shop"
-        )
-      end)
-
       {:ok, cart} = Shop.set_cart_shipping(cart, method!("Store", pickup: true), "EE")
 
       assert {:error, {:billing_incomplete, ["phone"]}} =
@@ -172,6 +180,44 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
                Shop.convert_cart_to_order(cart,
                  billing_data: Map.put(@no_address, "phone", "+3725555555")
                )
+    end
+  end
+
+  describe "the shop's order email" do
+    test "shows no address when the buyer gave only the country", %{cart: cart} do
+      {:ok, _} = OrderEmails.set_shop_recipients("shop@example.com")
+      {:ok, cart} = Shop.set_cart_shipping(cart, method!("Store", pickup: true), "EE")
+      {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: @no_address)
+
+      assert :ok = OrderEmails.deliver("shop", Billing.get_order(order.uuid))
+      mail = shop_mail!()
+
+      assert mail.text_body =~ "Pat Collector"
+      refute mail.text_body =~ "Address:"
+      refute mail.html_body =~ "Address:"
+    end
+
+    test "still shows an address that has more than the country", %{cart: cart} do
+      {:ok, _} = OrderEmails.set_shop_recipients("shop@example.com")
+      {:ok, cart} = Shop.set_cart_shipping(cart, method!("Store", pickup: true), "EE")
+      data = Map.merge(@no_address, %{"city" => "Tartu"})
+      {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: data)
+
+      assert :ok = OrderEmails.deliver("shop", Billing.get_order(order.uuid))
+      mail = shop_mail!()
+
+      assert mail.text_body =~ "Address: Tartu, EE"
+    end
+  end
+
+  # The guest's account confirmation is mailed too; the shop's goes to its
+  # own address.
+  defp shop_mail! do
+    receive do
+      {:email, %{to: to} = mail} ->
+        if Enum.any?(to, &match?({_, "shop@example.com"}, &1)), do: mail, else: shop_mail!()
+    after
+      0 -> flunk("the shop's email was not sent")
     end
   end
 
