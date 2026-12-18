@@ -20,18 +20,23 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     * `method` - the selected, calculated `PhoenixKitEcommerce.ShippingMethod`
     * `locale` - the locale the carrier's texts are asked in
     * `currency` - the cart currency struct, for the amounts
-    * `suggestion` - optional, a `PhoenixKitEcommerce.Shipping.DestinationSuggestion`
-      (the checkout passes the billing address, the cart page nothing). The
+    * `suggestion` - optional, a `PhoenixKitEcommerce.Shipping.DestinationSuggestion`:
+      the city of the order (the one the shopper named, else the billing
+      city; see `DestinationSuggestion.with_city/2`) and the billing address.
+      The checkout passes both, the cart page the shopper's city alone. The
       city is offered only when the cart holds no part of a place: it goes into
       the search (and is chosen when the carrier's whole answer holds exactly
       one city of that name) or into the city field. The address is offered
       into the address form whenever no address is stored, also beside a stored
       city. It is applied once per editor session, fills only blank fields and
-      is never saved by itself
+      is never saved by itself. A suggestion that names another city while
+      the cart holds no place starts a new editor session, so the new city is
+      looked up
 
   The picker does not keep a cart of its own: what it saves goes to the
-  database, the shipping broadcast reaches the parent, and the parent passes
-  the new cart and snapshot down.
+  database (`PhoenixKitEcommerce.pick_shipping_destination/3`, which also makes
+  the city of the place the city of the order), the shipping broadcast
+  reaches the parent, and the parent passes the new cart and snapshot down.
 
   ## What it shows
 
@@ -159,12 +164,15 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   end
 
   def update(assigns, socket) do
+    previous = socket.assigns.suggestion
+
     socket =
       socket
       |> assign(
         Map.take(assigns, [:id, :cart, :method, :snapshot, :locale, :currency, :suggestion])
       )
       |> ensure_method()
+      |> ensure_city(previous)
       |> refresh()
       |> maybe_auto_quote()
 
@@ -186,6 +194,31 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
       |> assign(method_hash: key, editing: nil, quote_state: :idle, auto_key: nil, auto_streak: 0)
     end
   end
+
+  # Another city of the order (typed into "Deliver to", or cleared) took the
+  # place off the cart: a new editor session looks the new city up. A place on
+  # the cart (one the shopper just picked here, say) is what the editor shows.
+  defp ensure_city(socket, previous) do
+    if another_city?(previous, socket.assigns.suggestion) and
+         not stored?(Shop.cart_shipping_destination(socket.assigns.cart)) do
+      socket
+      |> cancel_lookups()
+      |> reset_editor()
+      |> assign(editing: nil)
+    else
+      socket
+    end
+  end
+
+  defp another_city?(previous, current) do
+    case {suggested_city_name(previous), suggested_city_name(current)} do
+      {nil, nil} -> false
+      {before, now} -> not DestinationSuggestion.same_city?(before, now)
+    end
+  end
+
+  defp suggested_city_name(%DestinationSuggestion{city: city}), do: city
+  defp suggested_city_name(_suggestion), do: nil
 
   defp service_key(%{service: %Shipping.Service{key: key}}), do: key
   defp service_key(_snapshot), do: nil
@@ -293,17 +326,18 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     if match?(%DestinationSuggestion{}, suggestion) and service.destination != :none do
       city_wanted? = not stored?(destination)
       city = if city_wanted? and service.lookup == :search, do: suggestion.city
+      billing_city? = suggestion.city_source == :billing
 
-      offered =
-        form
-        |> suggested_city_field(suggestion, service, city_wanted?)
-        |> suggested_address_fields(suggestion, service, destination)
+      with_city = suggested_city_field(form, suggestion, service, city_wanted?)
+      offered = suggested_address_fields(with_city, suggestion, service, destination)
 
+      # The note speaks of the billing address: a city the shopper named
+      # themselves is not announced as one.
       socket
       |> assign(
         form: offered,
-        suggested_city?: not is_nil(city),
-        suggested_form?: offered != form
+        suggested_city?: not is_nil(city) and billing_city?,
+        suggested_form?: offered != with_city or (billing_city? and with_city != form)
       )
       |> suggest_search(city)
     else
@@ -944,6 +978,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   defp pick_locality(socket, locality) do
     case store_locality(drop_suggestion(socket), locality, :manual) do
       {:ok, socket} -> {:noreply, socket}
+      {:error, :stale} -> {:noreply, refused_as_stale(socket)}
       {:error, reason} -> {:noreply, assign(socket, save_error: save_error(reason))}
     end
   end
@@ -954,7 +989,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
     result =
       case origin do
         :suggestion -> Shop.update_suggested_shipping_city(cart, locality)
-        :manual -> Shop.set_cart_shipping_destination(cart, %Destination{locality: locality})
+        :manual -> pick(socket, %Destination{locality: locality})
       end
 
     case result do
@@ -984,12 +1019,30 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
   # The destination is complete: store it and close the editor. The quote
   # starts when the parent passes the new cart down (`maybe_auto_quote/1`).
+  # Refused as stale (the cart moved to another country, method or service
+  # meanwhile), see `refused_as_stale/1`.
   defp save_complete(socket, %Destination{} = destination) do
-    case Shop.set_cart_shipping_destination(socket.assigns.cart, destination) do
+    case pick(socket, destination) do
       {:ok, _cart} -> {:noreply, stop_editing(socket)}
+      {:error, :stale} -> {:noreply, refused_as_stale(socket)}
       {:error, reason} -> {:noreply, assign(socket, save_error: save_error(reason))}
     end
   end
+
+  # The shopper's own save, with the city the page shows for the order (the
+  # one they named, else the billing city): a place in that city keeps its
+  # spelling as the city of the order.
+  defp pick(socket, destination) do
+    Shop.pick_shipping_destination(socket.assigns.cart, destination,
+      shown_city: suggested_city_name(socket.assigns.suggestion)
+    )
+  end
+
+  # A save refused as stale: the cart moved on (another tab, say) and this
+  # page may not have heard of it yet. The shopper is told, and the parent
+  # looks again, as for a refused service choice.
+  defp refused_as_stale(socket),
+    do: socket |> assign(save_error: save_error(:stale)) |> recheck()
 
   defp stop_editing(socket) do
     socket |> cancel_lookups() |> reset_editor() |> assign(editing: false)
@@ -1072,6 +1125,12 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
   defp save_error(:invalid_destination),
     do: gettext("These delivery details are too long or not valid. Please shorten them.")
+
+  defp save_error(:stale),
+    do:
+      gettext(
+        "Your delivery details changed in another window. Please reload the page and choose again."
+      )
 
   defp save_error(_reason),
     do: gettext("The delivery details could not be saved. Please try again.")
