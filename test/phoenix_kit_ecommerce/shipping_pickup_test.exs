@@ -56,6 +56,14 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
       refute ShippingMethod.pickup?(%ShippingMethod{metadata: %{"pickup" => "true"}})
       assert ShippingMethod.pickup?(%ShippingMethod{metadata: %{"pickup" => true}})
     end
+
+    test "a flag on a method priced by a carrier is ignored" do
+      carrier = %ShippingMethod{
+        metadata: %{"pickup" => true, "shipping_provider" => %{"provider" => "stub"}}
+      }
+
+      refute ShippingMethod.pickup?(carrier)
+    end
   end
 
   describe "cart_requires_billing_address?/1" do
@@ -82,6 +90,49 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
                pickup_cart
                | shipping_method: courier_cart.shipping_method
              })
+    end
+
+    test "a pickup flag on a carrier-priced method does not excuse the address", %{cart: cart} do
+      method = method!("Store", pickup: true)
+
+      carrier =
+        method
+        |> Ecto.Changeset.change(
+          metadata: Map.put(method.metadata, "shipping_provider", %{"provider" => "stub"})
+        )
+        |> Repo.update!()
+
+      assert carrier.metadata["pickup"] == true
+
+      assert Shop.cart_requires_billing_address?(%{
+               cart
+               | shipping_method_uuid: carrier.uuid,
+                 shipping_method: carrier
+             })
+    end
+
+    test "a cart of a digital and a physical product follows the method", %{cart: cart} do
+      {:ok, digital} =
+        Shop.create_product(%{
+          "title" => %{"en" => "Pickup Download #{System.unique_integer([:positive])}"},
+          "price" => Decimal.new("5.00"),
+          "status" => "active",
+          "currency" => "USD",
+          "product_type" => "digital",
+          "requires_shipping" => false
+        })
+
+      {:ok, cart} = Shop.add_to_cart(cart, digital, 1)
+      assert Shop.cart_requires_shipping?(cart)
+      assert Shop.cart_requires_billing_address?(cart)
+
+      {:ok, courier_cart} = Shop.set_cart_shipping(cart, method!("Courier", price: "5.00"), "EE")
+      assert Shop.cart_requires_billing_address?(courier_cart)
+
+      {:ok, pickup_cart} = Shop.set_cart_shipping(cart, method!("Store", pickup: true), "EE")
+      refute Shop.cart_requires_billing_address?(pickup_cart)
+
+      assert {:ok, _order} = Shop.convert_cart_to_order(pickup_cart, billing_data: @no_address)
     end
 
     test "reads the method when the association is not loaded", %{cart: cart} do
@@ -158,6 +209,27 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
 
       line = Enum.find(order.line_items, &(&1["type"] == "shipping"))
       assert line["pickup"] == false
+    end
+
+    test "a courier order keeps its address and drops only the blank optional fields",
+         %{cart: cart} do
+      {:ok, cart} = Shop.set_cart_shipping(cart, method!("Courier", price: "5.00"), "EE")
+
+      data =
+        "EE"
+        |> complete_billing("pickup")
+        |> Map.merge(%{"address_line2" => "", "state" => "", "phone" => ""})
+
+      assert {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: data)
+
+      for key <- ~w(address_line1 city postal_code country first_name email) do
+        assert is_binary(order.billing_snapshot[key]) and order.billing_snapshot[key] != "",
+               "#{key} is missing"
+      end
+
+      for key <- ~w(address_line2 state phone) do
+        refute Map.has_key?(order.billing_snapshot, key), "#{key} is stored blank"
+      end
     end
 
     test "a pickup order still needs the name and the country", %{cart: cart} do

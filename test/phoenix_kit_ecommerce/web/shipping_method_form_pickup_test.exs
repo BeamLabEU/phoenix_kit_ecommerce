@@ -8,6 +8,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodFormPickupTest do
 
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.ShippingMethod
+  alias PhoenixKitEcommerce.Test.Repo
 
   @form "#shipping-method-form"
 
@@ -41,5 +42,31 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodFormPickupTest do
     view |> form(@form, %{"shipping_method" => %{"pickup" => "false"}}) |> render_submit()
 
     refute method.uuid |> Shop.get_shipping_method() |> ShippingMethod.pickup?()
+  end
+
+  test "a method priced by a carrier is not offered the box", %{conn: conn, method: method} do
+    carrier =
+      method
+      |> Ecto.Changeset.change(
+        metadata: Map.put(method.metadata, "shipping_provider", %{"provider" => "stub"})
+      )
+      |> Repo.update!()
+
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shipping/#{carrier.uuid}/edit")
+
+    refute has_element?(view, "#shipping-method-pickup")
+  end
+
+  test "the methods list marks a pickup", %{conn: conn, method: method} do
+    {:ok, flagged} = Shop.update_shipping_method(method, %{"pickup" => "true"})
+
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shipping")
+
+    assert has_element?(view, "#shipping-method-pickup-#{flagged.uuid}")
+
+    {:ok, _cleared} = Shop.update_shipping_method(flagged, %{"pickup" => "false"})
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shipping")
+
+    refute has_element?(view, "#shipping-method-pickup-#{flagged.uuid}")
   end
 end

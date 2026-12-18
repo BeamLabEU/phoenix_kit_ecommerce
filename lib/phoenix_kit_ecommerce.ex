@@ -7500,8 +7500,10 @@ defmodule PhoenixKitEcommerce do
             # buyer pays the carrier on delivery. The shop's confirmation and
             # order pages read the flag. Billing does not: its HTML emails
             # and invoice/receipt pages show the explaining description next
-            # to the 0.00, its plain-text email part prints no description,
-            # and its admin order edit rebuilds lines without this key.
+            # to the 0.00, and its plain-text email part prints no description.
+            # Its admin order edit keeps a line's stored keys (billing 0.31);
+            # an older billing rebuilt lines without this key and the
+            # `"pickup"` one below.
             "pay_on_delivery" => pay_on_delivery?,
             # The buyer collects the order: no address of theirs is where it
             # goes, and the order may carry none.

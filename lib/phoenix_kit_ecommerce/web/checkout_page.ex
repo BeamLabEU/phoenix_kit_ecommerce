@@ -944,7 +944,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   defp review_or_billing(%{assigns: %{needs_billing: true}} = socket) do
     case Shop.check_billing_completeness(socket.assigns.cart, convert_opts(socket, nil, false)) do
       {:error, {:billing_incomplete, _missing}} = refused -> handle_order_result(refused, socket)
-      _complete -> enter_review(socket)
+      # Complete, or an error that is not about the details (a saved profile
+      # that is gone, ...): `confirm_order` reports those itself, as before.
+      _complete_or_not_ours -> enter_review(socket)
     end
   end
 
@@ -1494,8 +1496,19 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   defp handle_order_result({:error, {:billing_incomplete, missing}}, socket) do
     # The form follows the cart as it is now: the method may have changed in
     # another tab, and with it whether the address is asked for.
+    #
+    # The address requirement is cached per cart and country
+    # (`assign_billing_address_requirement/1`), and the key does not move when
+    # an admin clears the method's pickup flag: it is dropped here, or the form
+    # that refused the shopper would stay lenient and refuse again.
     cart = Shop.get_cart(socket.assigns.cart.uuid) || socket.assigns.cart
-    socket = socket |> assign(:processing, false) |> put_cart(cart)
+
+    socket =
+      socket
+      |> assign(:processing, false)
+      |> assign(:billing_address_key, nil)
+      |> assign(:step, :billing)
+      |> put_cart(cart)
 
     socket =
       if socket.assigns.use_new_profile do

@@ -147,6 +147,21 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPickupStepTest do
     refute has_element?(view, @address <> "[required]")
   end
 
+  test "with the shipping step switched off the address is asked for, a pickup offered or not",
+       %{conn: conn} do
+    Settings.update_setting_with_module("shop_shipping_skip_mode", "always", "shop")
+    _pickup = method!(pickup: true)
+
+    {:ok, view, _html} = live(conn, "/checkout")
+
+    fill(view, no_address())
+    assert has_element?(view, @address <> "[required]")
+
+    html = view |> element("button[phx-click='proceed_to_review']") |> render_click()
+    assert html =~ "Please fill in all required fields"
+    refute has_element?(view, "button[phx-click='confirm_order']")
+  end
+
   test "a method selected on the cart page decides at once", %{conn: conn, cart: cart} do
     _pickup = method!(pickup: true)
     {:ok, _cart} = Shop.set_cart_shipping(cart, method!(pickup: false), "EE")

@@ -10,6 +10,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPickupTest do
   use PhoenixKitEcommerce.LiveCase, async: false
 
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.DataCase
 
   @form "#checkout-billing-form"
 
@@ -99,6 +100,63 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPickupTest do
       assert has_element?(view, "#checkout-billing-address_line1.input-error")
       assert has_element?(view, "#checkout-billing-address_line1[required]")
       assert Shop.get_cart!(cart.uuid).status == "active"
+    end
+  end
+
+  describe "a pickup that an admin turns off while the shopper is checking out" do
+    test "the form that bounces the shopper asks for the address",
+         %{conn: conn, cart: cart} do
+      method = method!(pickup: true)
+      {:ok, _cart} = Shop.set_cart_shipping(cart, method, "EE")
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      continue(view)
+      assert has_element?(view, "button[phx-click='confirm_order']")
+      refute has_element?(view, "#checkout-billing-address_line1[required]")
+
+      {:ok, _method} = Shop.update_shipping_method(method, %{"pickup" => "false"})
+
+      view |> element("button[phx-click='confirm_order']") |> render_click()
+
+      assert has_element?(view, @form)
+      assert has_element?(view, "#checkout-billing-address_line1[required]")
+      assert has_element?(view, "#checkout-billing-address_line1.input-error")
+      assert Shop.get_cart!(cart.uuid).status == "active"
+    end
+  end
+
+  describe "a logged-in shopper" do
+    test "places a pickup order without an address", %{conn: conn} do
+      user = DataCase.fixture_user()
+      conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
+
+      {:ok, product} =
+        Shop.create_product(%{
+          "title" => %{"en" => "Pickup Member Widget"},
+          "price" => Decimal.new("25.00"),
+          "status" => "active",
+          "currency" => "USD",
+          "product_type" => "physical",
+          "requires_shipping" => true,
+          "weight_grams" => 500
+        })
+
+      {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)
+      {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+      {:ok, _cart} = Shop.set_cart_shipping(cart, method!(pickup: true), "EE")
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#checkout-billing-address_line1[required]")
+
+      continue(view)
+      view |> element("button[phx-click='confirm_order']") |> render_click()
+      assert_redirect(view)
+
+      [order] =
+        PhoenixKitBilling.list_orders() |> Enum.filter(&(&1.metadata["cart_uuid"] == cart.uuid))
+
+      assert order.user_uuid == user.uuid
+      refute Map.has_key?(order.billing_snapshot, "address_line1")
     end
   end
 

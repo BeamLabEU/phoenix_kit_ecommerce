@@ -442,7 +442,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodForm do
                 </p>
               </div>
 
-              <div class="fieldset">
+              <%!-- Not for a carrier-priced method: it needs a place to deliver to. --%>
+              <div :if={@sp.provider == ProviderState.fixed()} class="fieldset">
                 <.checkbox
                   id="shipping-method-pickup"
                   name="shipping_method[pickup]"

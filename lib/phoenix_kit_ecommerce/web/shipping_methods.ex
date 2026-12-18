@@ -97,6 +97,12 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethods do
             <%= if method.description do %>
               <div class="text-sm text-base-content/60">{method.description}</div>
             <% end %>
+            <span
+              :if={PhoenixKitEcommerce.ShippingMethod.pickup?(method)}
+              class="badge badge-info badge-soft badge-sm mt-1"
+            >
+              {gettext("Pickup by the customer")}
+            </span>
           </:card_header>
 
           <:card_actions :let={method}>
@@ -154,6 +160,13 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethods do
                       class="badge badge-outline badge-sm mt-1"
                     >
                       {provider_label(method)}
+                    </span>
+                    <span
+                      :if={PhoenixKitEcommerce.ShippingMethod.pickup?(method)}
+                      id={"shipping-method-pickup-#{method.uuid}"}
+                      class="badge badge-info badge-soft badge-sm mt-1"
+                    >
+                      {gettext("Pickup by the customer")}
                     </span>
                   </.table_default_cell>
                   <.table_default_cell>

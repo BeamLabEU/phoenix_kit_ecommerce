@@ -259,10 +259,14 @@ defmodule PhoenixKitEcommerce.ShippingMethod do
   does not require the buyer's address
   (`PhoenixKitEcommerce.cart_requires_billing_address?/1`).
 
+  Only a fixed method can be one: a method priced by a carrier needs a place
+  to deliver to, so its flag (the admin form does not offer it there, but one
+  set before the provider was chosen stays in the metadata) is ignored.
+
   `false` for `nil` and an unloaded association, so a cart's
   `shipping_method` can be passed as is.
   """
-  def pickup?(%__MODULE__{metadata: %{@pickup_key => true}}), do: true
+  def pickup?(%__MODULE__{metadata: %{@pickup_key => true}} = method), do: not calculated?(method)
   def pickup?(_), do: false
 
   @doc """
