@@ -68,6 +68,7 @@ defmodule PhoenixKitEcommerce do
   alias PhoenixKit.Modules.Languages.DialectMapper
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
+  alias PhoenixKit.Users.RateLimiter
   alias PhoenixKit.Utils.CountryData
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.Routes
@@ -6898,7 +6899,7 @@ defmodule PhoenixKitEcommerce do
         # for, and a slow mail server held the cart row lock open for the
         # length of the network round-trip. A confirmation email is a
         # notification about a committed fact — it must not be able to undo
-        # that fact. Failure is logged inside `maybe_send_guest_confirmation/1`
+        # that fact. Failure is logged inside `maybe_send_guest_confirmation/2`
         # and `send_guest_login_link/3`.
         order = deliver_guest_account_mail(order, opts)
         _ = log_order_converted(order)
@@ -7700,7 +7701,7 @@ defmodule PhoenixKitEcommerce do
 
       # Guest checkout with billing data - clean up _unused_ keys from LiveView
       is_map(billing_data) ->
-        cleaned_billing_data = clean_billing_data(billing_data)
+        cleaned_billing_data = billing_data |> clean_billing_data() |> trim_snapshot_email()
         Map.put(base_attrs, "billing_snapshot", cleaned_billing_data)
 
       true ->
@@ -7869,6 +7870,14 @@ defmodule PhoenixKitEcommerce do
     end)
     |> Map.new()
   end
+
+  # The email is validated trimmed (`resolve_guest_checkout/3`), so it is
+  # stored trimmed: every later reader (the order emails, the account link,
+  # billing) sees the address that was checked.
+  defp trim_snapshot_email(%{"email" => email} = data) when is_binary(email),
+    do: %{data | "email" => String.trim(email)}
+
+  defp trim_snapshot_email(data), do: data
 
   # Resolve user for checkout: logged-in user or create guest user
   defp resolve_checkout_user(%Cart{user_uuid: user_uuid} = cart, _opts, _guest_account)
@@ -8103,8 +8112,8 @@ defmodule PhoenixKitEcommerce do
   defp deliver_guest_account_mail(%{metadata: %{"guest_account" => "none"}} = order, _opts),
     do: order
 
-  defp deliver_guest_account_mail(order, _opts) do
-    _ = maybe_send_guest_confirmation(order.user_uuid)
+  defp deliver_guest_account_mail(order, opts) do
+    _ = maybe_send_guest_confirmation(order.user_uuid, opts)
     order
   end
 
@@ -8146,16 +8155,27 @@ defmodule PhoenixKitEcommerce do
   # told it was empty, with the order sitting in the database and nobody
   # notified. The mail path is a whole stack of other people's code (template
   # lookup, rendering, SMTP); it is not the place to trust that nothing raises.
-  defp maybe_send_guest_confirmation(nil), do: :ok
+  defp maybe_send_guest_confirmation(nil, _opts), do: :ok
 
-  defp maybe_send_guest_confirmation(user_uuid) do
+  defp maybe_send_guest_confirmation(user_uuid, opts) do
     case Auth.get_user(user_uuid) do
       %{confirmed_at: nil} = user ->
-        # Guest user - send confirmation email
-        Auth.deliver_user_confirmation_instructions(
-          user,
-          &Routes.url("/users/confirm/#{&1}")
-        )
+        # Guest user - send confirmation email, within core's limit for
+        # confirmation emails (per address, per IP address, site-wide): under
+        # `always` anyone can type any address, so without it the checkout is
+        # a way to mail that address as often as one likes.
+        case RateLimiter.check_confirmation_resend_rate_limit(user.email, opts[:ip_address]) do
+          :ok ->
+            Auth.deliver_user_confirmation_instructions(
+              user,
+              &Routes.url("/users/confirm/#{&1}")
+            )
+
+          {:error, :rate_limit_exceeded} ->
+            Logger.warning(
+              "[Shop] guest confirmation for user #{user_uuid} not sent: rate limit exceeded"
+            )
+        end
 
         :ok
 

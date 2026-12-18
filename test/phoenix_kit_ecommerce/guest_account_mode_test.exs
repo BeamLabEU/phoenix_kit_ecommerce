@@ -17,6 +17,7 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.User
+  alias PhoenixKit.Users.MagicLink
   alias PhoenixKit.Users.RateLimiter
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.GuestAccountClaim
@@ -319,6 +320,107 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert length(PhoenixKitBilling.list_user_orders(stub.uuid)) == 2
     end
 
+    test "an order whose email was corrected after the link went cannot be claimed with it" do
+      typo = unique_email()
+      {:ok, order} = convert(typo, %{}, create_account: true)
+      token = claim_token!(order)
+      owner = confirmed_user()
+
+      # The normal fix for a typo: an admin edits the order's email.
+      stored = PhoenixKitBilling.get_order(order.uuid)
+      snapshot = Map.put(stored.billing_snapshot, "email", owner.email)
+
+      from(o in PhoenixKitBilling.Order, where: o.uuid == ^order.uuid)
+      |> Repo.update_all(set: [billing_snapshot: snapshot])
+
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token)
+      assert {:error, :invalid} = GuestAccountClaim.peek(order.uuid, token)
+      assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+      assert PhoenixKitBilling.list_user_orders(owner.uuid) == []
+      assert users_with_email(typo) == 0
+    end
+
+    test "two orders for one new address, used one after the other, share the account" do
+      email = unique_email()
+      {:ok, one} = convert(email, %{}, create_account: true)
+      {:ok, two} = convert(email, %{}, create_account: true)
+
+      assert {:ok, first, _} = GuestAccountClaim.redeem(one.uuid, claim_token!(one))
+      assert {:ok, second, _} = GuestAccountClaim.redeem(two.uuid, claim_token!(two))
+
+      assert first.uuid == second.uuid
+      assert users_with_email(email) == 1
+      assert length(PhoenixKitBilling.list_user_orders(first.uuid)) == 2
+    end
+
+    test "using the link bumps the revision, moves the invoices' payments and is logged" do
+      email = unique_email()
+      {:ok, order} = convert(email, %{}, create_account: true)
+      token = claim_token!(order)
+
+      stored = PhoenixKitBilling.get_order(order.uuid)
+      {:ok, invoice} = PhoenixKitBilling.create_invoice_from_order(stored)
+      assert is_nil(invoice.user_uuid)
+
+      transaction =
+        Repo.insert!(%PhoenixKitBilling.Transaction{
+          transaction_number: "TXN-CLAIM-#{System.unique_integer([:positive])}",
+          amount: Decimal.new("10.00"),
+          currency: "EUR",
+          payment_method: "bank",
+          invoice_uuid: invoice.uuid
+        })
+
+      revision = PhoenixKitBilling.Order.revision(stored)
+
+      assert {:ok, user, _order} = GuestAccountClaim.redeem(order.uuid, token)
+
+      after_claim = PhoenixKitBilling.get_order(order.uuid)
+      assert after_claim.user_uuid == user.uuid
+      assert PhoenixKitBilling.Order.revision(after_claim) == revision + 1
+      assert Repo.get!(PhoenixKitBilling.Invoice, invoice.uuid).user_uuid == user.uuid
+      assert Repo.get!(PhoenixKitBilling.Transaction, transaction.uuid).user_uuid == user.uuid
+
+      row =
+        assert_activity_logged("shop.guest_account_claimed",
+          resource_uuid: order.uuid,
+          metadata_has: %{"account_created" => true}
+        )
+
+      refute inspect(row) =~ email
+    end
+
+    test "a stub made from a mixed-case address is still ours to confirm, and its password is rotated" do
+      email = unique_email()
+      Settings.update_setting_with_module("shop_guest_account_mode", "always", "shop")
+      {:ok, first} = convert(email)
+      stub = Auth.get_user(first.user_uuid)
+
+      from(u in User, where: u.uuid == ^stub.uuid)
+      |> Repo.update_all(set: [email: String.upcase(email)])
+
+      opt_in!()
+      {:ok, order} = convert(email, %{}, create_account: true)
+
+      assert {:ok, user, _order} = GuestAccountClaim.redeem(order.uuid, claim_token!(order))
+
+      assert user.uuid == stub.uuid
+      refute is_nil(Auth.get_user(stub.uuid).confirmed_at)
+      refute Auth.get_user(stub.uuid).hashed_password == stub.hashed_password
+    end
+
+    test "the link lives as long as core's sign-in link, which the mail says" do
+      assert GuestAccountClaim.lifetime_minutes() == MagicLink.expiry_minutes()
+    end
+
+    test "the email is stored without the spaces it was typed with" do
+      email = unique_email()
+
+      assert {:ok, order} = convert("  " <> email <> " ", %{}, create_account: true)
+
+      assert PhoenixKitBilling.get_order(order.uuid).billing_snapshot["email"] == email
+    end
+
     test "a service account is not given the order" do
       user = confirmed_user()
       user |> Ecto.Changeset.change(api_only: true) |> Repo.update!()
@@ -434,6 +536,29 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
   end
 
   describe "always, as before" do
+    test "the confirmation email is within core's limit for confirmation emails" do
+      email = unique_email()
+
+      Enum.find_value(1..50, fn _ ->
+        match?(
+          {:error, :rate_limit_exceeded},
+          RateLimiter.check_confirmation_resend_rate_limit(email)
+        )
+      end) || flunk("core's per-address limit was never reached")
+
+      log =
+        capture_log(fn ->
+          assert {:ok, order} = convert(email)
+          send(self(), {:order, order})
+        end)
+
+      assert_received {:order, order}
+      assert order.user_uuid
+      assert account_mails() == []
+      assert log =~ "not sent: rate limit exceeded"
+      refute log =~ ~r/\[Shop\][^\n]*#{Regex.escape(email)}/
+    end
+
     test "an account guest checkout made is reused; a registered one is refused" do
       email = unique_email()
       {:ok, first} = convert(email)
@@ -542,43 +667,6 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
     Enum.find_value(1..50, fn _ ->
       match?({:error, :rate_limit_exceeded}, RateLimiter.check_magic_link_rate_limit(email))
     end) || flunk("core's per-address limit was never reached")
-  end
-
-  # The arguments of every call of `mfa` while `fun` runs, in this process.
-  # The trace goes to another process: a process is never told of its own calls.
-  defp tracing({module, function, arity}, fun) do
-    test = self()
-
-    collector =
-      spawn_link(fn ->
-        receive do
-          :ready -> collect_calls(test, [])
-        end
-      end)
-
-    :erlang.trace(self(), true, [:call, {:tracer, collector}])
-    :erlang.trace_pattern({module, function, arity}, true, [:local])
-
-    try do
-      fun.()
-    after
-      :erlang.trace_pattern({module, function, arity}, false, [:local])
-      :erlang.trace(self(), false, [:call])
-    end
-
-    ref = :erlang.trace_delivered(self())
-    assert_receive {:trace_delivered, _pid, ^ref}
-    send(collector, :ready)
-    assert_receive {:calls, calls}
-    calls
-  end
-
-  defp collect_calls(test, acc) do
-    receive do
-      {:trace, _pid, :call, {_module, _function, args}} -> collect_calls(test, acc ++ [args])
-    after
-      0 -> send(test, {:calls, acc})
-    end
   end
 
   # The order and token a link in the mail carries.

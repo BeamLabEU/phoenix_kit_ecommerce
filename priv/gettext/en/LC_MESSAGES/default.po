@@ -6889,12 +6889,12 @@ msgstr ""
 msgid "Width (mm)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce.ex:512
+#: lib/phoenix_kit_ecommerce.ex:513
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce.ex:507
+#: lib/phoenix_kit_ecommerce.ex:508
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr ""
@@ -7554,7 +7554,7 @@ msgstr ""
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce.ex:7519
+#: lib/phoenix_kit_ecommerce.ex:7520
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr ""
@@ -9465,5 +9465,5 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1956
 #, elixir-autogen, elixir-format
-msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgid "Off: every guest order creates an account before the address is proven, and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
 msgstr ""

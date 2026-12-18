@@ -6947,12 +6947,12 @@ msgstr "Звідки береться ціна цього способу."
 msgid "Width (mm)"
 msgstr "Ширина (мм)"
 
-#: lib/phoenix_kit_ecommerce.ex:512
+#: lib/phoenix_kit_ecommerce.ex:513
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr "потрібно вказати, якщо задано решту сторін"
 
-#: lib/phoenix_kit_ecommerce.ex:507
+#: lib/phoenix_kit_ecommerce.ex:508
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr "має бути цілим числом від 0 до %{max}"
@@ -7615,7 +7615,7 @@ msgstr "Задайте відсоткову надбавку для кожног
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Задайте надбавку до ціни для кожного значення (0 — без змін)"
 
-#: lib/phoenix_kit_ecommerce.ex:7519
+#: lib/phoenix_kit_ecommerce.ex:7520
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Доставка: %{method}"
@@ -9526,7 +9526,7 @@ msgstr "Ваше замовлення %{number} оформлено без обл
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
 #, elixir-autogen, elixir-format
 msgid "Your order is placed, without an account."
-msgstr "Ваше замовлення оформлено, без облікового запису."
+msgstr "Ваше замовлення оформлено без облікового запису."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
 #, elixir-autogen, elixir-format
@@ -9535,5 +9535,5 @@ msgstr "Ваше замовлення буде оформлено без обл�
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1956
 #, elixir-autogen, elixir-format
-msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
-msgstr "Вимкнено: кожне замовлення гостя створює обліковий запис і надсилає лист для підтвердження. Увімкнено: замовлення гостя не має облікового запису; якщо позначити «Створити обліковий запис», надсилається одне посилання, а обліковий запис створюється і замовлення додається до нього лише тоді, коли покупець скористається цим посиланням, що підтверджує, що адреса належить йому. Потрібно, щоб вхід за посиланням (magic link) був увімкнений у налаштуваннях автентифікації; поки він вимкнений, гості оформлюють замовлення без облікового запису."
+msgid "Off: every guest order creates an account before the address is proven, and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Вимкнено: кожне замовлення гостя створює обліковий запис до підтвердження адреси та надсилає лист для підтвердження. Увімкнено: замовлення гостя не має облікового запису; якщо позначити «Створити обліковий запис», надсилається одне посилання, а обліковий запис створюється і замовлення додається до нього лише тоді, коли покупець скористається цим посиланням, що підтверджує, що адреса належить йому. Потрібно, щоб вхід за посиланням (magic link) був увімкнений у налаштуваннях автентифікації; поки він вимкнений, гості оформлюють замовлення без облікового запису."

@@ -60,6 +60,18 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "no longer valid"
   end
 
+  test "POST without the CSRF token changes nothing", %{conn: conn} do
+    {order, token} = place_order()
+
+    refused = Plug.Conn.put_private(conn, :plug_skip_csrf_protection, false)
+
+    assert_error_sent 403, fn -> post(refused, GuestAccountClaim.path(order.uuid, token)) end
+
+    assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+    assert users_with_email(order.billing_snapshot["email"]) == 0
+    assert {:ok, _order} = GuestAccountClaim.peek(order.uuid, token)
+  end
+
   test "an unconfirmed account somebody registered: same answer as a dead link, nothing signed in",
        %{conn: conn} do
     {order, token} = place_order()

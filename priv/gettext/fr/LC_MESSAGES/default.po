@@ -6890,12 +6890,12 @@ msgstr "D'où vient le prix de ce mode."
 msgid "Width (mm)"
 msgstr "Largeur (mm)"
 
-#: lib/phoenix_kit_ecommerce.ex:512
+#: lib/phoenix_kit_ecommerce.ex:513
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr "est obligatoire lorsque les autres côtés sont renseignés"
 
-#: lib/phoenix_kit_ecommerce.ex:507
+#: lib/phoenix_kit_ecommerce.ex:508
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr "doit être un nombre entier de 0 à %{max}"
@@ -7555,7 +7555,7 @@ msgstr "Définissez l'ajustement en pourcentage pour chaque valeur (0 pour aucun
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Définissez l'ajustement de prix pour chaque valeur (0 pour aucun changement)"
 
-#: lib/phoenix_kit_ecommerce.ex:7519
+#: lib/phoenix_kit_ecommerce.ex:7520
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Livraison : %{method}"
@@ -9437,7 +9437,7 @@ msgstr "Ce lien n'est plus valide. Votre commande est passée."
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
 #, elixir-autogen, elixir-format
 msgid "We couldn't send the account link"
-msgstr "Nous n'avons pas pu envoyer le lien du compte"
+msgstr "Nous n'avons pas pu envoyer le lien de création du compte"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:442
 #, elixir-autogen, elixir-format
@@ -9457,7 +9457,7 @@ msgstr "Votre commande %{number} a été passée sans compte."
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
 #, elixir-autogen, elixir-format
 msgid "Your order is placed, without an account."
-msgstr "Votre commande est passée, sans compte."
+msgstr "Votre commande a été passée sans compte."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
 #, elixir-autogen, elixir-format
@@ -9466,5 +9466,5 @@ msgstr "Votre commande sera passée sans compte. Cochez « Créer un compte » e
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1956
 #, elixir-autogen, elixir-format
-msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
-msgstr "Désactivé : chaque commande d'invité crée un compte et envoie un e-mail de confirmation. Activé : la commande d'un invité n'a pas de compte ; s'il coche « Créer un compte », un lien est envoyé, et le compte n'est créé et la commande ajoutée qu'une fois que l'acheteur utilise ce lien, ce qui prouve que l'adresse est la sienne. Nécessite que la connexion par lien magique soit activée dans les paramètres d'authentification ; tant qu'elle est désactivée, les invités commandent sans compte."
+msgid "Off: every guest order creates an account before the address is proven, and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Désactivé : chaque commande d'invité crée un compte avant que l'adresse soit prouvée et envoie un e-mail de confirmation. Activé : la commande d'un invité n'a pas de compte ; s'il coche « Créer un compte », un lien est envoyé, et le compte n'est créé et la commande ajoutée qu'une fois que l'acheteur utilise ce lien, ce qui prouve que l'adresse est la sienne. Nécessite que la connexion par lien magique soit activée dans les paramètres d'authentification ; tant qu'elle est désactivée, aucun invité n'obtient de compte : chaque commande d'invité est passée sans compte."

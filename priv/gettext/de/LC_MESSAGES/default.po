@@ -6890,12 +6890,12 @@ msgstr "Woher der Preis dieser Methode stammt."
 msgid "Width (mm)"
 msgstr "Breite (mm)"
 
-#: lib/phoenix_kit_ecommerce.ex:512
+#: lib/phoenix_kit_ecommerce.ex:513
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr "ist erforderlich, wenn die anderen Seiten angegeben sind"
 
-#: lib/phoenix_kit_ecommerce.ex:507
+#: lib/phoenix_kit_ecommerce.ex:508
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr "muss eine ganze Zahl von 0 bis %{max} sein"
@@ -7555,7 +7555,7 @@ msgstr "Prozentualen Aufschlag für jeden Wert festlegen (0 für keine Änderung
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Preisaufschlag für jeden Wert festlegen (0 für keine Änderung)"
 
-#: lib/phoenix_kit_ecommerce.ex:7519
+#: lib/phoenix_kit_ecommerce.ex:7520
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Versand: %{method}"
@@ -9399,7 +9399,7 @@ msgstr "Ihre Bestellung wird ohne Konto aufgegeben. Die Bestelldetails senden wi
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1812
 #, elixir-autogen, elixir-format
 msgid "After placing your order, we'll email you a link. Using it creates your account, adds this order to it and signs you in."
-msgstr "Nach dem Aufgeben Ihrer Bestellung senden wir Ihnen einen Link. Mit ihm wird Ihr Konto erstellt, diese Bestellung wird ihm hinzugefügt und Sie werden angemeldet."
+msgstr "Nach dem Aufgeben Ihrer Bestellung senden wir Ihnen einen Link. Über diesen Link wird Ihr Konto erstellt, die Bestellung wird dem Konto hinzugefügt, und Sie werden angemeldet."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:446
 #, elixir-autogen, elixir-format
@@ -9447,7 +9447,7 @@ msgstr "Wir haben einen Link gesendet an"
 #: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:54
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
-msgstr "Ihr Konto ist bereit und diese Bestellung ist darin."
+msgstr "Ihr Konto ist bereit, und diese Bestellung wurde ihm hinzugefügt."
 
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:22
 #, elixir-autogen, elixir-format
@@ -9457,7 +9457,7 @@ msgstr "Ihre Bestellung %{number} wurde ohne Konto aufgegeben."
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
 #, elixir-autogen, elixir-format
 msgid "Your order is placed, without an account."
-msgstr "Ihre Bestellung wurde aufgegeben, ohne Konto."
+msgstr "Ihre Bestellung wurde ohne Konto aufgegeben."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
 #, elixir-autogen, elixir-format
@@ -9466,5 +9466,5 @@ msgstr "Ihre Bestellung wird ohne Konto aufgegeben. Kreuzen Sie „Konto erstell
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1956
 #, elixir-autogen, elixir-format
-msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
-msgstr "Aus: Jede Gastbestellung legt ein Konto an und sendet eine Bestätigungs-E-Mail. Ein: Die Bestellung eines Gastes hat kein Konto; wenn „Konto erstellen“ angekreuzt wird, wird ein Link gesendet, und das Konto wird erst erstellt und die Bestellung ihm hinzugefügt, wenn der Käufer diesen Link verwendet, was beweist, dass die Adresse ihm gehört. Erfordert, dass die Anmeldung per Magic Link in den Authentifizierungseinstellungen aktiviert ist; solange sie aus ist, bestellen Gäste ohne Konto."
+msgid "Off: every guest order creates an account before the address is proven, and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Aus: Jede Gastbestellung legt ein Konto an, bevor die Adresse bestätigt ist, und sendet eine Bestätigungs-E-Mail. Ein: Die Bestellung eines Gastes hat kein Konto; wenn „Konto erstellen“ angekreuzt wird, wird ein Link gesendet, und das Konto wird erst erstellt und die Bestellung ihm hinzugefügt, wenn der Käufer diesen Link verwendet, was beweist, dass die Adresse ihm gehört. Erfordert, dass die Anmeldung per Magic Link in den Authentifizierungseinstellungen aktiviert ist; solange sie aus ist, bestellen Gäste ohne Konto."

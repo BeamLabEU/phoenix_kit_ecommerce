@@ -22,7 +22,10 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   existence says anything about the address.
 
   The order is attached to the account that holds *the order's own email*,
-  never to whoever happens to be signed in in that browser.
+  never to whoever happens to be signed in in that browser. The link is also
+  bound to the address it was mailed to (`"email_hash"`): if an admin
+  corrects the order's email afterwards, the old link stops working instead
+  of signing its holder in as whoever holds the new address.
 
   ## The token
 
@@ -33,8 +36,21 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   changes nothing (mail scanners follow links); a form on it posts the
   redemption.
 
-  The link lives `lifetime_minutes/0`
-  (`config :phoenix_kit_ecommerce, :guest_account_link_minutes`, 60 by default).
+  The link lives `lifetime_minutes/0`, core's sign-in link lifetime
+  (`MagicLink.expiry_minutes/0`), because the mail is core's sign-in-link
+  email and says how long that lives.
+
+  ## What using it writes
+
+  In one transaction, taking the locks in billing's order (the order's
+  invoices by uuid, then the order): an advisory lock per address (two orders
+  for one new address redeemed together would otherwise race on the insert),
+  the order's `user_uuid`, its revision (`user_uuid` is a revision field, so a
+  synced system is told the buyer changed), the `user_uuid` of the invoices'
+  transactions recorded before it, and the invoices' own. Billing has no
+  function that moves a confirmed or paid order to a user (`update_order/2`
+  refuses anything past draft or pending), so these are locked `update_all`s.
+  `shop.guest_account_claimed` goes to the activity log after the commit.
   """
 
   import Ecto.Query, warn: false
@@ -43,22 +59,18 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.User
+  alias PhoenixKit.Users.MagicLink
   alias PhoenixKit.Users.RateLimiter
   alias PhoenixKit.Utils.RecipientLocale
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitBilling, as: Billing
+  alias PhoenixKitEcommerce.Activity
 
   @key "guest_account_claim"
-  @default_minutes 60
 
-  @doc "How long a link lives, in minutes."
+  @doc "How long a link lives, in minutes: core's sign-in link lifetime."
   @spec lifetime_minutes() :: pos_integer()
-  def lifetime_minutes do
-    case Application.get_env(:phoenix_kit_ecommerce, :guest_account_link_minutes) do
-      minutes when is_integer(minutes) and minutes > 0 -> minutes
-      _ -> @default_minutes
-    end
-  end
+  def lifetime_minutes, do: MagicLink.expiry_minutes()
 
   @doc "The path of the page a link opens (not locale-prefixed)."
   @spec path(String.t(), String.t()) :: String.t()
@@ -79,8 +91,8 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     warn_without_ip(opts[:ip_address])
 
     with :ok <- RateLimiter.check_magic_link_rate_limit(email, opts[:ip_address]),
-         {:ok, token} <- issue(order) do
-      case deliver(email, order.uuid, token, opts[:language]) do
+         {:ok, token} <- issue(order, email) do
+      case deliver(order, email, token, opts[:language]) do
         :ok ->
           "sent"
 
@@ -149,28 +161,68 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
          {:ok, uuid} <- cast_uuid(order_uuid),
          true <- is_binary(token) do
       {:ok, result} = repo().transaction(fn -> redeem_locked(uuid, token) end)
-      result
+
+      case result do
+        {:ok, user, order, created?} ->
+          log_claimed(order, user, created?)
+          {:ok, user, order}
+
+        {:error, _reason} = error ->
+          error
+      end
     else
       _ -> {:error, :invalid}
     end
   end
 
+  # The address is read before the locks (they are taken per address and per
+  # order), and the order is checked again under them.
   defp redeem_locked(uuid, token) do
-    order = repo().one(from(o in Billing.Order, where: o.uuid == ^uuid, lock: "FOR UPDATE"))
+    with %{} = unlocked <- repo().get(Billing.Order, uuid),
+         email when is_binary(email) <- order_email(unlocked) do
+      lock_address(email)
+      lock_invoices(uuid)
 
-    if is_nil(order) or not live?(order, token) do
-      {:error, :invalid}
-    else
-      case account_for(order) do
-        {:ok, user} ->
-          attach(order, user)
-          {:ok, user, %{order | user_uuid: user.uuid}}
+      order = repo().one(from(o in Billing.Order, where: o.uuid == ^uuid, lock: "FOR UPDATE"))
 
-        :refused ->
-          spend(order)
-          {:error, :unavailable}
+      if is_nil(order) or not live?(order, token) do
+        {:error, :invalid}
+      else
+        decide(order)
       end
+    else
+      _ -> {:error, :invalid}
     end
+  end
+
+  defp decide(order) do
+    case account_for(order) do
+      {:ok, user, created?} ->
+        attach(order, user)
+        {:ok, user, %{order | user_uuid: user.uuid}, created?}
+
+      :refused ->
+        spend(order)
+        {:error, :unavailable}
+    end
+  end
+
+  # Two orders for one new address, used together, would both find no account
+  # and race on the insert (an aborted transaction, a 500).
+  defp lock_address(email) do
+    repo().query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["guest_account_claim:" <> email])
+  end
+
+  # Billing locks an order's invoices before the order.
+  defp lock_invoices(order_uuid) do
+    repo().all(
+      from(i in Billing.Invoice,
+        where: i.order_uuid == ^order_uuid,
+        order_by: i.uuid,
+        select: i.uuid,
+        lock: "FOR UPDATE"
+      )
+    )
   end
 
   # The account the order may go to, decided now, from the order's own email.
@@ -189,7 +241,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     }
 
     case Auth.create_guest_user(attrs) do
-      {:ok, user} -> confirm(user)
+      {:ok, user} -> confirm(user, true)
       # Somebody got there first, between the lookup and the insert.
       _ -> :refused
     end
@@ -199,19 +251,29 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   # one) is given nothing: the buyer is signed in right after.
   defp classify(%User{} = user, _order, email) do
     cond do
-      not Auth.may_sign_in?(user) -> :refused
-      not is_nil(user.confirmed_at) -> {:ok, user}
+      not Auth.may_sign_in?(user) ->
+        :refused
+
+      not is_nil(user.confirmed_at) ->
+        {:ok, user, false}
+
       # Unconfirmed: only an account guest checkout made (random password, its
       # `source` stamp, and an order of its own placed under this very
       # address) is ours to confirm.
-      PhoenixKitEcommerce.guest_checkout_account?(user) and user.email == email -> confirm(user)
-      true -> :refused
+      PhoenixKitEcommerce.guest_checkout_account?(user) and
+          String.downcase(user.email) == email ->
+        confirm(user, false)
+
+      true ->
+        :refused
     end
   end
 
-  defp confirm(user) do
-    case Auth.admin_confirm_user(user) do
-      {:ok, confirmed} -> {:ok, confirmed}
+  # The proof is the link; this is the call core's own magic link and OAuth
+  # confirm with: it also revokes the account's tokens and rotates its password.
+  defp confirm(user, created?) do
+    case Auth.confirm_user_from_external_proof(user) do
+      {:ok, confirmed} -> {:ok, confirmed, created?}
       {:error, _reason} -> :refused
     end
   end
@@ -219,17 +281,42 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   defp attach(order, user) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
+    # `user_uuid` is one of billing's revision fields: bump the revision, as
+    # `Order.changeset/2` would, so a synced system learns the buyer changed.
     metadata =
       order.metadata
       |> Map.delete(@key)
       |> Map.put("guest_account_claimed_at", DateTime.to_iso8601(now))
+      |> Map.put("revision", Billing.Order.revision(order) + 1)
 
     from(o in Billing.Order, where: o.uuid == ^order.uuid)
     |> repo().update_all(set: [user_uuid: user.uuid, metadata: metadata, updated_at: now])
 
-    # An invoice made for the accountless order is the buyer's now too.
+    # The invoices of the accountless order, and the payments recorded on them
+    # before it had an owner, are the buyer's now too.
+    invoices = from(i in Billing.Invoice, where: i.order_uuid == ^order.uuid, select: i.uuid)
+
+    from(t in Billing.Transaction,
+      where: is_nil(t.user_uuid) and t.invoice_uuid in subquery(invoices)
+    )
+    |> repo().update_all(set: [user_uuid: user.uuid])
+
     from(i in Billing.Invoice, where: i.order_uuid == ^order.uuid and is_nil(i.user_uuid))
     |> repo().update_all(set: [user_uuid: user.uuid])
+
+    :ok
+  end
+
+  # The audit trail carries no PII: uuids and a flag.
+  defp log_claimed(order, user, created?) do
+    Activity.log("shop.guest_account_claimed",
+      mode: "auto",
+      actor_uuid: user.uuid,
+      resource_type: "order",
+      resource_uuid: order.uuid,
+      target_uuid: user.uuid,
+      metadata: %{"account_created" => created?}
+    )
 
     :ok
   end
@@ -241,9 +328,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     :ok
   end
 
-  defp live?(%{user_uuid: nil, trashed_at: nil, metadata: %{@key => claim}}, token)
+  defp live?(%{user_uuid: nil, trashed_at: nil, metadata: %{@key => claim}} = order, token)
        when is_map(claim) and is_binary(token) do
     with hash when is_binary(hash) <- claim["hash"],
+         email_hash when is_binary(email_hash) <- claim["email_hash"],
+         true <- Plug.Crypto.secure_compare(email_hash, hash_email(order_email(order))),
          expires when is_binary(expires) <- claim["expires_at"],
          {:ok, at, _offset} <- DateTime.from_iso8601(expires),
          :gt <- DateTime.compare(at, DateTime.utc_now()) do
@@ -266,7 +355,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   # The token goes on the order as a hash with its expiry; the clear value
   # goes into the email and nowhere else.
-  defp issue(order) do
+  defp issue(order, email) do
     token = :crypto.strong_rand_bytes(32) |> Base.url_encode64(padding: false)
 
     expires =
@@ -275,7 +364,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       |> DateTime.truncate(:second)
       |> DateTime.to_iso8601()
 
-    claim = %{"hash" => hash_token(token), "expires_at" => expires}
+    claim = %{
+      "hash" => hash_token(token),
+      "expires_at" => expires,
+      "email_hash" => hash_email(email)
+    }
 
     case put_claim(order, claim) do
       :ok -> {:ok, token}
@@ -309,29 +402,42 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     _ -> :error
   end
 
+  # What the link was mailed to, as a hash: the claim is good only while the
+  # order's email is still that address.
+  defp hash_email(email) when is_binary(email), do: hash_token("email:" <> email)
+  defp hash_email(_none), do: ""
+
   defp hash_token(token), do: :crypto.hash(:sha256, token) |> Base.encode16(case: :lower)
 
   # The core's sign-in link email, the one its template and translations
   # already cover: it is a link that signs the reader in. The recipient is the
   # account when there is one (its language), else just the address.
-  defp deliver(email, order_uuid, token, language) do
+  defp deliver(order, email, token, language) do
     user = Auth.get_user_by_email(email) || %User{email: email}
     locale = RecipientLocale.for_mail(if(user.uuid, do: user, else: email), language)
 
     url =
       RecipientLocale.in_locale(locale, fn ->
-        Routes.url("/checkout/account/#{order_uuid}/#{token}", locale: :none)
+        Routes.url("/checkout/account/#{order.uuid}/#{token}", locale: :none)
       end)
 
     case PhoenixKit.Mailer.send_magic_link_email(user, url, locale: locale) do
       {:error, reason} ->
-        Logger.error("[Shop] guest account link not delivered: " <> inspect(reason))
+        # The reason may quote the address: log the order, not the reason.
+        Logger.error(
+          "[Shop] order #{order.order_number}: guest account link not delivered (#{reason_kind(reason)})"
+        )
+
         :error
 
       _sent ->
         :ok
     end
   end
+
+  defp reason_kind(reason) when is_atom(reason), do: Atom.to_string(reason)
+  defp reason_kind({kind, _detail}) when is_atom(kind), do: Atom.to_string(kind)
+  defp reason_kind(_reason), do: "error"
 
   defp warn_without_ip(nil) do
     key = {__MODULE__, :without_ip}

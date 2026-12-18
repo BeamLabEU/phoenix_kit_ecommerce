@@ -6888,12 +6888,12 @@ msgstr "Kust selle viisi hind tuleb."
 msgid "Width (mm)"
 msgstr "Laius (mm)"
 
-#: lib/phoenix_kit_ecommerce.ex:512
+#: lib/phoenix_kit_ecommerce.ex:513
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr "on nõutav, kui teised küljed on määratud"
 
-#: lib/phoenix_kit_ecommerce.ex:507
+#: lib/phoenix_kit_ecommerce.ex:508
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr "peab olema täisarv vahemikus 0 kuni %{max}"
@@ -7553,7 +7553,7 @@ msgstr "Määra igale väärtusele protsendimuutus (0 tähendab muutuseta)"
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Määra igale väärtusele hinnamuutus (0 tähendab muutuseta)"
 
-#: lib/phoenix_kit_ecommerce.ex:7519
+#: lib/phoenix_kit_ecommerce.ex:7520
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Tarne: %{method}"
@@ -9424,7 +9424,7 @@ msgstr "Loo oma konto"
 #, elixir-autogen, elixir-format
 msgid "The link works for %{count} minute. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder."
 msgid_plural "The link works for %{count} minutes. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder."
-msgstr[0] "Link kehtib %{count} minuti. Kuni sa seda ei kasuta, on tellimus ilma kontota. Ei näe kirja? Vaata rämpsposti kausta."
+msgstr[0] "Link kehtib %{count} minut. Kuni sa seda ei kasuta, on tellimus ilma kontota. Ei näe kirja? Vaata rämpsposti kausta."
 msgstr[1] "Link kehtib %{count} minutit. Kuni sa seda ei kasuta, on tellimus ilma kontota. Ei näe kirja? Vaata rämpsposti kausta."
 
 #: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:69
@@ -9435,7 +9435,7 @@ msgstr "See link ei kehti enam. Sinu tellimus on esitatud."
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
 #, elixir-autogen, elixir-format
 msgid "We couldn't send the account link"
-msgstr "Konto linki ei õnnestunud saata"
+msgstr "Konto loomise linki ei õnnestunud saata"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:442
 #, elixir-autogen, elixir-format
@@ -9455,7 +9455,7 @@ msgstr "Sinu tellimus %{number} esitati ilma kontota."
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
 #, elixir-autogen, elixir-format
 msgid "Your order is placed, without an account."
-msgstr "Sinu tellimus on esitatud, ilma kontota."
+msgstr "Sinu tellimus on esitatud ilma kontota."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
 #, elixir-autogen, elixir-format
@@ -9464,5 +9464,5 @@ msgstr "Sinu tellimus esitatakse ilma kontota. Märgi „Loo konto“ ja saadame
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1956
 #, elixir-autogen, elixir-format
-msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
-msgstr "Väljas: iga külalise tellimus loob konto ja saadab kinnituskirja. Sees: külalise tellimusel pole kontot; kui märgitakse „Loo konto“, saadetakse üks link ning konto luuakse ja tellimus lisatakse sellele alles siis, kui ostja linki kasutab, mis tõendab, et aadress on tema oma. Vajab, et lingiga sisselogimine (magic link) oleks autentimise seadetes sees; kuni see on väljas, tellivad külalised ilma kontota."
+msgid "Off: every guest order creates an account before the address is proven, and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Väljas: iga külalise tellimus loob konto enne, kui aadress on tõendatud, ja saadab kinnituskirja. Sees: külalise tellimusel pole kontot; kui märgitakse „Loo konto“, saadetakse üks link ning konto luuakse ja tellimus lisatakse sellele alles siis, kui ostja linki kasutab, mis tõendab, et aadress on tema oma. Vajab, et lingiga sisselogimine (magic link) oleks autentimise seadetes sees; kuni see on väljas, tellivad külalised ilma kontota."

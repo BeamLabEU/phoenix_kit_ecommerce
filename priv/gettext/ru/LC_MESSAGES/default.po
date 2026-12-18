@@ -6945,12 +6945,12 @@ msgstr "Откуда берётся цена этого способа."
 msgid "Width (mm)"
 msgstr "Ширина (мм)"
 
-#: lib/phoenix_kit_ecommerce.ex:512
+#: lib/phoenix_kit_ecommerce.ex:513
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr "обязательно, если заданы остальные стороны"
 
-#: lib/phoenix_kit_ecommerce.ex:507
+#: lib/phoenix_kit_ecommerce.ex:508
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr "должно быть целым числом от 0 до %{max}"
@@ -7613,7 +7613,7 @@ msgstr "Задайте процентную надбавку для каждог
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Задайте надбавку к цене для каждого значения (0 — без изменений)"
 
-#: lib/phoenix_kit_ecommerce.ex:7519
+#: lib/phoenix_kit_ecommerce.ex:7520
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Доставка: %{method}"
@@ -9504,7 +9504,7 @@ msgstr "Эта ссылка больше не действует. Ваш зак�
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
 #, elixir-autogen, elixir-format
 msgid "We couldn't send the account link"
-msgstr "Не удалось отправить ссылку для аккаунта"
+msgstr "Не удалось отправить ссылку для создания аккаунта"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:442
 #, elixir-autogen, elixir-format
@@ -9524,7 +9524,7 @@ msgstr "Ваш заказ %{number} оформлен без аккаунта."
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
 #, elixir-autogen, elixir-format
 msgid "Your order is placed, without an account."
-msgstr "Ваш заказ оформлен, без аккаунта."
+msgstr "Ваш заказ оформлен без аккаунта."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
 #, elixir-autogen, elixir-format
@@ -9533,5 +9533,5 @@ msgstr "Ваш заказ будет оформлен без аккаунта. �
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1956
 #, elixir-autogen, elixir-format
-msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
-msgstr "Выключено: каждый заказ гостя создаёт аккаунт и отправляет письмо для подтверждения. Включено: у заказа гостя нет аккаунта; если отметить «Создать аккаунт», отправляется одна ссылка, и аккаунт создаётся, а заказ добавляется в него, только когда покупатель перейдёт по этой ссылке, что подтверждает, что адрес принадлежит ему. Нужно, чтобы вход по ссылке (Magic Link) был включён в настройках аутентификации; пока он выключен, гости оформляют заказы без аккаунта."
+msgid "Off: every guest order creates an account before the address is proven, and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Выключено: каждый заказ гостя создаёт аккаунт до подтверждения адреса и отправляет письмо для подтверждения. Включено: у заказа гостя нет аккаунта; если отметить «Создать аккаунт», отправляется одна ссылка, и аккаунт создаётся, а заказ добавляется в него, только когда покупатель перейдёт по этой ссылке, что подтверждает, что адрес принадлежит ему. Нужно, чтобы вход по ссылке (Magic Link) был включён в настройках аутентификации; пока он выключен, гости оформляют заказы без аккаунта."
