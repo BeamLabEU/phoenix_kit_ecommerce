@@ -86,13 +86,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
       refute html =~ "Check your inbox"
     end
 
-    test "with the box: the page tells of a sign-in link, the same for a new and a known address",
+    test "with the box: the page tells of the emailed link, the same for a new and a known address",
          ctx do
       {conn, _cart} = guest_session(ctx)
       {:ok, view, _html} = live(conn, "/checkout")
       new_email = unique_email()
       new_order = place(view, conn, new_email, create_account: true)
-      assert new_order.user_uuid
+      assert is_nil(new_order.user_uuid)
 
       {:ok, owner} =
         Auth.register_user(%{"email" => unique_email(), "password" => "owner-password-123"})
@@ -107,8 +107,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
       new_notice = notice_text(conn, new_order, new_email)
       known_notice = notice_text(conn2, known_order, owner.email)
 
-      assert new_notice =~ "link to sign in to your account"
-      refute new_notice =~ "opens your orders"
+      assert new_notice =~ "Click it to create your account, add this order to it and sign in"
+      assert new_notice =~ "the order has no account"
       refute new_notice =~ "Confirm your account"
       assert new_notice == known_notice
     end
@@ -128,7 +128,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
       assert is_nil(Auth.get_user_by_email(email))
     end
 
-    test "a link core refused: the page says so and sends the buyer to the sign-in page",
+    test "a link core refused: the page says so, and the order has no account",
          ctx do
       email = unique_email()
       exhaust_link_limit!(email)
@@ -138,9 +138,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
       order = place(view, conn, email, create_account: true)
       {:ok, page, html} = live(conn, "/checkout/complete/#{order.uuid}")
 
-      assert html =~ "We couldn&#39;t send the sign-in link"
+      assert html =~ "We couldn&#39;t send the account link"
+      assert html =~ "Your order is placed, without an account."
       refute html =~ "Check your inbox"
-      assert has_element?(page, "#guest-account-sign-in[href*='/users/magic-link']")
+      refute has_element?(page, "#guest-account-sign-in")
+      assert is_nil(order.user_uuid)
     end
 
     test "the link is asked for with the visitor's IP address, so core's limit on it holds",
@@ -163,17 +165,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
       assert order.metadata["guest_account_mail"] == "refused"
     end
 
-    test "the guest's own earlier account and somebody else's get the same page", ctx do
+    test "a stub of the guest's own and somebody else's account get the same page", ctx do
       {conn, _cart} = guest_session(ctx)
       {:ok, view, _html} = live(conn, "/checkout")
       own_email = unique_email()
       first = place(view, conn, own_email, create_account: true)
-      assert first.user_uuid
+      assert is_nil(first.user_uuid)
 
       {conn2, _cart} = guest_session(ctx)
       {:ok, view2, _html} = live(conn2, "/checkout")
       own_order = place(view2, conn2, String.upcase(own_email), create_account: true)
-      assert own_order.user_uuid == first.user_uuid
+      assert is_nil(own_order.user_uuid)
 
       {:ok, other} =
         Auth.register_user(%{"email" => unique_email(), "password" => "other-password-123"})

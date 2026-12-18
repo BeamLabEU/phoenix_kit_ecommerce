@@ -406,8 +406,8 @@ msgstr "Базовая цена:"
 msgid "Basic Information"
 msgstr "Основная информация"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:523
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:536
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:515
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:528
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1987
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2323
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:153
@@ -676,7 +676,7 @@ msgstr "Подтвердить импорт"
 msgid "Constraints"
 msgstr "Ограничения"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:682
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:674
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:272
 #, elixir-autogen, elixir-format
 msgid "Continue Shopping"
@@ -919,7 +919,7 @@ msgstr "Цифровые товары"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:319
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:846
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:628
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:620
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2690
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:113
 #, elixir-autogen, elixir-format
@@ -1407,7 +1407,7 @@ msgstr "Неверный идентификатор импорта"
 
 #: lib/phoenix_kit_ecommerce/web/carts.ex:153
 #: lib/phoenix_kit_ecommerce/web/carts.ex:176
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:561
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:553
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:226
 #, elixir-autogen, elixir-format
 msgid "Items"
@@ -1509,7 +1509,7 @@ msgstr "Переместить %{count} выбранных товаров в к�
 msgid "Move to Category"
 msgstr "Переместить в категорию"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:686
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:678
 #: lib/phoenix_kit_ecommerce/web/user_orders.ex:30
 #: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:6
 #, elixir-autogen, elixir-format
@@ -1747,7 +1747,7 @@ msgstr "Дата заказа"
 msgid "Order Items"
 msgstr "Состав заказа"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:501
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:493
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:214
 #, elixir-autogen, elixir-format
 msgid "Order Number"
@@ -2305,7 +2305,7 @@ msgid "Storefront filter updated"
 msgstr "Фильтр витрины обновлён"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:316
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:615
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:607
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:81
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:100
 #, elixir-autogen, elixir-format
@@ -2324,7 +2324,7 @@ msgstr "Теги:"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:317
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:853
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:621
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:613
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2683
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:106
 #, elixir-autogen, elixir-format
@@ -2385,7 +2385,7 @@ msgstr "Заголовок:"
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:861
 #: lib/phoenix_kit_ecommerce/web/carts.ex:158
 #: lib/phoenix_kit_ecommerce/web/carts.ex:177
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:634
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:626
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2698
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:119
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:232
@@ -3388,8 +3388,8 @@ msgstr "Загляните позже — скоро новинки"
 msgid "Check back soon or browse other categories"
 msgstr "Загляните позже или посмотрите другие категории"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:448
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:476
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:440
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:468
 #, elixir-autogen, elixir-format
 msgid "Check your inbox"
 msgstr "Проверьте почту"
@@ -3411,17 +3411,17 @@ msgstr "Сбросить все фильтры"
 msgid "Clear filters"
 msgstr "Сбросить фильтры"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:486
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:478
 #, elixir-autogen, elixir-format
 msgid "Click the confirmation link inside"
 msgstr "Перейдите по ссылке подтверждения в письме"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:484
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:476
 #, elixir-autogen, elixir-format
 msgid "Confirm your account"
 msgstr "Подтвердите аккаунт"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:490
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:482
 #, elixir-autogen, elixir-format
 msgid "Don't see it? Check your spam or junk folder. The email may take a minute to arrive."
 msgstr "Не видите письмо? Проверьте папку «Спам». Оно может идти около минуты."
@@ -3503,7 +3503,7 @@ msgstr "Не требуется"
 msgid "On sale!"
 msgstr "Скидка!"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:483
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:475
 #, elixir-autogen, elixir-format
 msgid "Open the email titled"
 msgstr "Откройте письмо с темой"
@@ -3520,12 +3520,12 @@ msgid "Order Confirmed!"
 msgstr "Заказ подтверждён!"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:257
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:518
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:510
 #, elixir-autogen, elixir-format
 msgid "Order Details"
 msgstr "Детали заказа"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:662
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:654
 #, elixir-autogen, elixir-format
 msgid "Order Status"
 msgstr "Статус заказа"
@@ -3617,12 +3617,12 @@ msgstr "Не удалось добавить товар в корзину. Об�
 msgid "Welcome to Our Shop"
 msgstr "Добро пожаловать в наш магазин"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:509
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:501
 #, elixir-autogen, elixir-format
 msgid "You can follow this order from your account at any time."
 msgstr "Вы можете в любой момент отслеживать заказ в личном кабинете."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:487
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:479
 #, elixir-autogen, elixir-format
 msgid "Your account will be activated and you can track your order"
 msgstr "Аккаунт будет активирован, и вы сможете отслеживать заказ"
@@ -3637,7 +3637,7 @@ msgstr "Аккаунт будет активирован, и вы сможете
 msgid "Your cart is empty"
 msgstr "Корзина пуста"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:667
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:659
 #, elixir-autogen, elixir-format
 msgid "Your order is being processed"
 msgstr "Заказ обрабатывается"
@@ -3698,7 +3698,7 @@ msgstr "Перейти к оформлению"
 msgid "View Cart"
 msgstr "Перейти в корзину"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:478
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:470
 #, elixir-autogen, elixir-format
 msgid "We've sent a confirmation email to"
 msgstr "Мы отправили письмо с подтверждением на"
@@ -3932,7 +3932,7 @@ msgid "Please select a billing profile"
 msgstr "Выберите платёжный профиль"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:720
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:597
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:589
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:81
 #, elixir-autogen, elixir-format
 msgid "%{price} each"
@@ -4087,7 +4087,7 @@ msgstr "Недостаточно на складе (доступно тольк�
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:369
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:885
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:642
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:634
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2719
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:90
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:127
@@ -6258,7 +6258,7 @@ msgstr "По тарифам перевозчика, оплата при полу
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:305
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:835
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:588
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:580
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2379
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2672
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1749
@@ -6277,7 +6277,7 @@ msgstr "Оплата при получении по тарифам перево�
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:371
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:893
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:648
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:640
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2725
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:133
 #, elixir-autogen, elixir-format
@@ -6945,12 +6945,12 @@ msgstr "Откуда берётся цена этого способа."
 msgid "Width (mm)"
 msgstr "Ширина (мм)"
 
-#: lib/phoenix_kit_ecommerce.ex:513
+#: lib/phoenix_kit_ecommerce.ex:512
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr "обязательно, если заданы остальные стороны"
 
-#: lib/phoenix_kit_ecommerce.ex:508
+#: lib/phoenix_kit_ecommerce.ex:507
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr "должно быть целым числом от 0 до %{max}"
@@ -7613,7 +7613,7 @@ msgstr "Задайте процентную надбавку для каждог
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Задайте надбавку к цене для каждого значения (0 — без изменений)"
 
-#: lib/phoenix_kit_ecommerce.ex:7516
+#: lib/phoenix_kit_ecommerce.ex:7519
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Доставка: %{method}"
@@ -8080,7 +8080,7 @@ msgstr "Спасибо! Ваш платёж обрабатывается. Стр
 msgid "The payment was not completed. You can pay now or come back to this page later."
 msgstr "Оплата не завершена. Вы можете оплатить сейчас или вернуться на эту страницу позже."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:665
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:657
 #, elixir-autogen, elixir-format
 msgid "Waiting for payment"
 msgstr "Ожидаем оплату"
@@ -9412,16 +9412,6 @@ msgstr "Курс новой базовой валюты должен быть п
 msgid "The shop's global options could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
 msgstr "Не удалось пересчитать глобальные опции магазина в новую базовую валюту. Ничего не изменено, все цены остаются в текущей базовой валюте."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1812
-#, elixir-autogen, elixir-format
-msgid "After placing your order, we'll email you a link to sign in to your account. It also confirms your address."
-msgstr "После оформления заказа мы отправим вам по почте ссылку для входа в аккаунт. Она также подтвердит ваш адрес."
-
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:454
-#, elixir-autogen, elixir-format
-msgid "Click it to confirm your address and sign in."
-msgstr "Нажмите на неё, чтобы подтвердить адрес и войти."
-
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1968
 #, elixir-autogen, elixir-format
 msgid "Create a guest's account only when they ask"
@@ -9437,11 +9427,6 @@ msgstr "Создать аккаунт"
 msgid "Failed to update the guest account setting"
 msgstr "Не удалось обновить настройку аккаунтов гостей"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:433
-#, elixir-autogen, elixir-format
-msgid "Go to the sign-in page"
-msgstr "Перейти на страницу входа"
-
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2549
 #, elixir-autogen, elixir-format
 msgid "Guest account setting updated"
@@ -9451,11 +9436,6 @@ msgstr "Настройка аккаунтов гостей обновлена"
 #, elixir-autogen, elixir-format
 msgid "Guest accounts"
 msgstr "Аккаунты гостей"
-
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1956
-#, elixir-autogen, elixir-format
-msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest gets an account only by ticking \"Create an account\", and then one sign-in link that confirms the address. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
-msgstr "Выключено: каждый заказ гостя создаёт аккаунт и отправляет письмо для подтверждения. Включено: гость получает аккаунт, только если отметит «Создать аккаунт», и тогда одну ссылку для входа, которая подтверждает адрес. Нужно, чтобы вход по ссылке (Magic Link) был включён в настройках аутентификации; пока он выключен, гости оформляют заказы без аккаунта."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1975
 #, elixir-autogen, elixir-format
@@ -9467,38 +9447,10 @@ msgstr "Ссылки для входа выключены в настройка�
 msgid "Thank you! Your payment is still being processed. Reload this page to see whether it has been confirmed."
 msgstr "Спасибо! Платёж ещё обрабатывается. Обновите страницу, чтобы узнать, подтверждён ли он."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:457
-#, elixir-autogen, elixir-format
-msgid "The link works for %{count} minute. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
-msgid_plural "The link works for %{count} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
-msgstr[0] "Ссылка действует %{count} минуту. Если срок истёк, запросите новую на странице входа. Не видите письма? Проверьте папку «Спам»."
-msgstr[1] "Ссылка действует %{count} минуты. Если срок истёк, запросите новую на странице входа. Не видите письма? Проверьте папку «Спам»."
-msgstr[2] "Ссылка действует %{count} минут. Если срок истёк, запросите новую на странице входа. Не видите письма? Проверьте папку «Спам»."
-
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
-#, elixir-autogen, elixir-format
-msgid "We couldn't send the sign-in link"
-msgstr "Не удалось отправить ссылку для входа"
-
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:450
-#, elixir-autogen, elixir-format
-msgid "We've sent a link to sign in to your account to"
-msgstr "Мы отправили ссылку для входа в аккаунт на"
-
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
-#, elixir-autogen, elixir-format
-msgid "Your order is placed. Ask for a link on the sign-in page with"
-msgstr "Заказ оформлен. Запросите ссылку на странице входа, указав"
-
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1831
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account."
 msgstr "Заказ будет оформлен без аккаунта."
-
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
-#, elixir-autogen, elixir-format
-msgid "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link to sign in to it."
-msgstr "Заказ будет оформлен без аккаунта. Отметьте «Создать аккаунт», и мы отправим вам по почте ссылку для входа в него."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1827
 #, elixir-autogen, elixir-format
@@ -9509,3 +9461,77 @@ msgstr "Заказ будет оформлен без аккаунта. Подр
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. We'll email you the order details."
 msgstr "Заказ будет оформлен без аккаунта. Детали заказа мы отправим на вашу электронную почту."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1812
+#, elixir-autogen, elixir-format
+msgid "After placing your order, we'll email you a link. Using it creates your account, adds this order to it and signs you in."
+msgstr "После оформления заказа мы отправим вам ссылку. По ней будет создан ваш аккаунт, в него добавится этот заказ, и вы войдёте в систему."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:446
+#, elixir-autogen, elixir-format
+msgid "Click it to create your account, add this order to it and sign in."
+msgstr "Перейдите по ней, чтобы создать аккаунт, добавить в него этот заказ и войти."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:23
+#, elixir-autogen, elixir-format
+msgid "Continue to create your account, add this order to it and sign in. Using this link shows that the address is yours."
+msgstr "Продолжите, чтобы создать аккаунт, добавить в него этот заказ и войти. Переход по этой ссылке подтверждает, что адрес принадлежит вам."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:39
+#, elixir-autogen, elixir-format
+msgid "Create my account"
+msgstr "Создать аккаунт"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:38
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:20
+#, elixir-autogen, elixir-format
+msgid "Create your account"
+msgstr "Создайте свой аккаунт"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:449
+#, elixir-autogen, elixir-format
+msgid "The link works for %{count} minute. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder."
+msgid_plural "The link works for %{count} minutes. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder."
+msgstr[0] "Ссылка действует %{count} минуту. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
+msgstr[1] "Ссылка действует %{count} минуты. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
+msgstr[2] "Ссылка действует %{count} минут. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:69
+#, elixir-autogen, elixir-format
+msgid "This link is no longer valid. Your order is placed."
+msgstr "Эта ссылка больше не действует. Ваш заказ оформлен."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
+#, elixir-autogen, elixir-format
+msgid "We couldn't send the account link"
+msgstr "Не удалось отправить ссылку для аккаунта"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:442
+#, elixir-autogen, elixir-format
+msgid "We've sent a link to"
+msgstr "Мы отправили ссылку на адрес"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:54
+#, elixir-autogen, elixir-format
+msgid "Your account is ready and this order is in it."
+msgstr "Ваш аккаунт готов, и этот заказ уже в нём."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:22
+#, elixir-autogen, elixir-format
+msgid "Your order %{number} was placed without an account."
+msgstr "Ваш заказ %{number} оформлен без аккаунта."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
+#, elixir-autogen, elixir-format
+msgid "Your order is placed, without an account."
+msgstr "Ваш заказ оформлен, без аккаунта."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link that creates it and adds this order to it."
+msgstr "Ваш заказ будет оформлен без аккаунта. Отметьте «Создать аккаунт», и мы отправим вам ссылку, которая создаст его и добавит в него этот заказ."
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1956
+#, elixir-autogen, elixir-format
+msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Выключено: каждый заказ гостя создаёт аккаунт и отправляет письмо для подтверждения. Включено: у заказа гостя нет аккаунта; если отметить «Создать аккаунт», отправляется одна ссылка, и аккаунт создаётся, а заказ добавляется в него, только когда покупатель перейдёт по этой ссылке, что подтверждает, что адрес принадлежит ему. Нужно, чтобы вход по ссылке (Magic Link) был включён в настройках аутентификации; пока он выключен, гости оформляют заказы без аккаунта."

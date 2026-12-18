@@ -56,7 +56,23 @@ defmodule PhoenixKitEcommerce.Web.ClaimRoutesTest do
              Enum.filter(routes, &(&1.verb == :get and &1.path =~ "claim"))
 
     assert [%{path: "/checkout/claim/:token", plug_opts: :create}] =
-             Enum.filter(routes, &(&1.verb == :post))
+             Enum.filter(routes, &(&1.verb == :post and &1.path =~ "claim"))
+  end
+
+  test "the guest account link has a GET that shows and a POST that uses it, in the same pipelines" do
+    for {verb, action} <- [{"GET", :show}, {"POST", :create}] do
+      assert %{
+               plug: PhoenixKitEcommerce.Web.OrderAccountController,
+               plug_opts: ^action,
+               pipe_through: @pipelines
+             } =
+               Phoenix.Router.route_info(
+                 ProbeRouter,
+                 verb,
+                 "/checkout/account/some-order/some-token",
+                 ""
+               )
+    end
   end
 
   test "both routes run through the browser, auto-setup and shop-session pipelines" do

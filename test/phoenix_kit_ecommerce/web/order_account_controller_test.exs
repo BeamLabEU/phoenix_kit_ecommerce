@@ -1,0 +1,131 @@
+defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
+  @moduledoc """
+  The page behind the link of a guest who asked for an account
+  (`GuestAccountClaim`): GET changes nothing, POST needs the CSRF token and
+  uses the link once, and every refusal reads the same.
+  """
+
+  use PhoenixKitEcommerce.LiveCase, async: false
+
+  import Ecto.Query
+
+  alias PhoenixKit.Settings
+  alias PhoenixKit.Users.Auth
+  alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.GuestAccountClaim
+  alias PhoenixKitEcommerce.Test.Repo
+
+  setup do
+    Settings.update_setting_with_module("shop_guest_account_mode", "opt_in", "shop")
+    Settings.update_boolean_setting("magic_link_login_enabled", true)
+
+    on_exit(fn ->
+      Settings.update_setting_with_module("shop_guest_account_mode", "always", "shop")
+    end)
+
+    :ok
+  end
+
+  test "GET shows the card and changes nothing", %{conn: conn} do
+    {order, token} = place_order()
+
+    conn = get(conn, GuestAccountClaim.path(order.uuid, token))
+
+    html = html_response(conn, 200)
+    assert html =~ ~s(id="order-account-continue")
+    assert html =~ order.order_number
+    assert get_resp_header(conn, "cache-control") == ["no-store"]
+    assert get_resp_header(conn, "referrer-policy") == ["no-referrer"]
+    assert users_with_email(order.billing_snapshot["email"]) == 0
+    assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+  end
+
+  test "POST makes the account, attaches the order and signs the buyer in on their orders",
+       %{conn: conn} do
+    {order, token} = place_order()
+    email = order.billing_snapshot["email"]
+
+    conn = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+    assert redirected_to(conn) =~ "/dashboard/orders"
+    assert get_session(conn, :user_token)
+
+    user = Auth.get_user_by_email(email)
+    refute is_nil(user.confirmed_at)
+    assert PhoenixKitBilling.get_order(order.uuid).user_uuid == user.uuid
+
+    # The link is spent.
+    conn = post(build_conn(), GuestAccountClaim.path(order.uuid, token))
+    assert redirected_to(conn) =~ "/users/log-in"
+    assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "no longer valid"
+  end
+
+  test "an unconfirmed account somebody registered: same answer as a dead link, nothing signed in",
+       %{conn: conn} do
+    {order, token} = place_order()
+    squatter = unconfirmed_registered_user(order.billing_snapshot["email"])
+
+    conn = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+    assert redirected_to(conn) =~ "/users/log-in"
+    assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "no longer valid"
+    refute get_session(conn, :user_token)
+    assert is_nil(Auth.get_user(squatter.uuid).confirmed_at)
+    assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+  end
+
+  test "a wrong token, on GET or POST, gives the same refusal", %{conn: conn} do
+    {order, _token} = place_order()
+
+    for conn <- [
+          get(conn, GuestAccountClaim.path(order.uuid, "nope")),
+          post(build_conn(), GuestAccountClaim.path(order.uuid, "nope")),
+          get(build_conn(), GuestAccountClaim.path(Ecto.UUID.generate(), "nope"))
+        ] do
+      assert redirected_to(conn) =~ "/users/log-in"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "no longer valid"
+    end
+
+    assert users_with_email(order.billing_snapshot["email"]) == 0
+  end
+
+  # The mailed link of a fresh opt_in order that asked for an account.
+  defp place_order do
+    {:ok, product} =
+      Shop.create_product(%{
+        "title" => %{"en" => "Account Link Widget #{System.unique_integer([:positive])}"},
+        "price" => Decimal.new("10.00"),
+        "status" => "active",
+        "currency" => "USD",
+        "product_type" => "digital",
+        "requires_shipping" => false
+      })
+
+    {:ok, cart} = Shop.create_cart(session_id: "acct-link-#{System.unique_integer([:positive])}")
+    {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+    email = "acct-link-#{System.unique_integer([:positive])}@example.com"
+    data = "EE" |> complete_billing("acct-link") |> Map.put("email", email)
+
+    {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: data, create_account: true)
+
+    assert_received {:email, mail}
+    [_, token] = Regex.run(~r|/checkout/account/#{order.uuid}/([A-Za-z0-9_\-]+)|, mail.text_body)
+    {order, token}
+  end
+
+  defp users_with_email(email),
+    do: Repo.aggregate(from(u in PhoenixKit.Users.Auth.User, where: u.email == ^email), :count)
+
+  defp unconfirmed_registered_user(email) do
+    {:ok, _first} =
+      Auth.register_user(%{
+        "email" => "first-#{System.unique_integer([:positive])}@example.com",
+        "password" => "first-user-pass-123"
+      })
+
+    {:ok, user} =
+      Auth.register_user(%{"email" => email, "password" => "squatter-password-123"})
+
+    user |> Ecto.Changeset.change(confirmed_at: nil) |> Repo.update!()
+  end
+end

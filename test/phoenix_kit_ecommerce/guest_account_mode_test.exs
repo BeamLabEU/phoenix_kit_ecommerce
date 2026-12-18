@@ -3,10 +3,10 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
   Whether a guest checkout gives the buyer an account (`shop_guest_account_mode`).
 
   `"always"` (the default) creates an unconfirmed account and sends the
-  confirmation email, as guest checkout always did. `"opt_in"` creates one
-  only when the buyer asks (`create_account: true`), and then sends one sign-in
-  link that confirms the address and signs the buyer in; otherwise the order
-  is placed with no account and no account email at all. Neither mode writes
+  confirmation email, as guest checkout always did. `"opt_in"` places the order
+  with no account; when the buyer asks (`create_account: true`) one link goes to
+  the typed address, and only using it (`GuestAccountClaim`) makes the account
+  and attaches the order. Neither mode writes
   the typed name onto an account that already exists.
   """
 
@@ -17,9 +17,9 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.User
-  alias PhoenixKit.Users.MagicLink
   alias PhoenixKit.Users.RateLimiter
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.GuestAccountClaim
   alias PhoenixKitEcommerce.OrderEmailHandler
   alias PhoenixKitEcommerce.OrderEmails
 
@@ -169,94 +169,207 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       :ok
     end
 
-    test "creates the account and sends one sign-in link that confirms it" do
+    test "places the order with no account, and mails one link that makes nothing" do
       email = unique_email()
 
       assert {:ok, order} = convert(email, %{}, create_account: true)
 
-      assert %User{confirmed_at: nil} = user = Auth.get_user(order.user_uuid)
-      assert user.email == email
+      assert is_nil(order.user_uuid)
       assert order.metadata["guest_account"] == "login_link"
+      assert order.metadata["guest_account_mail"] == "sent"
+      assert users_with_email(email) == 0
 
       assert [mail] = account_mails()
       refute mail.text_body =~ "/users/confirm/"
-      assert mail.text_body =~ "return_to=" <> URI.encode_www_form("/dashboard/orders")
+      assert {uuid, _token} = link(mail)
+      assert uuid == order.uuid
 
-      assert {:ok, signed_in} = mail |> magic_token() |> MagicLink.verify_magic_link()
-      assert signed_in.uuid == user.uuid
-      refute is_nil(Auth.get_user(user.uuid).confirmed_at)
+      # Only a hash and an expiry are kept on the order.
+      stored = PhoenixKitBilling.get_order(order.uuid).metadata
+      assert %{"hash" => hash, "expires_at" => _} = stored["guest_account_claim"]
+      {_uuid, token} = link(mail)
+      refute inspect(stored) =~ token
+      assert byte_size(hash) == 64
     end
 
-    test "reuses the buyer's own guest account without renaming it" do
+    test "looking at the link changes nothing" do
+      email = unique_email()
+      {:ok, order} = convert(email, %{}, create_account: true)
+      before = PhoenixKitBilling.get_order(order.uuid)
+
+      assert {:ok, _order} = GuestAccountClaim.peek(order.uuid, claim_token!(order))
+
+      assert PhoenixKitBilling.get_order(order.uuid).metadata == before.metadata
+      assert users_with_email(email) == 0
+    end
+
+    test "using the link makes a confirmed account and attaches the order, once" do
       email = unique_email()
 
-      {:ok, first} =
-        convert(email, %{"first_name" => "Original", "last_name" => "Name"}, create_account: true)
+      {:ok, order} =
+        convert(email, %{"first_name" => "Buyer", "last_name" => "Own"}, create_account: true)
 
-      flush_mails()
+      token = claim_token!(order)
 
-      {:ok, second} =
-        convert(email, %{"first_name" => "Someone", "last_name" => "Else"}, create_account: true)
+      assert {:ok, user, attached} = GuestAccountClaim.redeem(order.uuid, token)
 
-      assert second.user_uuid == first.user_uuid
-      assert %{first_name: "Original"} = Auth.get_user(first.user_uuid)
-      assert [_link] = account_mails()
+      assert user.email == email
+      assert user.first_name == "Buyer"
+      refute is_nil(Auth.get_user(user.uuid).confirmed_at)
+      assert attached.user_uuid == user.uuid
+      assert users_with_email(email) == 1
+
+      stored = PhoenixKitBilling.get_order(order.uuid)
+      assert stored.user_uuid == user.uuid
+      refute Map.has_key?(stored.metadata, "guest_account_claim")
+      assert [%{uuid: uuid}] = PhoenixKitBilling.list_user_orders(user.uuid)
+      assert uuid == order.uuid
+
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token)
+      assert users_with_email(email) == 1
     end
 
-    test "does not duplicate or attach to a confirmed account, and sends it a sign-in link" do
+    test "using the link attaches the order to the buyer's confirmed account, without renaming it" do
       user = confirmed_user()
 
-      assert {:ok, order} =
-               convert(user.email, %{"first_name" => "Not", "last_name" => "Owner"},
-                 create_account: true
-               )
+      {:ok, order} =
+        convert(user.email, %{"first_name" => "Not", "last_name" => "Owner"},
+          create_account: true
+        )
 
       assert is_nil(order.user_uuid)
-      assert order.metadata["guest_account"] == "login_link"
       assert PhoenixKitBilling.list_user_orders(user.uuid) == []
+
+      assert {:ok, found, _order} = GuestAccountClaim.redeem(order.uuid, claim_token!(order))
+
+      assert found.uuid == user.uuid
       assert users_with_email(user.email) == 1
       assert Auth.get_user(user.uuid).first_name == user.first_name
-
-      assert [mail] = account_mails()
-      assert {:ok, signed_in} = mail |> magic_token() |> MagicLink.verify_magic_link()
-      assert signed_in.uuid == user.uuid
+      assert [_] = PhoenixKitBilling.list_user_orders(user.uuid)
     end
 
-    test "does not attach to, or mail, an unconfirmed account somebody registered" do
+    test "an unconfirmed account somebody registered is never confirmed, signed in or given the order" do
       email = unique_email()
       squatter = unconfirmed_registered_user(email)
-      refute is_nil(squatter.hashed_password)
-      assert is_nil(Auth.get_user(squatter.uuid).confirmed_at)
+      password_hash = Auth.get_user(squatter.uuid).hashed_password
       flush_mails()
 
       assert {:ok, order} = convert(email, %{}, create_account: true)
 
+      # The link goes to every address alike: it confirms nothing by itself.
+      assert order.metadata["guest_account_mail"] == "sent"
+      assert [mail] = account_mails()
       assert is_nil(order.user_uuid)
+      {_uuid, token} = link(mail)
+
+      assert {:error, :unavailable} = GuestAccountClaim.redeem(order.uuid, token)
+
+      reloaded = Auth.get_user(squatter.uuid)
+      assert is_nil(reloaded.confirmed_at)
+      assert reloaded.hashed_password == password_hash
+      assert reloaded.first_name == "Squat"
       assert PhoenixKitBilling.list_user_orders(squatter.uuid) == []
-      assert Auth.get_user(squatter.uuid).first_name == "Squat"
-
-      # A link would confirm the account and sign its redeemer in: its owner
-      # knows the password, the owner of the address does not. The page reads
-      # as for any other address.
-      assert account_mails() == []
-      assert is_nil(Auth.get_user(squatter.uuid).confirmed_at)
-      assert order.metadata["guest_account_mail"] == "sent"
+      assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+      assert users_with_email(email) == 1
     end
 
-    test "the buyer's own guest account, still unconfirmed, does get the link" do
+    test "an address registered between the order and the link is decided at the link" do
       email = unique_email()
-      {:ok, first} = convert(email, %{}, create_account: true)
-      assert is_nil(Auth.get_user(first.user_uuid).confirmed_at)
-      flush_mails()
+      {:ok, order} = convert(email, %{}, create_account: true)
+      token = claim_token!(order)
 
-      assert {:ok, order} = convert(email, %{}, create_account: true)
+      squatter = unconfirmed_registered_user(email)
 
-      assert order.user_uuid == first.user_uuid
-      assert order.metadata["guest_account_mail"] == "sent"
-      assert [_link] = account_mails()
+      assert {:error, :unavailable} = GuestAccountClaim.redeem(order.uuid, token)
+      assert is_nil(Auth.get_user(squatter.uuid).confirmed_at)
+      assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+
+      # Spent: the refusal does not leave a link to try again.
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token)
     end
 
-    test "refuses an address that is no address, as core does for the account" do
+    test "a confirmed account is never signed into by another buyer's order" do
+      user = confirmed_user()
+      other = unique_email()
+      {:ok, order} = convert(other, %{}, create_account: true)
+
+      assert {:ok, made, _} = GuestAccountClaim.redeem(order.uuid, claim_token!(order))
+
+      assert made.email == other
+      refute made.uuid == user.uuid
+      assert PhoenixKitBilling.list_user_orders(user.uuid) == []
+    end
+
+    test "an account guest checkout itself made is confirmed by the link, and its own orders stay" do
+      email = unique_email()
+      Settings.update_setting_with_module("shop_guest_account_mode", "always", "shop")
+      {:ok, first} = convert(email)
+      stub = Auth.get_user(first.user_uuid)
+      assert is_nil(stub.confirmed_at)
+
+      opt_in!()
+      flush_mails()
+      {:ok, order} = convert(email, %{}, create_account: true)
+      assert is_nil(order.user_uuid)
+
+      assert {:ok, user, _order} = GuestAccountClaim.redeem(order.uuid, claim_token!(order))
+
+      assert user.uuid == stub.uuid
+      refute is_nil(Auth.get_user(stub.uuid).confirmed_at)
+      assert length(PhoenixKitBilling.list_user_orders(stub.uuid)) == 2
+    end
+
+    test "a service account is not given the order" do
+      user = confirmed_user()
+      user |> Ecto.Changeset.change(api_only: true) |> Repo.update!()
+
+      {:ok, order} = convert(user.email, %{}, create_account: true)
+
+      assert order.metadata["guest_account_mail"] == "sent"
+      assert {:error, :unavailable} = GuestAccountClaim.redeem(order.uuid, claim_token!(order))
+      assert PhoenixKitBilling.list_user_orders(user.uuid) == []
+    end
+
+    test "a wrong, foreign or expired link is refused and makes nothing" do
+      email = unique_email()
+      {:ok, order} = convert(email, %{}, create_account: true)
+      {:ok, other} = convert(unique_email(), %{}, create_account: true)
+      token = claim_token!(order)
+
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token <> "x")
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, claim_token!(other))
+      assert {:error, :invalid} = GuestAccountClaim.redeem("not-a-uuid", token)
+      assert {:error, :invalid} = GuestAccountClaim.peek(order.uuid, "")
+      assert users_with_email(email) == 0
+
+      expire!(order)
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token)
+      assert {:error, :invalid} = GuestAccountClaim.peek(order.uuid, token)
+      assert users_with_email(email) == 0
+    end
+
+    test "a link is no good once sign-in links are switched off" do
+      {:ok, order} = convert(unique_email(), %{}, create_account: true)
+      token = claim_token!(order)
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token)
+      assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+    end
+
+    test "an order that already has an account cannot be claimed again" do
+      email = unique_email()
+      {:ok, order} = convert(email, %{}, create_account: true)
+      token = claim_token!(order)
+      owner = confirmed_user()
+
+      from(o in PhoenixKitBilling.Order, where: o.uuid == ^order.uuid)
+      |> Repo.update_all(set: [user_uuid: owner.uuid])
+
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token)
+    end
+
+    test "refuses an address that is no address" do
       for email <- bad_addresses() do
         assert {:error, %Ecto.Changeset{valid?: false}} =
                  convert(email, %{}, create_account: true),
@@ -272,7 +385,7 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert PhoenixKitBilling.get_order(order.uuid).metadata["guest_account_mail"] == "sent"
     end
 
-    test "records a link core refused, and logs it with the order number" do
+    test "records a link core's limit refused, keeps no token, and logs it with the order number" do
       email = unique_email()
       exhaust_link_limit!(email)
 
@@ -284,23 +397,14 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
 
       assert_received {:order, order}
       assert order.metadata["guest_account_mail"] == "refused"
-      assert PhoenixKitBilling.get_order(order.uuid).metadata["guest_account_mail"] == "refused"
+      stored = PhoenixKitBilling.get_order(order.uuid).metadata
+      assert stored["guest_account_mail"] == "refused"
+      refute Map.has_key?(stored, "guest_account_claim")
       assert account_mails() == []
       assert log =~ order.order_number
     end
 
-    test "a service account gets no link, and the order reads as if it went" do
-      user = confirmed_user()
-      user |> Ecto.Changeset.change(api_only: true) |> Repo.update!()
-
-      assert {:ok, order} = convert(user.email, %{}, create_account: true)
-
-      assert is_nil(order.user_uuid)
-      assert order.metadata["guest_account_mail"] == "sent"
-      assert account_mails() == []
-    end
-
-    test "asks core for the link with the buyer's IP address, so its limit holds" do
+    test "asks core's limit with the buyer's IP address" do
       ip = "203.0.113.7"
 
       Enum.find_value(1..50, fn _ ->
@@ -317,36 +421,6 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert other.metadata["guest_account_mail"] == "sent"
     end
 
-    test "a found account costs the same password hash as a new one" do
-      own = unique_email()
-      {:ok, _first} = convert(own, %{}, create_account: true)
-      registered = confirmed_user()
-
-      assert [] =
-               tracing({Bcrypt, :no_user_verify, :_}, fn ->
-                 convert(unique_email(), %{}, create_account: true)
-               end)
-
-      for email <- [own, registered.email] do
-        assert [_ | _] =
-                 tracing({Bcrypt, :no_user_verify, :_}, fn ->
-                   convert(email, %{}, create_account: true)
-                 end)
-      end
-    end
-
-    test "no stand-in hash where no link goes" do
-      own = unique_email()
-      {:ok, _first} = convert(own, %{}, create_account: true)
-      Settings.update_setting_with_module("shop_guest_account_mode", "always", "shop")
-
-      assert [] =
-               tracing({Bcrypt, :no_user_verify, :_}, fn ->
-                 convert(own)
-                 convert(confirmed_user().email)
-               end)
-    end
-
     test "is not honoured while sign-in links are off" do
       Settings.update_boolean_setting("magic_link_login_enabled", false)
       email = unique_email()
@@ -356,6 +430,27 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert is_nil(order.user_uuid)
       assert order.metadata["guest_account"] == "none"
       assert account_mails() == []
+    end
+  end
+
+  describe "always, as before" do
+    test "an account guest checkout made is reused; a registered one is refused" do
+      email = unique_email()
+      {:ok, first} = convert(email)
+      assert is_nil(Auth.get_user(first.user_uuid).confirmed_at)
+
+      # Account and order are attached BEFORE the address is proven: the
+      # confirmation email is the proof, afterwards. That is the mode's contract.
+      assert {:ok, second} = convert(email, %{"first_name" => "Someone"})
+      assert second.user_uuid == first.user_uuid
+
+      registered = confirmed_user()
+
+      assert {:error, :email_already_registered} = convert(registered.email)
+
+      squatter = unconfirmed_registered_user(unique_email())
+      assert {:error, :email_already_registered} = convert(squatter.email)
+      assert PhoenixKitBilling.list_user_orders(squatter.uuid) == []
     end
   end
 
@@ -486,8 +581,36 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
     end
   end
 
-  defp magic_token(mail) do
-    [_, token] = Regex.run(~r{/users/magic-link/([A-Za-z0-9_\-]+)}, mail.text_body)
-    token
+  # The order and token a link in the mail carries.
+  defp link(mail) do
+    [_, uuid, token] =
+      Regex.run(~r|/checkout/account/([0-9a-f\-]{36})/([A-Za-z0-9_\-]+)|, mail.text_body)
+
+    {uuid, token}
+  end
+
+  # The clear token exists only in the mail. Read without taking the mail
+  # out of the mailbox.
+  defp claim_token!(order) do
+    {:messages, messages} = Process.info(self(), :messages)
+
+    Enum.find_value(messages, fn
+      {:email, mail} ->
+        case Regex.run(~r{/checkout/account/#{order.uuid}/([A-Za-z0-9_\-]+)}, mail.text_body) do
+          [_, token] -> token
+          nil -> nil
+        end
+
+      _other ->
+        nil
+    end) || flunk("no link was mailed for order #{order.uuid}")
+  end
+
+  defp expire!(order) do
+    current = PhoenixKitBilling.get_order(order.uuid)
+    claim = Map.put(current.metadata["guest_account_claim"], "expires_at", "2020-01-01T00:00:00Z")
+
+    from(o in PhoenixKitBilling.Order, where: o.uuid == ^order.uuid)
+    |> Repo.update_all(set: [metadata: Map.put(current.metadata, "guest_account_claim", claim)])
   end
 end

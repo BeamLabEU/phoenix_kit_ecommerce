@@ -1954,7 +1954,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
               <h3 class="font-medium mb-1">{gettext("Guest accounts")}</h3>
               <p class="text-sm text-base-content/60 mb-3">
                 {gettext(
-                  "Off: every guest order creates an account and sends a confirmation email. On: a guest gets an account only by ticking \"Create an account\", and then one sign-in link that confirms the address. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+                  "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
                 )}
               </p>
               <label class="flex items-center gap-2 cursor-pointer">

@@ -404,8 +404,8 @@ msgstr "Prix de base :"
 msgid "Basic Information"
 msgstr "Informations de base"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:523
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:536
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:515
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:528
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1987
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2323
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:153
@@ -674,7 +674,7 @@ msgstr "Confirmer l'import"
 msgid "Constraints"
 msgstr "Contraintes"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:682
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:674
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:272
 #, elixir-autogen, elixir-format
 msgid "Continue Shopping"
@@ -917,7 +917,7 @@ msgstr "Produits numériques"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:319
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:846
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:628
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:620
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2690
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:113
 #, elixir-autogen, elixir-format
@@ -1405,7 +1405,7 @@ msgstr "ID d'import invalide"
 
 #: lib/phoenix_kit_ecommerce/web/carts.ex:153
 #: lib/phoenix_kit_ecommerce/web/carts.ex:176
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:561
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:553
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:226
 #, elixir-autogen, elixir-format
 msgid "Items"
@@ -1507,7 +1507,7 @@ msgstr "Déplacer %{count} produits sélectionnés vers une catégorie"
 msgid "Move to Category"
 msgstr "Déplacer vers une catégorie"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:686
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:678
 #: lib/phoenix_kit_ecommerce/web/user_orders.ex:30
 #: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:6
 #, elixir-autogen, elixir-format
@@ -1745,7 +1745,7 @@ msgstr "Date de la commande"
 msgid "Order Items"
 msgstr "Articles de la commande"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:501
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:493
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:214
 #, elixir-autogen, elixir-format
 msgid "Order Number"
@@ -2303,7 +2303,7 @@ msgid "Storefront filter updated"
 msgstr "Filtre de la boutique mis à jour"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:316
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:615
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:607
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:81
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:100
 #, elixir-autogen, elixir-format
@@ -2322,7 +2322,7 @@ msgstr "Étiquettes :"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:317
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:853
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:621
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:613
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2683
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:106
 #, elixir-autogen, elixir-format
@@ -2383,7 +2383,7 @@ msgstr "Titre :"
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:861
 #: lib/phoenix_kit_ecommerce/web/carts.ex:158
 #: lib/phoenix_kit_ecommerce/web/carts.ex:177
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:634
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:626
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2698
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:119
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:232
@@ -3382,8 +3382,8 @@ msgstr "Revenez bientôt pour découvrir les nouveautés"
 msgid "Check back soon or browse other categories"
 msgstr "Revenez bientôt ou parcourez d'autres catégories"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:448
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:476
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:440
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:468
 #, elixir-autogen, elixir-format
 msgid "Check your inbox"
 msgstr "Consultez votre boîte de réception"
@@ -3405,17 +3405,17 @@ msgstr "Effacer tous les filtres"
 msgid "Clear filters"
 msgstr "Effacer les filtres"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:486
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:478
 #, elixir-autogen, elixir-format
 msgid "Click the confirmation link inside"
 msgstr "Cliquez sur le lien de confirmation qu'il contient"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:484
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:476
 #, elixir-autogen, elixir-format
 msgid "Confirm your account"
 msgstr "Confirmez votre compte"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:490
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:482
 #, elixir-autogen, elixir-format
 msgid "Don't see it? Check your spam or junk folder. The email may take a minute to arrive."
 msgstr "Vous ne le voyez pas ? Vérifiez votre dossier spam ou courrier indésirable. L'e-mail peut mettre une minute à arriver."
@@ -3497,7 +3497,7 @@ msgstr "Non requis"
 msgid "On sale!"
 msgstr "En promotion !"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:483
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:475
 #, elixir-autogen, elixir-format
 msgid "Open the email titled"
 msgstr "Ouvrez l'e-mail intitulé"
@@ -3514,12 +3514,12 @@ msgid "Order Confirmed!"
 msgstr "Commande confirmée !"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:257
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:518
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:510
 #, elixir-autogen, elixir-format
 msgid "Order Details"
 msgstr "Détails de la commande"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:662
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:654
 #, elixir-autogen, elixir-format
 msgid "Order Status"
 msgstr "Statut de la commande"
@@ -3611,12 +3611,12 @@ msgstr "Impossible d'ajouter ce produit au panier. Veuillez actualiser la page e
 msgid "Welcome to Our Shop"
 msgstr "Bienvenue dans notre boutique"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:509
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:501
 #, elixir-autogen, elixir-format
 msgid "You can follow this order from your account at any time."
 msgstr "Vous pouvez suivre cette commande depuis votre compte à tout moment."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:487
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:479
 #, elixir-autogen, elixir-format
 msgid "Your account will be activated and you can track your order"
 msgstr "Votre compte sera activé et vous pourrez suivre votre commande"
@@ -3631,7 +3631,7 @@ msgstr "Votre compte sera activé et vous pourrez suivre votre commande"
 msgid "Your cart is empty"
 msgstr "Votre panier est vide"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:667
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:659
 #, elixir-autogen, elixir-format
 msgid "Your order is being processed"
 msgstr "Votre commande est en cours de traitement"
@@ -3692,7 +3692,7 @@ msgstr "Passer commande"
 msgid "View Cart"
 msgstr "Voir le panier"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:478
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:470
 #, elixir-autogen, elixir-format
 msgid "We've sent a confirmation email to"
 msgstr "Nous avons envoyé un e-mail de confirmation à"
@@ -3926,7 +3926,7 @@ msgid "Please select a billing profile"
 msgstr "Veuillez sélectionner un profil de facturation"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:720
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:597
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:589
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:81
 #, elixir-autogen, elixir-format
 msgid "%{price} each"
@@ -4077,7 +4077,7 @@ msgstr "Stock insuffisant (seulement %{count} disponible(s)).\nVeuillez réduire
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:369
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:885
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:642
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:634
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2719
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:90
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:127
@@ -6205,7 +6205,7 @@ msgstr "Aux tarifs du transporteur, paiement à la livraison"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:305
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:835
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:588
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:580
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2379
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2672
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1749
@@ -6224,7 +6224,7 @@ msgstr "Paiement à la livraison aux tarifs du transporteur"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:371
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:893
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:648
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:640
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2725
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:133
 #, elixir-autogen, elixir-format
@@ -6890,12 +6890,12 @@ msgstr "D'où vient le prix de ce mode."
 msgid "Width (mm)"
 msgstr "Largeur (mm)"
 
-#: lib/phoenix_kit_ecommerce.ex:513
+#: lib/phoenix_kit_ecommerce.ex:512
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr "est obligatoire lorsque les autres côtés sont renseignés"
 
-#: lib/phoenix_kit_ecommerce.ex:508
+#: lib/phoenix_kit_ecommerce.ex:507
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr "doit être un nombre entier de 0 à %{max}"
@@ -7555,7 +7555,7 @@ msgstr "Définissez l'ajustement en pourcentage pour chaque valeur (0 pour aucun
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Définissez l'ajustement de prix pour chaque valeur (0 pour aucun changement)"
 
-#: lib/phoenix_kit_ecommerce.ex:7516
+#: lib/phoenix_kit_ecommerce.ex:7519
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Livraison : %{method}"
@@ -8022,7 +8022,7 @@ msgstr "Merci ! Votre paiement est en cours de traitement. Cette page se met à 
 msgid "The payment was not completed. You can pay now or come back to this page later."
 msgstr "Le paiement n'a pas été finalisé. Vous pouvez payer maintenant ou revenir sur cette page plus tard."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:665
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:657
 #, elixir-autogen, elixir-format
 msgid "Waiting for payment"
 msgstr "En attente du paiement"
@@ -9346,16 +9346,6 @@ msgstr "Le taux de change de la nouvelle devise de base doit être un nombre pos
 msgid "The shop's global options could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
 msgstr "Les options globales de la boutique n'ont pas pu être converties dans la nouvelle devise de base. Rien n'a été modifié et tous les prix restent dans la devise de base actuelle."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1812
-#, elixir-autogen, elixir-format
-msgid "After placing your order, we'll email you a link to sign in to your account. It also confirms your address."
-msgstr "Après votre commande, nous vous enverrons par e-mail un lien pour vous connecter à votre compte. Il confirme aussi votre adresse."
-
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:454
-#, elixir-autogen, elixir-format
-msgid "Click it to confirm your address and sign in."
-msgstr "Cliquez dessus pour confirmer votre adresse et vous connecter."
-
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1968
 #, elixir-autogen, elixir-format
 msgid "Create a guest's account only when they ask"
@@ -9371,11 +9361,6 @@ msgstr "Créer un compte"
 msgid "Failed to update the guest account setting"
 msgstr "Impossible de mettre à jour le paramètre des comptes invités"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:433
-#, elixir-autogen, elixir-format
-msgid "Go to the sign-in page"
-msgstr "Aller à la page de connexion"
-
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2549
 #, elixir-autogen, elixir-format
 msgid "Guest account setting updated"
@@ -9385,11 +9370,6 @@ msgstr "Paramètre des comptes invités mis à jour"
 #, elixir-autogen, elixir-format
 msgid "Guest accounts"
 msgstr "Comptes des invités"
-
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1956
-#, elixir-autogen, elixir-format
-msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest gets an account only by ticking \"Create an account\", and then one sign-in link that confirms the address. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
-msgstr "Désactivé : chaque commande d'invité crée un compte et envoie un e-mail de confirmation. Activé : un invité n'obtient un compte qu'en cochant « Créer un compte », puis un seul lien de connexion qui confirme l'adresse. Nécessite que la connexion par lien magique soit activée dans les paramètres d'authentification ; tant qu'elle est désactivée, les invités commandent sans compte."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1975
 #, elixir-autogen, elixir-format
@@ -9401,37 +9381,10 @@ msgstr "Les liens de connexion sont désactivés dans les paramètres d'authenti
 msgid "Thank you! Your payment is still being processed. Reload this page to see whether it has been confirmed."
 msgstr "Merci ! Votre paiement est toujours en cours de traitement. Rechargez cette page pour voir s'il a été confirmé."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:457
-#, elixir-autogen, elixir-format
-msgid "The link works for %{count} minute. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
-msgid_plural "The link works for %{count} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
-msgstr[0] "Le lien est valable %{count} minute. S'il a expiré, demandez-en un nouveau sur la page de connexion. Vous ne voyez pas l'e-mail ? Vérifiez vos courriers indésirables."
-msgstr[1] "Le lien est valable %{count} minutes. S'il a expiré, demandez-en un nouveau sur la page de connexion. Vous ne voyez pas l'e-mail ? Vérifiez vos courriers indésirables."
-
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
-#, elixir-autogen, elixir-format
-msgid "We couldn't send the sign-in link"
-msgstr "Nous n'avons pas pu envoyer le lien de connexion"
-
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:450
-#, elixir-autogen, elixir-format
-msgid "We've sent a link to sign in to your account to"
-msgstr "Nous avons envoyé un lien de connexion à votre compte à l'adresse"
-
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
-#, elixir-autogen, elixir-format
-msgid "Your order is placed. Ask for a link on the sign-in page with"
-msgstr "Votre commande est passée. Demandez un lien sur la page de connexion avec l'adresse"
-
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1831
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account."
 msgstr "Votre commande sera passée sans compte."
-
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
-#, elixir-autogen, elixir-format
-msgid "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link to sign in to it."
-msgstr "Votre commande sera passée sans compte. Cochez « Créer un compte » et nous vous enverrons par e-mail un lien pour vous y connecter."
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1827
 #, elixir-autogen, elixir-format
@@ -9442,3 +9395,76 @@ msgstr "Votre commande sera passée sans compte. Nous vous enverrons les détail
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. We'll email you the order details."
 msgstr "Votre commande sera passée sans compte. Nous vous enverrons les détails de la commande par e-mail."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1812
+#, elixir-autogen, elixir-format
+msgid "After placing your order, we'll email you a link. Using it creates your account, adds this order to it and signs you in."
+msgstr "Après la validation de votre commande, nous vous enverrons un lien. Il crée votre compte, y ajoute cette commande et vous connecte."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:446
+#, elixir-autogen, elixir-format
+msgid "Click it to create your account, add this order to it and sign in."
+msgstr "Cliquez dessus pour créer votre compte, y ajouter cette commande et vous connecter."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:23
+#, elixir-autogen, elixir-format
+msgid "Continue to create your account, add this order to it and sign in. Using this link shows that the address is yours."
+msgstr "Continuez pour créer votre compte, y ajouter cette commande et vous connecter. Utiliser ce lien montre que l'adresse est la vôtre."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:39
+#, elixir-autogen, elixir-format
+msgid "Create my account"
+msgstr "Créer mon compte"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:38
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:20
+#, elixir-autogen, elixir-format
+msgid "Create your account"
+msgstr "Créez votre compte"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:449
+#, elixir-autogen, elixir-format
+msgid "The link works for %{count} minute. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder."
+msgid_plural "The link works for %{count} minutes. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder."
+msgstr[0] "Le lien est valable %{count} minute. Tant que vous ne l'utilisez pas, la commande n'a pas de compte. Vous ne voyez pas l'e-mail ? Vérifiez votre dossier spam."
+msgstr[1] "Le lien est valable %{count} minutes. Tant que vous ne l'utilisez pas, la commande n'a pas de compte. Vous ne voyez pas l'e-mail ? Vérifiez votre dossier spam."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:69
+#, elixir-autogen, elixir-format
+msgid "This link is no longer valid. Your order is placed."
+msgstr "Ce lien n'est plus valide. Votre commande est passée."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
+#, elixir-autogen, elixir-format
+msgid "We couldn't send the account link"
+msgstr "Nous n'avons pas pu envoyer le lien du compte"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:442
+#, elixir-autogen, elixir-format
+msgid "We've sent a link to"
+msgstr "Nous avons envoyé un lien à l'adresse"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:54
+#, elixir-autogen, elixir-format
+msgid "Your account is ready and this order is in it."
+msgstr "Votre compte est prêt et cette commande y figure."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:22
+#, elixir-autogen, elixir-format
+msgid "Your order %{number} was placed without an account."
+msgstr "Votre commande %{number} a été passée sans compte."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
+#, elixir-autogen, elixir-format
+msgid "Your order is placed, without an account."
+msgstr "Votre commande est passée, sans compte."
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
+#, elixir-autogen, elixir-format
+msgid "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link that creates it and adds this order to it."
+msgstr "Votre commande sera passée sans compte. Cochez « Créer un compte » et nous vous enverrons un lien qui le crée et y ajoute cette commande."
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1956
+#, elixir-autogen, elixir-format
+msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+msgstr "Désactivé : chaque commande d'invité crée un compte et envoie un e-mail de confirmation. Activé : la commande d'un invité n'a pas de compte ; s'il coche « Créer un compte », un lien est envoyé, et le compte n'est créé et la commande ajoutée qu'une fois que l'acheteur utilise ce lien, ce qui prouve que l'adresse est la sienne. Nécessite que la connexion par lien magique soit activée dans les paramètres d'authentification ; tant qu'elle est désactivée, les invités commandent sans compte."

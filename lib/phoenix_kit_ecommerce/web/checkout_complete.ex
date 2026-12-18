@@ -11,6 +11,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Errors
+  alias PhoenixKitEcommerce.GuestAccountClaim
   alias PhoenixKitEcommerce.NamePrefix
   alias PhoenixKitEcommerce.OnlinePayment
   alias PhoenixKitEcommerce.Policy
@@ -31,7 +32,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
     ]
 
   alias PhoenixKit.Users.Auth
-  alias PhoenixKit.Users.MagicLink
 
   @impl true
   def mount(%{"uuid" => uuid} = params, session, socket) do
@@ -411,7 +411,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
           <% end %>
         <% end %>
 
-        <%!-- Guest Order Sign-in Link: refused by a limit or the mail server --%>
+        <%!-- Guest account link: refused by a limit or the mail server --%>
         <%= if @guest_account_notice == :login_link and @guest_link_refused? do %>
           <div id="guest-account-notice" class="card bg-warning/10 border border-warning mb-6">
             <div class="card-body">
@@ -419,26 +419,18 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
                 <.icon name="hero-exclamation-triangle" class="w-8 h-8 text-warning flex-shrink-0" />
                 <div>
                   <h3 class="font-semibold text-lg">
-                    {gettext("We couldn't send the sign-in link")}
+                    {gettext("We couldn't send the account link")}
                   </h3>
                   <p class="text-sm mt-1">
-                    {gettext("Your order is placed. Ask for a link on the sign-in page with")}
-                    <strong>{@order_email}</strong>.
+                    {gettext("Your order is placed, without an account.")}
                   </p>
-                  <.link
-                    id="guest-account-sign-in"
-                    href={Helpers.page_path(assigns, "/users/magic-link")}
-                    class="btn btn-sm btn-primary mt-3"
-                  >
-                    {gettext("Go to the sign-in page")}
-                  </.link>
                 </div>
               </div>
             </div>
           </div>
         <% end %>
 
-        <%!-- Guest Order Sign-in Link Reminder --%>
+        <%!-- Guest account link sent --%>
         <%= if @guest_account_notice == :login_link and not @guest_link_refused? do %>
           <div id="guest-account-notice" class="card bg-info/10 border border-info mb-6">
             <div class="card-body">
@@ -447,17 +439,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
                 <div>
                   <h3 class="font-semibold text-lg">{gettext("Check your inbox")}</h3>
                   <p class="text-sm mt-1">
-                    {gettext("We've sent a link to sign in to your account to")}
+                    {gettext("We've sent a link to")}
                     <strong>{@order_email}</strong>.
                   </p>
                   <p class="text-sm mt-3 text-base-content/80">
-                    {gettext("Click it to confirm your address and sign in.")}
+                    {gettext("Click it to create your account, add this order to it and sign in.")}
                   </p>
                   <p class="text-xs text-base-content/50 mt-3">
                     {ngettext(
-                      "The link works for %{count} minute. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder.",
-                      "The link works for %{count} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder.",
-                      MagicLink.expiry_minutes()
+                      "The link works for %{count} minute. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder.",
+                      "The link works for %{count} minutes. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder.",
+                      GuestAccountClaim.lifetime_minutes()
                     )}
                   </p>
                 </div>

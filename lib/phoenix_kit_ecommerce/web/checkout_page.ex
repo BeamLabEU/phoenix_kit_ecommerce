@@ -1810,12 +1810,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                     )}
                   <% "login_link" -> %>
                     {gettext(
-                      "After placing your order, we'll email you a link to sign in to your account. It also confirms your address."
+                      "After placing your order, we'll email you a link. Using it creates your account, adds this order to it and signs you in."
                     )}
                   <% "none" -> %>
                     <%= if @offer_guest_account do %>
                       {gettext(
-                        "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link to sign in to it."
+                        "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link that creates it and adds this order to it."
                       )}
                     <% else %>
                       <%= case order_details_notice(@buyer_emails?, @selected_payment_option) do %>
