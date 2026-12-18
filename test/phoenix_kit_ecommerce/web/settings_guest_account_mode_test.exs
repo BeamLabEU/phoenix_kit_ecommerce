@@ -46,4 +46,19 @@ defmodule PhoenixKitEcommerce.Web.SettingsGuestAccountModeTest do
     {:ok, view, _html} = live(conn, @settings_path)
     assert has_element?(view, "#shop-guest-account-magic-link-off")
   end
+
+  test "a caller without manage_settings cannot flip it", %{conn: conn} do
+    conn =
+      put_test_scope(
+        conn,
+        fake_scope(permissions: ["shop", "shop.manage_catalog"], roles: ["Employee"])
+      )
+
+    {:ok, view, _html} = live_narrowed(conn, @settings_path)
+
+    view |> element(@toggle) |> render_click()
+
+    assert Shop.guest_account_mode() == :always
+    refute_activity_logged("shop.guest_account_mode_changed")
+  end
 end

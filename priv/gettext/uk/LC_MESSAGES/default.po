@@ -50,9 +50,9 @@ msgid "Categories"
 msgstr "Категорії"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:823
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1762
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2185
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2664
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1758
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2181
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2660
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:31
 #: lib/phoenix_kit_ecommerce/web/trail.ex:47
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:145
@@ -408,10 +408,10 @@ msgstr "Базова ціна:"
 msgid "Basic Information"
 msgstr "Основна інформація"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:510
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:523
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1991
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2327
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:536
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1987
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2323
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:153
 #, elixir-autogen, elixir-format
 msgid "Billing Information"
@@ -678,7 +678,7 @@ msgstr "Підтвердити імпорт"
 msgid "Constraints"
 msgstr "Обмеження"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:669
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:682
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:272
 #, elixir-autogen, elixir-format
 msgid "Continue Shopping"
@@ -921,8 +921,8 @@ msgstr "Цифрові товари"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:319
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:846
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:615
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2694
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:628
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2690
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:113
 #, elixir-autogen, elixir-format
 msgid "Discount"
@@ -1409,7 +1409,7 @@ msgstr "Недійсний ідентифікатор імпорту"
 
 #: lib/phoenix_kit_ecommerce/web/carts.ex:153
 #: lib/phoenix_kit_ecommerce/web/carts.ex:176
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:548
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:561
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:226
 #, elixir-autogen, elixir-format
 msgid "Items"
@@ -1511,7 +1511,7 @@ msgstr "Перемістити вибрані товари (%{count}) до ка�
 msgid "Move to Category"
 msgstr "Перемістити до категорії"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:673
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:686
 #: lib/phoenix_kit_ecommerce/web/user_orders.ex:30
 #: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:6
 #, elixir-autogen, elixir-format
@@ -1743,20 +1743,20 @@ msgstr "Замовлення %{number}"
 msgid "Order Date"
 msgstr "Дата замовлення"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2427
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2423
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:39
 #, elixir-autogen, elixir-format
 msgid "Order Items"
 msgstr "Позиції замовлення"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:488
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:501
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:214
 #, elixir-autogen, elixir-format
 msgid "Order Number"
 msgstr "Номер замовлення"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:809
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2648
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2644
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:200
 #, elixir-autogen, elixir-format
 msgid "Order Summary"
@@ -2307,7 +2307,7 @@ msgid "Storefront filter updated"
 msgstr "Фільтр вітрини оновлено"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:316
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:602
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:615
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:81
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:100
 #, elixir-autogen, elixir-format
@@ -2326,8 +2326,8 @@ msgstr "Теги:"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:317
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:853
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:608
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2687
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:621
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2683
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:106
 #, elixir-autogen, elixir-format
 msgid "Tax"
@@ -2387,8 +2387,8 @@ msgstr "Назва:"
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:861
 #: lib/phoenix_kit_ecommerce/web/carts.ex:158
 #: lib/phoenix_kit_ecommerce/web/carts.ex:177
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:621
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2702
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:634
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2698
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:119
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:232
 #, elixir-autogen, elixir-format
@@ -3177,7 +3177,7 @@ msgstr "Країну для розрахунку податку за замов�
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:711
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:943
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1508
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1504
 #, elixir-autogen, elixir-format
 msgid "That billing profile is not available."
 msgstr "Цей платіжний профіль недоступний."
@@ -3192,8 +3192,8 @@ msgstr "Типово вибрано безпечний варіант. Змін�
 msgid "e.g. EE"
 msgstr "напр. EE"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1459
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1466
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1455
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1462
 #, elixir-autogen, elixir-format
 msgid "An item in your cart is no longer available"
 msgstr "Товар у вашому кошику більше недоступний"
@@ -3225,12 +3225,12 @@ msgstr "Показувати «Від» перед ціною"
 msgid "Shown after the price (%{lang}). Leave empty for none."
 msgstr "Показується після ціни (%{lang}). Залиште порожнім, щоб нічого не показувати."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1542
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1538
 #, elixir-autogen, elixir-format
 msgid "The selected payment method is no longer available - please pick another"
 msgstr "Вибраний спосіб оплати більше недоступний — виберіть інший"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1226
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1222
 #, elixir-autogen, elixir-format
 msgid "The selected shipping method is not available for your address - please pick another"
 msgstr "Вибраний спосіб доставки недоступний для вашої адреси — виберіть інший"
@@ -3242,7 +3242,7 @@ msgstr "Вибраний спосіб доставки недоступний д
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:518
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:569
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:67
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1550
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1546
 #: lib/phoenix_kit_ecommerce/web/claim_controller.ex:180
 #: lib/phoenix_kit_ecommerce/web/shop_catalog.ex:38
 #, elixir-autogen, elixir-format
@@ -3390,8 +3390,8 @@ msgstr "Зазирніть згодом — скоро з'являться но�
 msgid "Check back soon or browse other categories"
 msgstr "Зазирніть згодом або перегляньте інші категорії"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:435
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:463
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:448
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:476
 #, elixir-autogen, elixir-format
 msgid "Check your inbox"
 msgstr "Перевірте пошту"
@@ -3413,24 +3413,24 @@ msgstr "Скинути всі фільтри"
 msgid "Clear filters"
 msgstr "Скинути фільтри"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:473
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:486
 #, elixir-autogen, elixir-format
 msgid "Click the confirmation link inside"
 msgstr "Перейдіть за посиланням підтвердження в листі"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:471
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:484
 #, elixir-autogen, elixir-format
 msgid "Confirm your account"
 msgstr "Підтвердьте свій обліковий запис"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:477
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:490
 #, elixir-autogen, elixir-format
 msgid "Don't see it? Check your spam or junk folder. The email may take a minute to arrive."
 msgstr "Не бачите листа? Перевірте папку «Спам». Лист може надійти не одразу — зачекайте хвилину."
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:837
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2385
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2678
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2381
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2674
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1751
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:109
 #: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:289
@@ -3495,7 +3495,7 @@ msgid "No shipping methods available for your selection"
 msgstr "Для вашого вибору немає доступних способів доставки"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:825
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2666
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2662
 #, elixir-autogen, elixir-format
 msgid "Not needed"
 msgstr "Не потрібно"
@@ -3505,7 +3505,7 @@ msgstr "Не потрібно"
 msgid "On sale!"
 msgstr "Знижка!"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:470
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:483
 #, elixir-autogen, elixir-format
 msgid "Open the email titled"
 msgstr "Відкрийте лист із темою"
@@ -3516,25 +3516,25 @@ msgstr "Відкрийте лист із темою"
 msgid "Order Confirmed"
 msgstr "Замовлення підтверджено"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:388
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:401
 #, elixir-autogen, elixir-format
 msgid "Order Confirmed!"
 msgstr "Замовлення підтверджено!"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:257
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:505
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:518
 #, elixir-autogen, elixir-format
 msgid "Order Details"
 msgstr "Деталі замовлення"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:649
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:662
 #, elixir-autogen, elixir-format
 msgid "Order Status"
 msgstr "Статус замовлення"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:212
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:144
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1420
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1416
 #, elixir-autogen, elixir-format
 msgid "Please select a shipping method"
 msgstr "Виберіть спосіб доставки"
@@ -3571,13 +3571,13 @@ msgid "Secure checkout powered by PhoenixKit"
 msgstr "Безпечне оформлення замовлення на платформі PhoenixKit"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:829
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2670
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2666
 #, elixir-autogen, elixir-format
 msgid "Select method"
 msgstr "Виберіть спосіб"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:762
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2366
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2362
 #, elixir-autogen, elixir-format
 msgid "Shipping Method"
 msgstr "Спосіб доставки"
@@ -3588,7 +3588,7 @@ msgstr "Спосіб доставки"
 msgid "Shopping Cart"
 msgstr "Кошик"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:390
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:403
 #, elixir-autogen, elixir-format
 msgid "Thank you for your order. We've received your order and will process it shortly."
 msgstr "Дякуємо за замовлення. Ми отримали його й невдовзі обробимо."
@@ -3619,12 +3619,12 @@ msgstr "Не вдалося додати товар у кошик. Оновіт�
 msgid "Welcome to Our Shop"
 msgstr "Ласкаво просимо до нашого магазину"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:496
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:509
 #, elixir-autogen, elixir-format
 msgid "You can follow this order from your account at any time."
 msgstr "Ви можете будь-коли стежити за цим замовленням у своєму обліковому записі."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:474
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:487
 #, elixir-autogen, elixir-format
 msgid "Your account will be activated and you can track your order"
 msgstr "Ваш обліковий запис буде активовано, і ви зможете стежити за замовленням"
@@ -3633,13 +3633,13 @@ msgstr "Ваш обліковий запис буде активовано, і �
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:593
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:118
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:141
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1618
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1662
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1614
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1658
 #, elixir-autogen, elixir-format
 msgid "Your cart is empty"
 msgstr "Ваш кошик порожній"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:654
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:667
 #, elixir-autogen, elixir-format
 msgid "Your order is being processed"
 msgstr "Ваше замовлення обробляється"
@@ -3700,7 +3700,7 @@ msgstr "Оформити замовлення"
 msgid "View Cart"
 msgstr "Перейти до кошика"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:465
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:478
 #, elixir-autogen, elixir-format
 msgid "We've sent a confirmation email to"
 msgstr "Ми надіслали лист із підтвердженням на"
@@ -3872,48 +3872,48 @@ msgstr "Не вдалося додати цю послугу в кошик. Он
 msgid "What the storefront calls what you sell. Each option is separately translated, not a swapped word, so it reads correctly in every language."
 msgstr "Як вітрина називає те, що ви продаєте. Кожен варіант перекладено окремо, а не підстановкою слова, тож він звучить правильно будь-якою мовою."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2505
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2501
 #, elixir-autogen, elixir-format
 msgid "Account already exists"
 msgstr "Обліковий запис уже існує"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1812
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1808
 #, elixir-autogen, elixir-format
 msgid "After placing your order, we'll send a confirmation email to verify your address. Check your inbox and click the link to activate your account and track your order."
 msgstr "Після оформлення замовлення ми надішлемо лист для підтвердження адреси. Перевірте пошту та перейдіть за посиланням, щоб активувати обліковий запис і стежити за замовленням."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2507
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2503
 #, elixir-autogen, elixir-format
 msgid "An account with this email is already registered. Please log in to complete your order."
 msgstr "Обліковий запис із цією адресою email уже зареєстровано. Увійдіть, щоб завершити замовлення."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1804
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1800
 #, elixir-autogen, elixir-format
 msgid "Checking out as a guest"
 msgstr "Ви оформлюєте замовлення як гість"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2520
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2516
 #, elixir-autogen, elixir-format
 msgid "Log in to continue"
 msgstr "Увійти, щоб продовжити"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1751
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1747
 #, elixir-autogen, elixir-format
 msgid "Payment"
 msgstr "Оплата"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1993
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1989
 #, elixir-autogen, elixir-format
 msgid "Select Billing Profile"
 msgstr "Виберіть платіжний профіль"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:271
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1741
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1737
 #, elixir-autogen, elixir-format
 msgid "Checkout"
 msgstr "Оформлення замовлення"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1558
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1554
 #, elixir-autogen, elixir-format
 msgid "Failed to create order"
 msgstr "Не вдалося створити замовлення"
@@ -3934,7 +3934,7 @@ msgid "Please select a billing profile"
 msgstr "Виберіть платіжний профіль"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:720
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:584
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:597
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:81
 #, elixir-autogen, elixir-format
 msgid "%{price} each"
@@ -4007,14 +4007,14 @@ msgstr[2] "Знайдено %{count} послуг"
 msgid "Access denied"
 msgstr "Доступ заборонено"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1756
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1752
 #, elixir-autogen, elixir-format
 msgid "Billing"
 msgstr "Платіжні дані"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2298
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2333
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2368
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2294
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2329
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2364
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:387
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1368
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2516
@@ -4036,23 +4036,23 @@ msgstr "Очистити"
 msgid "Completed"
 msgstr "Виконано"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2602
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2598
 #, elixir-autogen, elixir-format
 msgid "Confirm Order"
 msgstr "Підтвердити замовлення"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1972
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1968
 #, elixir-autogen, elixir-format
 msgid "Continue to Billing"
 msgstr "Далі: платіжні дані"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1975
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2039
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1971
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2035
 #, elixir-autogen, elixir-format
 msgid "Continue to Review"
 msgstr "Далі: перевірка"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2086
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2082
 #: lib/phoenix_kit_ecommerce/web/components/translation_tabs.ex:208
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:225
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:304
@@ -4061,7 +4061,7 @@ msgstr "Далі: перевірка"
 msgid "Default"
 msgstr "За замовчуванням"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2429
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2425
 #, elixir-autogen, elixir-format
 msgid "Edit Cart"
 msgstr "Змінити кошик"
@@ -4077,7 +4077,7 @@ msgstr "Редагувати категорію"
 msgid "Edit Product"
 msgstr "Редагувати товар"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1557
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1553
 #, elixir-autogen, elixir-format
 msgid "Failed to create order. Please try again."
 msgstr "Не вдалося створити замовлення. Спробуйте ще раз."
@@ -4089,8 +4089,8 @@ msgstr "Недостатньо на складі (доступно лише %{co
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:369
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:885
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:629
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2723
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:642
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2719
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:90
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:127
 #, elixir-autogen, elixir-format
@@ -4118,34 +4118,34 @@ msgstr "Опції «%{option}» не існує.\nТовар було змін�
 msgid "Option \"%{option}: %{value}\" is no longer available.\nPlease refresh the page for current options."
 msgstr "Опція «%{option}: %{value}» більше недоступна.\nОновіть сторінку, щоб побачити актуальні опції."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2295
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2291
 #, elixir-autogen, elixir-format
 msgid "Payment Method"
 msgstr "Спосіб оплати"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2595
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2600
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2591
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2596
 #, elixir-autogen, elixir-format
 msgid "Processing..."
 msgstr "Обробка..."
 
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:1111
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2472
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2468
 #, elixir-autogen, elixir-format
 msgid "Qty: %{count}"
 msgstr "К-сть: %{count}"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2474
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2470
 #, elixir-autogen, elixir-format
 msgid "Qty: %{count} × %{price}"
 msgstr "К-сть: %{count} × %{price}"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1765
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1761
 #, elixir-autogen, elixir-format
 msgid "Review & Confirm"
 msgstr "Перевірка та підтвердження"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1938
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1934
 #, elixir-autogen, elixir-format
 msgid "Select Payment Method"
 msgstr "Виберіть спосіб оплати"
@@ -4172,7 +4172,7 @@ msgstr[1] "Показано %{shown} із %{total} послуг"
 msgstr[2] "Показано %{shown} із %{total} послуг"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:814
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2655
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2651
 #, elixir-autogen, elixir-format
 msgid "Subtotal (%{count} item)"
 msgid_plural "Subtotal (%{count} items)"
@@ -4195,7 +4195,7 @@ msgstr "Цієї позиції немає в наявності.\nСпробу�
 msgid "Unable to add to cart.\nPlease try again or contact support."
 msgstr "Не вдалося додати в кошик.\nСпробуйте ще раз або зверніться до підтримки."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2056
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2052
 #, elixir-autogen, elixir-format
 msgid "You have multiple billing profiles. Please select one or"
 msgstr "У вас кілька платіжних профілів. Виберіть один або"
@@ -4205,7 +4205,7 @@ msgstr "У вас кілька платіжних профілів. Вибері
 msgid "required option"
 msgstr "обов'язкова опція"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2058
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2054
 #, elixir-autogen, elixir-format
 msgid "set a default in your account settings"
 msgstr "задайте профіль за замовчуванням у налаштуваннях облікового запису"
@@ -4215,8 +4215,8 @@ msgstr "задайте профіль за замовчуванням у нал�
 msgid "Buyer proceeded to checkout"
 msgstr "Покупець перейшов до оформлення замовлення"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2222
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2237
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2218
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2233
 #, elixir-autogen, elixir-format
 msgid "Continue"
 msgstr "Продовжити"
@@ -4248,7 +4248,7 @@ msgstr "Не вдалося оновити отримувачів"
 msgid "First item added to a cart"
 msgstr "Перший товар, доданий у кошик"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2244
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2240
 #, elixir-autogen, elixir-format
 msgid "No shipping methods are available for your country."
 msgstr "Для вашої країни немає доступних способів доставки."
@@ -4285,7 +4285,7 @@ msgstr "Отримувачі"
 msgid "Save recipients"
 msgstr "Зберегти отримувачів"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2230
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2226
 #, elixir-autogen, elixir-format
 msgid "Shipping to your country will be arranged individually - we will contact you to confirm delivery and details after you place the order."
 msgstr "Доставку до вашої країни буде погоджено індивідуально — після оформлення замовлення ми зв'яжемося з вами, щоб уточнити доставку та деталі."
@@ -4305,7 +4305,7 @@ msgstr "Перекласти за допомогою ШІ"
 msgid "Use \"Translate with AI\" to fill the missing languages automatically."
 msgstr "Скористайтеся «Перекласти за допомогою ШІ», щоб автоматично заповнити відсутні мови."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:394
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:407
 #, elixir-autogen, elixir-format
 msgid "We will contact you to arrange shipping and confirm your order details."
 msgstr "Ми зв'яжемося з вами, щоб погодити доставку та уточнити деталі замовлення."
@@ -4325,7 +4325,7 @@ msgstr "У вас немає доступу до цього замовлення
 msgid "Allow the order through when nothing covers the country - contact the buyer afterwards"
 msgstr "Дозволити оформлення замовлення, якщо жоден спосіб не охоплює країну — зв'язатися з покупцем пізніше"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2268
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2264
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr "Назад"
@@ -4839,7 +4839,7 @@ msgstr "Валюту за замовчуванням не налаштовано
 msgid "This item is priced in a different currency and cannot be added right now."
 msgstr "Цей товар має ціну в іншій валюті, тому зараз його не можна додати."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1794
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1790
 #, elixir-autogen, elixir-format
 msgid "Reprice at the current rate"
 msgstr "Перерахувати ціни за поточним курсом"
@@ -4849,7 +4849,7 @@ msgstr "Перерахувати ціни за поточним курсом"
 msgid "The cart could not be repriced — please try again"
 msgstr "Не вдалося перерахувати ціни в кошику — спробуйте ще раз"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1776
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1772
 #, elixir-autogen, elixir-format
 msgid "The exchange rate has changed since you started this cart"
 msgstr "Курс змінився відтоді, як ви почали наповнювати кошик"
@@ -4859,7 +4859,7 @@ msgstr "Курс змінився відтоді, як ви почали нап�
 msgid "Your cart has been repriced at the current exchange rate"
 msgstr "Ціни у вашому кошику перераховано за поточним курсом"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1779
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1775
 #, elixir-autogen, elixir-format
 msgid "Your cart is priced at rate %{frozen}; the current rate is %{current} (%{pct}% apart). Your prices stay as shown unless you reprice."
 msgstr "Ціни у вашому кошику розраховано за курсом %{frozen}; поточний курс — %{current} (різниця %{pct}%). Ціни залишаться без змін, доки ви не перерахуєте їх."
@@ -6260,9 +6260,9 @@ msgstr "За тарифами перевізника, оплата при отр
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:305
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:835
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:575
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2383
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2676
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:588
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2379
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2672
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1749
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:106
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:82
@@ -6279,8 +6279,8 @@ msgstr "Оплата при отриманні за тарифами перев�
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:371
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:893
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:635
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2729
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:648
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2725
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:133
 #, elixir-autogen, elixir-format
 msgid "Shipping is not included in this total: you pay the carrier at their rates on delivery."
@@ -6291,27 +6291,27 @@ msgstr "Доставка не входить до цієї суми: ви спл
 msgid "The customer pays the carrier at their rates on delivery. The shop charges nothing for shipping: the price is saved as 0 and the free-shipping threshold is cleared."
 msgstr "Покупець сплачує доставку перевізнику за його тарифами при отриманні. Магазин нічого не бере за доставку: ціна зберігається як 0, а поріг безкоштовної доставки скидається."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2006
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2002
 #, elixir-autogen, elixir-format
 msgid "Back to saved profiles"
 msgstr "Назад до збережених профілів"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2154
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2150
 #, elixir-autogen, elixir-format
 msgid "Save as a billing profile"
 msgstr "Зберегти як платіжний профіль"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1533
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1529
 #, elixir-autogen, elixir-format
 msgid "The billing details could not be saved - please check the highlighted fields"
 msgstr "Не вдалося зберегти платіжні дані — перевірте виділені поля"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2122
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2118
 #, elixir-autogen, elixir-format
 msgid "Use new details"
 msgstr "Ввести нові дані"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2161
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2157
 #, elixir-autogen, elixir-format
 msgid "This profile could not be saved. Untick \"Save as a billing profile\" to place the order without saving it."
 msgstr "Не вдалося зберегти цей профіль. Зніміть позначку «Зберегти як платіжний профіль», щоб оформити замовлення без збереження."
@@ -6384,12 +6384,12 @@ msgstr "Комісія за післяплату %{fee} — сплачує от�
 msgid "Change city"
 msgstr "Змінити місто"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2416
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2412
 #, elixir-autogen, elixir-format
 msgid "Change delivery details"
 msgstr "Змінити дані доставки"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2573
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2569
 #, elixir-autogen, elixir-format
 msgid "Check delivery details"
 msgstr "Перевірити дані доставки"
@@ -6459,7 +6459,7 @@ msgstr[0] "Доставка за %{min}–%{max} день"
 msgstr[1] "Доставка за %{min}–%{max} дні"
 msgstr[2] "Доставка за %{min}–%{max} днів"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2551
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2547
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1330
 #, elixir-autogen, elixir-format
 msgid "Delivery options are temporarily unavailable. Please try again in a moment."
@@ -6588,7 +6588,7 @@ msgid "No. %{number}"
 msgstr "№ %{number}"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:831
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2672
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2668
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:123
 #, elixir-autogen, elixir-format
 msgid "Not available"
@@ -6779,7 +6779,7 @@ msgid "The chosen point can't take this parcel (weight/size/value). Please choos
 msgstr "Вибраний пункт не може прийняти цю посилку (вага/розмір/вартість). Будь ласка, виберіть інший."
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:876
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2716
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2712
 #, elixir-autogen, elixir-format
 msgid "The delivery cost is still to be calculated: the total will change."
 msgstr "Вартість доставки ще не розрахована: підсумкова сума зміниться."
@@ -6804,8 +6804,8 @@ msgstr "Не вдалося розрахувати вартість достав
 msgid "The delivery price has to be calculated before the order can be placed."
 msgstr "Перед оформленням замовлення потрібно розрахувати вартість доставки."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1452
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2563
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1448
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2559
 #, elixir-autogen, elixir-format
 msgid "The delivery price needs to be confirmed - please check your delivery details"
 msgstr "Вартість доставки потрібно підтвердити — перевірте дані доставки"
@@ -6896,19 +6896,19 @@ msgid "This provider is no longer installed. Choose another one; until then the 
 msgstr "Ця служба доставки більше не встановлена. Виберіть іншу; доти спосіб зберігає фіксовану ціну."
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:833
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2674
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2670
 #, elixir-autogen, elixir-format
 msgid "To be calculated"
 msgstr "Буде розраховано"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2559
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2555
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1339
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1509
 #, elixir-autogen, elixir-format
 msgid "Try again"
 msgstr "Спробувати знову"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2541
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2537
 #, elixir-autogen, elixir-format
 msgid "Updating the delivery price..."
 msgstr "Оновлюємо вартість доставки..."
@@ -7101,7 +7101,7 @@ msgstr "Переглянути"
 #: lib/phoenix_kit_ecommerce/web/categories.ex:582
 #: lib/phoenix_kit_ecommerce/web/categories.ex:608
 #: lib/phoenix_kit_ecommerce/web/categories.ex:618
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1792
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1788
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:246
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:254
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:353
@@ -7615,7 +7615,7 @@ msgstr "Задайте відсоткову надбавку для кожног
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Задайте надбавку до ціни для кожного значення (0 — без змін)"
 
-#: lib/phoenix_kit_ecommerce.ex:7501
+#: lib/phoenix_kit_ecommerce.ex:7516
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Доставка: %{method}"
@@ -8052,7 +8052,7 @@ msgid "Require a phone number at checkout"
 msgstr "Вимагати номер телефону під час оформлення замовлення"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:254
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:337
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:350
 #, elixir-autogen, elixir-format
 msgid "Awaiting payment"
 msgstr "Очікується оплата"
@@ -8062,27 +8062,27 @@ msgstr "Очікується оплата"
 msgid "Online payment is not available right now. Please try again later."
 msgstr "Онлайн-оплата зараз недоступна. Спробуйте пізніше."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:372
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:385
 #, elixir-autogen, elixir-format
 msgid "Pay now"
 msgstr "Сплатити"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:369
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:382
 #, elixir-autogen, elixir-format
 msgid "Starting payment..."
 msgstr "Запускаємо оплату..."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:343
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:356
 #, elixir-autogen, elixir-format
 msgid "Thank you! Your payment is being processed. This page updates as soon as it is confirmed."
 msgstr "Дякуємо! Ваш платіж обробляється. Сторінка оновиться, щойно його буде підтверджено."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:363
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:376
 #, elixir-autogen, elixir-format
 msgid "The payment was not completed. You can pay now or come back to this page later."
 msgstr "Оплату не завершено. Ви можете сплатити зараз або повернутися на цю сторінку пізніше."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:652
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:665
 #, elixir-autogen, elixir-format
 msgid "Waiting for payment"
 msgstr "Очікуємо оплату"
@@ -8092,7 +8092,7 @@ msgstr "Очікуємо оплату"
 msgid "We could not start the payment. Please try again."
 msgstr "Не вдалося почати оплату. Спробуйте ще раз."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:357
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:370
 #, elixir-autogen, elixir-format
 msgid "Your order is saved and will be processed as soon as it is paid."
 msgstr "Ваше замовлення збережено й буде оброблено, щойно його сплатять."
@@ -9414,12 +9414,12 @@ msgstr "Курс нової базової валюти має бути дода
 msgid "The shop's global options could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
 msgstr "Не вдалося перерахувати глобальні опції магазину в нову базову валюту. Нічого не змінено, усі ціни залишаються в поточній базовій валюті."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1816
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1812
 #, elixir-autogen, elixir-format
 msgid "After placing your order, we'll email you a link to sign in to your account. It also confirms your address."
 msgstr "Після оформлення замовлення ми надішлемо вам на пошту посилання для входу в обліковий запис. Воно також підтвердить вашу адресу."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:441
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:454
 #, elixir-autogen, elixir-format
 msgid "Click it to confirm your address and sign in."
 msgstr "Натисніть на нього, щоб підтвердити адресу й увійти."
@@ -9429,7 +9429,7 @@ msgstr "Натисніть на нього, щоб підтвердити адр
 msgid "Create a guest's account only when they ask"
 msgstr "Створювати обліковий запис гостя лише на його прохання"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2169
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2165
 #, elixir-autogen, elixir-format
 msgid "Create an account"
 msgstr "Створити обліковий запис"
@@ -9439,7 +9439,7 @@ msgstr "Створити обліковий запис"
 msgid "Failed to update the guest account setting"
 msgstr "Не вдалося оновити налаштування облікових записів гостей"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:420
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:433
 #, elixir-autogen, elixir-format
 msgid "Go to the sign-in page"
 msgstr "Перейти на сторінку входу"
@@ -9457,19 +9457,19 @@ msgstr "Облікові записи гостей"
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1956
 #, elixir-autogen, elixir-format
 msgid "Off: every guest order creates an account and sends a confirmation email. On: a guest gets an account only by ticking \"Create an account\", and then one sign-in link that confirms the address. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
-msgstr "Вимкнено: кожне замовлення гостя створює обліковий запис і надсилає лист для підтвердження. Увімкнено: гість отримує обліковий запис, лише якщо позначить «Створити обліковий запис», і тоді одне посилання для входу, яке підтверджує адресу. Потрібно, щоб вхід за посиланням (magic link) був увімкнений у налаштуваннях автентифікації; поки він вимкнений, гості оформлюють замовлення без облікового запису."
+msgstr "Вимкнено: кожне замовлення гостя створює обліковий запис і надсилає лист для підтвердження. Увімкнено: гість отримує обліковий запис, лише якщо позначить «Створити обліковий запис», і йому надсилається одне посилання для входу, яке підтверджує адресу. Потрібно, щоб вхід за посиланням (magic link) був увімкнений у налаштуваннях автентифікації; поки він вимкнений, гості оформлюють замовлення без облікового запису."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1975
 #, elixir-autogen, elixir-format
 msgid "Sign-in links are off in the authentication settings, so no guest gets an account: every guest order is placed without one."
 msgstr "Посилання для входу вимкнені в налаштуваннях автентифікації, тому гості не отримують облікового запису: кожне гостьове замовлення оформлюється без нього."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:352
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:365
 #, elixir-autogen, elixir-format
 msgid "Thank you! Your payment is still being processed. Reload this page to see whether it has been confirmed."
 msgstr "Дякуємо! Платіж ще обробляється. Оновіть сторінку, щоб дізнатися, чи його підтверджено."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:444
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:457
 #, elixir-autogen, elixir-format
 msgid "The link works for %{count} minute. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
 msgid_plural "The link works for %{count} minutes. If it has expired, ask for a new one on the sign-in page. Don't see the email? Check your spam or junk folder."
@@ -9477,37 +9477,37 @@ msgstr[0] "Посилання діє %{count} хвилину. Якщо стро�
 msgstr[1] "Посилання діє %{count} хвилини. Якщо строк минув, запросіть нове на сторінці входу. Не бачите листа? Перевірте папку «Спам»."
 msgstr[2] "Посилання діє %{count} хвилин. Якщо строк минув, запросіть нове на сторінці входу. Не бачите листа? Перевірте папку «Спам»."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:409
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
 #, elixir-autogen, elixir-format
 msgid "We couldn't send the sign-in link"
 msgstr "Не вдалося надіслати посилання для входу"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:437
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:450
 #, elixir-autogen, elixir-format
 msgid "We've sent a link to sign in to your account to"
 msgstr "Ми надіслали посилання для входу в обліковий запис на"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:412
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
 #, elixir-autogen, elixir-format
 msgid "Your order is placed. Ask for a link on the sign-in page with"
 msgstr "Замовлення оформлено. Запросіть посилання на сторінці входу, вказавши"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1835
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1831
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account."
 msgstr "Замовлення буде оформлено без облікового запису."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1821
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1817
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link to sign in to it."
 msgstr "Замовлення буде оформлено без облікового запису. Позначте «Створити обліковий запис», і ми надішлемо вам на пошту посилання для входу в нього."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1831
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1827
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. We'll email you the order details once it is paid."
 msgstr "Замовлення буде оформлено без облікового запису. Деталі замовлення ми надішлемо на пошту після оплати."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1827
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1823
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. We'll email you the order details."
 msgstr "Замовлення буде оформлено без облікового запису. Деталі замовлення ми надішлемо на вашу електронну пошту."

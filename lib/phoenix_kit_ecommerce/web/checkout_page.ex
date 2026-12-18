@@ -992,12 +992,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       create_guest_account: ticked?
     } = assigns
 
-    guest_account_outcome(mode, offered?, ticked?)
+    Shop.guest_account_outcome(mode, offered?, ticked?)
   end
-
-  defp guest_account_outcome(:always, _offered?, _ticked?), do: "confirm"
-  defp guest_account_outcome(_mode, true, true), do: "login_link"
-  defp guest_account_outcome(_mode, _offered?, _ticked?), do: "none"
 
   # The profile was created inside the conversion transaction, so an order
   # that came back carrying a profile uuid means it was saved and committed.
@@ -1803,7 +1799,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
             <div>
               <div class="font-semibold">{gettext("Checking out as a guest")}</div>
               <div class="text-sm">
-                <%= case guest_account_outcome(
+                <%= case Shop.guest_account_outcome(
                            @guest_account_mode,
                            @offer_guest_account,
                            @create_guest_account

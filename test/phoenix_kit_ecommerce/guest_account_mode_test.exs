@@ -42,6 +42,14 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
     assert Shop.guest_account_mode() == :opt_in
   end
 
+  test "guest_account_outcome/3 is the one decision" do
+    assert Shop.guest_account_outcome(:always, false, false) == "confirm"
+    assert Shop.guest_account_outcome(:always, true, true) == "confirm"
+    assert Shop.guest_account_outcome(:opt_in, true, true) == "login_link"
+    assert Shop.guest_account_outcome(:opt_in, true, false) == "none"
+    assert Shop.guest_account_outcome(:opt_in, false, true) == "none"
+  end
+
   describe "always" do
     test "creates an account and sends the confirmation email" do
       email = unique_email()
@@ -100,6 +108,32 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
         assert Enum.any?(mail.to, fn {_name, address} -> address == email end)
         refute (mail.html_body || "") =~ "/dashboard/orders"
       end
+    end
+
+    test "refuses an address that is no address" do
+      for email <- bad_addresses() ++ ["a@b.c\n"] do
+        assert {:error, %Ecto.Changeset{valid?: false}} = convert(email),
+               "#{inspect(String.slice(email, 0, 30))}"
+      end
+
+      assert account_mails() == []
+
+      assert [] =
+               Repo.all(
+                 from(o in PhoenixKitBilling.Order,
+                   where: fragment("?->>'email' = ?", o.billing_snapshot, "not an email")
+                 )
+               )
+    end
+
+    test "refuses a missing address" do
+      assert {:error, %Ecto.Changeset{valid?: false}} = convert("   ")
+    end
+
+    test "takes an address with plain spaces around it" do
+      email = unique_email()
+      assert {:ok, order} = convert("  " <> email <> " ")
+      assert is_nil(order.user_uuid)
     end
 
     test "leaves an existing confirmed account alone" do
@@ -188,21 +222,48 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert signed_in.uuid == user.uuid
     end
 
-    test "does not attach to an unconfirmed account somebody registered" do
+    test "does not attach to, or mail, an unconfirmed account somebody registered" do
       email = unique_email()
-
-      {:ok, squatter} =
-        Auth.register_user(%{
-          "email" => email,
-          "password" => "squatter-password-123",
-          "first_name" => "Squat"
-        })
+      squatter = unconfirmed_registered_user(email)
+      refute is_nil(squatter.hashed_password)
+      assert is_nil(Auth.get_user(squatter.uuid).confirmed_at)
+      flush_mails()
 
       assert {:ok, order} = convert(email, %{}, create_account: true)
 
       assert is_nil(order.user_uuid)
       assert PhoenixKitBilling.list_user_orders(squatter.uuid) == []
       assert Auth.get_user(squatter.uuid).first_name == "Squat"
+
+      # A link would confirm the account and sign its redeemer in: its owner
+      # knows the password, the owner of the address does not. The page reads
+      # as for any other address.
+      assert account_mails() == []
+      assert is_nil(Auth.get_user(squatter.uuid).confirmed_at)
+      assert order.metadata["guest_account_mail"] == "sent"
+    end
+
+    test "the buyer's own guest account, still unconfirmed, does get the link" do
+      email = unique_email()
+      {:ok, first} = convert(email, %{}, create_account: true)
+      assert is_nil(Auth.get_user(first.user_uuid).confirmed_at)
+      flush_mails()
+
+      assert {:ok, order} = convert(email, %{}, create_account: true)
+
+      assert order.user_uuid == first.user_uuid
+      assert order.metadata["guest_account_mail"] == "sent"
+      assert [_link] = account_mails()
+    end
+
+    test "refuses an address that is no address, as core does for the account" do
+      for email <- bad_addresses() do
+        assert {:error, %Ecto.Changeset{valid?: false}} =
+                 convert(email, %{}, create_account: true),
+               "#{inspect(String.slice(email, 0, 30))}"
+      end
+
+      assert account_mails() == []
     end
 
     test "records that the link went" do
@@ -308,6 +369,10 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
     assert mail.text_body =~ "/users/confirm/"
   end
 
+  defp bad_addresses do
+    ["not an email", "a@b.c\r\nBcc: x@y.z", String.duplicate("a", 5000) <> "@example.com"]
+  end
+
   defp opt_in!,
     do: Settings.update_setting_with_module("shop_guest_account_mode", "opt_in", "shop")
 
@@ -342,6 +407,23 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       })
 
     user |> Ecto.Changeset.change(confirmed_at: DateTime.utc_now(:second)) |> Repo.update!()
+  end
+
+  # Registered with a password by someone else and never confirmed. The first
+  # user of the sandbox is confirmed by core on registration, so a throwaway
+  # goes first and the confirmation is cleared in any case.
+  defp unconfirmed_registered_user(email) do
+    {:ok, _first} =
+      Auth.register_user(%{"email" => unique_email(), "password" => "first-user-pass-123"})
+
+    {:ok, user} =
+      Auth.register_user(%{
+        "email" => email,
+        "password" => "squatter-password-123",
+        "first_name" => "Squat"
+      })
+
+    user |> Ecto.Changeset.change(confirmed_at: nil) |> Repo.update!()
   end
 
   defp users_with_email(email),

@@ -17,6 +17,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.DataCase
   alias PhoenixKitEcommerce.PriceDisplay
+  alias PhoenixKitEcommerce.Shipments
   alias PhoenixKitEcommerce.Test.FakeOnlinePayment
   alias PhoenixKitEcommerce.Test.Repo
 
@@ -291,12 +292,39 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
       # No broadcast: billing has no topic of its own for this order.
       put_status!(order, "paid")
 
-      eventually(fn -> refute has_element?(view, "#awaiting-payment") end)
+      eventually(view, fn -> refute has_element?(view, "#awaiting-payment") end)
       assert render(view) =~ "Order Confirmed!"
     end
 
+    test "a poll reads the shipments only when the status moved", ctx do
+      poll_every(60_000, 900_000)
+      order = accountless_order!(ctx, "accountless-poll-session")
+
+      {:ok, view, _html} =
+        live(
+          guest_conn("accountless-poll-session"),
+          "/checkout/complete/#{order.uuid}?payment=success"
+        )
+
+      :erlang.trace_pattern({Shipments, :buyer_shipments, 1}, true, [:local])
+      :erlang.trace(view.pid, true, [:call, {:tracer, self()}])
+
+      on_exit(fn -> :erlang.trace_pattern({Shipments, :buyer_shipments, 1}, false, [:local]) end)
+
+      send(view.pid, :poll_order)
+      _ = :sys.get_state(view.pid)
+      refute_received {:trace, _pid, :call, {Shipments, :buyer_shipments, _}}
+
+      put_status!(order, "paid")
+      send(view.pid, :poll_order)
+      _ = :sys.get_state(view.pid)
+      assert_received {:trace, _pid, :call, {Shipments, :buyer_shipments, _}}
+    end
+
     test "the page of an order without an account stops looking, and says to reload", ctx do
-      poll_every(10, 50)
+      # The page asks again only when told to; the one poll it is sent finds
+      # the order still awaiting payment past its time and gives up.
+      poll_every(60_000, 0)
       order = accountless_order!(ctx, "accountless-waiting-session")
 
       {:ok, view, _html} =
@@ -305,11 +333,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
           "/checkout/complete/#{order.uuid}?payment=success"
         )
 
-      eventually(fn -> assert has_element?(view, "#payment-poll-expired") end)
+      send(view.pid, :poll_order)
+      _ = :sys.get_state(view.pid)
+
+      assert has_element?(view, "#payment-poll-expired")
       refute has_element?(view, "#payment-processing")
 
+      # Expired: no poll is scheduled any more, so a status change that
+      # nobody announced is not picked up. The view has handled everything it
+      # was sent by the time its state is read.
       put_status!(order, "paid")
-      Process.sleep(100)
+      _ = :sys.get_state(view.pid)
 
       assert has_element?(view, "#awaiting-payment")
     end
@@ -520,13 +554,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
     on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :order_page_poll) end)
   end
 
-  defp eventually(assertion, tries \\ 100) do
+  # Polls the assertion until it holds or five seconds have gone by, with a
+  # round trip to the view in between (no sleeping): the view's own poll timer
+  # is real time, and a round trip tells that the view has caught up.
+  defp eventually(view, assertion, deadline \\ nil) do
+    deadline = deadline || System.monotonic_time(:millisecond) + 5_000
     assertion.()
   rescue
     error in ExUnit.AssertionError ->
-      if tries > 1 do
-        Process.sleep(20)
-        eventually(assertion, tries - 1)
+      if System.monotonic_time(:millisecond) < deadline do
+        _ = :sys.get_state(view.pid)
+        eventually(view, assertion, deadline)
       else
         reraise error, __STACKTRACE__
       end

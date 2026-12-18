@@ -793,6 +793,21 @@ defmodule PhoenixKitEcommerce do
   end
 
   @doc """
+  What a guest checkout gives the buyer, the one decision the context and the
+  checkout page both follow: `"confirm"` (`:always`: an unconfirmed account and
+  the confirmation email), `"login_link"` (an account and one sign-in link:
+  `:opt_in`, the offer is made, `offered?`, and the buyer asked, `asked?`) or
+  `"none"` (the order is placed without an account).
+
+  `mode` is `guest_account_mode/0` and `offered?` is `guest_account_choice?/0`.
+  """
+  @spec guest_account_outcome(:always | :opt_in, boolean(), boolean()) ::
+          String.t()
+  def guest_account_outcome(:always, _offered?, _asked?), do: "confirm"
+  def guest_account_outcome(_mode, true, true), do: "login_link"
+  def guest_account_outcome(_mode, _offered?, _asked?), do: "none"
+
+  @doc """
   Whether a guest is offered an account at checkout: `guest_account_mode/0` is
   `:opt_in` and core's sign-in links (`magic_link_login_enabled`) are on. The
   account is reached through that link, so without it the offer is not made
@@ -6834,8 +6849,8 @@ defmodule PhoenixKitEcommerce do
            # `guest_checkout_account?/1`), nil on every logged-in path.
            guest_email = guest_checkout_email(cart, opts),
            # What the guest gets: an account with a confirmation email, an
-           # account with a sign-in link, or none (`guest_account_choice/2`).
-           guest_account = guest_account_choice(guest_email, opts),
+           # account with a sign-in link, or none (`guest_account_outcome/3`).
+           guest_account = guest_account_for(guest_email, opts),
            {:ok, user_uuid, cart} <- resolve_checkout_user(cart, opts, guest_account),
            :ok <- validate_billing_profile_owner(opts, user_uuid),
            # After the user is resolved and BEFORE the order is built: the
@@ -7881,8 +7896,30 @@ defmodule PhoenixKitEcommerce do
 
   # No account asked for under `opt_in`: the order belongs to no user. Billing
   # takes a guest order with the email on its snapshot, and the confirmation
-  # page recognises the placing session, not the account.
-  defp resolve_guest_checkout(cart, _opts, "none"), do: {:ok, nil, cart}
+  # page recognises the placing session, not the account. No account is made
+  # to check the typed address (`Auth.create_guest_user/1` does that for the
+  # other outcomes), so it is checked the same way here: it goes to the order
+  # emails and to billing, so a value with whitespace or line breaks in it
+  # must not get that far.
+  defp resolve_guest_checkout(cart, opts, "none") do
+    changeset =
+      {%{}, %{email: :string}}
+      |> Ecto.Changeset.cast(%{email: typed_guest_email(opts)}, [:email])
+      |> Ecto.Changeset.validate_required([:email])
+      |> Ecto.Changeset.validate_format(:email, ~r/\A[^\s\x00-\x1f]+@[^\s\x00-\x1f]+\z/)
+      |> Ecto.Changeset.validate_length(:email, max: 160)
+
+    if changeset.valid?, do: {:ok, nil, cart}, else: {:error, changeset}
+  end
+
+  # As typed, with only plain spaces taken off the ends: a line break or
+  # another control character stays and fails the format check.
+  defp typed_guest_email(opts) do
+    case Keyword.get(opts, :billing_data) do
+      %{"email" => email} when is_binary(email) -> String.trim(email, " ")
+      _ -> nil
+    end
+  end
 
   defp resolve_guest_checkout(cart, opts, guest_account) do
     billing_data = Keyword.get(opts, :billing_data)
@@ -7895,14 +7932,14 @@ defmodule PhoenixKitEcommerce do
   end
 
   # nil on every path but a guest's; see `guest_account_mode/0`.
-  defp guest_account_choice(nil, _opts), do: nil
+  defp guest_account_for(nil, _opts), do: nil
 
-  defp guest_account_choice(_guest_email, opts) do
-    cond do
-      guest_account_mode() == :always -> "confirm"
-      Keyword.get(opts, :create_account) == true and guest_account_choice?() -> "login_link"
-      true -> "none"
-    end
+  defp guest_account_for(_guest_email, opts) do
+    guest_account_outcome(
+      guest_account_mode(),
+      guest_account_choice?(),
+      Keyword.get(opts, :create_account) == true
+    )
   end
 
   defp put_guest_account(attrs, nil), do: attrs
@@ -8116,7 +8153,66 @@ defmodule PhoenixKitEcommerce do
   # account apart; a limit is honest to report, as core counts the address
   # before it looks the account up.
   defp send_guest_login_link(order, email, opts) when is_binary(email) do
+    if foreign_unconfirmed_account?(email),
+      do: "sent",
+      else: request_guest_login_link(order, email, opts)
+  rescue
+    error ->
+      Logger.error(
+        "[Shop] order #{order.order_number}: guest sign-in link failed: " <>
+          Exception.format(:error, error, __STACKTRACE__)
+      )
+
+      "refused"
+  catch
+    kind, value ->
+      Logger.error(
+        "[Shop] order #{order.order_number}: guest sign-in link failed: " <>
+          Exception.format(kind, value, __STACKTRACE__)
+      )
+
+      "refused"
+  end
+
+  defp send_guest_login_link(_order, _email, _opts), do: "refused"
+
+  # Core limits sign-in links per IP address as well as per email address and
+  # site-wide, and a link asked without an address skips the per-IP one. Said
+  # once per node: a caller that never passes `:ip_address` would otherwise
+  # log it for every order.
+  defp warn_without_ip(nil) do
+    key = {__MODULE__, :guest_login_link_without_ip}
+
+    if :persistent_term.get(key, false) != true do
+      :persistent_term.put(key, true)
+
+      Logger.warning(
+        "[Shop] a guest sign-in link was asked without the buyer's IP address " <>
+          "(`:ip_address` of `convert_cart_to_order/2`): core's per-IP limit does not apply to it"
+      )
+    end
+
+    :ok
+  end
+
+  defp warn_without_ip(_ip), do: :ok
+
+  # An unconfirmed account somebody REGISTERED (not one guest checkout made,
+  # `guest_checkout_account?/1`) is not given a link: redeeming it confirms the
+  # account and signs the visitor in, so the real owner of the address would
+  # confirm, and then use, an account whose password its creator knows. The
+  # outcome reads "sent", as for a service account, so the page cannot tell
+  # such an address apart; `always` refuses the checkout for it openly.
+  defp foreign_unconfirmed_account?(email) do
+    case Auth.get_user_by_email(email) do
+      %{confirmed_at: nil} = user -> not guest_checkout_account?(user)
+      _ -> false
+    end
+  end
+
+  defp request_guest_login_link(order, email, opts) do
     language = opts[:language]
+    warn_without_ip(opts[:ip_address])
 
     case MagicLink.request_magic_link(email, opts[:ip_address]) do
       {:ok, user, token, _request_id} ->
@@ -8154,25 +8250,7 @@ defmodule PhoenixKitEcommerce do
 
         "refused"
     end
-  rescue
-    error ->
-      Logger.error(
-        "[Shop] order #{order.order_number}: guest sign-in link failed: " <>
-          Exception.format(:error, error, __STACKTRACE__)
-      )
-
-      "refused"
-  catch
-    kind, value ->
-      Logger.error(
-        "[Shop] order #{order.order_number}: guest sign-in link failed: " <>
-          Exception.format(kind, value, __STACKTRACE__)
-      )
-
-      "refused"
   end
-
-  defp send_guest_login_link(_order, _email, _opts), do: "refused"
 
   # Send confirmation email to guest users.
   #

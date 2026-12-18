@@ -295,7 +295,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   end
 
   def handle_info(:poll_order, socket) do
-    socket = refresh_order(socket)
+    socket = poll_order(socket)
 
     cond do
       not socket.assigns.awaiting_payment ->
@@ -312,6 +312,19 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   end
 
   def handle_info(message, socket), do: Helpers.ignore_message(message, socket)
+
+  # The poll runs every few seconds for a quarter of an hour: the order's own
+  # row is read each time, but the shipments (a second query) only when its
+  # status moved, which is when they can have changed for this page.
+  defp poll_order(socket) do
+    case Billing.get_order_by_uuid(socket.assigns.order.uuid) do
+      %{status: status} = order when status == socket.assigns.order.status ->
+        socket |> assign(:order, order) |> assign_awaiting(order)
+
+      _moved_or_gone ->
+        refresh_order(socket)
+    end
+  end
 
   defp refresh_order(socket) do
     case Billing.get_order_by_uuid(socket.assigns.order.uuid) do
