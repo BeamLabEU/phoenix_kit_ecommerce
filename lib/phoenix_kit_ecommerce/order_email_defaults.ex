@@ -399,32 +399,53 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
   end
 
   # A line stored before `"method_name"` has only its name, "Shipping:
-  # <method>" in the buyer's language: the method's name is read from the
-  # method it names, else that label is taken off the stored name.
+  # <method>" in the buyer's language: the label is taken off it. The name of
+  # the method it came from is read only when there is no label to take off
+  # (a name stored some other way): the line's own name wins over a rename, so
+  # the table row and the delivery line cannot give two names, and the
+  # common case costs no query.
   defp method_name(%{"method_name" => name}, _order) when is_binary(name) and name != "",
     do: name
 
   defp method_name(line, order) do
-    case Shop.get_shipping_method(order.metadata["shipping_method_uuid"]) do
-      %{name: name} when is_binary(name) and name != "" -> name
-      _deleted_or_none -> strip_shipping_label(line["name"] || "", order)
+    stored = line["name"] || ""
+
+    case strip_shipping_label(stored, order) do
+      ^stored -> current_method_name(order) || stored
+      stripped -> stripped
     end
   end
 
+  defp current_method_name(order) do
+    case Shop.get_shipping_method(order.metadata["shipping_method_uuid"]) do
+      %{name: name} when is_binary(name) and name != "" -> name
+      _deleted_or_none -> nil
+    end
+  end
+
+  # The label may be in the order's language, the email's, or (a line stored
+  # in a language the order was not later read in) any this module speaks.
   defp strip_shipping_label(name, order) do
     [order.metadata["checkout_language"], Gettext.get_locale(PhoenixKitEcommerce.Gettext)]
+    |> Kernel.++(Gettext.known_locales(PhoenixKitEcommerce.Gettext))
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
-    |> Enum.map(&shipping_label_parts/1)
-    |> Enum.find_value(name, fn {prefix, suffix} ->
-      if String.starts_with?(name, prefix) and String.ends_with?(name, suffix) and
-           byte_size(name) > byte_size(prefix) + byte_size(suffix) do
-        binary_part(
-          name,
-          byte_size(prefix),
-          byte_size(name) - byte_size(prefix) - byte_size(suffix)
-        )
-      end
-    end)
+    |> Enum.map(&base_locale/1)
+    |> Enum.uniq()
+    |> Enum.find_value(name, &strip_label(name, shipping_label_parts(&1)))
+  end
+
+  defp strip_label(name, {prefix, suffix}) do
+    with true <- String.starts_with?(name, prefix),
+         true <- String.ends_with?(name, suffix),
+         true <- byte_size(name) > byte_size(prefix) + byte_size(suffix) do
+      binary_part(
+        name,
+        byte_size(prefix),
+        byte_size(name) - byte_size(prefix) - byte_size(suffix)
+      )
+    else
+      _no_label -> nil
+    end
   end
 
   # What the conversion wraps the method's name in, in `language`.
@@ -432,8 +453,8 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
     marker = "\u0000"
 
     label =
-      Gettext.with_locale(PhoenixKitEcommerce.Gettext, base_locale(language), fn ->
-        gettext("Shipping: %{method}", method: marker)
+      Gettext.with_locale(PhoenixKitEcommerce.Gettext, language, fn ->
+        Shop.shipping_line_name(marker)
       end)
 
     case String.split(label, marker, parts: 2) do

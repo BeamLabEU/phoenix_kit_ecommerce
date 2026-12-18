@@ -609,10 +609,13 @@ to the shop.
   a shipment that is no longer `Shipments.shipped?/1` or not the order's; one already `delivered` when it goes gets the "has been delivered" subject and intro (`{{shipment_delivered}}`), the same kind and mark.
 - **Delivery line.** `{{delivery}}` follows the templates' own "Delivery:"
   label, so it starts with the bare method name: `"method_name"` on the
-  shipping line; for a line stored before it, the name of the method in
-  `metadata["shipping_method_uuid"]`, else the stored "Shipping: <method>"
+  shipping line; for a line stored before it, the stored "Shipping: <method>"
   name with that label taken off (as rendered in the order's
-  `checkout_language`, then in the email's). Then comes a carrier's
+  `checkout_language`, then in the email's, then in any language the module
+  speaks; `Shop.shipping_line_name/1` is the one place the label is made),
+  so a method renamed since still reads as it was sold; the name of the
+  method in `metadata["shipping_method_uuid"]` is read only when the stored
+  name carries no label. Then comes a carrier's
   `destination_label`; otherwise the billing address, or the method's
   description when the order has no address (a street, postal code or city;
   the country alone is none). A line flagged `"pickup"` (written by the pickup
@@ -622,7 +625,11 @@ to the shop.
   delivery line is left off the order table's shipping row, so it is said
   once, and `{{delivery}}` is the variable every default template carries
   (the shipped email has no table). An order that skipped shipping shows the
-  billing address alone.
+  billing address alone. **Host templates:** a stored `shop_order_*` template
+  that omits `{{delivery}}` no longer shows the description of a pickup or of
+  an address-less order (it left the table row), and `{{billing_address}}` is
+  empty for a snapshot that holds only a country, so a custom "Address:" label
+  prints bare. Check them when upgrading.
 - **Settings**, through `OrderEmails`: `shop_order_emails_to_buyer` (default on,
   a read error counts as off), `shop_order_email_shipped` (the shipped email
   alone; default on like the other buyer emails, a read error counts as off), `shop_order_email_recipients` (addresses; none

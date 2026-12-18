@@ -446,7 +446,7 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
       assert occurrences(body, "Collect at the desk") == 1
     end
 
-    test "a line stored before method_name takes the name of the method it names",
+    test "a line stored before method_name, with no label to take off, takes the name of the method it names",
          %{user: user} do
       {:ok, method} =
         Shop.create_shipping_method(%{
@@ -457,6 +457,7 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
 
       order =
         order(user, %{
+          "line_items" => [@vase, %{@post | "name" => "Legacy shipping"}],
           "metadata" => %{
             "source" => "shop_checkout",
             "checkout_language" => "en",
@@ -467,8 +468,86 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
       for kind <- ~w(buyer_placed buyer_paid) do
         body = delivered(kind, order).text_body
         assert body =~ "Delivery: #{method.name} — Pikk 1"
-        refute body =~ "Delivery: Shipping:"
+        refute body =~ "Delivery: Legacy shipping"
       end
+    end
+
+    test "a line stored before method_name keeps its name when the method is renamed",
+         %{user: user} do
+      {:ok, method} =
+        Shop.create_shipping_method(%{
+          "name" => "Post",
+          "price" => Decimal.new("5.00"),
+          "active" => true
+        })
+
+      {:ok, _renamed} = Shop.update_shipping_method(method, %{"name" => "Parcel Express"})
+
+      order =
+        order(user, %{
+          "metadata" => %{
+            "source" => "shop_checkout",
+            "checkout_language" => "en",
+            "shipping_method_uuid" => method.uuid
+          }
+        })
+
+      body = delivered("buyer_placed", order).text_body
+
+      # The table row and the delivery line say the same name.
+      assert body =~ "Shipping: Post"
+      assert body =~ "Delivery: Post — Pikk 1"
+      refute body =~ "Parcel Express"
+    end
+
+    test "a label stored in another language is taken off, whatever the order's language",
+         %{user: user} do
+      SearchFixtures.enable_languages!(["en", "uk", "de", "fr"])
+
+      for {stored, language} <- [
+            {"Доставка: Post", "en"},
+            {"Versand: Post", "en"},
+            {"Livraison : Post", "uk"},
+            {"Versand: Post", "de"}
+          ] do
+        order =
+          order(user, %{
+            "line_items" => [@vase, %{@post | "name" => stored}],
+            "metadata" => %{
+              "source" => "shop_checkout",
+              "checkout_language" => language,
+              "shipping_method_uuid" => Ecto.UUID.generate()
+            }
+          })
+
+        body = delivered("buyer_paid", order).text_body
+
+        assert body =~ ~r/[[:alpha:]]+ ?: Post — Pikk 1/u, "#{stored} (order in #{language})"
+        refute body =~ ~r/: (Доставка|Versand|Livraison) ?: /u
+      end
+    end
+
+    test "a carrier's place goes on the delivery line, and the description stays on the table row",
+         %{user: user} do
+      line =
+        Map.merge(@post, %{
+          "method_name" => "Post",
+          "destination_label" => "Locker 5, Tallinn",
+          "description" => "Arrives in two days"
+        })
+
+      order = order(user, %{"line_items" => [@vase, line]})
+
+      for body <- [delivered("buyer_placed", order).text_body] do
+        assert body =~ "Delivery: Post — Locker 5, Tallinn"
+        refute body =~ "Locker 5, Tallinn — Arrives"
+        assert occurrences(body, "Arrives in two days") == 1
+        refute body =~ "Pikk 1"
+      end
+
+      html = delivered("buyer_paid", order).html_body
+      assert occurrences(html, "Arrives in two days") == 1
+      assert html =~ "Locker 5, Tallinn"
     end
 
     test "a line stored before method_name, its method deleted, loses its label",

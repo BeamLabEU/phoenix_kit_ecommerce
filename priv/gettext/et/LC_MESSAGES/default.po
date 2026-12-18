@@ -7552,8 +7552,7 @@ msgstr "Määra igale väärtusele protsendimuutus (0 tähendab muutuseta)"
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Määra igale väärtusele hinnamuutus (0 tähendab muutuseta)"
 
-#: lib/phoenix_kit_ecommerce.ex:7449
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:436
+#: lib/phoenix_kit_ecommerce.ex:7489
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Tarne: %{method}"
@@ -8214,7 +8213,7 @@ msgstr "E-post: {{customer_email}}"
 msgid "Hello {{customer_name}},"
 msgstr "Tere, {{customer_name}}!"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:513
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:534
 #, elixir-autogen, elixir-format
 msgid "New order for the shop"
 msgstr "Uus tellimus poele"
@@ -8235,7 +8234,7 @@ msgstr "Ei ole e-posti aadress: %{addresses}"
 msgid "Open the order: {{admin_order_url}}"
 msgstr "Ava tellimus: {{admin_order_url}}"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:503
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:524
 #, elixir-autogen, elixir-format
 msgid "Order confirmation"
 msgstr "Tellimuse kinnitus"
@@ -8245,7 +8244,7 @@ msgstr "Tellimuse kinnitus"
 msgid "Order emails"
 msgstr "Tellimuste e-kirjad"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:508
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:529
 #, elixir-autogen, elixir-format
 msgid "Order paid"
 msgstr "Tellimus makstud"
@@ -8271,17 +8270,17 @@ msgstr "Salvesta aadressid"
 msgid "Sent automatically, whatever each user's notification preferences say. The templates can be previewed and overridden like the other emails."
 msgstr "Saadetakse automaatselt, sõltumata kasutajate teavituste eelistustest. Malle saab eelvaadata ja asendada nagu teisi e-kirju."
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:509
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:530
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer when an order becomes paid."
 msgstr "Saadetakse ostjale, kui tellimus saab makstuks."
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:504
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:525
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer when an order is placed, unless it awaits online payment."
 msgstr "Saadetakse ostjale tellimuse esitamisel, välja arvatud siis, kui see ootab veebimakset."
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:514
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:535
 #, elixir-autogen, elixir-format
 msgid "Sent to the shop's order email addresses when an order is placed, or paid if it waited for online payment."
 msgstr "Saadetakse poe tellimuste e-posti aadressidele tellimuse esitamisel või, kui see ootas veebimakset, selle laekumisel."
@@ -9063,12 +9062,12 @@ msgstr "Jälgimisnumber: {{tracking_number}}"
 msgid "Track your parcel: {{tracking_url}}"
 msgstr "Jälgi oma pakki: {{tracking_url}}"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:520
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:541
 #, elixir-autogen, elixir-format
 msgid "Order shipped"
 msgstr "Tellimus saadetud"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:521
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:542
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer once per shipment, when the carrier reports the parcel on its way, with the tracking number and link."
 msgstr "Saadetakse ostjale üks kord iga saadetise kohta, kui vedaja teatab, et pakk on teel, koos jälgimisnumbri ja lingiga."
