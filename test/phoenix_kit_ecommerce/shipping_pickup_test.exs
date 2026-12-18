@@ -64,6 +64,28 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
 
       refute ShippingMethod.pickup?(carrier)
     end
+
+    test "the flag is dropped on write for a method priced by a carrier" do
+      changeset =
+        ShippingMethod.changeset(%ShippingMethod{}, %{
+          "name" => "Carrier",
+          "price" => "0",
+          "pickup" => "true",
+          "metadata" => %{
+            "note" => "kept",
+            "shipping_provider" => %{"provider" => "stub"}
+          }
+        })
+
+      metadata = Ecto.Changeset.get_field(changeset, :metadata)
+      refute Map.has_key?(metadata, "pickup")
+      assert metadata["note"] == "kept"
+
+      fixed =
+        ShippingMethod.changeset(%ShippingMethod{}, %{"name" => "Fixed", "pickup" => "true"})
+
+      assert Ecto.Changeset.get_field(fixed, :metadata)["pickup"] == true
+    end
   end
 
   describe "cart_requires_billing_address?/1" do

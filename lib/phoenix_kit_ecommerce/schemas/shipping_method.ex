@@ -121,6 +121,7 @@ defmodule PhoenixKitEcommerce.ShippingMethod do
     |> put_flag(@pay_on_delivery_key, pay_on_delivery)
     |> put_flag(@pickup_key, pickup)
     |> put_shipping_provider(shipping_provider, opts)
+    |> drop_pickup_when_calculated()
     |> zero_pay_on_delivery_price()
     |> validate_required(@required_fields)
     |> validate_length(:name, max: 255)
@@ -471,6 +472,17 @@ defmodule PhoenixKitEcommerce.ShippingMethod do
           add_error(acc, :shipping_provider, message, opts)
         end)
     end
+  end
+
+  # A carrier prices the method, so there is no place to collect from:
+  # `pickup?/1` ignores the flag, and it is dropped on write so it does not
+  # come back, ticked, if the method is made fixed again.
+  defp drop_pickup_when_calculated(changeset) do
+    metadata = get_field(changeset, :metadata) || %{}
+
+    if Map.has_key?(metadata, @pickup_key) and MethodConfig.calculated?(%{metadata: metadata}),
+      do: put_change(changeset, :metadata, Map.delete(metadata, @pickup_key)),
+      else: changeset
   end
 
   # Forced rather than validated: the shop charges nothing for a
