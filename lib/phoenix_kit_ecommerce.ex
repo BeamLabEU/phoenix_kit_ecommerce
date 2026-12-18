@@ -7478,8 +7478,6 @@ defmodule PhoenixKitEcommerce do
     product_items ++ shipping_item
   end
 
-  # What the carrier promised and where it goes, for a calculated method
-  # only: an ordinary method's line stays as it always was.
   @doc false
   # The name of a shipping line, "Shipping: <method>", in the process locale.
   # The one place the label is made: `OrderEmailDefaults` takes it off a line
@@ -7488,6 +7486,8 @@ defmodule PhoenixKitEcommerce do
   def shipping_line_name(method_name),
     do: gettext("Shipping: %{method}", method: method_name)
 
+  # What the carrier promised and where it goes, for a calculated method
+  # only: an ordinary method's line stays as it always was.
   defp shipping_line_details(%Cart{shipping_method: method} = cart) do
     if ShippingMethod.calculated?(method) do
       %{

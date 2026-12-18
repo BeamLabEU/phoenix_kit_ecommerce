@@ -538,12 +538,11 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
 
       order = order(user, %{"line_items" => [@vase, line]})
 
-      for body <- [delivered("buyer_placed", order).text_body] do
-        assert body =~ "Delivery: Post — Locker 5, Tallinn"
-        refute body =~ "Locker 5, Tallinn — Arrives"
-        assert occurrences(body, "Arrives in two days") == 1
-        refute body =~ "Pikk 1"
-      end
+      body = delivered("buyer_placed", order).text_body
+      assert body =~ "Delivery: Post — Locker 5, Tallinn"
+      refute body =~ "Locker 5, Tallinn — Arrives"
+      assert occurrences(body, "Arrives in two days") == 1
+      refute body =~ "Pikk 1"
 
       html = delivered("buyer_paid", order).html_body
       assert occurrences(html, "Arrives in two days") == 1

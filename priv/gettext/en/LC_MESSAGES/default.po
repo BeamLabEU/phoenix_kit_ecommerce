@@ -7553,7 +7553,7 @@ msgstr ""
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce.ex:7489
+#: lib/phoenix_kit_ecommerce.ex:7487
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr ""
