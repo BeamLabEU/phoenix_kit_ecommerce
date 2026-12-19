@@ -11,6 +11,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Errors
+  alias PhoenixKitEcommerce.GuestAccountClaim
   alias PhoenixKitEcommerce.NamePrefix
   alias PhoenixKitEcommerce.OnlinePayment
   alias PhoenixKitEcommerce.Policy
@@ -57,7 +58,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
 
   defp handle_order_access(socket, order, user, shop_session_id, payment_hint) do
     if has_order_access?(order, user, shop_session_id) do
-      order = follow_order(socket, order)
+      {socket, order} = follow_order(assign(socket, :poll_expired, false), order)
 
       {:ok,
        socket
@@ -77,13 +78,35 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   # shop. The topic is only known once the order is, so the order is read again
   # after subscribing: a payment recorded in between would otherwise be missed
   # and the page would wait for a message that is gone.
+  #
+  # An order with no account has no topic of its own (billing broadcasts it on
+  # the user topic with an empty suffix, shared by every such order), so its
+  # page reads the order again every few seconds while it awaits payment, for
+  # a while (`:order_page_poll`, default every 5 s for 15 minutes); then it
+  # asks the buyer to reload.
+  defp follow_order(socket, %{user_uuid: nil} = order) do
+    if connected?(socket) and OnlinePayment.awaiting?(order) do
+      {every_ms, for_ms} = poll_config()
+      Process.send_after(self(), :poll_order, every_ms)
+      assign(socket, :poll_until, System.monotonic_time(:millisecond) + for_ms)
+    else
+      socket
+    end
+    |> then(&{&1, order})
+  end
+
   defp follow_order(socket, order) do
     if connected?(socket) do
       Billing.Events.subscribe_user_orders(order.user_uuid)
-      Billing.get_order_by_uuid(order.uuid) || order
+      {socket, Billing.get_order_by_uuid(order.uuid) || order}
     else
-      order
+      {socket, order}
     end
+  end
+
+  defp poll_config do
+    config = Application.get_env(:phoenix_kit_ecommerce, :order_page_poll, [])
+    {Keyword.get(config, :every_ms, 5_000), Keyword.get(config, :for_ms, 15 * 60_000)}
   end
 
   # Who may read an order confirmation — including its billing snapshot
@@ -165,6 +188,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
     |> assign(:currency, currency)
     |> assign(:billing_profile, billing_profile)
     |> assign(:is_guest_order, is_guest_order)
+    |> assign(:guest_account_notice, is_guest_order && guest_account_notice(order))
+    |> assign(:guest_link_refused?, order.metadata["guest_account_mail"] == "refused")
     |> assign(:order_email, order_email)
     |> assign(:authenticated, authenticated)
     |> assign_shipments(order)
@@ -188,17 +213,29 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   defp live_billing_profile(%{billing_profile_uuid: nil}), do: nil
   defp live_billing_profile(%{billing_profile_uuid: uuid}), do: Billing.get_billing_profile(uuid)
 
+  # The address shown is the one the buyer typed (the snapshot's), whatever
+  # account the order belongs to: an account's own spelling of it would tell
+  # a guest's earlier account apart from somebody else's.
   defp check_guest_order(%{user_uuid: nil} = order) do
-    email = get_in(order.billing_snapshot, ["email"])
+    email = snapshot_email(order)
     {not is_nil(email), email}
   end
 
-  defp check_guest_order(%{user_uuid: user_uuid}) do
+  defp check_guest_order(%{user_uuid: user_uuid} = order) do
     case Auth.get_user(user_uuid) do
-      %{confirmed_at: nil, email: email} -> {true, email}
+      %{confirmed_at: nil, email: email} -> {true, snapshot_email(order) || email}
       _ -> {false, nil}
     end
   end
+
+  defp snapshot_email(order), do: get_in(order.billing_snapshot || %{}, ["email"])
+
+  # The email the conversion sent a guest, from the order's `guest_account`
+  # stamp: none at all, a sign-in link, or (an order from before the stamp,
+  # and `shop_guest_account_mode: "always"`) the account confirmation.
+  defp guest_account_notice(%{metadata: %{"guest_account" => "none"}}), do: nil
+  defp guest_account_notice(%{metadata: %{"guest_account" => "login_link"}}), do: :login_link
+  defp guest_account_notice(_order), do: :confirm
 
   defp redirect_with_error(socket, message) do
     socket
@@ -257,7 +294,37 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
     {:noreply, refresh_order(socket)}
   end
 
+  def handle_info(:poll_order, socket) do
+    socket = poll_order(socket)
+
+    cond do
+      not socket.assigns.awaiting_payment ->
+        {:noreply, socket}
+
+      System.monotonic_time(:millisecond) >= socket.assigns.poll_until ->
+        {:noreply, assign(socket, :poll_expired, true)}
+
+      true ->
+        {every_ms, _for_ms} = poll_config()
+        Process.send_after(self(), :poll_order, every_ms)
+        {:noreply, socket}
+    end
+  end
+
   def handle_info(message, socket), do: Helpers.ignore_message(message, socket)
+
+  # The poll runs every few seconds for a quarter of an hour: the order's own
+  # row is read each time, but the shipments (a second query) only when its
+  # status moved, which is when they can have changed for this page.
+  defp poll_order(socket) do
+    case Billing.get_order_by_uuid(socket.assigns.order.uuid) do
+      %{status: status} = order when status == socket.assigns.order.status ->
+        socket |> assign(:order, order) |> assign_awaiting(order)
+
+      _moved_or_gone ->
+        refresh_order(socket)
+    end
+  end
 
   defp refresh_order(socket) do
     case Billing.get_order_by_uuid(socket.assigns.order.uuid) do
@@ -281,9 +348,22 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
               <.icon name="hero-credit-card" class="w-12 h-12 text-warning" />
             </div>
             <h1 class="text-3xl font-bold mb-2">{gettext("Awaiting payment")}</h1>
-            <p :if={@payment_hint == "success"} id="payment-processing" class="text-base-content/60">
+            <p
+              :if={@payment_hint == "success" and not @poll_expired}
+              id="payment-processing"
+              class="text-base-content/60"
+            >
               {gettext(
                 "Thank you! Your payment is being processed. This page updates as soon as it is confirmed."
+              )}
+            </p>
+            <p
+              :if={@payment_hint == "success" and @poll_expired}
+              id="payment-poll-expired"
+              class="text-base-content/60"
+            >
+              {gettext(
+                "Thank you! Your payment is still being processed. Reload this page to see whether it has been confirmed."
               )}
             </p>
             <p :if={@payment_hint != "success"} class="text-base-content/60">
@@ -331,9 +411,75 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
           <% end %>
         <% end %>
 
+        <%!-- Guest account link: refused by a limit or the mail server --%>
+        <%= if @guest_account_notice == :login_link and @guest_link_refused? do %>
+          <div id="guest-account-notice" class="card bg-warning/10 border border-warning mb-6">
+            <div class="card-body">
+              <div class="flex items-start gap-4">
+                <.icon name="hero-exclamation-triangle" class="w-8 h-8 text-warning flex-shrink-0" />
+                <div>
+                  <h3 class="font-semibold text-lg">
+                    {gettext("We couldn't send the account link")}
+                  </h3>
+                  <p class="text-sm mt-1">
+                    {gettext("Your order is placed, without an account.")}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
+        <%!-- Guest account link sent --%>
+        <%= if @guest_account_notice == :login_link and not @guest_link_refused? do %>
+          <div id="guest-account-notice" class="card bg-info/10 border border-info mb-6">
+            <div class="card-body">
+              <div class="flex items-start gap-4">
+                <.icon name="hero-envelope" class="w-8 h-8 text-info flex-shrink-0" />
+                <div>
+                  <h3 class="font-semibold text-lg">{gettext("Check your inbox")}</h3>
+                  <p class="text-sm mt-1">
+                    {gettext("We've sent a link to")}
+                    <strong>{@order_email}</strong>.
+                  </p>
+                  <p class="text-sm mt-3 text-base-content/80">
+                    {gettext("Click it to create your account, add this order to it and sign in.")}
+                  </p>
+                  <p class="text-xs text-base-content/50 mt-3">
+                    {ngettext(
+                      "The link works for %{count} minute. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder.",
+                      "The link works for %{count} minutes. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder.",
+                      GuestAccountClaim.lifetime_minutes()
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
+        <%!-- Confirmation email held back by core's limit --%>
+        <%= if @guest_account_notice == :confirm and @guest_link_refused? do %>
+          <div id="guest-account-notice" class="card bg-warning/10 border border-warning mb-6">
+            <div class="card-body">
+              <div class="flex items-start gap-4">
+                <.icon name="hero-exclamation-triangle" class="w-8 h-8 text-warning flex-shrink-0" />
+                <div>
+                  <h3 class="font-semibold text-lg">
+                    {gettext("We couldn't send the confirmation email")}
+                  </h3>
+                  <p class="text-sm mt-1">
+                    {gettext("Your order is placed. You can ask for a new confirmation email in a few minutes.")}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
         <%!-- Guest Order Email Confirmation Reminder --%>
-        <%= if @is_guest_order do %>
-          <div class="card bg-info/10 border border-info mb-6">
+        <%= if @guest_account_notice == :confirm and not @guest_link_refused? do %>
+          <div id="guest-account-notice" class="card bg-info/10 border border-info mb-6">
             <div class="card-body">
               <div class="flex items-start gap-4">
                 <.icon name="hero-envelope" class="w-8 h-8 text-info flex-shrink-0" />

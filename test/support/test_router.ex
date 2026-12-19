@@ -71,6 +71,18 @@ defmodule PhoenixKitEcommerce.Test.Router do
 
     get("/checkout/claim/:token", PhoenixKitEcommerce.Web.ClaimController, :show)
     post("/checkout/claim/:token", PhoenixKitEcommerce.Web.ClaimController, :create)
+
+    get(
+      "/checkout/account/:order_uuid/:token",
+      PhoenixKitEcommerce.Web.OrderAccountController,
+      :show
+    )
+
+    post(
+      "/checkout/account/:order_uuid/:token",
+      PhoenixKitEcommerce.Web.OrderAccountController,
+      :create
+    )
   end
 
   # The label route, the way `Web.Routes.generate/1` emits it: outside the
