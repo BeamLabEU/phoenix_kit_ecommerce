@@ -7446,7 +7446,9 @@ defmodule PhoenixKitEcommerce do
           %{
             # Stored line text is resolved in the locale of the process
             # converting the cart - the buyer's - like the description below.
-            "name" => gettext("Shipping: %{method}", method: cart.shipping_method.name),
+            "name" => shipping_line_name(cart.shipping_method.name),
+            # The method alone, for text that has its own "Shipping" label.
+            "method_name" => cart.shipping_method.name,
             "description" => shipping_line_description(cart.shipping_method, pay_on_delivery?),
             "quantity" => 1,
             "unit_price" => Decimal.to_string(cart.shipping_amount || Decimal.new(0)),
@@ -7461,8 +7463,10 @@ defmodule PhoenixKitEcommerce do
             # buyer pays the carrier on delivery. The shop's confirmation and
             # order pages read the flag. Billing does not: its HTML emails
             # and invoice/receipt pages show the explaining description next
-            # to the 0.00, its plain-text email part prints no description,
-            # and its admin order edit rebuilds lines without this key.
+            # to the 0.00, and its plain-text email part prints no description.
+            # Its admin order edit keeps a line's stored keys (billing 0.31),
+            # so this one, `"method_name"` and a pickup's `"pickup"` survive
+            # an edit; an older billing rebuilt lines without them.
             "pay_on_delivery" => pay_on_delivery?
           }
           |> Map.merge(shipping_line_details(cart))
@@ -7473,6 +7477,14 @@ defmodule PhoenixKitEcommerce do
 
     product_items ++ shipping_item
   end
+
+  @doc false
+  # The name of a shipping line, "Shipping: <method>", in the process locale.
+  # The one place the label is made: `OrderEmailDefaults` takes it off a line
+  # stored before `"method_name"` by making it again in another locale.
+  @spec shipping_line_name(String.t()) :: String.t()
+  def shipping_line_name(method_name),
+    do: gettext("Shipping: %{method}", method: method_name)
 
   # What the carrier promised and where it goes, for a calculated method
   # only: an ordinary method's line stays as it always was.

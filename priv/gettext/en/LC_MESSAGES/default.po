@@ -456,7 +456,7 @@ msgstr "CSV Import Filters"
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:807
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:920
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:546
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1250
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1259
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:635
 #: lib/phoenix_kit_ecommerce/web/options_settings.ex:669
 #: lib/phoenix_kit_ecommerce/web/product_detail.ex:652
@@ -863,7 +863,7 @@ msgstr "Delivered"
 
 #: lib/phoenix_kit_ecommerce/shipping/providers/fixed.ex:25
 #: lib/phoenix_kit_ecommerce/shipping/providers/table.ex:44
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1732
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1741
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:87
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:127
 #, elixir-autogen, elixir-format
@@ -914,7 +914,7 @@ msgstr "Digital Product"
 msgid "Digital Products"
 msgstr "Digital Products"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:319
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:325
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:846
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:493
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2606
@@ -2301,7 +2301,7 @@ msgstr "Storefront Filters"
 msgid "Storefront filter updated"
 msgstr "Storefront filter updated"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:316
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:322
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:480
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:81
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:100
@@ -2319,7 +2319,7 @@ msgstr "Supported formats: Shopify, Prom.ua (auto-detected from file headers)"
 msgid "Tags:"
 msgstr "Tags:"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:317
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:323
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:853
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:486
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2599
@@ -2378,7 +2378,7 @@ msgstr "Title"
 msgid "Title:"
 msgstr "Title:"
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:320
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:326
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:861
 #: lib/phoenix_kit_ecommerce/web/carts.ex:158
 #: lib/phoenix_kit_ecommerce/web/carts.ex:177
@@ -3342,8 +3342,8 @@ msgid "Already in cart:"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/catalog_sidebar.ex:326
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1599
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1692
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1608
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1701
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2135
 #, elixir-autogen, elixir-format
 msgid "Apply"
@@ -3421,7 +3421,7 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:837
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2297
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2590
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1742
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1751
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:109
 #: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:289
 #, elixir-autogen, elixir-format
@@ -4002,7 +4002,7 @@ msgstr "Billing"
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2245
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2280
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:387
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1359
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1368
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2516
 #, elixir-autogen, elixir-format
 msgid "Change"
@@ -4073,7 +4073,7 @@ msgstr "Failed to create order. Please try again."
 msgid "Insufficient stock (only %{count} available).\nPlease reduce quantity."
 msgstr "Insufficient stock (only %{count} available).\nPlease reduce quantity."
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:369
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:375
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:885
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:507
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2635
@@ -6135,8 +6135,8 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:809
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:922
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1598
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1691
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1607
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1700
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:637
 #: lib/phoenix_kit_ecommerce/web/options_settings.ex:671
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:2080
@@ -6201,12 +6201,12 @@ msgstr ""
 msgid "Carrier rates, paid on delivery"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:305
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:311
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:835
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:453
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2295
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2588
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1740
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1749
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:106
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:82
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:161
@@ -6220,7 +6220,7 @@ msgstr ""
 msgid "Paid on delivery at carrier rates"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:371
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:377
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:893
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:513
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2641
@@ -6295,12 +6295,12 @@ msgid "Address"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:531
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1665
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1674
 #, elixir-autogen, elixir-format
 msgid "Apartment"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1776
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1785
 #, elixir-autogen, elixir-format
 msgid "Calculate the delivery price"
 msgstr ""
@@ -6310,7 +6310,7 @@ msgstr ""
 msgid "Calculated for your address"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1716
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1725
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:116
 #, elixir-autogen, elixir-format
 msgid "Calculating the delivery price..."
@@ -6322,7 +6322,7 @@ msgid "Cash-on-delivery fee %{fee}, paid by the recipient to the carrier"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:407
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1447
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1456
 #, elixir-autogen, elixir-format
 msgid "Change city"
 msgstr ""
@@ -6345,9 +6345,9 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:421
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:502
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:525
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1382
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1568
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1622
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1391
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1577
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1631
 #, elixir-autogen, elixir-format
 msgid "City"
 msgstr ""
@@ -6370,7 +6370,7 @@ msgid "Default parcel updated"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:376
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1349
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1358
 #: lib/phoenix_kit_ecommerce/web/shipping_city.ex:290
 #, elixir-autogen, elixir-format
 msgid "Deliver to"
@@ -6401,14 +6401,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2463
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1321
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1330
 #, elixir-autogen, elixir-format
 msgid "Delivery options are temporarily unavailable. Please try again in a moment."
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:461
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1472
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1583
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1481
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1592
 #, elixir-autogen, elixir-format
 msgid "Delivery point"
 msgstr ""
@@ -6450,7 +6450,7 @@ msgid "Height (mm)"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:530
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1651
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1660
 #, elixir-autogen, elixir-format
 msgid "House"
 msgstr ""
@@ -6476,7 +6476,7 @@ msgid "Loading the carrier's services"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:469
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1489
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1498
 #, elixir-autogen, elixir-format
 msgid "Loading the list..."
 msgstr ""
@@ -6512,7 +6512,7 @@ msgid "Must be at most %{max}"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:472
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1515
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1524
 #, elixir-autogen, elixir-format
 msgid "No delivery points found for this search."
 msgstr ""
@@ -6523,7 +6523,7 @@ msgid "No rounding"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/shipping/cart_quote.ex:530
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1799
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1808
 #, elixir-autogen, elixir-format
 msgid "No. %{number}"
 msgstr ""
@@ -6546,7 +6546,7 @@ msgid "Nothing found."
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:431
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1403
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1412
 #, elixir-autogen, elixir-format
 msgid "Nothing found. Check the spelling and try again."
 msgstr ""
@@ -6557,13 +6557,13 @@ msgid "One band per line: up to kg, price. For example: 0,5 90"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:489
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1543
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1552
 #: lib/phoenix_kit_ecommerce/web/components/shipping_provider_card.ex:413
 #, elixir-autogen, elixir-format
 msgid "Only the first %{count} points are shown. Narrow the search to see others."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1736
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1745
 #, elixir-autogen, elixir-format
 msgid "Paid to the carrier on delivery ≈ %{amount}"
 msgstr ""
@@ -6583,7 +6583,7 @@ msgstr ""
 msgid "Please enter the city"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1092
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1101
 #, elixir-autogen, elixir-format
 msgid "Please enter the code of the delivery point"
 msgstr ""
@@ -6607,7 +6607,7 @@ msgid "Please enter the street"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:528
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1677
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1686
 #, elixir-autogen, elixir-format
 msgid "Postcode"
 msgstr ""
@@ -6634,7 +6634,7 @@ msgid "Round up to a multiple of"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:462
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1479
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1488
 #: lib/phoenix_kit_ecommerce/web/components/shipping_provider_card.ex:558
 #, elixir-autogen, elixir-format
 msgid "Search by number, name or address"
@@ -6647,7 +6647,7 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/catalogue/related_picker.ex:279
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:428
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1399
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1408
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:2855
 #, elixir-autogen, elixir-format
 msgid "Searching..."
@@ -6678,18 +6678,18 @@ msgstr ""
 msgid "Start typing a city"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1183
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1192
 #, elixir-autogen, elixir-format
 msgid "From your billing address. Change it if the delivery goes elsewhere."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1389
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1398
 #, elixir-autogen, elixir-format
 msgid "Start typing the name of your city"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:529
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1637
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1646
 #, elixir-autogen, elixir-format
 msgid "Street"
 msgstr ""
@@ -6699,7 +6699,7 @@ msgstr ""
 msgid "The carrier did not answer in time. Please try again."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1171
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1180
 #, elixir-autogen, elixir-format
 msgid "The carrier does not accept this delivery place. Please choose another one."
 msgstr ""
@@ -6714,7 +6714,7 @@ msgstr ""
 msgid "The carrier's services could not be loaded. Reload the page to try again; the saved service is kept."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1177
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1186
 #, elixir-autogen, elixir-format
 msgid "The chosen point can't take this parcel (weight/size/value). Please choose another one."
 msgstr ""
@@ -6730,12 +6730,12 @@ msgstr ""
 msgid "The delivery details are not valid."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1127
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1136
 #, elixir-autogen, elixir-format
 msgid "The delivery details could not be saved. Please try again."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1721
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1730
 #, elixir-autogen, elixir-format
 msgid "The delivery price could not be calculated. Please try again."
 msgstr ""
@@ -6791,17 +6791,17 @@ msgstr ""
 msgid "The size every parcel is at least as big as, and the weight assumed for a product that has none. Carriers price the parcel by them. A product's own values and its category's defaults come first. Leave empty to set nothing."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1118
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1127
 #, elixir-autogen, elixir-format
 msgid "These delivery details are too long or not valid. Please shorten them."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1098
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1107
 #, elixir-autogen, elixir-format
 msgid "This code does not look right. Please check it."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1095
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1104
 #, elixir-autogen, elixir-format
 msgid "This code is too long. Please check it."
 msgstr ""
@@ -6843,8 +6843,8 @@ msgid "To be calculated"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2471
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1330
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1500
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1339
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1509
 #, elixir-autogen, elixir-format
 msgid "Try again"
 msgstr ""
@@ -7553,7 +7553,7 @@ msgstr ""
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce.ex:7422
+#: lib/phoenix_kit_ecommerce.ex:7487
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr ""
@@ -7854,7 +7854,7 @@ msgstr ""
 msgid "Choose at least one service"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1283
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1292
 #, elixir-autogen, elixir-format
 msgid "Delivery type"
 msgstr ""
@@ -8214,7 +8214,7 @@ msgstr ""
 msgid "Hello {{customer_name}},"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:431
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:534
 #, elixir-autogen, elixir-format
 msgid "New order for the shop"
 msgstr ""
@@ -8235,7 +8235,7 @@ msgstr ""
 msgid "Open the order: {{admin_order_url}}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:421
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:524
 #, elixir-autogen, elixir-format
 msgid "Order confirmation"
 msgstr ""
@@ -8245,7 +8245,7 @@ msgstr ""
 msgid "Order emails"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:426
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:529
 #, elixir-autogen, elixir-format
 msgid "Order paid"
 msgstr ""
@@ -8271,17 +8271,17 @@ msgstr ""
 msgid "Sent automatically, whatever each user's notification preferences say. The templates can be previewed and overridden like the other emails."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:427
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:530
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer when an order becomes paid."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:422
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:525
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer when an order is placed, unless it awaits online payment."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:432
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:535
 #, elixir-autogen, elixir-format
 msgid "Sent to the shop's order email addresses when an order is placed, or paid if it waited for online payment."
 msgstr ""
@@ -8764,7 +8764,7 @@ msgstr ""
 msgid "No paid order is waiting for a shipment."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1508
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1517
 #, elixir-autogen, elixir-format
 msgid "No point of this method takes this order."
 msgstr ""
@@ -9063,12 +9063,12 @@ msgstr ""
 msgid "Track your parcel: {{tracking_url}}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:438
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:541
 #, elixir-autogen, elixir-format
 msgid "Order shipped"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:439
+#: lib/phoenix_kit_ecommerce/order_email_defaults.ex:542
 #, elixir-autogen, elixir-format
 msgid "Sent to the buyer once per shipment, when the carrier reports the parcel on its way, with the tracking number and link."
 msgstr ""
@@ -9208,7 +9208,7 @@ msgstr ""
 msgid "Your city"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1122
+#: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1131
 #: lib/phoenix_kit_ecommerce/web/shipping_city.ex:151
 #, elixir-autogen, elixir-format
 msgid "Your delivery details changed in another window. Please reload the page and choose again."
