@@ -50,6 +50,29 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
 
       assert html =~ "Confirm your account"
     end
+
+    test "the confirmation email is asked for with the visitor's IP address", ctx do
+      ip = {198, 51, 100, 24}
+
+      Enum.find_value(1..50, fn _ ->
+        match?(
+          {:error, :rate_limit_exceeded},
+          RateLimiter.check_confirmation_resend_rate_limit(unique_email(), "198.51.100.24")
+        )
+      end) || flunk("core's per-IP limit was never reached")
+
+      {conn, _cart} = guest_session(ctx)
+      conn = Plug.Test.put_peer_data(conn, %{address: ip, port: 443, ssl_cert: nil})
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      order = place(view, conn, unique_email())
+      {:ok, _view, html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      assert order.metadata["guest_account_mail"] == "refused"
+      assert html =~ "We couldn&#39;t send the confirmation email"
+      assert html =~ "ask for a new confirmation email in a few minutes"
+      refute html =~ "We&#39;ve sent a confirmation email"
+    end
   end
 
   describe "opt_in" do

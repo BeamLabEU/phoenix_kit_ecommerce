@@ -555,6 +555,7 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert_received {:order, order}
       assert order.user_uuid
       assert account_mails() == []
+      assert order.metadata["guest_account_mail"] == "refused"
       assert log =~ "not sent: rate limit exceeded"
       refute log =~ ~r/\[Shop\][^\n]*#{Regex.escape(email)}/
     end

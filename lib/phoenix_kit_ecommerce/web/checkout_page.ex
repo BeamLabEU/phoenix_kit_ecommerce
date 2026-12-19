@@ -953,8 +953,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       language: socket.assigns[:current_locale]
     ] ++
       if(save_profile?, do: [save_billing_profile: true], else: []) ++
+      if(is_nil(user_uuid), do: [ip_address: socket.assigns[:client_ip]], else: []) ++
       if(guest_account_outcome(socket.assigns) == "login_link",
-        do: [create_account: true, ip_address: socket.assigns[:client_ip]],
+        do: [create_account: true],
         else: []
       )
   end

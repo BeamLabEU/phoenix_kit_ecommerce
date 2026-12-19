@@ -458,8 +458,27 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
           </div>
         <% end %>
 
+        <%!-- Confirmation email held back by core's limit --%>
+        <%= if @guest_account_notice == :confirm and @guest_link_refused? do %>
+          <div id="guest-account-notice" class="card bg-warning/10 border border-warning mb-6">
+            <div class="card-body">
+              <div class="flex items-start gap-4">
+                <.icon name="hero-exclamation-triangle" class="w-8 h-8 text-warning flex-shrink-0" />
+                <div>
+                  <h3 class="font-semibold text-lg">
+                    {gettext("We couldn't send the confirmation email")}
+                  </h3>
+                  <p class="text-sm mt-1">
+                    {gettext("Your order is placed. You can ask for a new confirmation email in a few minutes.")}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
         <%!-- Guest Order Email Confirmation Reminder --%>
-        <%= if @guest_account_notice == :confirm do %>
+        <%= if @guest_account_notice == :confirm and not @guest_link_refused? do %>
           <div id="guest-account-notice" class="card bg-info/10 border border-info mb-6">
             <div class="card-body">
               <div class="flex items-start gap-4">

@@ -175,10 +175,13 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     end
   end
 
-  # The address is read before the locks (they are taken per address and per
-  # order), and the order is checked again under them.
+  # The link is checked on the unlocked order first, so a wrong or stale one
+  # takes no lock; the address is read from it for the locks (per address and
+  # per order), and the link is checked again under them.
   defp redeem_locked(uuid, token) do
+    # A wrong or stale link is answered before any lock is taken.
     with %{} = unlocked <- repo().get(Billing.Order, uuid),
+         true <- live?(unlocked, token),
          email when is_binary(email) <- order_email(unlocked) do
       lock_address(email)
       lock_invoices(uuid)

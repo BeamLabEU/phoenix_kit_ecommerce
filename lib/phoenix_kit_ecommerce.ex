@@ -6900,7 +6900,7 @@ defmodule PhoenixKitEcommerce do
         # length of the network round-trip. A confirmation email is a
         # notification about a committed fact — it must not be able to undo
         # that fact. Failure is logged inside `maybe_send_guest_confirmation/2`
-        # and `send_guest_login_link/3`.
+        # and `GuestAccountClaim.send_link/3`.
         order = deliver_guest_account_mail(order, opts)
         _ = log_order_converted(order)
         _ = PhoenixKitEcommerce.Notifications.order_placed(order, language: opts[:language])
@@ -8112,9 +8112,14 @@ defmodule PhoenixKitEcommerce do
   defp deliver_guest_account_mail(%{metadata: %{"guest_account" => "none"}} = order, _opts),
     do: order
 
+  # The confirmation email of `always`. One held back by core's limit is
+  # recorded as `"refused"`, as for a link, so the confirmation page does not
+  # promise an email that did not go.
   defp deliver_guest_account_mail(order, opts) do
-    _ = maybe_send_guest_confirmation(order.user_uuid, opts)
-    order
+    case maybe_send_guest_confirmation(order.user_uuid, opts) do
+      :limited -> put_order_metadata(order, "guest_account_mail", "refused")
+      _ -> order
+    end
   end
 
   # One key of a committed order's metadata, under the row lock: an order
@@ -8175,9 +8180,9 @@ defmodule PhoenixKitEcommerce do
             Logger.warning(
               "[Shop] guest confirmation for user #{user_uuid} not sent: rate limit exceeded"
             )
-        end
 
-        :ok
+            :limited
+        end
 
       _ ->
         # Already confirmed user - no action needed
