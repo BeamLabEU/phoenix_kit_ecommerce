@@ -973,7 +973,10 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
 
       assert has_element?(view, "#{cell(a)}-loading")
       fire_wave(view)
-      assert estimate_calls() == 1
+      # At most once: the picker asks its own quote for the stale one too, and
+      # when that is stored before the wave fires, the row has its price and
+      # is not asked at all.
+      assert estimate_calls() <= 1
       refute ShippingEstimates.pending?(estimates(view), a.uuid)
       # The estimate, or the picker's fresh quote if it came back first.
       assert has_element?(view, cell(a), "2.50")
