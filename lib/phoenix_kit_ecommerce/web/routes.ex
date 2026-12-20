@@ -81,6 +81,10 @@ defmodule PhoenixKitEcommerce.Web.Routes do
   flash), core's `:phoenix_kit_auto_setup` (the logged-in user) and
   `:phoenix_kit_shop_session` (the browser's cart id).
 
+  The guest account link, `GET`/`POST /checkout/account/:order_uuid/:token`
+  (`Web.OrderAccountController`): the buyer's proof that they own the address of
+  an order placed without an account, same pipelines.
+
   The shipment labels, `GET /shop-shipments/labels?ids=...`
   (`Web.ShipmentLabelsController`), through `:browser` and core's
   `:phoenix_kit_admin_only`. It is not under `/admin`: core does not rewrite
@@ -95,6 +99,20 @@ defmodule PhoenixKitEcommerce.Web.Routes do
 
         get("/checkout/claim/:token", PhoenixKitEcommerce.Web.ClaimController, :show)
         post("/checkout/claim/:token", PhoenixKitEcommerce.Web.ClaimController, :create)
+
+        # The link of a guest who asked for an account (`GuestAccountClaim`):
+        # GET shows a page that changes nothing, POST uses the link.
+        get(
+          "/checkout/account/:order_uuid/:token",
+          PhoenixKitEcommerce.Web.OrderAccountController,
+          :show
+        )
+
+        post(
+          "/checkout/account/:order_uuid/:token",
+          PhoenixKitEcommerce.Web.OrderAccountController,
+          :create
+        )
       end
 
       scope unquote(url_prefix) do

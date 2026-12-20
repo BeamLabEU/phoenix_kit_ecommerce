@@ -317,8 +317,11 @@ on the site's own checkout.
   ```elixir
   defmodule MyApp.ClaimLogFilter do
     @moduledoc false
+    # The cart hand-off link and the guest account link (see below).
+    @paths ["/checkout/claim/", "/checkout/account/"]
+
     def filter(%{msg: {:string, text}}, _extra) do
-      if text |> IO.chardata_to_string() |> String.contains?("/checkout/claim/"),
+      if text |> IO.chardata_to_string() |> String.contains?(@paths),
         do: :stop,
         else: :ignore
     end
@@ -333,6 +336,15 @@ on the site's own checkout.
   Keep the link lifetime short (the default is 30 minutes). A fix at the source belongs to core
   (skipping the path in `RequestTimer`) and to the host's endpoint (`Plug.Telemetry`'s `log:` option
   can return `false` for these paths).
+
+  **The guest account link has the same property, and more depends on it.** Under
+  `shop_guest_account_mode: "opt_in"` a guest who asks for an account is mailed
+  `/checkout/account/:order_uuid/:token`, and using that link signs its user in (to the account that
+  holds the order's email, an existing one included). Its token is in the path, so the same three
+  log lines carry it for as long as the link lives (core's sign-in link lifetime, 15 minutes by
+  default): the filter above drops both paths. The page marks itself as not to be tracked
+  (`PhoenixKitWebAnalytics.Plug.skip/1`); with an analytics version that has no `skip/1`, add
+  `/checkout/account/*` to `web_analytics_exclude_paths` yourself, since no migration step does it.
 - **Errors.** `PhoenixKitEcommerce.api_problems/0` declares the codes `cart_not_found` (404),
   `cart_locked` (409), `unsupported_source` (422) and `insufficient_stock` (422), with the advice
   MCP gives an agent after each; they were core's own before modules could declare codes.
@@ -593,6 +605,7 @@ unprefixed names that the code never read.)
 | `shop_related_fallback` | string | `"off"` | `"off"` or `"category"`: when a product has no related products to show, list others of its category. Read through `PhoenixKitEcommerce.RelatedProducts` |
 | `shop_related_limit` | integer | `4` | Products the "You may also like" block shows, 1–12 |
 | `shop_require_phone_at_checkout` | boolean | `false` | Require a phone number at checkout, for new details and saved profiles alike. Read through `PhoenixKitEcommerce.require_phone_at_checkout?/0` |
+| `shop_guest_account_mode` | string | `"always"` | `"always"`: every guest order creates an account and sends a confirmation email. `"opt_in"`: only a guest who ticks "Create an account" gets one, with one sign-in link (needs core's `magic_link_login_enabled`). Read through `PhoenixKitEcommerce.guest_account_mode/0` |
 | `api_confirm_price_change_pct` | integer | `30` | Admin API: a price move above this percent needs a confirmation. Not `shop_`-prefixed |
 
 `shop_catalog_vocabulary` exists because a shop selling colour grading reads
@@ -845,6 +858,7 @@ lib/
 | `/checkout` | Checkout flow |
 | `/checkout/complete/:uuid` | Order confirmation |
 | `/checkout/claim/:token` | Hand-off page of the public cart API (GET shows, POST confirms; no locale prefix) |
+| `/checkout/account/:order_uuid/:token` | Guest account link under `shop_guest_account_mode: "opt_in"` (GET shows, POST creates or finds the account, attaches the order and signs in; no locale prefix) |
 
 **Admin:**
 

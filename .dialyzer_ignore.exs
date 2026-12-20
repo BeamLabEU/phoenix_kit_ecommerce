@@ -20,5 +20,8 @@
   # The claim page marks itself with `PhoenixKitWebAnalytics.Plug.skip/1` when
   # that optional dependency is loaded.
   {"lib/phoenix_kit_ecommerce/web/claim_controller.ex",
+   "Function PhoenixKitWebAnalytics.Plug.skip/1 does not exist."},
+  # Same for the guest account link page.
+  {"lib/phoenix_kit_ecommerce/web/order_account_controller.ex",
    "Function PhoenixKitWebAnalytics.Plug.skip/1 does not exist."}
 ]

@@ -113,10 +113,10 @@ Repo-local aliases:
   cart, checkout, confirmation — renders through core's
   `LayoutWrapper.app_layout`, i.e. the HOST application's configured
   `layouts_module`, for guests and logged-in visitors alike.
-  `ShopLayouts.shop_layout/1` is the single wrapper. The one exception is
-  the checkout claim page (`Web.ClaimController`, `Web.ClaimHTML`): a bare
-  card in the host's root layout, on purpose, because it is a hand-off page
-  for a link and carries no storefront chrome. The in-page
+  `ShopLayouts.shop_layout/1` is the single wrapper. The exceptions are the
+  two link pages (`Web.ClaimController`, `Web.OrderAccountController`): a
+  bare card in the host's root layout, on purpose, a hand-off page for a
+  link, with no storefront chrome. The in-page
   category/filter sidebar renders in the page templates for everyone. Admin
   LiveViews do not wrap themselves in a layout; core's admin shell supplies
   it.

@@ -1,16 +1,15 @@
 # PR #134 — Let a pickup shipping method skip the buyer's address at checkout
 
 - **Author:** timujinne
-- **State:** open at review time, head `fc2e47e`; #135 reads the `"pickup"` flag this PR
-  writes onto the shipping line
+- **State:** open at review time, head `fc2e47e`, merged on 2026-12-20 with the fix;
+  #135 reads the `"pickup"` flag this PR writes onto the shipping line
 - **Reviewer:** Claude, 2026-12-19, read as `3d5cefb...fc2e47e` and run merged onto
   `main` at `e1bd5b0` in a scratch worktree, alone and as the stack #134 + #135 + #136
 
-**Verdict:** merge with the fix below. One bug: under
+**Verdict:** merge with the fix below (applied with the merge). One bug: under
 `shop_shipping_selection_position: "checkout"` a shopper who has chosen a delivered
 method once can get back to the method list only by typing an address, which is what
-the PR set out to stop. The fix and its tests are written and pass on the stack; they
-are not on `main`, because the PR is not merged. The rest holds.
+the PR set out to stop. The rest holds.
 
 ## Findings
 
@@ -38,7 +37,7 @@ courier selected, and for a cart that arrives with a delivered method already on
 The PR's own test shows the path: "the billing form follows the method when the shopper
 returns to it" fills in a complete address before it can return to the list.
 
-**Fix (on the stack, applied with the merge).** While a delivered method is selected, a
+**Fix (applied with the merge).** While a delivered method is selected, a
 pickup is on offer for the form's country, the position is "checkout" and skipping is
 not `:always`, the billing step shows a "Change delivery details" button
 (`#checkout-billing-change-shipping`, the `billing_to_shipping` event). The event checks
@@ -127,5 +126,5 @@ printed. The test's last lines already allowed for either source of the price; t
 did not. Fixed on `main` with this review: at most one call. 20 of 20 runs pass, and
 `mix precommit` is clean on `main` with it.
 
-The fix for the finding above is not on `main`: it changes code only this PR has. It is
-kept as commits on top of the three merges, for whoever merges the PRs.
+**Merged on 2026-12-20**, the three PRs in one merge commit on `main`, with the fix for
+the finding above. On the merged `main`: `mix precommit` clean; `mix test`: 6370 tests, 0 failures, 4 excluded.

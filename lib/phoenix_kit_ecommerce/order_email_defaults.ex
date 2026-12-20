@@ -279,7 +279,7 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
     Enum.map(order.line_items || [], fn line ->
       %{
         name: line_name(line),
-        detail: line_detail(line),
+        detail: line_detail(line, order),
         amount: line_amount(line, currency),
         strong: false
       }
@@ -292,9 +292,15 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
     "#{NamePrefix.strip(line["name"] || "")} × #{line["quantity"]}"
   end
 
-  defp line_detail(%{"type" => "shipping"} = line), do: PriceDisplay.line_description(line)
+  # Said once: the delivery line carries the description when it stands for
+  # the destination (`description_is_destination?/2`).
+  defp line_detail(%{"type" => "shipping"} = line, order) do
+    if description_is_destination?(line, order),
+      do: "",
+      else: PriceDisplay.line_description(line)
+  end
 
-  defp line_detail(line) do
+  defp line_detail(line, _order) do
     Enum.map_join(line["selected_specs"] || %{}, ", ", fn {key, value} ->
       "#{Options.humanize_key(key)}: #{value}"
     end)
@@ -376,8 +382,8 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
     |> Enum.join(" ")
   end
 
-  # A pickup point's label says where the parcel goes; otherwise it goes to the
-  # billing address, the only address an order has.
+  # The method, then where the order goes or is collected; the templates put
+  # their own "Delivery:" label in front, so the bare method name is used.
   defp delivery(order) do
     case Enum.find(order.line_items || [], &(&1["type"] == "shipping")) do
       nil ->
@@ -386,10 +392,110 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
           else: ""
 
       line ->
-        [line["name"], line["destination_label"] || address(order.billing_snapshot || %{})]
+        [method_name(line, order), destination(line, order)]
         |> Enum.reject(&(&1 in [nil, ""]))
         |> Enum.join(" — ")
     end
+  end
+
+  # A line stored before `"method_name"` has only its name, "Shipping:
+  # <method>" in the buyer's language: the label is taken off it. The name of
+  # the method it came from is read only when there is no label to take off
+  # (a name stored some other way): the line's own name wins over a rename, so
+  # the table row and the delivery line cannot give two names, and the
+  # common case costs no query.
+  #
+  # `"method_name"` is believed only while the line's name still carries it:
+  # billing's order edit keeps a line's stored keys and takes a new name, and
+  # a line renamed there is named as the table row names it, its label taken
+  # off, never by the method the order was placed with.
+  defp method_name(line, order) do
+    stored = line["name"] || ""
+
+    case line["method_name"] do
+      method when is_binary(method) and method != "" ->
+        if stored == "" or String.contains?(stored, method),
+          do: method,
+          else: strip_shipping_label(stored, order)
+
+      _stored_before_the_key ->
+        unlabelled_method_name(stored, order)
+    end
+  end
+
+  defp unlabelled_method_name(stored, order) do
+    case strip_shipping_label(stored, order) do
+      ^stored -> current_method_name(order) || stored
+      stripped -> stripped
+    end
+  end
+
+  defp current_method_name(order) do
+    case Shop.get_shipping_method(order.metadata["shipping_method_uuid"]) do
+      %{name: name} when is_binary(name) and name != "" -> name
+      _deleted_or_none -> nil
+    end
+  end
+
+  # The label may be in the order's language, the email's, or (a line stored
+  # in a language the order was not later read in) any this module speaks.
+  defp strip_shipping_label(name, order) do
+    [order.metadata["checkout_language"], Gettext.get_locale(PhoenixKitEcommerce.Gettext)]
+    |> Kernel.++(Gettext.known_locales(PhoenixKitEcommerce.Gettext))
+    |> Enum.filter(&(is_binary(&1) and &1 != ""))
+    |> Enum.map(&base_locale/1)
+    |> Enum.uniq()
+    |> Enum.find_value(name, &strip_label(name, shipping_label_parts(&1)))
+  end
+
+  defp strip_label(name, {prefix, suffix}) do
+    with true <- String.starts_with?(name, prefix),
+         true <- String.ends_with?(name, suffix),
+         true <- byte_size(name) > byte_size(prefix) + byte_size(suffix) do
+      binary_part(
+        name,
+        byte_size(prefix),
+        byte_size(name) - byte_size(prefix) - byte_size(suffix)
+      )
+    else
+      _no_label -> nil
+    end
+  end
+
+  # What the conversion wraps the method's name in, in `language`.
+  defp shipping_label_parts(language) do
+    marker = "\u0000"
+
+    label =
+      Gettext.with_locale(PhoenixKitEcommerce.Gettext, language, fn ->
+        Shop.shipping_line_name(marker)
+      end)
+
+    case String.split(label, marker, parts: 2) do
+      [prefix, suffix] -> {prefix, suffix}
+      [_no_marker] -> {"\u0000", ""}
+    end
+  end
+
+  defp base_locale(language),
+    do: language |> String.split(["-", "_"]) |> hd() |> String.downcase()
+
+  # Where the order goes or is collected. A carrier's label (a pickup point, a
+  # city) says where the parcel goes. A pickup method has the buyer collect the
+  # order: where and when is its description, and the billing address is not
+  # a destination. Otherwise the order goes to the billing address, the only
+  # address an order has; with none, the description is all there is.
+  defp destination(line, order) do
+    cond do
+      filled?(line["destination_label"]) -> line["destination_label"]
+      description_is_destination?(line, order) -> PriceDisplay.line_description(line)
+      true -> address(order.billing_snapshot || %{})
+    end
+  end
+
+  defp description_is_destination?(line, order) do
+    not filled?(line["destination_label"]) and
+      (line["pickup"] == true or address(order.billing_snapshot || %{}) == "")
   end
 
   defp name(snapshot) do
@@ -398,16 +504,27 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
     |> Enum.join(" ")
   end
 
+  # A street, a postal code or a city; the country alone is no address (a
+  # pickup order's buyer gives none), and is shown only after one of them.
   defp address(snapshot) do
-    [
-      snapshot["address_line1"],
-      snapshot["address_line2"],
-      snapshot["postal_code"],
-      snapshot["city"],
-      snapshot["country"]
-    ]
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.join(", ")
+    lines =
+      Enum.reject(
+        [
+          snapshot["address_line1"],
+          snapshot["address_line2"],
+          snapshot["postal_code"],
+          snapshot["city"]
+        ],
+        &(&1 in [nil, ""])
+      )
+
+    case lines do
+      [] ->
+        ""
+
+      lines ->
+        (lines ++ [snapshot["country"]]) |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(", ")
+    end
   end
 
   # -- preview ----------------------------------------------------------------
@@ -473,7 +590,7 @@ defmodule PhoenixKitEcommerce.OrderEmailDefaults do
       "order_table_html" => table_html(rows),
       "order_text" => table_text(rows),
       "order_notes" => "",
-      "delivery" => "Shipping: Courier — Example street 1, 10111, Tallinn, EE",
+      "delivery" => "Courier — Example street 1, 10111, Tallinn, EE",
       "order_url" => "https://example.com/dashboard/orders/42",
       "admin_order_url" => "https://example.com/admin/billing/orders/42",
       "customer_name" => "Jane Doe",

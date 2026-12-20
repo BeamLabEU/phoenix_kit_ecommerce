@@ -68,6 +68,7 @@ defmodule PhoenixKitEcommerce do
   alias PhoenixKit.Modules.Languages.DialectMapper
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
+  alias PhoenixKit.Users.RateLimiter
   alias PhoenixKit.Utils.CountryData
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKit.Utils.Routes
@@ -87,6 +88,7 @@ defmodule PhoenixKitEcommerce do
   alias PhoenixKitEcommerce.Catalogue.ShopifyAttribution
   alias PhoenixKitEcommerce.Category
   alias PhoenixKitEcommerce.Events
+  alias PhoenixKitEcommerce.GuestAccountClaim
   alias PhoenixKitEcommerce.ImportConfig
   alias PhoenixKitEcommerce.Options
   alias PhoenixKitEcommerce.Options.MetadataValidator
@@ -762,6 +764,60 @@ defmodule PhoenixKitEcommerce do
   @spec require_phone_at_checkout?() :: boolean()
   def require_phone_at_checkout? do
     Settings.get_boolean_setting("shop_require_phone_at_checkout", false)
+  rescue
+    _ -> false
+  catch
+    :exit, _ -> false
+  end
+
+  @doc """
+  Whether a guest checkout gives the buyer an account (`shop_guest_account_mode`).
+
+  `:always` (the default, and what an unknown value or a settings-layer error
+  reads as) creates an unconfirmed account for every guest order and sends the
+  account confirmation email. `:opt_in` places the order with no account and,
+  when the buyer asks (`convert_cart_to_order/2`'s `create_account: true`),
+  emails one link (`guest_account_choice?/0`): the account is made, and the
+  order attached to it, only when the link is used, which proves the buyer owns
+  the address (`PhoenixKitEcommerce.GuestAccountClaim`).
+  """
+  @spec guest_account_mode() :: :always | :opt_in
+  def guest_account_mode do
+    case Settings.get_setting_cached("shop_guest_account_mode", "always") do
+      "opt_in" -> :opt_in
+      _ -> :always
+    end
+  rescue
+    _ -> :always
+  catch
+    :exit, _ -> :always
+  end
+
+  @doc """
+  What a guest checkout gives the buyer, the one decision the context and the
+  checkout page both follow: `"confirm"` (`:always`: an unconfirmed account and
+  the confirmation email), `"login_link"` (no account yet,
+  and one emailed link that makes it once it is used: `:opt_in`, the offer is
+  made, `offered?`, and the buyer asked, `asked?`) or `"none"` (the order is
+  placed without an account).
+
+  `mode` is `guest_account_mode/0` and `offered?` is `guest_account_choice?/0`.
+  """
+  @spec guest_account_outcome(:always | :opt_in, boolean(), boolean()) ::
+          String.t()
+  def guest_account_outcome(:always, _offered?, _asked?), do: "confirm"
+  def guest_account_outcome(_mode, true, true), do: "login_link"
+  def guest_account_outcome(_mode, _offered?, _asked?), do: "none"
+
+  @doc """
+  Whether a guest is offered an account at checkout: `guest_account_mode/0` is
+  `:opt_in` and core's sign-in links (`magic_link_login_enabled`) are on. The
+  account is reached through that link, so without it the offer is not made
+  and every guest order is placed without an account.
+  """
+  @spec guest_account_choice?() :: boolean()
+  def guest_account_choice? do
+    guest_account_mode() == :opt_in and PhoenixKitWeb.Users.Auth.magic_link_login_enabled?()
   rescue
     _ -> false
   catch
@@ -2775,6 +2831,29 @@ defmodule PhoenixKitEcommerce do
   def cart_requires_shipping?(%Cart{} = cart) do
     cart |> cart_items_loaded() |> items_require_shipping?()
   end
+
+  @doc """
+  Whether checkout must collect the buyer's address for the cart: a line
+  needs shipping (`cart_requires_shipping?/1`) and the selected shipping
+  method is not a pickup (`ShippingMethod.pickup?/1`).
+
+  No method selected, or one that is not flagged, needs the address. The name,
+  the country and the phone setting are not affected.
+  """
+  def cart_requires_billing_address?(%Cart{} = cart) do
+    cart_requires_shipping?(cart) and not pickup_shipping?(cart)
+  end
+
+  defp pickup_shipping?(%Cart{shipping_method_uuid: nil}), do: false
+
+  defp pickup_shipping?(%Cart{
+         shipping_method_uuid: uuid,
+         shipping_method: %ShippingMethod{uuid: uuid} = method
+       }),
+       do: ShippingMethod.pickup?(method)
+
+  defp pickup_shipping?(%Cart{shipping_method_uuid: uuid}),
+    do: uuid |> get_shipping_method() |> ShippingMethod.pickup?()
 
   defp cart_items_loaded(%Cart{items: items}) when is_list(items), do: items
 
@@ -6683,10 +6762,14 @@ defmodule PhoenixKitEcommerce do
   - Billing profile snapshot (from profile_uuid or direct billing_data)
   - Cart marked as "converted"
 
-  For guest checkout (no user_uuid on cart):
-  - Creates a guest user via `Auth.create_guest_user/1`
-  - Guest user has `confirmed_at = nil` until email verification
-  - Sends confirmation email automatically
+  For guest checkout (no user_uuid on cart), `guest_account_mode/0` decides:
+  - `:always` - an unconfirmed guest user (`Auth.create_guest_user/1`, or the
+    guest's own earlier one) and the account confirmation email
+  - `:opt_in` - no user at all (`user_uuid: nil`, the email on the billing
+    snapshot) and no account email. With `create_account: true` one link goes
+    to the typed address; using it makes the account (or finds the buyer's
+    confirmed one) and attaches the order, and nothing is made, confirmed or
+    attached before that (`PhoenixKitEcommerce.GuestAccountClaim`)
   - Order remains in "pending" status
 
   ## Options
@@ -6696,6 +6779,11 @@ defmodule PhoenixKitEcommerce do
   - `user_uuid: uuid` - The logged-in user placing the order, when the cart is
     still a guest cart (it is adopted by that user). Without it the order is a
     guest checkout and a guest user is created from `billing_data`.
+  - `create_account: true` - A guest asks for an account. Honoured only while
+    `guest_account_choice?/0`; under `shop_guest_account_mode: "opt_in"` a
+    guest order without it gets no account and no account email.
+  - `ip_address: string` - The buyer's IP address, for core's per-IP limit
+    on the link a `create_account` order sends.
   - `save_billing_profile: true` - With `billing_data`, also save those details
     as a billing profile of the `:user_uuid` user, in the same transaction, and
     reference it from the order instead of a snapshot. Billing makes a user's
@@ -6714,7 +6802,8 @@ defmodule PhoenixKitEcommerce do
   - `{:error, :shipping_quote_required}` - The shipping method is calculated by
     a carrier and its quote is missing, stale or unavailable, or the
     destination is not set (see `shipping_quote_blocks_checkout?/1`)
-  - `{:error, :email_already_registered}` - Guest email belongs to confirmed user
+  - `{:error, :email_already_registered}` - Under `shop_guest_account_mode:
+    "always"`, the guest email belongs to an account guest checkout does not own
   - `{:error, {:insufficient_stock, lines}}` - Stock tracking is in force and
     stock does not cover these lines (`:name`, `:requested`, `:available`)
   - `{:error, {:billing_incomplete, missing}}` - The billing details lack what
@@ -6786,7 +6875,10 @@ defmodule PhoenixKitEcommerce do
            # the GUEST branch resolves its account (see
            # `guest_checkout_account?/1`), nil on every logged-in path.
            guest_email = guest_checkout_email(cart, opts),
-           {:ok, user_uuid, cart} <- resolve_checkout_user(cart, opts),
+           # What the guest gets: an account with a confirmation email, an
+           # no account yet and one link that makes it, or none (`guest_account_outcome/3`).
+           guest_account = guest_account_for(guest_email, opts),
+           {:ok, user_uuid, cart} <- resolve_checkout_user(cart, opts, guest_account),
            :ok <- validate_billing_profile_owner(opts, user_uuid),
            # After the user is resolved and BEFORE the order is built: the
            # saved profile is created in this same transaction, so a profile
@@ -6804,7 +6896,8 @@ defmodule PhoenixKitEcommerce do
                opts,
                placing_session_id,
                user_uuid && guest_email
-             ),
+             )
+             |> put_guest_account(guest_account),
            {:ok, order} <- do_create_order(user_uuid, order_attrs),
            {:ok, _cart} <- mark_cart_converted(cart, order.uuid),
            :ok <- OrderEmails.order_placed(order) do
@@ -6829,8 +6922,9 @@ defmodule PhoenixKitEcommerce do
         # for, and a slow mail server held the cart row lock open for the
         # length of the network round-trip. A confirmation email is a
         # notification about a committed fact — it must not be able to undo
-        # that fact. Failure is logged inside `maybe_send_guest_confirmation/1`.
-        _ = maybe_send_guest_confirmation(order.user_uuid)
+        # that fact. Failure is logged inside `maybe_send_guest_confirmation/2`
+        # and `GuestAccountClaim.send_link/3`.
+        order = deliver_guest_account_mail(order, opts)
         _ = log_order_converted(order)
         _ = PhoenixKitEcommerce.Notifications.order_placed(order, language: opts[:language])
         {:ok, order}
@@ -7226,10 +7320,24 @@ defmodule PhoenixKitEcommerce do
     _ -> {:error, :payment_option_unavailable}
   end
 
+  @doc """
+  The billing check `convert_cart_to_order/2` applies, asked ahead of it:
+  `:ok`, or `{:error, {:billing_incomplete, missing}}` for the details it would
+  refuse. `opts` as for that function (`:billing_data` or
+  `:billing_profile_uuid`); nothing is written.
+  """
+  @spec check_billing_completeness(Cart.t(), keyword()) ::
+          :ok | {:error, term()}
+  def check_billing_completeness(%Cart{} = cart, opts) do
+    validate_billing_completeness(%{cart | items: cart_items_loaded(cart)}, opts)
+  end
+
   # A cart with a shippable line needs a deliverable address — enforced in
   # the CONTEXT, because the LiveView's completeness check lives on the
   # review step and a crafted confirm_order event skips it, and because
   # saved billing profiles were never required to carry an address at all.
+  # A pickup method (`ShippingMethod.pickup?/1`) needs no address: the buyer
+  # collects the order, so only who is buying is asked for.
   #
   # A cart that ships nothing needs no address, but a payment option flagged
   # `requires_billing_profile` still needs to know who is paying: the same
@@ -7246,11 +7354,13 @@ defmodule PhoenixKitEcommerce do
   defp validate_billing_completeness(%Cart{} = cart, opts) do
     phone? = require_phone_at_checkout?()
 
+    ships? = items_require_shipping?(cart.items)
+
     cond do
-      items_require_shipping?(cart.items) ->
+      ships? and not pickup_shipping?(cart) ->
         validate_billing_details(opts, :address, phone?)
 
-      payment_option_requires_billing?(cart) ->
+      ships? or payment_option_requires_billing?(cart) ->
         validate_billing_details(opts, :identity, phone?)
 
       phone? and billing_details_given?(opts) ->
@@ -7446,7 +7556,9 @@ defmodule PhoenixKitEcommerce do
           %{
             # Stored line text is resolved in the locale of the process
             # converting the cart - the buyer's - like the description below.
-            "name" => gettext("Shipping: %{method}", method: cart.shipping_method.name),
+            "name" => shipping_line_name(cart.shipping_method.name),
+            # The method alone, for text that has its own "Shipping" label.
+            "method_name" => cart.shipping_method.name,
             "description" => shipping_line_description(cart.shipping_method, pay_on_delivery?),
             "quantity" => 1,
             "unit_price" => Decimal.to_string(cart.shipping_amount || Decimal.new(0)),
@@ -7461,9 +7573,14 @@ defmodule PhoenixKitEcommerce do
             # buyer pays the carrier on delivery. The shop's confirmation and
             # order pages read the flag. Billing does not: its HTML emails
             # and invoice/receipt pages show the explaining description next
-            # to the 0.00, its plain-text email part prints no description,
-            # and its admin order edit rebuilds lines without this key.
-            "pay_on_delivery" => pay_on_delivery?
+            # to the 0.00, and its plain-text email part prints no description.
+            # Its admin order edit keeps a line's stored keys (billing 0.31),
+            # so this one, `"method_name"` and a pickup's `"pickup"` survive
+            # an edit; an older billing rebuilt lines without them.
+            "pay_on_delivery" => pay_on_delivery?,
+            # The buyer collects the order: no address of theirs is where it
+            # goes, and the order may carry none.
+            "pickup" => ShippingMethod.pickup?(cart.shipping_method)
           }
           |> Map.merge(shipping_line_details(cart))
         ]
@@ -7473,6 +7590,14 @@ defmodule PhoenixKitEcommerce do
 
     product_items ++ shipping_item
   end
+
+  @doc false
+  # The name of a shipping line, "Shipping: <method>", in the process locale.
+  # The one place the label is made: `OrderEmailDefaults` takes it off a line
+  # stored before `"method_name"` by making it again in another locale.
+  @spec shipping_line_name(String.t()) :: String.t()
+  def shipping_line_name(method_name),
+    do: gettext("Shipping: %{method}", method: method_name)
 
   # What the carrier promised and where it goes, for a calculated method
   # only: an ordinary method's line stays as it always was.
@@ -7630,7 +7755,7 @@ defmodule PhoenixKitEcommerce do
 
       # Guest checkout with billing data - clean up _unused_ keys from LiveView
       is_map(billing_data) ->
-        cleaned_billing_data = clean_billing_data(billing_data)
+        cleaned_billing_data = billing_data |> clean_billing_data() |> trim_snapshot_email()
         Map.put(base_attrs, "billing_snapshot", cleaned_billing_data)
 
       true ->
@@ -7791,30 +7916,41 @@ defmodule PhoenixKitEcommerce do
     _ -> %{"payment_option_uuid" => uuid}
   end
 
+  # A field left blank is left out, not stored as "": billing's order and
+  # invoice pages test an address field for presence, and "" would print the
+  # separators around nothing (a pickup order may carry no address at all).
   defp clean_billing_data(data) when is_map(data) do
     data
-    |> Enum.reject(fn {key, _value} ->
+    |> Enum.reject(fn {key, value} ->
       key_str = if is_atom(key), do: Atom.to_string(key), else: key
-      String.starts_with?(key_str, "_unused_")
+      String.starts_with?(key_str, "_unused_") or blank_field?(value)
     end)
     |> Map.new()
   end
 
+  # The email is validated trimmed (`resolve_guest_checkout/3`), so it is
+  # stored trimmed: every later reader (the order emails, the account link,
+  # billing) sees the address that was checked.
+  defp trim_snapshot_email(%{"email" => email} = data) when is_binary(email),
+    do: %{data | "email" => String.trim(email)}
+
+  defp trim_snapshot_email(data), do: data
+
   # Resolve user for checkout: logged-in user or create guest user
-  defp resolve_checkout_user(%Cart{user_uuid: user_uuid} = cart, _opts)
+  defp resolve_checkout_user(%Cart{user_uuid: user_uuid} = cart, _opts, _guest_account)
        when not is_nil(user_uuid) do
     # Cart already has a user (logged-in checkout)
     {:ok, user_uuid, cart}
   end
 
-  defp resolve_checkout_user(%Cart{user_uuid: nil} = cart, opts) do
+  defp resolve_checkout_user(%Cart{user_uuid: nil} = cart, opts, guest_account) do
     # Check if logged-in user_uuid was passed in opts (user is logged in but has guest cart)
     case Keyword.get(opts, :user_uuid) do
       user_uuid when not is_nil(user_uuid) ->
         resolve_logged_in_user_with_guest_cart(cart, user_uuid)
 
       nil ->
-        resolve_guest_checkout(cart, opts)
+        resolve_guest_checkout(cart, opts, guest_account)
     end
   end
 
@@ -7827,7 +7963,27 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
-  defp resolve_guest_checkout(cart, opts) do
+  # Under `opt_in` (asked for an account or not) the order belongs to no user
+  # at checkout: an asked-for account is made when the emailed link is used
+  # (`GuestAccountClaim`). Billing
+  # takes a guest order with the email on its snapshot, and the confirmation
+  # page recognises the placing session, not the account. No account is made
+  # to check the typed address (`Auth.create_guest_user/1` does that for the
+  # other outcomes), so it is checked the same way here: it goes to the order
+  # emails and to billing, so a value with whitespace or line breaks in it
+  # must not get that far.
+  defp resolve_guest_checkout(cart, opts, outcome) when outcome in ["none", "login_link"] do
+    changeset =
+      {%{}, %{email: :string}}
+      |> Ecto.Changeset.cast(%{email: typed_guest_email(opts)}, [:email])
+      |> Ecto.Changeset.validate_required([:email])
+      |> Ecto.Changeset.validate_format(:email, ~r/\A[^\s\x00-\x1f]+@[^\s\x00-\x1f]+\z/)
+      |> Ecto.Changeset.validate_length(:email, max: 160)
+
+    if changeset.valid?, do: {:ok, nil, cart}, else: {:error, changeset}
+  end
+
+  defp resolve_guest_checkout(cart, opts, "confirm") do
     billing_data = Keyword.get(opts, :billing_data)
 
     if valid_billing_data?(billing_data) do
@@ -7836,6 +7992,31 @@ defmodule PhoenixKitEcommerce do
       {:ok, nil, cart}
     end
   end
+
+  # As typed, with only plain spaces taken off the ends: a line break or
+  # another control character stays and fails the format check.
+  defp typed_guest_email(opts) do
+    case Keyword.get(opts, :billing_data) do
+      %{"email" => email} when is_binary(email) -> String.trim(email, " ")
+      _ -> nil
+    end
+  end
+
+  # nil on every path but a guest's; see `guest_account_mode/0`.
+  defp guest_account_for(nil, _opts), do: nil
+
+  defp guest_account_for(_guest_email, opts) do
+    guest_account_outcome(
+      guest_account_mode(),
+      guest_account_choice?(),
+      Keyword.get(opts, :create_account) == true
+    )
+  end
+
+  defp put_guest_account(attrs, nil), do: attrs
+
+  defp put_guest_account(attrs, guest_account),
+    do: Map.update!(attrs, "metadata", &Map.put(&1, "guest_account", guest_account))
 
   defp valid_billing_data?(data), do: is_map(data) and Map.has_key?(data, "email")
 
@@ -7860,11 +8041,30 @@ defmodule PhoenixKitEcommerce do
 
   defp normalize_email(_email), do: nil
 
+  # `always`: an account guest checkout made is reused, a registered one is
+  # refused. An unconfirmed account somebody REGISTERED has a password its
+  # creator knows, and the typed email proves nothing about who that is:
+  # attaching the order to it hands the shopper's name, address and phone to
+  # whoever signed up with their address first. Only an account guest checkout
+  # itself created (random password) is reused, and it is reused as it is:
+  # `Auth.create_guest_user/1` writes the typed name onto the unconfirmed row
+  # it finds, so it is called only when no account holds the email.
+  #
+  # Under `always` the account is made and the order attached BEFORE the
+  # address is proven (the confirmation email is the proof, afterwards); that is
+  # the mode's contract. `opt_in` makes and attaches nothing until the buyer
+  # uses the emailed link (`PhoenixKitEcommerce.GuestAccountClaim`).
   defp create_guest_user_and_assign_cart(cart, billing_data) do
-    if registered_account_email?(billing_data["email"]) do
-      {:error, :email_already_registered}
-    else
-      do_create_guest_user_and_assign_cart(cart, billing_data)
+    email = billing_data["email"]
+
+    case is_binary(email) && Auth.get_user_by_email(email) do
+      %{} = user ->
+        if guest_checkout_account?(user),
+          do: assign_cart_and_return(cart, user),
+          else: {:error, :email_already_registered}
+
+      _none ->
+        do_create_guest_user_and_assign_cart(cart, billing_data)
     end
   end
 
@@ -7877,6 +8077,10 @@ defmodule PhoenixKitEcommerce do
       {:ok, user} ->
         assign_cart_and_return(cart, user)
 
+      # Created by a concurrent checkout since the lookup above. Core has
+      # already written the typed name onto that row by now (it updates the
+      # unconfirmed account it finds); closing that race needs core's
+      # `create_guest_user/1` to leave an existing row alone.
       {:error, :email_exists_unconfirmed, user} ->
         if guest_checkout_account?(user),
           do: assign_cart_and_return(cart, user),
@@ -7890,22 +8094,6 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
-  # An unconfirmed account somebody REGISTERED has a password its creator
-  # knows, and the typed email proves nothing about who that is: attaching
-  # the order to it hands the shopper's name, address and phone to whoever
-  # signed up with their address first. Only an account guest checkout itself
-  # created (random password) is reused. Asked before
-  # `Auth.create_guest_user/1` because that call writes the typed name onto
-  # the unconfirmed row it finds.
-  defp registered_account_email?(email) when is_binary(email) do
-    case Auth.get_user_by_email(email) do
-      nil -> false
-      user -> not guest_checkout_account?(user)
-    end
-  end
-
-  defp registered_account_email?(_email), do: false
-
   # Core's `"source"` stamp alone is not proof: `custom_fields` is a column
   # the account's own profile form writes, so whoever is signed in to an
   # account can put the stamp there. The proof is an order the guest branch
@@ -7913,15 +8101,18 @@ defmodule PhoenixKitEcommerce do
   # metadata is written only by the conversion, and the email binding means
   # an account that guest checkout did create stops qualifying once its
   # address is changed to somebody else's.
-  defp guest_checkout_account?(
-         %{
-           confirmed_at: nil,
-           custom_fields: %{"source" => "guest_checkout"}
-         } = user
-       ),
-       do: guest_order_placed_for?(user)
+  @doc false
+  # Public for `GuestAccountClaim`, which asks it again when a link is used.
+  @spec guest_checkout_account?(term()) :: boolean()
+  def guest_checkout_account?(
+        %{
+          confirmed_at: nil,
+          custom_fields: %{"source" => "guest_checkout"}
+        } = user
+      ),
+      do: guest_order_placed_for?(user)
 
-  defp guest_checkout_account?(_user), do: false
+  def guest_checkout_account?(_user), do: false
 
   defp guest_order_placed_for?(%{uuid: user_uuid, email: email})
        when is_binary(user_uuid) and is_binary(email) do
@@ -7960,6 +8151,62 @@ defmodule PhoenixKitEcommerce do
     Billing.create_order(user_uuid, order_attrs)
   end
 
+  # The order comes back with what the sign-in link came to
+  # (`metadata["guest_account_mail"]`), so the confirmation page promises only
+  # a link that went.
+  defp deliver_guest_account_mail(%{metadata: %{"guest_account" => "login_link"}} = order, opts) do
+    billing_data = Keyword.get(opts, :billing_data) || %{}
+
+    outcome =
+      case normalize_email(billing_data["email"]) do
+        email when is_binary(email) -> GuestAccountClaim.send_link(order, email, opts)
+        _ -> "refused"
+      end
+
+    put_order_metadata(order, "guest_account_mail", outcome)
+  end
+
+  defp deliver_guest_account_mail(%{metadata: %{"guest_account" => "none"}} = order, _opts),
+    do: order
+
+  # The confirmation email of `always`. One held back by core's limit is
+  # recorded as `"refused"`, as for a link, so the confirmation page does not
+  # promise an email that did not go.
+  defp deliver_guest_account_mail(order, opts) do
+    case maybe_send_guest_confirmation(order.user_uuid, opts) do
+      :limited -> put_order_metadata(order, "guest_account_mail", "refused")
+      _ -> order
+    end
+  end
+
+  # One key of a committed order's metadata, under the row lock: an order
+  # email's job may be writing its marks at the same moment
+  # (`OrderEmails`). A failure leaves the order as it was.
+  defp put_order_metadata(order, key, value) do
+    {:ok, metadata} =
+      repo().transaction(fn ->
+        current =
+          repo().one!(from(o in Billing.Order, where: o.uuid == ^order.uuid, lock: "FOR UPDATE"))
+
+        metadata = Map.put(current.metadata || %{}, key, value)
+
+        repo().update_all(from(o in Billing.Order, where: o.uuid == ^order.uuid),
+          set: [metadata: metadata]
+        )
+
+        metadata
+      end)
+
+    %{order | metadata: metadata}
+  rescue
+    error ->
+      Logger.error(
+        "[Shop] order #{order.order_number}: #{key} not recorded: " <> Exception.message(error)
+      )
+
+      order
+  end
+
   # Send confirmation email to guest users.
   #
   # Runs after the checkout transaction commits, so a failure here must stay
@@ -7970,18 +8217,29 @@ defmodule PhoenixKitEcommerce do
   # told it was empty, with the order sitting in the database and nobody
   # notified. The mail path is a whole stack of other people's code (template
   # lookup, rendering, SMTP); it is not the place to trust that nothing raises.
-  defp maybe_send_guest_confirmation(nil), do: :ok
+  defp maybe_send_guest_confirmation(nil, _opts), do: :ok
 
-  defp maybe_send_guest_confirmation(user_uuid) do
+  defp maybe_send_guest_confirmation(user_uuid, opts) do
     case Auth.get_user(user_uuid) do
       %{confirmed_at: nil} = user ->
-        # Guest user - send confirmation email
-        Auth.deliver_user_confirmation_instructions(
-          user,
-          &Routes.url("/users/confirm/#{&1}")
-        )
+        # Guest user - send confirmation email, within core's limit for
+        # confirmation emails (per address, per IP address, site-wide): under
+        # `always` anyone can type any address, so without it the checkout is
+        # a way to mail that address as often as one likes.
+        case RateLimiter.check_confirmation_resend_rate_limit(user.email, opts[:ip_address]) do
+          :ok ->
+            Auth.deliver_user_confirmation_instructions(
+              user,
+              &Routes.url("/users/confirm/#{&1}")
+            )
 
-        :ok
+          {:error, :rate_limit_exceeded} ->
+            Logger.warning(
+              "[Shop] guest confirmation for user #{user_uuid} not sent: rate limit exceeded"
+            )
+
+            :limited
+        end
 
       _ ->
         # Already confirmed user - no action needed

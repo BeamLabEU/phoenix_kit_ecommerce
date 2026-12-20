@@ -1,12 +1,13 @@
 # PR #136 — Guest checkout: make the account only once the buyer proves the address (`shop_guest_account_mode`)
 
 - **Author:** timujinne
-- **State:** open at review time, head `1c5625a`
+- **State:** open at review time, head `1c5625a`, merged on 2026-12-20 with the
+  documentation below
 - **Reviewer:** Claude, 2026-12-19, read as `3d5cefb...1c5625a` and run merged onto
   `main` at `e1bd5b0` in a scratch worktree, alone and as the stack #134 + #135 + #136
 
-**Verdict:** safe to merge, with the documentation below. No bug found in the claim
-flow: nothing is created, confirmed, attached or signed in before the link is used, and
+**Verdict:** safe to merge, with the documentation below (applied with the merge). No
+bug found in the claim flow: nothing is created, confirmed, attached or signed in before the link is used, and
 the link cannot be turned against an account its holder does not own. What is missing
 is said nowhere a host reads: the link's token is in the request path, so it reaches
 the host's request log, and the log filter the README gives covers the cart claim link
@@ -40,7 +41,7 @@ The same gap in two smaller places:
 - The README's route table lists the claim page and not this one. `AGENTS.md` still
   calls the claim page the one page outside `ShopLayouts.shop_layout/1`; there are two.
 
-**Fix (on the stack, applied with the merge).** The README's filter drops both paths,
+**Fix (applied with the merge).** The README's filter drops both paths,
 with a paragraph on why this link matters more and on the analytics pattern to add by
 hand; the route table has the row; the engineering reference has a paragraph beside the
 claim token's; `AGENTS.md` names both link pages (and stays under its size limit). No
@@ -68,7 +69,7 @@ covers is more than the gap is worth.
   `log_in_user(user, remember_me_params())`. This page signs in the same way, on a POST
   behind the CSRF check, after a GET that only reads, and refuses while
   `magic_link_login_enabled` is off.
-- **The browser's own session decides nothing.** A test added on the stack signs another
+- **The browser's own session decides nothing.** A test added with the merge signs another
   user in, uses the link, and finds the order on the account of the order's email and
   the session moved to it.
 - **Locks.** The address (an advisory lock), the order's invoices by uuid, then the
@@ -88,7 +89,7 @@ covers is more than the gap is worth.
   is not limited as one visitor; the per-IP bucket is then skipped and logged once.
 - **The poll.** Only an order with no user that awaits online payment is polled, from a
   connected socket, every 5 s for 15 minutes; a timer is set only by the page itself.
-- **Three cases the description names and no test covered**, added on the stack: a
+- **Three cases the description names and no test covered**, added with the merge: a
   deactivated account is refused; a company's order, with no person's name on the
   snapshot, still gets its account; the signed-in user above.
 - **Translations.** No entry is untranslated or fuzzy in et, de, fr, ru and uk.
@@ -135,6 +136,6 @@ Run on 2026-12-19 against a private database, `PGPOOL=10`.
   or none (`:old_catalogue`, `:no_catalogue`); the same 4 are excluded on `main`.
 - This PR merges onto #134 + #135 with conflicts in the gettext files only.
 
-The documentation and the three added tests are not on `main`: they describe and test
-code only this PR has. They are kept as commits on top of the three merges, for whoever
-merges the PRs.
+**Merged on 2026-12-20**, the three PRs in one merge commit on `main`, with the
+documentation and the three added tests described above. On the merged `main`:
+`mix precommit` clean; `mix test`: 6370 tests, 0 failures, 4 excluded.

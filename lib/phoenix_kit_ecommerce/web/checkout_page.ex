@@ -10,6 +10,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   use PhoenixKitEcommerce.Web, :live_view
 
   alias PhoenixKit.Utils.CountryData
+  alias PhoenixKit.Utils.IpAddress
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitBilling.BillingProfile
   alias PhoenixKitBilling.PaymentOption
@@ -21,6 +22,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.ItemImage
   alias PhoenixKitEcommerce.NamePrefix
   alias PhoenixKitEcommerce.OnlinePayment
+  alias PhoenixKitEcommerce.OrderEmails
   alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.SelectedSpecs
   alias PhoenixKitEcommerce.Shipping.CartQuote
@@ -70,6 +72,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   end
 
   defp do_mount(_params, session, socket) do
+    # Readable during mount only: core limits a guest's sign-in links per IP
+    # address (`create_account`), and a link asked without one skips that limit.
+    socket = assign(socket, :client_ip, client_ip(socket))
     user = get_current_user(socket)
     session_id = session["shop_session_id"]
     user_uuid = if user, do: user.uuid
@@ -266,6 +271,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:page_title, gettext("Checkout"))
     |> assign_cart(assigns.cart)
     |> assign(:is_guest, assigns.is_guest)
+    |> assign(:guest_account_mode, Shop.guest_account_mode())
+    # `opt_in` offers a guest an account; see `Shop.guest_account_choice?/0`.
+    |> assign(:offer_guest_account, assigns.is_guest and Shop.guest_account_choice?())
+    |> assign(:buyer_emails?, OrderEmails.buyer_emails_enabled?())
     |> assign(:authenticated, assigns.authenticated)
     |> assign(:payment_options, assigns.payment_options)
     |> assign(:selected_payment_option, assigns.selected_payment_option)
@@ -303,6 +312,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:billing_type, "individual")
     |> assign(:billing_validate?, false)
     |> assign(:save_billing_profile, true)
+    |> assign(:create_guest_account, false)
     |> assign(:billing_collected?, false)
     |> assign(:save_profile_hint?, false)
     |> assign_billing_form()
@@ -314,7 +324,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # Only the steps that show or approve the shipping work it out; the payment
   # and billing steps carry an empty snapshot until `advance_after_billing/1`.
   defp put_cart(socket, cart) do
-    socket |> assign_cart(cart) |> assign_shipping_view()
+    socket |> assign_cart(cart) |> assign_shipping_view() |> assign_billing_form()
   end
 
   # The cart and everything the page derives from the cart's own currency and
@@ -461,6 +471,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     socket
     |> assign(:billing_data, Map.merge(socket.assigns.billing_data, fields))
     |> assign(:save_billing_profile, save_profile_param(params, socket))
+    |> assign(:create_guest_account, create_account_param(params, socket))
     |> assign_billing_form()
   end
 
@@ -470,20 +481,32 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     socket = socket |> assign(:billing_validate?, true) |> assign_billing_form()
 
     if billing_changeset(socket).valid? do
-      billing_data =
-        socket.assigns.billing_data
-        |> clean_for_type(socket.assigns.billing_type)
-        |> normalize_vat_number()
-
-      {:noreply,
-       socket
-       |> assign(:billing_data, billing_data)
-       |> assign(:billing_collected?, true)
-       |> assign_billing_form()
-       |> advance_after_billing()}
+      {:noreply, socket |> collect_new_billing() |> advance_after_billing()}
     else
       {:noreply, put_flash(socket, :error, gettext("Please fill in all required fields"))}
     end
+  end
+
+  # The typed details as the order takes them: the fields of the other type
+  # dropped, the VAT number in billing's form.
+  defp collect_new_billing(socket) do
+    billing_data =
+      socket.assigns.billing_data
+      |> clean_for_type(socket.assigns.billing_type)
+      |> normalize_vat_number()
+
+    socket
+    |> assign(:billing_data, billing_data)
+    |> assign(:billing_collected?, true)
+    |> assign_billing_form()
+  end
+
+  # What the form asks for besides the address.
+  defp billing_valid_without_address?(socket) do
+    socket
+    |> assign(:require_billing_address, false)
+    |> billing_changeset()
+    |> Map.fetch!(:valid?)
   end
 
   # The billing form state is a changeset over a blank profile - the same
@@ -491,6 +514,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # `billing[...]` namespace. `billing_data` stays the plain string-keyed map
   # the context takes; the form is derived from it on every change.
   defp assign_billing_form(socket, extra_errors \\ []) do
+    socket = assign_billing_address_requirement(socket)
     changeset = Enum.reduce(extra_errors, billing_changeset(socket), &add_missing_error/2)
 
     changeset =
@@ -498,12 +522,68 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
     socket
     |> assign(:billing_form, to_form(changeset, as: :billing))
-    |> assign(:require_billing_address, Shop.cart_requires_shipping?(socket.assigns.cart))
     |> assign(:require_phone, Shop.require_phone_at_checkout?())
     |> assign(
       :subdivision_label,
       CountryData.get_subdivision_label(socket.assigns.billing_data["country"])
     )
+  end
+
+  # Whether the billing step asks for the address. A cart whose method is a
+  # pickup does not (`Shop.cart_requires_billing_address?/1`). Neither does
+  # one that picks its method on the shipping step right after billing while
+  # a pickup is offered for the form's country: that step sends a shopper who
+  # then chooses a delivered method back here for the address
+  # (`review_or_billing/1`). That shopper, and one who arrives with a delivered
+  # method already on the cart, is shown the way back to the list
+  # (`:other_shipping_offered`, the `billing_to_shipping` event): the address
+  # is asked for because of the method, and a pickup needs none. Worked out
+  # again only when the cart or the form's country changes - the form is
+  # rebuilt on every keystroke.
+  defp assign_billing_address_requirement(socket) do
+    cart = socket.assigns.cart
+    country = form_country(socket.assigns.billing_data["country"], cart)
+    key = {cart.uuid, cart.updated_at, cart.shipping_method_uuid, country}
+
+    if socket.assigns[:billing_address_key] == key do
+      socket
+    else
+      {required?, other_shipping?} = billing_address_state(cart, country)
+
+      socket
+      |> assign(:billing_address_key, key)
+      |> assign(:require_billing_address, required?)
+      |> assign(:other_shipping_offered, other_shipping?)
+    end
+  end
+
+  defp form_country(country, cart) when is_binary(country) do
+    if String.trim(country) == "", do: cart.shipping_country, else: country
+  end
+
+  defp form_country(_country, cart), do: cart.shipping_country
+
+  # `{address required?, way back to the list offered?}`. While this page's
+  # shipping step offers a pickup, the address waits for the method: not asked
+  # for before one is chosen, and asked for together with the way back to the
+  # list once a delivered one is.
+  defp billing_address_state(cart, country) do
+    required? = Shop.cart_requires_billing_address?(cart)
+
+    pickup_here? =
+      required? and Shop.shipping_skip_mode() != :always and
+        Shop.shipping_selection_position() == :checkout and pickup_offered?(cart, country)
+
+    selected? = not is_nil(cart.shipping_method_uuid)
+
+    {required? and not (pickup_here? and not selected?), pickup_here? and selected?}
+  end
+
+  # Asked of the cart as if it shipped to `country`; nothing is written.
+  defp pickup_offered?(cart, country) do
+    %{cart | shipping_country: country}
+    |> Shop.get_available_shipping_methods()
+    |> Enum.any?(&ShippingMethod.pickup?/1)
   end
 
   # An error the context reported that the form's own validation did not.
@@ -527,11 +607,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     do: @shared_billing_fields ++ ~w(first_name middle_name last_name)a
 
   # The shop adds to billing's rules: the country is always needed (it drives
-  # tax and shipping), and a cart that ships needs the full address. Validate
-  # only the selected type; the other type's draft stays available in `data`
-  # without hidden errors blocking the form.
+  # tax and shipping), and a cart that ships needs the full address unless its
+  # shipping method is a pickup or may still be one
+  # (`assign_billing_address_requirement/1`). Validate only the selected type;
+  # the other type's draft stays available in `data` without hidden errors
+  # blocking the form.
   defp billing_changeset(socket) do
-    %{billing_data: data, billing_type: type, cart: cart} = socket.assigns
+    %{billing_data: data, billing_type: type} = socket.assigns
     phone? = Shop.require_phone_at_checkout?()
 
     params =
@@ -539,11 +621,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       |> clean_for_type(type)
       |> Map.put("type", type)
       |> Map.put("save_profile", to_string(socket.assigns.save_billing_profile))
+      |> Map.put("create_account", to_string(socket.assigns.create_guest_account))
 
     %BillingProfile{}
     |> BillingProfile.fields_changeset(params,
       require_email: true,
-      require_address: Shop.cart_requires_shipping?(cart),
+      require_address: socket.assigns.require_billing_address,
       require_phone: phone?
     )
     |> require_phone(phone?)
@@ -573,6 +656,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # happens for a payload that does not carry the checkbox at all.
   defp save_profile_param(%{"save_profile" => value}, _socket), do: value == "true"
   defp save_profile_param(_params, socket), do: socket.assigns.save_billing_profile
+
+  defp create_account_param(%{"create_account" => value}, _socket), do: value == "true"
+  defp create_account_param(_params, socket), do: socket.assigns.create_guest_account
 
   # Fields of the type that is NOT selected stay in the form state while the
   # shopper flips between the two (so nothing typed is lost), but must not
@@ -604,8 +690,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
           "Please complete your billing details and add a phone number - this shop needs one to place an order"
         )
 
-      Shop.cart_requires_shipping?(cart) ->
+      Shop.cart_requires_billing_address?(cart) ->
         gettext("Please complete the billing address - a physical order needs one")
+
+      # A pickup: the order ships, but only who is buying is asked for.
+      Shop.cart_requires_shipping?(cart) ->
+        gettext("Please complete your billing details")
 
       true ->
         gettext("Please complete your billing details - this payment method needs them")
@@ -764,7 +854,34 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   @impl true
   def handle_event("back_to_billing", _params, socket) do
-    {:noreply, assign(socket, :step, :billing)}
+    {:noreply, socket |> assign(:step, :billing) |> assign_billing_form()}
+  end
+
+  # From billing to the list of methods, offered while the address is asked
+  # for only because of the method chosen (`:other_shipping_offered`). What the
+  # form asks for besides the address is checked first, as "Continue" would;
+  # the address itself is settled by the method chosen next
+  # (`review_or_billing/1`).
+  @impl true
+  def handle_event(
+        "billing_to_shipping",
+        _params,
+        %{assigns: %{step: :billing, other_shipping_offered: true}} = socket
+      ) do
+    cond do
+      not socket.assigns.use_new_profile ->
+        {:noreply, assign_shipping_step(socket)}
+
+      billing_valid_without_address?(socket) ->
+        {:noreply, socket |> collect_new_billing() |> assign_shipping_step()}
+
+      true ->
+        {:noreply,
+         socket
+         |> assign(:billing_validate?, true)
+         |> assign_billing_form()
+         |> put_flash(:error, gettext("Please fill in all required fields"))}
+    end
   end
 
   @impl true
@@ -828,7 +945,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
         {:noreply, socket}
 
       cart.shipping_method_uuid || socket.assigns.shipping_fallback ->
-        {:noreply, enter_review(socket)}
+        {:noreply, review_or_billing(socket)}
 
       true ->
         {:noreply, socket}
@@ -890,6 +1007,22 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # known one whose payload is not the shape its clause takes.
   def handle_event(event, _params, socket), do: Helpers.ignore_event(event, socket)
 
+  # Billing may have let the address wait while a pickup was still on offer
+  # (`assign_billing_address_requirement/1`); a delivered method chosen here
+  # needs it after all. Asked with the conversion's own rule, so a shopper it
+  # would refuse at the end goes back to billing now, the missing fields
+  # marked, as `confirm_order` would send them.
+  defp review_or_billing(%{assigns: %{needs_billing: true}} = socket) do
+    case Shop.check_billing_completeness(socket.assigns.cart, convert_opts(socket, nil, false)) do
+      {:error, {:billing_incomplete, _missing}} = refused -> handle_order_result(refused, socket)
+      # Complete, or an error that is not about the details (a saved profile
+      # that is gone, ...): `confirm_order` reports those itself, as before.
+      _complete_or_not_ours -> enter_review(socket)
+    end
+  end
+
+  defp review_or_billing(socket), do: enter_review(socket)
+
   defp place_order(socket) do
     socket = assign(socket, :processing, true)
 
@@ -937,7 +1070,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       user_uuid: user_uuid,
       language: socket.assigns[:current_locale]
     ] ++
-      if(save_profile?, do: [save_billing_profile: true], else: [])
+      if(save_profile?, do: [save_billing_profile: true], else: []) ++
+      if(is_nil(user_uuid), do: [ip_address: socket.assigns[:client_ip]], else: []) ++
+      if(guest_account_outcome(socket.assigns) == "login_link",
+        do: [create_account: true],
+        else: []
+      )
   end
 
   defp convert_opts(socket, user_uuid, _save_profile?) do
@@ -947,6 +1085,33 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       user_uuid: user_uuid,
       language: socket.assigns[:current_locale]
     ]
+  end
+
+  defp client_ip(socket) do
+    if connected?(socket), do: IpAddress.client_address_from_socket(socket)
+  end
+
+  # Whether the order's own emails reach the buyer at once: they can be turned
+  # off, and an order awaiting online payment gets them once it is paid.
+  defp order_details_notice(false, _payment_option), do: :none
+
+  defp order_details_notice(true, payment_option) do
+    if match?(%{type: "online"}, payment_option) and OnlinePayment.supported?(),
+      do: :after_payment,
+      else: :now
+  end
+
+  # What a guest checkout will give the buyer, as the context decides it
+  # (`Shop.convert_cart_to_order/2`'s `create_account`): the notice and the
+  # order options both follow it.
+  defp guest_account_outcome(assigns) do
+    %{
+      guest_account_mode: mode,
+      offer_guest_account: offered?,
+      create_guest_account: ticked?
+    } = assigns
+
+    Shop.guest_account_outcome(mode, offered?, ticked?)
   end
 
   # The profile was created inside the conversion transaction, so an order
@@ -1432,7 +1597,21 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # required profiles to carry an address) is prefilled into the form for
   # completion.
   defp handle_order_result({:error, {:billing_incomplete, missing}}, socket) do
-    socket = assign(socket, :processing, false)
+    # The form follows the cart as it is now: the method may have changed in
+    # another tab, and with it whether the address is asked for.
+    #
+    # The address requirement is cached per cart and country
+    # (`assign_billing_address_requirement/1`), and the key does not move when
+    # an admin clears the method's pickup flag: it is dropped here, or the form
+    # that refused the shopper would stay lenient and refuse again.
+    cart = Shop.get_cart(socket.assigns.cart.uuid) || socket.assigns.cart
+
+    socket =
+      socket
+      |> assign(:processing, false)
+      |> assign(:billing_address_key, nil)
+      |> assign(:step, :billing)
+      |> put_cart(cart)
 
     socket =
       if socket.assigns.use_new_profile do
@@ -1748,14 +1927,44 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
         <%!-- Guest Checkout Info --%>
         <%= if @is_guest do %>
-          <div class="alert alert-info mb-6">
+          <div id="checkout-guest-notice" class="alert alert-info mb-6">
             <.icon name="hero-envelope" class="w-5 h-5" />
             <div>
               <div class="font-semibold">{gettext("Checking out as a guest")}</div>
               <div class="text-sm">
-                {gettext(
-                  "After placing your order, we'll send a confirmation email to verify your address. Check your inbox and click the link to activate your account and track your order."
-                )}
+                <%= case Shop.guest_account_outcome(
+                           @guest_account_mode,
+                           @offer_guest_account,
+                           @create_guest_account
+                         ) do %>
+                  <% "confirm" -> %>
+                    {gettext(
+                      "After placing your order, we'll send a confirmation email to verify your address. Check your inbox and click the link to activate your account and track your order."
+                    )}
+                  <% "login_link" -> %>
+                    {gettext(
+                      "After placing your order, we'll email you a link. Using it creates your account, adds this order to it and signs you in."
+                    )}
+                  <% "none" -> %>
+                    <%= if @offer_guest_account do %>
+                      {gettext(
+                        "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link that creates it and adds this order to it."
+                      )}
+                    <% else %>
+                      <%= case order_details_notice(@buyer_emails?, @selected_payment_option) do %>
+                        <% :now -> %>
+                          {gettext(
+                            "Your order will be placed without an account. We'll email you the order details."
+                          )}
+                        <% :after_payment -> %>
+                          {gettext(
+                            "Your order will be placed without an account. We'll email you the order details once it is paid."
+                          )}
+                        <% :none -> %>
+                          {gettext("Your order will be placed without an account.")}
+                      <% end %>
+                    <% end %>
+                <% end %>
               </div>
             </div>
           </div>
@@ -1786,6 +1995,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   require_address={@require_billing_address}
                   require_phone={@require_phone}
                   save_profile_hint={@save_profile_hint?}
+                  offer_guest_account={@offer_guest_account}
+                  other_shipping_offered={@other_shipping_offered}
                   payment_options={@payment_options}
                 />
               <% :shipping -> %>
@@ -1934,6 +2145,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
             require_phone={@require_phone}
             show_save_profile={not @is_guest}
             save_profile_hint={@save_profile_hint}
+            show_create_account={@offer_guest_account}
           />
         <% else %>
           <%!-- Authenticated user with multiple profiles - show selector --%>
@@ -1944,6 +2156,19 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
             needs_profile_selection={@needs_profile_selection}
           />
         <% end %>
+
+        <%!-- The address is asked for because of the delivery method chosen;
+             another one (a pickup) needs none. --%>
+        <div :if={@other_shipping_offered} class="mt-4">
+          <button
+            id="checkout-billing-change-shipping"
+            type="button"
+            class="btn btn-ghost btn-sm"
+            phx-click="billing_to_shipping"
+          >
+            <.icon name="hero-pencil" class="w-3.5 h-3.5" /> {gettext("Change delivery details")}
+          </button>
+        </div>
 
         <div class="card-actions justify-between mt-6">
           <%= if length(@payment_options) > 1 do %>
@@ -2080,6 +2305,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
             "This profile could not be saved. Untick \"Save as a billing profile\" to place the order without saving it."
           )}
         </p>
+        <.checkbox
+          :if={@show_create_account}
+          field={@billing_form[:create_account]}
+          id="checkout-create-account"
+          label={gettext("Create an account")}
+        />
       </BillingProfileFields.billing_profile_fields>
     </.form>
     """

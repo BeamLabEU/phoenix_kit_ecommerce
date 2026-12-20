@@ -1,14 +1,15 @@
 # PR #135 — Name the shipping method once in the order emails' delivery line
 
 - **Author:** timujinne
-- **State:** open at review time, head `3813c02`; builds on #134 (reads the `"pickup"`
-  flag #134 writes) without containing its commits
+- **State:** open at review time, head `3813c02`, merged on 2026-12-20 with the fix;
+  builds on #134 (reads the `"pickup"` flag #134 writes) without containing its commits
 - **Reviewer:** Claude, 2026-12-19, read as `3d5cefb...3813c02` and run merged onto
   `main` at `e1bd5b0` in a scratch worktree, alone and as the stack #134 + #135 + #136
 
-**Verdict:** safe to merge after #134, with the small fix below. The doubled label is
-gone in every order email and every language the module speaks. One case gives two
-names again: a shipping line renamed in billing's order editor.
+**Verdict:** safe to merge after #134, with the small fix below (applied with the
+merge). The doubled label is gone in every order email and every language the module
+speaks. One case gives two names again: a shipping line renamed in billing's order
+editor.
 
 ## Findings
 
@@ -28,7 +29,7 @@ The comment above `method_name/2` says the line's own name wins, "so the table r
 the delivery line cannot give two names". That holds for a line stored before the key
 and not for one stored with it.
 
-**Fix (on the stack, applied with the merge).** `"method_name"` is used only while the
+**Fix (applied with the merge).** `"method_name"` is used only while the
 line's name still contains it. A renamed line is named by its name with the label taken
 off (`strip_shipping_label/2`), and never by the method the order was placed with: the
 lookup of the current method stays reserved for a line stored before the key whose name
@@ -40,8 +41,8 @@ engineering reference says the rule.
 The description says #134 and #135 conflict only in the gettext reference lines. They
 also conflict in `build_order_line_items/1`: both rewrite the comment above
 `"pay_on_delivery"`, and #134 adds the `"pickup"` key after it. The resolution keeps
-both keys and #135's comment. Nothing to change in the PR; whoever merges should expect
-it.
+both keys and #135's comment. Nothing to change in the PR; resolved that way in the
+merge.
 
 ## What was checked
 
@@ -62,7 +63,7 @@ it.
   the description then stays on the table row.
 - **The pickup line across the two PRs.** Neither PR tests a converted pickup order's
   email: #135's tests build the line by hand, and #134's do not read the delivery line.
-  A test on the stack converts a cart with a pickup method and reads the shop's email:
+  A test added with the merge converts a cart with a pickup method and reads the shop's email:
   the method once, the description as the place, the buyer's address under "Address:".
 - **The default templates all carry `{{delivery}}`**, the shipped email too, which has no
   table.
@@ -101,5 +102,5 @@ Merging the stack needed the one code conflict of the nitpick resolved by hand, 
 language, none untranslated, none fuzzy. A line-based union of the three `.po` files
 gives a file gettext cannot parse.
 
-The fix for the finding above is not on `main`: it changes code only this PR has. It is
-kept as commits on top of the three merges, for whoever merges the PRs.
+**Merged on 2026-12-20**, the three PRs in one merge commit on `main`, with the fix for
+the finding above. On the merged `main`: `mix precommit` clean; `mix test`: 6370 tests, 0 failures, 4 excluded.
