@@ -275,6 +275,25 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
                  billing_data: Map.put(@no_address, "phone", "+3725555555")
                )
     end
+
+    test "the address rule and the order line read the method once, even when it changes mid-conversion",
+         %{cart: cart} do
+      method = method!("Store", pickup: true)
+      {:ok, cart} = Shop.set_cart_shipping(cart, method, "EE")
+
+      # An admin unticking "Pickup" while this conversion runs: the trigger
+      # below flips the flag on the cart UPDATE that follows the billing
+      # rule's read of the method, before the cart is reloaded for the order
+      # line. The rule decided from the method as it was, so the line must be
+      # built from that same read - an order with no address whose line says
+      # it is not a pickup is the inconsistency this guards against.
+      flip_pickup_mid_conversion!(cart, method)
+
+      assert {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: @no_address)
+
+      line = Enum.find(order.line_items, &(&1["type"] == "shipping"))
+      assert line["pickup"] == true
+    end
   end
 
   describe "the shop's order email" do
@@ -333,6 +352,31 @@ defmodule PhoenixKitEcommerce.ShippingPickupTest do
     after
       0 -> flunk("the shop's email was not sent")
     end
+  end
+
+  # Flips the method's pickup flag on the first cart UPDATE that keeps the
+  # status "converting": after `validate_billing_completeness/2` has read the
+  # method, before the cart is reloaded for the order line - the window an
+  # admin edit of the method row opens. The DDL rolls back with the test's
+  # transaction, as the deadlock trigger of `ClaimControllerTest` does.
+  defp flip_pickup_mid_conversion!(cart, method) do
+    Repo.query!("""
+    CREATE FUNCTION pk_test_flip_pickup() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      UPDATE phoenix_kit_shop_shipping_methods
+         SET metadata = jsonb_set(metadata, '{pickup}', 'false'::jsonb)
+       WHERE uuid = '#{method.uuid}';
+      RETURN NEW;
+    END
+    $$
+    """)
+
+    Repo.query!("""
+    CREATE TRIGGER pk_test_flip_pickup AFTER UPDATE ON phoenix_kit_shop_carts
+    FOR EACH ROW
+    WHEN (OLD.status = 'converting' AND NEW.status = 'converting' AND NEW.uuid = '#{cart.uuid}')
+    EXECUTE FUNCTION pk_test_flip_pickup()
+    """)
   end
 
   defp pickup_product do

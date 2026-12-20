@@ -78,9 +78,11 @@ request log should filter `/checkout/account/` too (README, "Public API: cart to
 - `phoenix_kit` `>= 3.13.0 and < 4.0.0`.
 - The checks for core's confirmation gate and `:replay` are gone: every core the new floor
   admits has both. The admin write tools, `ecommerce.set_order_sync` and `shop.clear_cart`
-  are always offered. `API.tools/1`, `OrderTools.tools/2` and `CartTools.tools/2` lose
-  their flag arguments, and `API.confirmation_available?/1`, `API.markers/0`,
-  `CartTools.gate_available?/0` and `CartTools.replay_available?/0` are removed.
+  are always offered. `API.tools/1` and `CartTools.tools/2` lose their flag arguments
+  (`OrderTools.tools/2` becomes `OrderTools.tools/1`: it keeps its billing-availability
+  flag and loses only the confirmation one), and `API.confirmation_available?/1`,
+  `API.markers/0`, `CartTools.gate_available?/0` and `CartTools.replay_available?/0`
+  are removed.
 
 ### Fixed
 
@@ -108,6 +110,10 @@ request log should filter `/checkout/account/` too (README, "Public API: cart to
 - `:cart_not_found` has an `Errors.message/1` clause.
 - The cart bar and admin Edit button toggles are logged
   (`shop.cart_bar_changed`, `shop.admin_edit_button_changed`) (#123 review).
+- The conversion reads the selected shipping method once: the pickup rule that relaxes
+  the address requirement and the order line's `pickup` flag are built from the same
+  struct, so an admin edit of the method mid-conversion can no longer make them
+  disagree (release review).
 
 ## 0.18.0 - 2026-12-12
 

@@ -7071,6 +7071,19 @@ defmodule PhoenixKitEcommerce do
       get_shipping_country(billing_profile_uuid, billing_data, cart) ||
         Policy.default_tax_country()
 
+    # The method struct this conversion already decided on. The pickup rule
+    # (`validate_billing_completeness/2`) read it before this reload, so the
+    # order line must be built from the same struct: an admin edit of the
+    # method row in between must not make the address rule and the line's
+    # `pickup` flag disagree. Without a race the reload returns the same
+    # row, so this changes nothing; with one the conversion keeps its
+    # snapshot and the edit applies to the next one. The reload still
+    # refreshes everything else (totals, metadata), the uuid guard leaves a
+    # method switched or deleted in between to the fresh read, and
+    # `validate_shipping_method_available/1` re-reads the row itself, so a
+    # method made ineligible in between still refuses the conversion.
+    method = cart.shipping_method
+
     with {:ok, cart} <- maybe_write_shipping_country(cart, country) do
       # ALWAYS recalculate before the order copies these totals, not only
       # when the country changed.
@@ -7084,7 +7097,14 @@ defmodule PhoenixKitEcommerce do
       # transaction and under that lock, makes the order's totals a fresh
       # read rather than a trusted cache.
       _ = recalculate_cart_totals!(cart)
-      {:ok, get_cart!(cart.uuid)}
+
+      reloaded = get_cart!(cart.uuid)
+
+      {:ok,
+       if(match?(%ShippingMethod{}, method) and reloaded.shipping_method_uuid == method.uuid,
+         do: %{reloaded | shipping_method: method},
+         else: reloaded
+       )}
     end
   end
 
