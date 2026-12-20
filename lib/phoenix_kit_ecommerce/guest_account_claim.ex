@@ -143,14 +143,28 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   end
 
   @doc """
+  Whether the site takes new accounts: core's `allow_registration` setting
+  (default on). Reads as closed when the setting cannot be read.
+  """
+  @spec registration_open?() :: boolean()
+  def registration_open? do
+    PhoenixKit.Settings.get_boolean_setting("allow_registration", true)
+  rescue
+    _ -> false
+  catch
+    :exit, _ -> false
+  end
+
+  @doc """
   Uses the link: decides the account (see the moduledoc), attaches the order
   to it and consumes the token, in one transaction.
 
   - `{:ok, user, order}`: the buyer proved the address; `user` holds the
     order now.
   - `{:error, :unavailable}`: the link was good, but the address belongs to an
-    account that must not be confirmed or given this order. The link is spent;
-    the order stays without an account.
+    account that must not be confirmed or given this order, or has no account
+    while the site takes no new ones (`registration_open?/0`). The link is
+    spent; the order stays without an account.
   - `{:error, :invalid}`: unknown, used or expired link, or passwordless
     sign-in is off.
   """
@@ -236,7 +250,16 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     end
   end
 
+  # No account yet: one is made only while the site takes new accounts
+  # (core's `allow_registration`, which every flow that creates accounts must
+  # respect), also when registration closed after the link went.
   defp classify(nil, order, email) do
+    if registration_open?(), do: create_account(order, email), else: :refused
+  end
+
+  defp classify(%User{} = user, _order, email), do: classify_existing(user, email)
+
+  defp create_account(order, email) do
     attrs = %{
       email: email,
       first_name: order.billing_snapshot["first_name"],
@@ -252,7 +275,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   # Whoever may not be signed in (a service or managed account, a deactivated
   # one) is given nothing: the buyer is signed in right after.
-  defp classify(%User{} = user, _order, email) do
+  defp classify_existing(user, email) do
     cond do
       not Auth.may_sign_in?(user) ->
         :refused

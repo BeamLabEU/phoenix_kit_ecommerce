@@ -28,6 +28,7 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
     on_exit(fn ->
       Settings.update_setting_with_module("shop_guest_account_mode", "always", "shop")
       Settings.update_boolean_setting("magic_link_login_enabled", true)
+      Settings.update_boolean_setting("allow_registration", true)
     end)
 
     :ok
@@ -191,6 +192,24 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       {_uuid, token} = link(mail)
       refute inspect(stored) =~ token
       assert byte_size(hash) == 64
+    end
+
+    test "no account is offered while the site takes no new accounts" do
+      assert Shop.guest_account_choice?()
+      Settings.update_boolean_setting("allow_registration", false)
+      refute Shop.guest_account_choice?()
+    end
+
+    test "a link used after registration closed makes no account" do
+      email = unique_email()
+      {:ok, order} = convert(email, %{}, create_account: true)
+      token = claim_token!(order)
+
+      Settings.update_boolean_setting("allow_registration", false)
+
+      assert {:error, :unavailable} = GuestAccountClaim.redeem(order.uuid, token)
+      assert users_with_email(email) == 0
+      assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
     end
 
     test "looking at the link changes nothing" do

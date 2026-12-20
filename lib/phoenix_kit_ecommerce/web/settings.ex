@@ -1381,8 +1381,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
           </div>
         </div>
 
-        <%!-- Admin API. The card exists only on a core that ships the
-             API. It says where the API's keys and its on/off switch live, whether it is
+        <%!-- Admin API (core's "Private API (with a key)"). It says where the API's keys and its on/off switch live, whether it is
              on, what it means for a shop with and without Shopify, and holds the one
              e-commerce setting of the API: the confirmation threshold for price moves. --%>
         <div class="card bg-base-100 shadow-xl mb-6" id="shop-api-card">

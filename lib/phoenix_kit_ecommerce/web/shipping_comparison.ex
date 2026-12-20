@@ -7,10 +7,13 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
   A row is a method, shown with its service in effect (the shopper's choice
   for the selected method, the default of any other) and grouped by what that
   service delivers to: pickup points, an address ("Courier"), or nothing the
-  shopper gives ("Other": a fixed price, free shipping, collection; also a
-  carrier method whose service could not be looked up, until it can). The
-  kinds come from `Web.ShippingCity`, which looks every listed method's
-  service up anyway.
+  shopper gives ("Other": a fixed price, free shipping; also a carrier method
+  whose service could not be looked up, until it can). The kinds come from
+  `Web.ShippingCity`, which looks every listed method's service up anyway,
+  with one exception made here: a pickup method (`ShippingMethod.pickup?/1`,
+  the buyer collects the order) is in the pickup group, beside the carriers'
+  pickup points, though it has no service. `ShippingCity` keeps it at
+  `:none`, so a pickup alone shows no "Deliver to" field.
 
     * **Groups as tabs.** A group per kind that has rows; with two or more
       groups each is a toggle button above the list showing its count and
@@ -61,6 +64,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
 
   import Phoenix.Component, only: [assign: 3]
 
+  alias PhoenixKitEcommerce.ShippingMethod
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.ShippingEstimates
 
@@ -193,7 +197,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
         uuid: method.uuid,
         method: method,
         index: index,
-        kind: tab_kind(Map.get(kinds, method.uuid)),
+        kind: row_kind(method, kinds),
         presented: shown,
         estimate: estimate,
         price: if(shown, do: row_price(shown, estimate), else: :none),
@@ -255,6 +259,12 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparison do
       {:days, min, max} -> {0, max, min || 0}
       nil -> nil
     end
+  end
+
+  defp row_kind(method, kinds) do
+    if ShippingMethod.pickup?(method),
+      do: :pickup_point,
+      else: tab_kind(Map.get(kinds, method.uuid))
   end
 
   defp tab_kind(kind) when kind in [:pickup_point, :address], do: kind

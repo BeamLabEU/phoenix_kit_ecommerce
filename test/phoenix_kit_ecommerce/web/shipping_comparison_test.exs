@@ -9,6 +9,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
 
   import Phoenix.LiveViewTest, only: [render_component: 2]
 
+  alias PhoenixKitEcommerce.ShippingMethod
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Components.ShippingMethodList
   alias PhoenixKitEcommerce.Web.ShippingComparison, as: C
@@ -187,6 +188,14 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonTest do
       assert %{index: 1, kind: :address, price: {:amount, _}, pending?: false} = b
       assert b.days == {0, 2, 1}
       assert %{index: 2, kind: :none, price: :none, pending?: false, days: nil} = c
+    end
+
+    test "a pickup method is in the pickup group, though it has no service" do
+      pickup = %ShippingMethod{uuid: "p", metadata: %{"pickup" => true}}
+      fixed = %ShippingMethod{uuid: "f", metadata: %{}}
+
+      assert [%{kind: :pickup_point}, %{kind: :none}] =
+               C.rows([pickup, fixed], %{}, %{}, %{}, %{"p" => :none, "f" => :none}, @today)
     end
 
     test "a method the page has not presented has no price" do

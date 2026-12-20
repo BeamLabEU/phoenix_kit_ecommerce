@@ -811,13 +811,16 @@ defmodule PhoenixKitEcommerce do
 
   @doc """
   Whether a guest is offered an account at checkout: `guest_account_mode/0` is
-  `:opt_in` and core's sign-in links (`magic_link_login_enabled`) are on. The
-  account is reached through that link, so without it the offer is not made
-  and every guest order is placed without an account.
+  `:opt_in`, core's sign-in links (`magic_link_login_enabled`) are on and the
+  site takes new accounts (`allow_registration`). The account is reached
+  through that link, so without it the offer is not made and every guest
+  order is placed without an account; with registration closed no account is
+  offered either (the link would make one).
   """
   @spec guest_account_choice?() :: boolean()
   def guest_account_choice? do
-    guest_account_mode() == :opt_in and PhoenixKitWeb.Users.Auth.magic_link_login_enabled?()
+    guest_account_mode() == :opt_in and PhoenixKitWeb.Users.Auth.magic_link_login_enabled?() and
+      PhoenixKitEcommerce.GuestAccountClaim.registration_open?()
   rescue
     _ -> false
   catch

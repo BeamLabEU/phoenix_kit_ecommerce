@@ -29,7 +29,7 @@ request log should filter `/checkout/account/` too (README, "Public API: cart to
   have their own rate-limit bucket, run in bounded waves on connected sockets only, retry a
   rate-limited row and remember a hanging provider per node. Tunables under
   `:phoenix_kit_ecommerce`: `:shipping_estimate_delay`, `:shipping_estimate_rate`,
-  `:shipping_estimate_retry_delay`, `:shipping_estimate_waves`, `:shipping_lookup_interval`.
+  `:shipping_estimate_retry_delay`, `:shipping_estimate_waves`.
 - **The city of the order** (#132): a "Deliver to" field above the shipping methods on the
   checkout's shipping step and the cart page. The city is kept on the cart
   (`set_cart_shipping_city/2`, `cart_shipping_city/1`) across method and service switches,
@@ -39,20 +39,26 @@ request log should filter `/checkout/account/` too (README, "Public API: cart to
   (`Web.Components.ShippingMethodList`, rules in `Web.ShippingComparison`): groups by
   delivery kind (pickup point, courier, other) with a count and a "from" price, sorting by
   the shop's order, lowest price or fastest, a Cheapest badge, a delivery time per row and
-  a "Your choice" line while the selected method is in a hidden group.
+  a "Your choice" line while the selected method is in a hidden group. A pickup method
+  (below) is in the pickup group, beside the carriers' pickup points.
 - **Pickup shipping methods** (#134). A fixed-price method can be flagged "Pickup by the
   customer" (`metadata["pickup"]`, `ShippingMethod.pickup?/1`). While the cart's method is a
   pickup the billing address is optional at checkout; the order still needs a name, a
   country and, under `shop_require_phone_at_checkout`, a phone. Under the "checkout"
-  selection position the address waits while a pickup is on offer.
+  selection position the address waits while a pickup is on offer. The cart view, the
+  shipping options and the order export carry a `pickup` field.
 - **`shop_guest_account_mode`** (#136). `"always"`, the default, keeps today's behaviour.
   `"opt_in"` places a guest's order with no account; a guest who ticks "Create an account"
   is mailed a link (`/checkout/account/:order_uuid/:token`) that creates or finds the
   account, attaches the order and signs in only once used, and only while the order's email
   is still the address it was mailed to. It lives as long as core's sign-in link. Changes to
   the setting are logged as `shop.guest_account_mode_changed`, a used link as
-  `shop.guest_account_claimed`.
-- The page of an order without an account polls while the order awaits payment.
+  `shop.guest_account_claimed`. An account is offered only while core's
+  `magic_link_login_enabled` and `allow_registration` are on. New public functions:
+  `guest_account_mode/0`, `guest_account_choice?/0`, `guest_account_outcome/3`.
+- The page of an order without an account reads the order again while it awaits payment,
+  every 5 s for 15 minutes (`config :phoenix_kit_ecommerce, :order_page_poll, every_ms:,
+  for_ms:`), then asks the buyer to reload.
 
 ### Changed
 
@@ -61,6 +67,12 @@ request log should filter `/checkout/account/` too (README, "Public API: cart to
   (`"method_name"`), and an older line has the localized "Shipping: " label taken off. A
   pickup's delivery line shows the method's description (where and when to collect), and a
   description shown there is left off the order table's shipping row.
+- **A guest's `billing_snapshot` no longer stores a blank field as `""`**, for every guest
+  order, not only a pickup. A host that reads the snapshot with `Map.fetch!/2` or matches
+  on a key being present must treat a missing key as blank.
+- `{{billing_address}}` in the order emails is empty for a snapshot that holds only a
+  country. A stored `shop_order_*` template that wrote its own text around
+  "Shipping: <method>" reads differently now that `{{delivery}}` names the method once.
 - A refused shipping choice now says so on both pages, and a picker save refused as stale
   tells the shopper.
 - `phoenix_kit` `>= 3.13.0 and < 4.0.0`.
@@ -85,6 +97,10 @@ request log should filter `/checkout/account/` too (README, "Public API: cart to
   `Errors.message/1` clause (#120 review).
 - `merge_guest_cart/2` locks both cart rows and reloads the guest's lines under the lock, so
   a cart a handoff or a second sign-in emptied is not copied again (#122 review).
+- Under `"opt_in"`, the guest account link made and signed into a new account even while
+  the site took no new accounts (`allow_registration` off). The checkbox is not offered
+  then, and a link used after registration closed makes nothing.
+- `:cart_not_found` has an `Errors.message/1` clause.
 - The cart bar and admin Edit button toggles are logged
   (`shop.cart_bar_changed`, `shop.admin_edit_button_changed`) (#123 review).
 

@@ -149,6 +149,9 @@ defmodule PhoenixKitEcommerce.ErrorsTest do
     test ":cart_not_active",
       do: assert(Errors.message(:cart_not_active) == "This cart is no longer active.")
 
+    test ":cart_not_found",
+      do: assert(Errors.message(:cart_not_found) == "This cart no longer exists.")
+
     test ":email_already_registered",
       do:
         assert(
