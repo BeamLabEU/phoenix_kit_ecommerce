@@ -12,9 +12,9 @@ defmodule PhoenixKitEcommerce.API do
   | `ecommerce.attach_images` | `ecommerce.images:write` | `shop.manage_catalog` |
   | `ecommerce.detach_images` | `ecommerce.images:write` | `shop.manage_catalog` |
 
-  The four write tools are offered only when core can hold a dangerous call
-  for confirmation: a core that cannot would run a 90 % price cut on the
-  first call.
+  Core holds a dangerous write (a large price cut, a detach) for
+  confirmation; every core the 3.13.0 floor admits does, so the tools are
+  always offered.
 
   Their registered handlers also require the key owner's live `catalogue`
   permission, including for a dry run, matching the admin catalogue editor.
@@ -37,41 +37,11 @@ defmodule PhoenixKitEcommerce.API do
     SetPrices
   }
 
-  # Core holds a dangerous call for confirmation only when it has both the
-  # confirmation codes and the enforcement; the catalogue's tools judge the
-  # same two markers.
-  @markers [{PhoenixKit.API.Keys, :active?, 1}, {PhoenixKit.API.Flow, :gate, 1}]
-
   @retry_note " A validation_failed error with context.reason database_error, storage_error or unexpected is not a problem with the request and is worth retrying; any other validation_failed should be fixed first."
 
-  @doc """
-  The tools for `PhoenixKitEcommerce.api_tools/0`. `markers` are the `{module, function, arity}` triples that
-  must exist for the write tools to be offered; none at all means they are not.
-  """
-  @spec tools([{module(), atom(), arity()}]) :: [struct()]
-  def tools(markers \\ @markers) do
-    [get_prices_tool()] ++ if(confirmation_available?(markers), do: write_tools(), else: [])
-  end
-
-  # Whether core enforces the confirmation gate the write tools depend on:
-  # every `{module, function, arity}` of `markers` is loaded and exported. The
-  # default is the pair of functions core has only when it has both the
-  # confirmation codes and the enforcement. No markers to judge by is "no":
-  # the write tools are offered only on positive evidence.
-  @doc false
-  @spec confirmation_available?([{module(), atom(), arity()}]) :: boolean()
-  def confirmation_available?(markers \\ @markers)
-  def confirmation_available?([]), do: false
-
-  def confirmation_available?(markers) do
-    Enum.all?(markers, fn {module, function, arity} ->
-      Code.ensure_loaded?(module) and function_exported?(module, function, arity)
-    end)
-  end
-
-  @doc false
-  @spec markers() :: [{module(), atom(), arity()}]
-  def markers, do: @markers
+  @doc "The tools for `PhoenixKitEcommerce.api_tools/0`."
+  @spec tools() :: [struct()]
+  def tools, do: [get_prices_tool() | write_tools()]
 
   defp write_tools,
     do: [set_prices_tool(), set_availability_tool(), attach_images_tool(), detach_images_tool()]

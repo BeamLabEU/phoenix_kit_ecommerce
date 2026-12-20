@@ -78,40 +78,9 @@ defmodule PhoenixKitEcommerce.API.ToolsTest do
     end
   end
 
-  describe "the confirmation markers" do
-    test "a core that lacks any marker is not one that can hold a dangerous call" do
-      assert PhoenixKitEcommerce.API.confirmation_available?([{Enum, :map, 2}])
-      refute PhoenixKitEcommerce.API.confirmation_available?([{Enum, :no_such_function, 1}])
-      refute PhoenixKitEcommerce.API.confirmation_available?([{NoSuchModule, :gate, 1}])
-
-      refute PhoenixKitEcommerce.API.confirmation_available?([
-               {Enum, :map, 2},
-               {NoSuchModule, :gate, 1}
-             ])
-    end
-
-    test "no markers at all is not evidence that core can hold a dangerous call" do
-      refute PhoenixKitEcommerce.API.confirmation_available?([])
-    end
-
-    test "with a marker missing only the read tool is offered" do
-      for markers <- [[], [{NoSuchModule, :gate, 1}], [{Enum, :map, 2}, {Enum, :nope, 9}]] do
-        assert ["ecommerce.get_prices"] ==
-                 markers |> PhoenixKitEcommerce.API.tools() |> Enum.map(& &1.name)
-      end
-    end
-
-    test "the default markers are core's key check and its enforcement gate" do
-      assert PhoenixKitEcommerce.API.markers() == [
-               {PhoenixKit.API.Keys, :active?, 1},
-               {PhoenixKit.API.Flow, :gate, 1}
-             ]
-    end
-  end
-
   describe "with core's confirmation flow" do
-    test "with every marker present the write tools are offered" do
-      names = [{Enum, :map, 2}] |> PhoenixKitEcommerce.API.tools() |> Enum.map(& &1.name)
+    test "the write tools are always offered" do
+      names = Enum.map(PhoenixKitEcommerce.API.tools(), & &1.name)
 
       assert Enum.sort(names) ==
                ~w(ecommerce.attach_images ecommerce.detach_images ecommerce.get_prices ecommerce.set_availability ecommerce.set_prices)

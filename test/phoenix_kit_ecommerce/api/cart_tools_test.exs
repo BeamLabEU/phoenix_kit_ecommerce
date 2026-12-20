@@ -25,8 +25,8 @@ defmodule PhoenixKitEcommerce.API.CartToolsTest do
   end
 
   test "core builds all seven and its own module-author check passes" do
-    assert length(CartTools.tools(true)) == 7
-    assert :ok = ToolLint.check_tools(CartTools.tools(true))
+    assert length(CartTools.tools()) == 7
+    assert :ok = ToolLint.check_tools(CartTools.tools())
   end
 
   test "every handler exists with the (input, ctx) arity" do
@@ -39,23 +39,16 @@ defmodule PhoenixKitEcommerce.API.CartToolsTest do
   describe "the tools that cannot replay and the idempotency key" do
     @no_replay ~w(shop.create_cart shop.get_checkout_link)
 
-    defp tool_named(name, replay?),
-      do: Enum.find(CartTools.tools(true, replay?), &(&1.name == name))
+    defp tool_named(name), do: Enum.find(CartTools.tools(), &(&1.name == name))
 
     test "create_cart says it is not idempotent, get_checkout_link that each call issues a new link" do
-      replay? = CartTools.replay_available?()
-
-      assert tool_named("shop.create_cart", replay?).description =~ "Not idempotent"
-
-      assert tool_named("shop.get_checkout_link", replay?).description =~
-               "Each call issues a new link"
+      assert tool_named("shop.create_cart").description =~ "Not idempotent"
+      assert tool_named("shop.get_checkout_link").description =~ "Each call issues a new link"
     end
 
     test "neither is offered an idempotency_key" do
-      assert CartTools.replay_available?()
-
       for name <- @no_replay do
-        tool = tool_named(name, true)
+        tool = tool_named(name)
 
         assert tool.replay == false, name
         refute ControlFields.replay_tool?(tool), name
@@ -64,27 +57,8 @@ defmodule PhoenixKitEcommerce.API.CartToolsTest do
     end
 
     test "the other write tools keep their idempotency_key" do
-      assert CartTools.replay_available?()
-
       for name <- ~w(shop.set_cart_items shop.clear_cart shop.set_shipping) do
-        assert ControlFields.replay_tool?(tool_named(name, true)), name
-      end
-    end
-
-    test "replay_available? follows the core's exported marker, not a version" do
-      core_can? =
-        Code.ensure_loaded?(ControlFields) and
-          function_exported?(ControlFields, :replay_tool?, 1)
-
-      assert CartTools.replay_available?() == core_can?
-    end
-
-    test "a core that does not know :replay still gets both tools, without the field" do
-      for name <- @no_replay do
-        tool = tool_named(name, false)
-
-        assert tool, name
-        assert Map.get(tool, :replay, true) == true, name
+        assert ControlFields.replay_tool?(tool_named(name)), name
       end
     end
   end
@@ -107,17 +81,6 @@ defmodule PhoenixKitEcommerce.API.CartToolsTest do
 
     assert %{read_only: false, destructive: true, idempotent: true} = by_name["shop.clear_cart"]
     assert Enum.all?(Map.values(by_name), &(&1.open_world == false))
-  end
-
-  test "gate_available? looks at the exported marker, and without the gate shop.clear_cart is withheld" do
-    assert CartTools.gate_available?(), "the core under test lacks the confirmation gate"
-
-    assert "shop.clear_cart" in Enum.map(CartTools.tools(true), & &1.name)
-
-    without = CartTools.tools(false)
-    refute "shop.clear_cart" in Enum.map(without, & &1.name)
-    assert length(without) == 6
-    assert Enum.all?(without, &is_nil(&1.danger))
   end
 
   test "clear_cart asks for confirmation when there is something to clear, the others never do" do

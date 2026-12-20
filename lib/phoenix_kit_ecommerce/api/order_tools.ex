@@ -26,9 +26,7 @@ defmodule PhoenixKitEcommerce.API.OrderTools do
 
   The tools are offered only with a billing that keeps the revision and the
   mark of an order (`PhoenixKitBilling.put_order_sync/2`); without it an order
-  has no revision to read or to check. `ecommerce.set_order_sync` is a write
-  tool like the others of this module and is offered only where core can hold a
-  call for confirmation (`PhoenixKitEcommerce.API.confirmation_available?/0`).
+  has no revision to read or to check.
   """
 
   alias PhoenixKit.API.Tool
@@ -64,16 +62,17 @@ defmodule PhoenixKitEcommerce.API.OrderTools do
   The tools for `PhoenixKitEcommerce.api_tools/0`; `[]` on a billing without
   `put_order_sync/2`.
   """
-  @spec tools(boolean(), boolean()) :: [struct()]
-  def tools(available? \\ available?(), confirmation? \\ confirmation_available?()) do
+  @spec tools(boolean()) :: [struct()]
+  def tools(available? \\ available?()) do
     if available?,
-      do:
-        [list_orders_tool(), get_orders_tool(), get_order_customers_tool()] ++
-          if(confirmation?, do: [set_order_sync_tool()], else: []),
+      do: [
+        list_orders_tool(),
+        get_orders_tool(),
+        get_order_customers_tool(),
+        set_order_sync_tool()
+      ],
       else: []
   end
-
-  defp confirmation_available?, do: PhoenixKitEcommerce.API.confirmation_available?()
 
   @doc "Whether the loaded billing keeps the revision and the mark of an order."
   @spec available?() :: boolean()

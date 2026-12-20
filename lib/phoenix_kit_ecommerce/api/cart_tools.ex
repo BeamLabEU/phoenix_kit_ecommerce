@@ -15,12 +15,8 @@ defmodule PhoenixKitEcommerce.API.CartTools do
   error with the allowed range, not a refusal of the whole request, and the
   handler checks it.
 
-  `tools/0` fails closed without
-  core's confirmation gate: `shop.clear_cart` declares a `danger` check, which a
-  core without the gate ignores, so the tool is withheld unless
-  `gate_available?/0` finds the gate's marker, `PhoenixKit.API.Keys.active?/1`
-  (the same marker as every other module of the package). The check is on the
-  loaded code, not on a version number.
+  `shop.clear_cart` declares a `danger` check: core holds the call for
+  confirmation while the cart has lines.
   """
 
   alias PhoenixKitEcommerce.API.Public.Schemas
@@ -102,27 +98,22 @@ defmodule PhoenixKitEcommerce.API.CartTools do
   }
 
   @doc """
-  The seven cart tools, in a fixed order. `shop.clear_cart` (the only `danger`
-  tool) is left out unless `gate?` is true; the default asks `gate_available?/0`.
-  `shop.create_cart` (it has no cart to key a replay by) and `shop.get_checkout_link`
-  (its answer carries a credential, so core never stores it for replay) declare
-  `replay: false`, so core offers neither an `idempotency_key`. They declare it only
-  when `replay?` is true; the default asks `replay_available?/0`, because a core
-  without the field refuses the tool.
+  The seven cart tools, in a fixed order. `shop.create_cart` (it has no cart to
+  key a replay by) and `shop.get_checkout_link` (its answer carries a
+  credential, so core never stores it for replay) declare `replay: false`, so
+  core offers neither an `idempotency_key`.
   """
-  @spec tools(boolean(), boolean()) :: [struct()]
-  def tools(gate? \\ gate_available?(), replay? \\ replay_available?()) do
-    all = [
-      create_cart(replay?),
+  @spec tools() :: [struct()]
+  def tools do
+    specs = [
+      create_cart(),
       get_cart(),
       set_cart_items(),
       clear_cart(),
       get_shipping_options(),
       set_shipping(),
-      get_checkout_link(replay?)
+      get_checkout_link()
     ]
-
-    specs = if gate?, do: all, else: Enum.reject(all, &(not is_nil(&1[:danger])))
 
     # A tool that core refuses is left out and logged once; it never takes
     # the other tools (or the module's other API tools) down with it.
@@ -148,29 +139,7 @@ defmodule PhoenixKitEcommerce.API.CartTools do
     if spec[:name] == "shop.get_checkout_link", do: [credentials: ["url"]], else: []
   end
 
-  @doc """
-  True when the loaded core carries the confirmation gate, judged by the
-  exported marker function `PhoenixKit.API.Keys.active?/1`, not by a version
-  number.
-  """
-  @spec gate_available?() :: boolean()
-  def gate_available? do
-    Code.ensure_loaded?(PhoenixKit.API.Keys) and
-      function_exported?(PhoenixKit.API.Keys, :active?, 1)
-  end
-
-  @doc """
-  True when the loaded core lets a tool give up replay (`:replay` of
-  `PhoenixKit.API.Tool`), judged by the exported marker function
-  `PhoenixKit.API.ControlFields.replay_tool?/1`, not by a version number.
-  """
-  @spec replay_available?() :: boolean()
-  def replay_available? do
-    Code.ensure_loaded?(PhoenixKit.API.ControlFields) and
-      function_exported?(PhoenixKit.API.ControlFields, :replay_tool?, 1)
-  end
-
-  defp create_cart(replay?) do
+  defp create_cart do
     [
       name: "shop.create_cart",
       audience: :public,
@@ -191,8 +160,9 @@ defmodule PhoenixKitEcommerce.API.CartTools do
         }
       },
       handler: {@handlers, :create_cart},
-      annotations: %{read_only: false, destructive: false, idempotent: false, open_world: false}
-    ] ++ if(replay?, do: [replay: false], else: [])
+      annotations: %{read_only: false, destructive: false, idempotent: false, open_world: false},
+      replay: false
+    ]
   end
 
   defp get_cart do
@@ -346,7 +316,7 @@ defmodule PhoenixKitEcommerce.API.CartTools do
     ]
   end
 
-  defp get_checkout_link(replay?) do
+  defp get_checkout_link do
     [
       name: "shop.get_checkout_link",
       audience: :public,
@@ -364,8 +334,9 @@ defmodule PhoenixKitEcommerce.API.CartTools do
         }
       },
       handler: {@handlers, :get_checkout_link},
-      annotations: %{read_only: false, destructive: false, idempotent: false, open_world: false}
-    ] ++ if(replay?, do: [replay: false], else: [])
+      annotations: %{read_only: false, destructive: false, idempotent: false, open_world: false},
+      replay: false
+    ]
   end
 
   # An object schema with the shared control fields (`language`, `currency`)

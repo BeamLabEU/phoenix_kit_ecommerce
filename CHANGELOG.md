@@ -76,6 +76,11 @@ request log should filter `/checkout/account/` too (README, "Public API: cart to
 - A refused shipping choice now says so on both pages, and a picker save refused as stale
   tells the shopper.
 - `phoenix_kit` `>= 3.13.0 and < 4.0.0`.
+- The checks for core's confirmation gate and `:replay` are gone: every core the new floor
+  admits has both. The admin write tools, `ecommerce.set_order_sync` and `shop.clear_cart`
+  are always offered. `API.tools/1`, `OrderTools.tools/2` and `CartTools.tools/2` lose
+  their flag arguments, and `API.confirmation_available?/1`, `API.markers/0`,
+  `CartTools.gate_available?/0` and `CartTools.replay_available?/0` are removed.
 
 ### Fixed
 

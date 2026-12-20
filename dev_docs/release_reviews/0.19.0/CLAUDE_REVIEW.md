@@ -88,11 +88,18 @@ the clause. Added, pinned in `errors_test.exs`, and translated in et, ru, de, fr
 Core 3.13 adds an MCP switch, on by default. When it is off, `/mcp/public` answers 404. The
 README feature list now says so.
 
+### IMPROVEMENT - MEDIUM — the confirmation-gate checks were dead under the 3.13 floor (fixed)
+
+`CartTools.gate_available?/0`, `CartTools.replay_available?/0` and
+`API.confirmation_available?/1` looked for core functions that every core the floor admits
+has (they are in 3.12.0 too), so they were always true. Removed at the user's request, with
+the flag arguments of `API.tools`, `OrderTools.tools` and `CartTools.tools` and the tests that
+fed them `false`. The tools are now always offered; the CHANGELOG lists the removed functions.
+
 ## Left open
 
 | Severity | Finding | Why open |
 |---|---|---|
-| IMPROVEMENT - MEDIUM | The confirmation-gate probes are dead under the 3.13 floor: `CartTools.gate_available?/0`, `replay_available?/0`, `API.confirmation_available?/0`. Their markers are in core 3.12.0 too. | Fail-closed and correct, so nothing is wrong. Removing them touches four test files; it fits better as a cleanup after the release than as a last change before it. |
 | IMPROVEMENT - MEDIUM (low likelihood) | The pickup rule and the order line read the method at different moments (`validate_billing_completeness/2`, `build_order_line_items/1`), and nothing locks the method row. An admin who unticks "Pickup" during a conversion can produce an order with no address whose line says `"pickup" => false`. | A window of milliseconds, and only an admin edit opens it. The fix is one locked read of the method for every step of the conversion. |
 | IMPROVEMENT - MEDIUM | `always` creates unconfirmed stub accounts even with `allow_registration` off. | Unchanged 0.18 behaviour. Changing it alters what `always` means; this is the owner's decision. |
 | NITPICK | The settings card still says "Admin API" and "switched on/off". Core 3.13 calls it "Private API (with a key)", and the tab "Access and modules". | New strings need five translations. The stale template comment is corrected. |

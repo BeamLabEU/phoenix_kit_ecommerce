@@ -1157,16 +1157,14 @@ defmodule PhoenixKitEcommerce.API.CartApiTest do
       refute first == second
     end
 
-    test "create_cart offers no idempotency_key, so one in the body is refused (core with :replay)" do
-      assert CartTools.replay_available?()
+    test "create_cart offers no idempotency_key, so one in the body is refused" do
       key = "create-cart-0123456789"
 
       assert {422, %{"code" => "validation_failed"}, _} =
                call("shop.create_cart", %{"idempotency_key" => key})
     end
 
-    test "get_checkout_link offers no idempotency_key either (core with :replay)", %{p1: p1} do
-      assert CartTools.replay_available?()
+    test "get_checkout_link offers no idempotency_key either", %{p1: p1} do
       token = new_cart_token()
       {200, _, _} = write(token, [{p1, 1}])
 

@@ -286,7 +286,7 @@ on the site's own checkout.
 | `shop.create_cart` | Returns a cart token; writes nothing |
 | `shop.get_cart` | The cart: lines (each option with its keys and its `attribute_label` and `value_label` in the request's language), totals, shipping choice and a `revision` |
 | `shop.set_cart_items` | Sets lines to final quantities in one transaction, per-line errors, `expected_revision`, `dry_run` |
-| `shop.clear_cart` | Empties the cart; asks for confirmation when it has lines (offered only when core carries the confirmation gate) |
+| `shop.clear_cart` | Empties the cart; asks for confirmation when it has lines |
 | `shop.get_shipping_options` | Shipping methods for a country |
 | `shop.set_shipping` | Chooses one of them |
 | `shop.get_checkout_link` | A one-time link to the checkout hand-off page |

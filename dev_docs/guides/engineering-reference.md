@@ -355,10 +355,9 @@ Rules that must hold:
   editor. `API.Gate.authorize_catalogue/1` checks the owner with
   `Scope.for_user(narrow: false)` before any write handler or dry run;
   missing actors, revoked access and permission-layer failures deny the call.
-- **The write tools are offered only when core enforces the confirmation
-  gate** (`Keys.active?/1` and `Flow.gate/1`, see
-  `API.confirmation_available?/0`). A core that cannot hold a dangerous call
-  for confirmation would run a large price cut on the first call.
+- **The write tools rely on core's confirmation gate** (`danger` checks,
+  every core the 3.13.0 floor admits): without it a large price cut would run
+  on the first call. Before 0.19.0 they were withheld on a core without it.
 - **The batch reads and writes go through three adapters:** `API.Gate` (the
   product source is the catalogue and the catalogue is new enough, judged by
   what it exports, not by its version), `API.Refs`

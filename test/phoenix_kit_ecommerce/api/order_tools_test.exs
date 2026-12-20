@@ -59,7 +59,7 @@ defmodule PhoenixKitEcommerce.API.OrderToolsTest do
     test "are offered with their scopes and permissions, and core's lint passes" do
       table =
         Map.new(
-          OrderTools.tools(true, true),
+          OrderTools.tools(true),
           &{&1.name, {&1.scope, &1.permission, &1.annotations.read_only}}
         )
 
@@ -70,7 +70,7 @@ defmodule PhoenixKitEcommerce.API.OrderToolsTest do
                "ecommerce.set_order_sync" => {@sync, "shop.manage_orders", false}
              }
 
-      assert :ok = ToolLint.check_tools(OrderTools.tools(true, true))
+      assert :ok = ToolLint.check_tools(OrderTools.tools(true))
     end
 
     test "are part of the module's api_tools while billing keeps the order revision" do
@@ -79,16 +79,6 @@ defmodule PhoenixKitEcommerce.API.OrderToolsTest do
       names = for tool <- PhoenixKitEcommerce.api_tools(), do: tool.name
       assert OrderTools.tools() != []
       assert Enum.all?(OrderTools.tools(), &(&1.name in names))
-    end
-
-    test "the write tool is offered only where core can hold a call for confirmation" do
-      read_only = for tool <- OrderTools.tools(true, false), do: tool.name
-
-      assert Enum.sort(read_only) ==
-               ~w(ecommerce.get_order_customers ecommerce.get_orders ecommerce.list_orders)
-
-      assert "ecommerce.set_order_sync" in Enum.map(OrderTools.tools(true, true), & &1.name)
-      assert OrderTools.tools(false, true) == []
     end
 
     test "are not offered without that billing" do
@@ -106,7 +96,7 @@ defmodule PhoenixKitEcommerce.API.OrderToolsTest do
             "ecommerce.get_order_customers",
             "ecommerce.set_order_sync"
           ] do
-        assert Enum.find(OrderTools.tools(true, true), &(&1.name == name)).max_items == 100
+        assert Enum.find(OrderTools.tools(true), &(&1.name == name)).max_items == 100
       end
     end
   end
