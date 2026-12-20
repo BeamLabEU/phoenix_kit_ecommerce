@@ -27,4 +27,4 @@
 - `mix precommit`: passed. Existing optional-dependency Dialyzer
   suppressions are unchanged.
 - The full scope, review nuance, and validation are in
-  `../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md`.
+  `../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md`.

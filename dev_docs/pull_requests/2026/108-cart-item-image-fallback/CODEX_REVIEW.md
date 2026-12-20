@@ -30,5 +30,5 @@ The callback is synchronous and trusted host code; the documented quick, pure
 URL-builder contract remains necessary. Repeated warnings are a nit, not a
 reason to introduce shared state for this resolver.
 
-See [the recheck](../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md) for the
+See [the recheck](../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md) for the
 complete scope and final validation.

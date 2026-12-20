@@ -14,4 +14,4 @@ Carrier integration discovery and cache invalidation follow the shop toggle.
 `checkout_countries/0` retains its conservative `:all` answer for an unrestricted
 method; actual method availability separately enforces excluded countries.
 
-Validation is recorded in [the recheck](../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).
+Validation is recorded in [the recheck](../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).

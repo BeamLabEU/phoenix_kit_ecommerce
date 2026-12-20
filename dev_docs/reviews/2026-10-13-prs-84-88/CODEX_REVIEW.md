@@ -139,7 +139,7 @@ The following reported findings also remain visible in the code:
   failures are the legacy-origin helper's `/en` expectation and the media-panel
   patch to a prefixless route missing in the test router. The ordinary full
   run already included these catalogue tests with the resolved dependencies.
-- `mix test dev_docs/pull_requests/2026/2026-10-13-prs-84-88-review/codex_repro_test.exs`:
+- `mix test dev_docs/reviews/2026-10-13-prs-84-88/codex_repro_test.exs`:
   **5 tests, 2 expected failures** demonstrating category-key renaming and the
   legacy-form redirect. The other three pass, demonstrating the private HTTP
   redirect, historical guest rejection and unsafe proposed proof backfill.

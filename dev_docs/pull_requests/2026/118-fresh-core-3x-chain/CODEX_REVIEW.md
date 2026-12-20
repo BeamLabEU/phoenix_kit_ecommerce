@@ -22,5 +22,5 @@ Corrected those descriptions to match core 2.x/3.x ownership and `mix.exs`.
 No shipped SQL changed.
 
 Validation and the findings from newer stock and email commits are recorded in
-[the recent-changes review](../2026-11-11-recent-changes/CODEX_REVIEW.md) and its
-[follow-up](../2026-11-11-recent-changes/FOLLOW_UP.md).
+[the recent-changes review](../../../reviews/2026-11-11-recent-changes/CODEX_REVIEW.md) and its
+[follow-up](../../../reviews/2026-11-11-recent-changes/FOLLOW_UP.md).

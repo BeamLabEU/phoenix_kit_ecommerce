@@ -51,7 +51,7 @@ contract changes.
 | Harness, support modules, environment and dependency-specific test tags | [Testing](dev_docs/guides/engineering-reference.md#testing) |
 | Shipping quote snapshots, public API visibility, search indexing, cart claims and ACP decision | [Feature notes](dev_docs/guides/engineering-reference.md#feature-notes) |
 | Storefront price display and i18n | [Storefront guide](dev_docs/guides/storefront.md) |
-| Catalogue as the product list: target, status per block, what is left | [Design spec](dev_docs/specs/catalogue-as-shop-product-list.md) |
+| Catalogue as the product list: target, status per block, what is left | [Design spec](dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md) |
 
 ## Commands
 
@@ -79,9 +79,9 @@ PHOENIX_KIT_CATALOGUE_PATH=../phoenix_kit_catalogue PHOENIX_KIT_ENTITIES_PATH=..
 Repo-local aliases:
 
 - `mix quality` — `format` + `credo --strict` + `dialyzer` (applies formatting).
-- `mix quality.ci` — `format --check-formatted` + `credo --strict` + `dialyzer`: it CHECKS formatting rather than applying it, so run `mix format` first.
+- `mix quality.ci` — the same, but CHECKS formatting (`--check-formatted`): run `mix format` first.
 - `mix test.reset` — drops the test database and recreates it.
-- `mix test.setup` — `ecto.create` on the test repo, the alias equivalent of `createdb`.
+- `mix test.setup` — `ecto.create` on the test repo (`createdb`).
 
 ## Conventions
 
@@ -443,16 +443,18 @@ publish has succeeded.
 
 - Commit messages start with an action verb (`Add`, `Update`, `Fix`, `Remove`, `Merge`).
 - Version bumps and CHANGELOG entries land with the release commit on upstream, not in feature PRs.
-- Review files live in `dev_docs/pull_requests/{year}/{pr_number}-{slug}/{AGENT}_REVIEW.md`, one file per reviewing agent, never edited by another agent; `FOLLOW_UP.md` records how each finding was resolved. Severities: `BUG - CRITICAL/HIGH/MEDIUM`, `IMPROVEMENT - HIGH/MEDIUM`, `NITPICK`.
 
-## TODOs
+## dev_docs
 
-- **Remove the `compat/` namespace** (and `elixirc_options:
-  [ignore_module_conflict: true]` in `mix.exs`) one release after the one
-  that ships it deprecated. Core no longer references
-  `PhoenixKit.Modules.Shop`; what remains is checking each host for the old
-  names.
-- **Deprecate `phoenix_kit_shop_products` / `phoenix_kit_shop_categories` and
-  the two slug projections** in favour of `phoenix_kit_catalogue` once the
-  storefront switches — by a host-side `COMMENT ON TABLE … 'deprecated …'`,
-  never a DROP, and not part of this chain.
+As in core; [README](dev_docs/README.md) lists every folder, [todos.md](dev_docs/todos.md) the open items.
+
+| Document | `dev_docs/…` |
+|---|---|
+| One PR's review | `pull_requests/{year}/{pr_number}-{slug}/{AGENT}_REVIEW.md` |
+| A release review | `release_reviews/{version}/{AGENT}_REVIEW.md` |
+| Any other review | `reviews/{YYYY-MM-DD}-{topic}/{AGENT}_REVIEW.md` |
+| Handoff; design or research | `handoffs/`, `plans/`: `{YYYY-MM-DD}-{topic}.md` |
+
+- `pull_requests/` holds PRs only; a review of several PRs files one per PR there, its summary in `reviews/`.
+- One file per agent (`CLAUDE_REVIEW.md`, …), never edited by another; a rerun is a new section or `{AGENT}_REVIEW_{YYYY-MM-DD}.md`. `FOLLOW_UP.md`: resolutions. Severities: `BUG - CRITICAL/HIGH/MEDIUM`, `IMPROVEMENT - HIGH/MEDIUM`, `NITPICK`.
+- Only `README.md` and `todos.md` sit in `dev_docs/`. Move with `git mv`, then `git grep` the old path.

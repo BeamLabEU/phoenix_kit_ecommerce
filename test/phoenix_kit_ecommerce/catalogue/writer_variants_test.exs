@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.Catalogue.WriterVariantsTest do
   @moduledoc """
   `PhoenixKitEcommerce.Catalogue.Writer.sync_variants/3` (Block 7 Task 2,
-  `dev_docs/specs/catalogue-as-shop-product-list.md`):
+  `dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`):
   Shopify options/variants attached to a catalogue item as attribute
   sets, unknown option values created as `draft`, slug-keyed price
   modifiers written to `data["ecommerce"]["price_modifiers"]`, and a

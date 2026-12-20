@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
   @moduledoc """
   Oban worker driving the three Block 7 catalogue writers as background
-  jobs (`dev_docs/specs/catalogue-as-shop-product-list.md`).
+  jobs (`dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`).
 
   ## Job arguments
 

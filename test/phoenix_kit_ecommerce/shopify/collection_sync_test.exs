@@ -1,11 +1,11 @@
 defmodule PhoenixKitEcommerce.Shopify.CollectionSyncTest do
   @moduledoc """
   `PhoenixKitEcommerce.Shopify.CollectionSync.run/1` — Block 7 Task 4
-  (`dev_docs/specs/catalogue-as-shop-product-list.md`):
+  (`dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`):
   Shopify collections mapped onto catalogue categories with order
   preserved, and catalogue items placed into the right category at the
   right position from the collections' product lists; plus Block 7b
-  Task 2 (`dev_docs/specs/catalogue-as-shop-product-list.md`):
+  Task 2 (`dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`):
   the `:filter` allowlist (collections not matching are skipped
   entirely) and most-specific-collection-wins assignment.
 

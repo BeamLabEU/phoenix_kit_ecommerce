@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.Shopify.SyncCatalogueTest do
   @moduledoc """
   Shopify sync 6a against a catalogue-backed item — the write side of
-  Block 3 (`dev_docs/specs/catalogue-as-shop-product-list.md`). `PhoenixKitEcommerce.Shopify.ProductDiff`'s
+  Block 3 (`dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`). `PhoenixKitEcommerce.Shopify.ProductDiff`'s
   own pure unit coverage (compare_at_price, `metadata["_shopify"]`
   handle matching, `new_product_changes/3`) lives in
   `ProductDiffTest` — this file covers what needs a real catalogue item:

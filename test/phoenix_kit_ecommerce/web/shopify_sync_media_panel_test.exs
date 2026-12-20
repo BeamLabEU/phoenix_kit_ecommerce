@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.Web.ShopifySyncMediaPanelTest do
   @moduledoc """
   The "Media & collections" panel on `PhoenixKitEcommerce.Web.ShopifySync`
-  (Block 7 Task 5, `dev_docs/specs/catalogue-as-shop-product-list.md`): three buttons that enqueue `ShopifyMediaSyncWorker`
+  (Block 7 Task 5, `dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`): three buttons that enqueue `ShopifyMediaSyncWorker`
   jobs, gated on the catalogue product source and the `shop.run_imports`
   permission, live progress via PubSub, and a button staying disabled
   while a job of ITS kind is in flight.

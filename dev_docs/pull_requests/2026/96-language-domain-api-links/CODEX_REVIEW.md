@@ -12,4 +12,4 @@ that restores the request currency and domain-default language.
 The canonical URL compatibility exclusions are now included in ExUnit's actual
 configuration. The Dialyzer suppression names the optional missing function.
 
-Validation is recorded in [the recheck](../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).
+Validation is recorded in [the recheck](../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).

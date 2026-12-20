@@ -2,7 +2,7 @@
 
 See [CODEX_REVIEW.md](CODEX_REVIEW.md), its recheck in
 [CLAUDE_REVIEW.md](CLAUDE_REVIEW.md), and the
-[PR #118 review](../118-fresh-core-3x-chain/CODEX_REVIEW.md).
+[PR #118 review](../../pull_requests/2026/118-fresh-core-3x-chain/CODEX_REVIEW.md).
 
 | Finding | Severity | Resolution |
 |---|---|---|

@@ -12,4 +12,4 @@ The cart store still verifies the signed token itself before using its digest.
 The shared new-row quota uses the new core function when exported and the old
 name dynamically otherwise. Public problem codes preserve their wire meanings.
 
-Validation is recorded in [the recheck](../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).
+Validation is recorded in [the recheck](../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).

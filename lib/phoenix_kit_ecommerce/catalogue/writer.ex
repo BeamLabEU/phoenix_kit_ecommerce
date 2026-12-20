@@ -2,7 +2,7 @@ defmodule PhoenixKitEcommerce.Catalogue.Writer do
   @moduledoc """
   Writes Shopify sync changes into `phoenix_kit_catalogue` items — the
   write side of Block 3's "sync 6a" and Block 7's 6b
-  (`dev_docs/specs/catalogue-as-shop-product-list.md`), active only when `ProductSource.
+  (`dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`), active only when `ProductSource.
   current/0` is `Catalogue`. `update_from_shopify/3`/`create_from_shopify/2`
   are called by `PhoenixKitEcommerce.Shopify.Sync`; `sync_variants/2` (and
   the images/collections writers Block 7 adds alongside it) is called

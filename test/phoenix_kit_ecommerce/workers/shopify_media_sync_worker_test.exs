@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorkerTest do
   @moduledoc """
   `PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker` (Block 7 Task 5,
-  `dev_docs/specs/catalogue-as-shop-product-list.md`):
+  `dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`):
   the worker's own `run/3` — matching Shopify products to catalogue
   items (by `product_id`, falling back to `handle`), continuing past a
   per-product failure, delegating `"collections"` wholesale to

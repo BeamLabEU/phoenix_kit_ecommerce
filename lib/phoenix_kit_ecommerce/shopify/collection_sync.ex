@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.Shopify.CollectionSync do
   @moduledoc """
   Maps Shopify collections onto catalogue categories, preserving both
-  orders (Block 7 in `dev_docs/specs/catalogue-as-shop-product-list.md`), with the
+  orders (Block 7 in `dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`), with the
   allowlist and most-specific assignment added after the first live run.
   A real store can have well over a hundred collections of which only a
   dozen are its categories; the rest (an "all products", a curated

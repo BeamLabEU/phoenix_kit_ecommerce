@@ -13,4 +13,4 @@ Checked the `facets: false` path, optional response schema, indexed option-pair
 probes, bounded warning lists, and batch vocabulary cleanup in `after`.
 Credential-bearing cart operations give up replay on supporting cores.
 
-Validation is recorded in [the recheck](../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).
+Validation is recorded in [the recheck](../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).

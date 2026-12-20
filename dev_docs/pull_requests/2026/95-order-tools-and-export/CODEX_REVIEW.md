@@ -14,4 +14,4 @@ Claude's added option export preserves the stored selection without looking its
 labels up in a changed product. The previously documented Legacy-source product
 identifier limitation remains: old order lines carry the SKU, but no product UUID.
 
-Validation is recorded in [the recheck](../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).
+Validation is recorded in [the recheck](../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).

@@ -2,7 +2,7 @@ defmodule PhoenixKitEcommerce.Catalogue.WriterTest do
   @moduledoc """
   `PhoenixKitEcommerce.Catalogue.Writer.update_from_shopify/3` coverage
   specific to the Shopify identity backfill (Block 7 Task 1,
-  `dev_docs/specs/catalogue-as-shop-product-list.md`).
+  `dev_docs/plans/2026-09-05-catalogue-as-shop-product-list.md`).
   The broader update/create paths (title/price/tags/legacy_metadata
   survival) are covered by `Shopify.SyncCatalogueTest`; this file is
   narrower: `:handle`/`:product_id` merging into `data["ecommerce"]

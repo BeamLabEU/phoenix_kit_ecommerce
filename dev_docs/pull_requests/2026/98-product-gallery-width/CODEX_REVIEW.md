@@ -9,4 +9,4 @@ price row wraps. The two thumbnail IDs belong to mutually exclusive storage
 and legacy-image branches. Mobile ordering and image-selection events remain
 intact. Validation covers rendered markup; no browser layout inspection was run.
 
-Validation is recorded in [the recheck](../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).
+Validation is recorded in [the recheck](../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).

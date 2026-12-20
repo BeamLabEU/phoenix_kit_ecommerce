@@ -1426,7 +1426,7 @@ Post-merge review of PR #56; findings in
 ## 0.5.4 - 2026-09-13
 
 Week review of 0.5.0–0.5.3 (PRs #32–#55); findings and resolutions in
-`dev_docs/pull_requests/2026/week-2026-09-13-review/CLAUDE_REVIEW.md`.
+`dev_docs/reviews/2026-09-13-weekly/CLAUDE_REVIEW.md`.
 
 ### Fixed
 
@@ -1620,7 +1620,7 @@ PRs #48–#53 plus the post-merge review sweep in
 ## 0.5.0 - 2026-09-08
 
 PRs #32–#46 plus the post-merge review in
-`dev_docs/pull_requests/2026/0.5.0-release-sweep/GROK_REVIEW.md`.
+`dev_docs/release_reviews/0.5.0/GROK_REVIEW.md`.
 
 ### Added
 

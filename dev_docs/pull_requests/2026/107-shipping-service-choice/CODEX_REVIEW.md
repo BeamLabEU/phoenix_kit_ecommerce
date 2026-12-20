@@ -77,4 +77,4 @@ compares the default as well as the provider and allowed services. Checked
 request hashes, provider lookup contexts, order snapshots, and the earlier
 outage fix that avoids a second failed service listing. No new finding.
 The current full suite and gate results are in
-[the merged-PR recheck](../2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).
+[the merged-PR recheck](../../../reviews/2026-10-24-merged-prs-recheck/CODEX_REVIEW.md).
