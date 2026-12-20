@@ -4,6 +4,90 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.19.0 - 2026-12-20
+
+Shipping estimates, a "Deliver to" city and a comparison list of shipping methods
+(PRs #131–#133), pickup methods without a buyer address, one delivery line in the order
+emails and an opt-in guest account (PRs #134–#136), and the review fixes for all of them
+and for #120, #122 and #123. PhoenixKit core 3.13.0 is now the minimum. No migration.
+Locked against core 3.13.0, billing 0.31.0, catalogue 0.52.0, entities 0.9.0, AI 0.33.0,
+Warehouse 0.8.0.
+
+**Upgrading.** The `phoenix_kit` requirement is now `>= 3.13.0 and < 4.0.0` (it was
+`>= 3.12.0`). Update core first and run `mix phoenix_kit.update` for core's own migrations
+(V240, V241). Billing stays `~> 0.25`. A host that filters the cart claim link out of its
+request log should filter `/checkout/account/` too (README, "Public API: cart tools"): under
+`shop_guest_account_mode: "opt_in"` that link signs its user in.
+
+### Added
+
+- **Shipping estimates before selection** (#131). A carrier-priced method can be priced on
+  every row before the shopper picks it, when its provider declares what its price depends
+  on: `Shipping.Service.rate_scope` (`:destination`, the default and never estimated;
+  `:country`; `:locality`). An estimate is display only: never stored, priced by the same
+  function as the binding quote, and checkout still waits for the real quote. Estimates
+  have their own rate-limit bucket, run in bounded waves on connected sockets only, retry a
+  rate-limited row and remember a hanging provider per node. Tunables under
+  `:phoenix_kit_ecommerce`: `:shipping_estimate_delay`, `:shipping_estimate_rate`,
+  `:shipping_estimate_retry_delay`, `:shipping_estimate_waves`, `:shipping_lookup_interval`.
+- **The city of the order** (#132): a "Deliver to" field above the shipping methods on the
+  checkout's shipping step and the cart page. The city is kept on the cart
+  (`set_cart_shipping_city/2`, `cart_shipping_city/1`) across method and service switches,
+  and each method's picker searches its own provider by it. A place picked in a picker
+  becomes the city of the order; one picked in the same city keeps the shopper's spelling.
+- **A comparison list of shipping methods** (#133) on the checkout and the cart page
+  (`Web.Components.ShippingMethodList`, rules in `Web.ShippingComparison`): groups by
+  delivery kind (pickup point, courier, other) with a count and a "from" price, sorting by
+  the shop's order, lowest price or fastest, a Cheapest badge, a delivery time per row and
+  a "Your choice" line while the selected method is in a hidden group.
+- **Pickup shipping methods** (#134). A fixed-price method can be flagged "Pickup by the
+  customer" (`metadata["pickup"]`, `ShippingMethod.pickup?/1`). While the cart's method is a
+  pickup the billing address is optional at checkout; the order still needs a name, a
+  country and, under `shop_require_phone_at_checkout`, a phone. Under the "checkout"
+  selection position the address waits while a pickup is on offer.
+- **`shop_guest_account_mode`** (#136). `"always"`, the default, keeps today's behaviour.
+  `"opt_in"` places a guest's order with no account; a guest who ticks "Create an account"
+  is mailed a link (`/checkout/account/:order_uuid/:token`) that creates or finds the
+  account, attaches the order and signs in only once used, and only while the order's email
+  is still the address it was mailed to. It lives as long as core's sign-in link. Changes to
+  the setting are logged as `shop.guest_account_mode_changed`, a used link as
+  `shop.guest_account_claimed`.
+- The page of an order without an account polls while the order awaits payment.
+
+### Changed
+
+- **The order emails name the shipping method once** (#135). The delivery line read
+  "Delivery: Shipping: <method>"; the shipping line now also stores the bare method name
+  (`"method_name"`), and an older line has the localized "Shipping: " label taken off. A
+  pickup's delivery line shows the method's description (where and when to collect), and a
+  description shown there is left off the order table's shipping row.
+- A refused shipping choice now says so on both pages, and a picker save refused as stale
+  tells the shopper.
+- `phoenix_kit` `>= 3.13.0 and < 4.0.0`.
+
+### Fixed
+
+- Under the "checkout" selection position, a shopper who clicked a delivered method could
+  get back to a pickup only by typing an address (#134 review).
+- A shipping line renamed in billing's order editor was named twice, differently, in the
+  order emails (#135 review).
+- A place picked while "Deliver to" showed the billing city replaced it with the provider's
+  spelling, and the next method lost the billing address (#132 review).
+- A method priced by a carrier drops the pickup flag, so it does not come back ticked when
+  the method is made fixed again.
+- Under `"always"` the per-IP confirmation limit is charged on every guest checkout, and a
+  confirmation email held back by core's limit is reported on the confirmation page instead
+  of being announced as sent.
+- A sign-in link is never sent for an account somebody registered, and the email of an
+  order without an account is validated.
+- A catalogue category option with no `modifier_type` is repriced as fixed on a
+  base-currency change, the way the storefront charges it; every reprice refusal has an
+  `Errors.message/1` clause (#120 review).
+- `merge_guest_cart/2` locks both cart rows and reloads the guest's lines under the lock, so
+  a cart a handoff or a second sign-in emptied is not copied again (#122 review).
+- The cart bar and admin Edit button toggles are logged
+  (`shop.cart_bar_changed`, `shop.admin_edit_button_changed`) (#123 review).
+
 ## 0.18.0 - 2026-12-12
 
 PhoenixKit core 3.12.0 is now the minimum, and the shop names languages the way core does

@@ -17,8 +17,9 @@ and checkout hands off to `phoenix_kit_billing` for orders and payment. It
 ships admin LiveViews for the whole workflow plus the public storefront
 pages.
 
-- **Depends on:** `phoenix_kit` `>= 3.12.0 and < 4.0.0` (Hex — the first core
-  with `Languages.display_name/2`, which names a language in the translation
+- **Depends on:** `phoenix_kit` `>= 3.13.0 and < 4.0.0` (Hex — the core this
+  release is locked and tested against; `Languages.display_name/2`, from 3.12,
+  is the newest API called, which names a language in the translation
   tabs, the product preview switcher and the order-email language menu).
   On single-language shops, the preview uses the primary locale for the name
   and flag and the content code for the button value. Core also carries the
@@ -1266,7 +1267,7 @@ Postgres connection settings come from `PGUSER` (default `postgres`),
 machine whose Postgres has no `postgres` role, export `PGUSER` or integration
 tests fail as pool timeouts that look like flakiness.
 
-Core 3.12.0 supplies the i18n, transliteration, avatar-menu, single-language,
+Core 3.13.0 supplies the i18n, transliteration, avatar-menu, single-language,
 language-name, handoff, public API, MCP, confirmation and canonical URL APIs
 unconditionally. Their tests run on every supported core. The language-domain API
 link tests always exercise canonical URLs.

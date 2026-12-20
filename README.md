@@ -34,7 +34,7 @@ def deps do
 end
 ```
 
-It needs PhoenixKit core 3.12.0 or later (`phoenix_kit` `>= 3.12.0 and < 4.0.0`) and
+It needs PhoenixKit core 3.13.0 or later (`phoenix_kit` `>= 3.13.0 and < 4.0.0`) and
 `phoenix_kit_billing` `~> 0.25`.
 
 Then fetch dependencies:
