@@ -9503,27 +9503,17 @@ msgstr "Der Kunde holt die Bestellung selbst ab, daher fragt der Checkout nicht 
 msgid "This cart no longer exists."
 msgstr "Dieser Warenkorb existiert nicht mehr."
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:116
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:85
 #, elixir-autogen, elixir-format
 msgid "Already have an account?"
 msgstr "Haben Sie bereits ein Konto?"
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:160
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:113
 #, elixir-autogen, elixir-format
 msgid "Log in with your email and password"
 msgstr "Mit E-Mail-Adresse und Passwort anmelden"
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:132
-#, elixir-autogen, elixir-format
-msgid "Magic link"
-msgstr "Magic Link"
-
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:144
-#, elixir-autogen, elixir-format
-msgid "QR code"
-msgstr "QR-Code"
-
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:118
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:87
 #, elixir-autogen, elixir-format
 msgid "Sign in to check out with your account, or continue as a guest below."
 msgstr "Melden Sie sich an, um mit Ihrem Konto zu bestellen, oder fahren Sie unten als Gast fort."

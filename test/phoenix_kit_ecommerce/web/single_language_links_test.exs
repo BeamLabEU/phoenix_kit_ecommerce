@@ -529,7 +529,10 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
       {:ok, _view, html} = live(cart_conn(conn, product), "/cart")
       assert_locale_free(html, "cart page")
 
-      {:ok, _view, html} = live(cart_conn(conn, product), "/checkout")
+      # The language core's hook puts in the process (the sign-in block's links
+      # are core's and read it).
+      checkout_conn = cart_conn(conn, product, %{"phoenix_kit_test_locale" => "uk"})
+      {:ok, _view, html} = live(checkout_conn, "/checkout")
       assert "/cart" in assert_locale_free(html, "checkout page")
     end
 

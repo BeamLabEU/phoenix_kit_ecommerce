@@ -9502,27 +9502,17 @@ msgstr ""
 msgid "This cart no longer exists."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:116
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:85
 #, elixir-autogen, elixir-format
 msgid "Already have an account?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:160
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:113
 #, elixir-autogen, elixir-format
 msgid "Log in with your email and password"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:132
-#, elixir-autogen, elixir-format
-msgid "Magic link"
-msgstr ""
-
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:144
-#, elixir-autogen, elixir-format
-msgid "QR code"
-msgstr ""
-
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:118
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:87
 #, elixir-autogen, elixir-format
 msgid "Sign in to check out with your account, or continue as a guest below."
 msgstr ""

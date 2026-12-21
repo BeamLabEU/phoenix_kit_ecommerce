@@ -9570,27 +9570,17 @@ msgstr "Покупатель забирает заказ сам, поэтому 
 msgid "This cart no longer exists."
 msgstr "Эта корзина больше не существует."
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:116
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:85
 #, elixir-autogen, elixir-format
 msgid "Already have an account?"
 msgstr "Уже есть аккаунт?"
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:160
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:113
 #, elixir-autogen, elixir-format
 msgid "Log in with your email and password"
 msgstr "Войти по email и паролю"
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:132
-#, elixir-autogen, elixir-format
-msgid "Magic link"
-msgstr "Magic Link"
-
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:144
-#, elixir-autogen, elixir-format
-msgid "QR code"
-msgstr "QR-код"
-
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:118
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:87
 #, elixir-autogen, elixir-format
 msgid "Sign in to check out with your account, or continue as a guest below."
 msgstr "Войдите, чтобы оформить заказ в своём аккаунте, или продолжите ниже как гость."
