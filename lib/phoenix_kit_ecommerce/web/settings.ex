@@ -78,6 +78,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       |> assign(:require_phone, Shop.require_phone_at_checkout?())
       |> assign(:guest_account_mode, Shop.guest_account_mode())
       |> assign(:magic_link_login?, PhoenixKitWeb.Users.Auth.magic_link_login_enabled?())
+      |> assign(:registration_open?, PhoenixKitEcommerce.GuestAccountClaim.registration_open?())
       |> assign(:category_icon_mode, get_category_icon_mode())
       |> assign(:sidebar_show_categories, get_sidebar_show_categories())
       |> assign(:sidebar_enabled, Helpers.sidebar_enabled?())
@@ -1973,6 +1974,15 @@ defmodule PhoenixKitEcommerce.Web.Settings do
               >
                 {gettext(
                   "Sign-in links are off in the authentication settings, so no guest gets an account: every guest order is placed without one."
+                )}
+              </p>
+              <p
+                :if={@magic_link_login? and not @registration_open?}
+                id="shop-guest-account-registration-closed"
+                class="text-sm text-warning mt-2"
+              >
+                {gettext(
+                  "New registrations are closed in the authentication settings, so no guest gets an account: every guest order is placed without one."
                 )}
               </p>
             </div>

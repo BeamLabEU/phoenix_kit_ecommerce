@@ -238,13 +238,27 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
   defp customer(order), do: Auth.get_user(order.user_uuid)
 
   # The conversion of `order_for/1` already notified the buyer (an account's
-  # order does), in the site's language; the test then asks again with a
-  # language, and the last link is that answer.
-  defp last_order_page_link(order) do
-    order.order_number
-    |> notification_links_mentioning()
-    |> Enum.filter(&String.contains?(&1, "/dashboard/orders/"))
-    |> List.last()
+  # order does), in the site's language. The notifications it made are
+  # deleted, so that what a test reads afterwards is only the answer to its
+  # own `order_placed/2` call: a `language:` the code ignored cannot pass on
+  # the conversion's link.
+  defp forget_notifications(order) do
+    import Ecto.Query
+
+    from(n in "phoenix_kit_notifications",
+      where: fragment("?->>'notification_text' LIKE ?", n.metadata, ^"%#{order.order_number}%")
+    )
+    |> Repo.delete_all()
+  end
+
+  # The one buyer link `order_placed/2` made for `order`.
+  defp order_page_link(order) do
+    assert [link] =
+             order.order_number
+             |> notification_links_mentioning()
+             |> Enum.filter(&String.contains?(&1, "/dashboard/orders/"))
+
+    link
   end
 
   defp link_to?(links, prefix), do: Enum.any?(links, &String.starts_with?(&1, prefix))
@@ -467,10 +481,11 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
       product = create_product(%{"uk" => slug("probe")})
       {order, _session_id} = order_for(product)
       order |> customer() |> confirm_user!()
+      forget_notifications(order)
 
       PhoenixKitEcommerce.Notifications.order_placed(order)
 
-      assert "/dashboard/orders/" <> _ = last_order_page_link(order)
+      assert "/dashboard/orders/" <> _ = order_page_link(order)
     end
 
     test "the order confirmation page's links are locale-free", %{conn: conn} do
@@ -642,10 +657,11 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
       product = create_product(%{"uk" => slug("probe"), "en" => slug("probe-en")})
       {order, _session_id} = order_for(product)
       order |> customer() |> confirm_user!()
+      forget_notifications(order)
 
       PhoenixKitEcommerce.Notifications.order_placed(order, language: "en")
 
-      assert last_order_page_link(order) ==
+      assert order_page_link(order) ==
                Routes.path("/dashboard/orders/#{order.uuid}", locale: "en")
     end
 
@@ -655,10 +671,11 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
       for opts <- [[language: "de"], [language: nil], []] do
         {order, _session_id} = order_for(product)
         order |> customer() |> confirm_user!()
+        forget_notifications(order)
 
         PhoenixKitEcommerce.Notifications.order_placed(order, opts)
 
-        assert last_order_page_link(order) ==
+        assert order_page_link(order) ==
                  Routes.path("/dashboard/orders/#{order.uuid}", locale: "uk")
       end
     end

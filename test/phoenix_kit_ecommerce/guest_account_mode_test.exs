@@ -275,6 +275,30 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
       assert account_mails() == []
     end
 
+    test "a guest order with no email is refused with a changeset, not a crash" do
+      {:ok, product} =
+        Shop.create_product(%{
+          "title" => %{"en" => "No Email Widget #{System.unique_integer([:positive])}"},
+          "price" => Decimal.new("10.00"),
+          "status" => "active",
+          "currency" => "USD",
+          "product_type" => "digital",
+          "requires_shipping" => false
+        })
+
+      {:ok, cart} =
+        Shop.create_cart(session_id: "guest-mode-#{System.unique_integer([:positive])}")
+
+      {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+      data = Map.delete(complete_billing("EE", "guest-mode"), "email")
+
+      assert {:error, %Ecto.Changeset{valid?: false}} =
+               Shop.convert_cart_to_order(cart, billing_data: data)
+
+      assert account_mails() == []
+      assert Shop.get_cart!(cart.uuid).status == "active"
+    end
+
     test "a logged-in user's order mails nothing" do
       user = confirmed_user()
       flush_mails()

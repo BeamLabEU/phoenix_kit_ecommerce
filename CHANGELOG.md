@@ -4,49 +4,6 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
-
-**Upgrading: behaviour change for every shop on the default `shop_guest_account_mode:
-"always"`.** A guest checkout no longer creates an account. The order is placed with no
-account and one link is emailed to the address the guest typed; the account is created (or
-the buyer's existing confirmed one found), the order added to it and the buyer signed in
-only when that link is used. Nothing is created, confirmed, attached or signed in from
-checkout before the address is proven, and no account-confirmation email is sent any more.
-There is no setting to bring the old behaviour back. A stored `"always"` (or an unknown
-value) reads as "the link for every guest"; `"opt_in"` is unchanged (the link goes only to
-a guest who ticks "Create an account"). Both need core's `magic_link_login_enabled` and
-`allow_registration` to be on: with sign-in links off or registration closed, `always`
-now places every guest order with no account at all, where it used to create one. Hosts
-that filter the claim link out of their request logs (README, "Public API: cart tools")
-need that filter in every shop now, not only under `opt_in`.
-
-Accounts the old `always` made stay as they are: an unconfirmed account holding a guest's
-address (made by checkout, with a password nobody knows) and its orders. A later link for
-that address confirms it and attaches the new order, as before; checkout no longer adds
-orders to it or refuses an address because an account holds it.
-
-### Changed
-
-- **Every guest gets their account through the claim link.** `always` is now the link for
-  every guest, with no "Create an account" box; the storefront notice, the confirmation
-  page and the settings text say so. `guest_account_outcome/3` answers `"login_link"` or
-  `"none"` only, and its second argument is now whether a link can be sent at all
-  (`guest_account_link_available?/0`, new), no longer whether the box is offered
-  (`guest_account_choice?/0`): a caller that passes the latter under `always` gets `"none"`.
-- Every guest order now draws on core's limits for sign-in links (per address, per IP
-  address, site-wide), the same call ordinary sign-in links use, where `always` used the
-  limits for confirmation emails. A link core refuses is recorded
-  (`metadata["guest_account_mail"] == "refused"`) and the confirmation page says so; the
-  order stands.
-
-### Removed
-
-- The account-before-proof path of `always`: the unconfirmed account made for every guest
-  order, its reuse by a later order without proof, the confirmation email and its
-  rate-limit wiring, the `"confirm"` outcome, the "Account already exists" card and the
-  `:email_already_registered` / `:email_exists_confirmed` errors. Their translations are
-  dropped from the catalogues.
-
 ## 0.19.0 - 2026-12-20
 
 Shipping estimates, a "Deliver to" city and a comparison list of shipping methods

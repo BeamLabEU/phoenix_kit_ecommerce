@@ -392,7 +392,7 @@ defmodule PhoenixKitEcommerce.Notifications do
     recipients = admin_recipients("shop.manage_carts")
 
     # `metadata["shipping_skipped"]` is stamped by
-    # `PhoenixKitEcommerce.build_order_attrs/5` when the order converted
+    # `PhoenixKitEcommerce.build_order_attrs/4` when the order converted
     # without a shipping method under the `:always`/`:fallback` skip modes -
     # the operator still owes this buyer a delivery arrangement, and
     # nothing else in the admin fan-out flags that.
@@ -425,10 +425,10 @@ defmodule PhoenixKitEcommerce.Notifications do
   defp order_admin_link(order, true), do: BillingPaths.order_detail(order.uuid)
   defp order_admin_link(_order, false), do: Routes.path("/admin/shop/carts")
 
-  # Only a real, confirmed account gets an in-app notification: guest
-  # checkout creates an unconfirmed placeholder user whose channel is the
-  # transactional confirmation email, and sending both would double-mail
-  # someone who has not even confirmed an address yet.
+  # Only a real, confirmed account gets an in-app notification: a guest's
+  # order has no user (an account made by an earlier release may still be
+  # unconfirmed), and its channel is the order emails sent to the address on
+  # the billing snapshot.
   defp notify_customer_of_order(%{user_uuid: nil}, _language), do: :ok
 
   defp notify_customer_of_order(order, language) do

@@ -858,7 +858,7 @@ lib/
 | `/checkout` | Checkout flow |
 | `/checkout/complete/:uuid` | Order confirmation |
 | `/checkout/claim/:token` | Hand-off page of the public cart API (GET shows, POST confirms; no locale prefix) |
-| `/checkout/account/:order_uuid/:token` | Guest account link under `shop_guest_account_mode: "opt_in"` (GET shows, POST creates or finds the account, attaches the order and signs in; no locale prefix) |
+| `/checkout/account/:order_uuid/:token` | Guest account link, sent to every guest under `shop_guest_account_mode: "always"` and to one who ticks "Create an account" under `"opt_in"` (GET shows, POST creates or finds the account, attaches the order and signs in; no locale prefix) |
 
 **Admin:**
 

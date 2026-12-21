@@ -837,10 +837,6 @@ defmodule PhoenixKitEcommerce do
   @spec guest_account_choice?() :: boolean()
   def guest_account_choice? do
     guest_account_mode() == :opt_in and guest_account_link_available?()
-  rescue
-    _ -> false
-  catch
-    :exit, _ -> false
   end
 
   @doc """
@@ -7961,7 +7957,7 @@ defmodule PhoenixKitEcommerce do
     |> Map.new()
   end
 
-  # The email is validated trimmed (`resolve_guest_checkout/3`), so it is
+  # The email is validated trimmed (`resolve_guest_checkout/2`), so it is
   # stored trimmed: every later reader (the order emails, the account link,
   # billing) sees the address that was checked.
   defp trim_snapshot_email(%{"email" => email} = data) when is_binary(email),
