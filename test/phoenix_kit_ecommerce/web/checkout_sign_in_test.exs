@@ -11,14 +11,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
 
   alias PhoenixKit.ModuleRegistry
   alias PhoenixKit.Settings
+  alias PhoenixKit.Users.RateLimiter
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.DataCase
   alias PhoenixKitEcommerce.Web.Components.CheckoutSignIn
+  alias PhoenixKitWeb.Live.Components.PasskeySignIn
   alias PhoenixKitWeb.Users.Auth, as: UserAuth
 
   @block "#checkout-sign-in"
+  @grid "#checkout-sign-in-methods"
   @qr "#checkout-sign-in a[href*='/users/qr-login']"
   @enabled_key {__MODULE__, :stub_enabled}
 
@@ -101,7 +104,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
       test "only the built-in methods that are on", %{guest: conn} do
         Settings.update_boolean_setting("magic_link_login_enabled", false)
         {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, @block)
+        refute has_element?(view, @grid)
 
         Settings.update_boolean_setting("magic_link_login_enabled", true)
         {:ok, view, _html} = live(conn, "/checkout")
@@ -119,16 +122,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
         assert has_element?(view, @qr)
       end
 
-      test "nothing at all when no method is on", %{guest: conn} do
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-        {:ok, view, html} = live(conn, "/checkout")
-
-        refute has_element?(view, @block)
-        refute html =~ "Already have an account?"
-        # The guest path is untouched.
-        assert has_element?(view, "#checkout-guest-notice")
-      end
-
       test "an OAuth provider is offered only while it is on and configured", %{guest: conn} do
         Settings.update_boolean_setting("magic_link_login_enabled", false)
         {:ok, view, _html} = live(conn, "/checkout")
@@ -141,7 +134,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
 
         Settings.update_boolean_setting("oauth_google_enabled", false)
         {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, @block)
+        refute has_element?(view, @grid)
       end
 
       test "a module's method is picked up while the module is enabled", %{guest: conn} do
@@ -161,7 +154,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
 
         :persistent_term.put(@enabled_key, false)
         {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, @block)
+        refute has_element?(view, @grid)
       end
 
       test "the passkey is offered while it is on, on the site's own host", %{guest: conn} do
@@ -187,7 +180,51 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
 
         {:ok, view, _html} = live(conn, "/checkout")
         refute has_element?(view, "#checkout-sign-in-methods-passkey")
-        refute has_element?(view, @block)
+        refute has_element?(view, @grid)
+      end
+
+      test "the passkey is limited by the visitor's address", %{guest: conn} do
+        Settings.update_boolean_setting("magic_link_login_enabled", false)
+        Settings.update_boolean_setting("passkey_login_enabled", true)
+        own_host!()
+
+        Enum.find_value(1..500, fn _ ->
+          match?(
+            {:error, :rate_limit_exceeded},
+            RateLimiter.check_passkey_login_rate_limit("198.51.100.77")
+          )
+        end) || flunk("core's per-IP passkey limit was never reached")
+
+        peer = %{address: {198, 51, 100, 77}, port: 443, ssl_cert: nil}
+        {:ok, view, _html} = live(Plug.Test.put_peer_data(conn, peer), "/checkout")
+
+        # The address `for_page/2` read at mount reaches core's component.
+        view
+        |> element("#checkout-sign-in-methods-passkey")
+        |> render_hook("passkey_sign_in", %{})
+
+        assert render(view) =~ "Too many attempts"
+
+        {:ok, other, _html} = live(conn, "/checkout")
+
+        other
+        |> element("#checkout-sign-in-methods-passkey")
+        |> render_hook("passkey_sign_in", %{})
+
+        refute render(other) =~ "Too many attempts"
+      end
+
+      test "the passkey component is handed the checkout as its return_to", %{guest: conn} do
+        Settings.update_boolean_setting("magic_link_login_enabled", false)
+        Settings.update_boolean_setting("passkey_login_enabled", true)
+        own_host!()
+
+        {:ok, view, _html} = live(conn, "/checkout")
+        assert component_assigns(view, PasskeySignIn).return_to == "/checkout"
+
+        in_two_languages!()
+        {:ok, view, _html} = live(put_test_locale(conn, "et"), "/checkout")
+        assert component_assigns(view, PasskeySignIn).return_to == "/et/checkout"
       end
 
       test "a signed-in buyer is offered nothing", %{conn: conn} do
@@ -253,17 +290,56 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
     end
   end
 
-  # Core without `PhoenixKit.SignInOptions` (the 3.13.0 floor): the block is
-  # simply absent and the checkout is otherwise the same.
+  # Core without `PhoenixKit.SignInOptions` (the 3.13.0 floor): only the password
+  # link is drawn and the checkout is otherwise the same.
   unless CheckoutSignIn.available?() do
     describe "on a core without sign-in options" do
       test "nothing is offered and the guest checkout works", %{guest: conn} do
         {:ok, view, _html} = live(conn, "/checkout")
 
-        refute has_element?(view, @block)
+        refute has_element?(view, @grid)
+        assert has_element?(view, "#{@block} #checkout-sign-in-password")
         assert has_element?(view, "#checkout-guest-notice")
         assert CheckoutSignIn.options(%Phoenix.LiveView.Socket{}, true) == nil
       end
+    end
+  end
+
+  describe "the password link" do
+    test "is there when no other method is on", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {:ok, view, html} = live(conn, "/checkout")
+
+      refute has_element?(view, @grid)
+      assert html =~ "Already have an account?"
+      assert has_element?(view, "#{@block} a#checkout-sign-in-password")
+
+      [href] = view |> element("#checkout-sign-in-password") |> render() |> hrefs()
+      assert href =~ "/users/log-in"
+      assert href =~ "return_to=%2Fcheckout"
+      # The guest path is untouched.
+      assert has_element?(view, "#checkout-guest-notice")
+    end
+
+    test "carries the page's language into return_to", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      in_two_languages!()
+
+      {:ok, view, _html} = live(put_test_locale(conn, "et"), "/checkout")
+
+      [href] = view |> element("#checkout-sign-in-password") |> render() |> hrefs()
+      assert URI.decode_query(URI.parse(href).query)["return_to"] == "/et/checkout"
+    end
+
+    test "a signed-in buyer gets none", %{conn: conn} do
+      user = DataCase.fixture_user()
+      {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)
+      {:ok, _cart} = Shop.add_to_cart(cart, digital_product(), 1)
+
+      conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      refute has_element?(view, @block)
     end
   end
 
@@ -319,6 +395,33 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
     original = Settings.get_setting("site_url", "")
     Settings.update_setting("site_url", url)
     on_exit(fn -> Settings.update_setting("site_url", original) end)
+  end
+
+  defp in_two_languages! do
+    Settings.update_setting("languages_enabled", "true")
+
+    Settings.update_json_setting("languages_config", %{
+      "languages" => [
+        %{"code" => "en", "name" => "English", "is_enabled" => true, "is_default" => true},
+        %{"code" => "et", "name" => "Eesti", "is_enabled" => true, "is_default" => false}
+      ]
+    })
+
+    on_exit(fn ->
+      Settings.update_setting("languages_enabled", "false")
+      Settings.update_json_setting("languages_config", %{"languages" => []})
+    end)
+  end
+
+  # The assigns of a live component of `module` on the page. Reads the view's
+  # state, so it follows the LiveView internals; used for what the page
+  # hands the component and the HTML does not show.
+  defp component_assigns(view, module) do
+    {components, _ids, _uuids} = :sys.get_state(view.pid).components
+
+    Enum.find_value(components, fn {_cid, {mod, _id, assigns, _private, _prints}} ->
+      if mod == module, do: assigns
+    end)
   end
 
   defp hrefs(html) do

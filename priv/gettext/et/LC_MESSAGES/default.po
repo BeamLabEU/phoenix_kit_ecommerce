@@ -9501,17 +9501,17 @@ msgstr "Klient tuleb tellimusele ise järele, seega vormistamisel tema aadressi 
 msgid "This cart no longer exists."
 msgstr "Seda ostukorvi enam ei ole."
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:85
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:84
 #, elixir-autogen, elixir-format
 msgid "Already have an account?"
 msgstr "Sul on juba konto?"
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:113
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:103
 #, elixir-autogen, elixir-format
 msgid "Log in with your email and password"
 msgstr "Logi sisse e-posti aadressi ja parooliga"
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:87
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:86
 #, elixir-autogen, elixir-format
 msgid "Sign in to check out with your account, or continue as a guest below."
 msgstr "Logi sisse, et tellimus oma kontoga vormistada, või jätka allpool külalisena."

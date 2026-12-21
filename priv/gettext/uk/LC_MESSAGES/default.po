@@ -9572,17 +9572,17 @@ msgstr "Покупець забирає замовлення сам, тому п
 msgid "This cart no longer exists."
 msgstr "Цей кошик більше не існує."
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:85
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:84
 #, elixir-autogen, elixir-format
 msgid "Already have an account?"
-msgstr "Уже є обліковий запис?"
+msgstr "Уже маєте обліковий запис?"
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:113
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:103
 #, elixir-autogen, elixir-format
 msgid "Log in with your email and password"
 msgstr "Увійти за email і паролем"
 
-#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:87
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:86
 #, elixir-autogen, elixir-format
 msgid "Sign in to check out with your account, or continue as a guest below."
 msgstr "Увійдіть, щоб оформити замовлення зі своїм обліковим записом, або продовжте нижче як гість."
