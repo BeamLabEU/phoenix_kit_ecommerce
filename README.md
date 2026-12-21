@@ -606,6 +606,7 @@ unprefixed names that the code never read.)
 | `shop_related_limit` | integer | `4` | Products the "You may also like" block shows, 1–12 |
 | `shop_require_phone_at_checkout` | boolean | `false` | Require a phone number at checkout, for new details and saved profiles alike. Read through `PhoenixKitEcommerce.require_phone_at_checkout?/0` |
 | `shop_guest_account_mode` | string | `"always"` | `"always"`: every guest order is placed with no account and one link is emailed to the typed address; using it creates the account and adds the order to it. `"opt_in"`: the link goes only to a guest who ticks "Create an account". Both need core's `magic_link_login_enabled` and `allow_registration`; without them guests order without an account. Read through `PhoenixKitEcommerce.guest_account_mode/0` |
+| `shop_attach_guest_orders` | boolean | `true` | A proven account gets the guest orders placed earlier with its email address: at its next sign-in, or when the account is confirmed. Unconfirmed, service, managed and deactivated accounts get nothing. Needs the host's Oban `default` queue. Read through `PhoenixKitEcommerce.attach_guest_orders?/0` |
 | `api_confirm_price_change_pct` | integer | `30` | Admin API: a price move above this percent needs a confirmation. Not `shop_`-prefixed |
 
 `shop_catalog_vocabulary` exists because a shop selling colour grading reads

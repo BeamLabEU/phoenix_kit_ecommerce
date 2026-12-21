@@ -53,6 +53,13 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   function that moves a confirmed or paid order to a user (`update_order/2`
   refuses anything past draft or pending), so these are locked `update_all`s.
   `shop.guest_account_claimed` goes to the activity log after the commit.
+
+  ## Without the link
+
+  A link that was never used is not the end: when the account that holds the
+  address is proven some other way, `PhoenixKitEcommerce.GuestOrderAttach`
+  gives it the order, one `attach_earlier_order/2` at a time, with the same
+  locks and the same writes (logged as `shop.guest_order_attached`).
   """
 
   import Ecto.Query, warn: false
@@ -190,6 +197,73 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       _ -> {:error, :invalid}
     end
   end
+
+  @doc """
+  Whether `user` has shown the address is theirs and may be signed in: a
+  confirmed account that is not a service or managed one and not deactivated.
+  """
+  @spec proven?(term()) :: boolean()
+  def proven?(%User{confirmed_at: confirmed_at} = user),
+    do: not is_nil(confirmed_at) and Auth.may_sign_in?(user)
+
+  def proven?(_user), do: false
+
+  @doc """
+  Attaches one earlier guest order to the account that has proven the order's
+  address, with no link involved. Everything is read again under the locks a
+  redemption takes, so it is safe to call twice or beside one.
+
+  The order must have been placed by the shop's checkout with no account
+  (`metadata["guest_account"]` is `"login_link"` or `"none"`), never attached
+  before, not trashed, without an owner, and carry the account's email. So an
+  order that lost a deleted account's owner stays without one: a signed-in
+  buyer's has no such mark, and `"confirm"` marks the orders an earlier
+  release put on a stub account. `:ok`, or `:skipped`, which writes nothing.
+  """
+  @spec attach_earlier_order(String.t(), String.t()) :: :ok | :skipped
+  def attach_earlier_order(order_uuid, user_uuid) do
+    {:ok, result} = repo().transaction(fn -> attach_earlier_locked(order_uuid, user_uuid) end)
+
+    case result do
+      {:ok, order, user} -> log_attached(order, user)
+      :skipped -> :skipped
+    end
+  end
+
+  # Same lock order as a redemption: the address, the invoices, the order.
+  defp attach_earlier_locked(uuid, user_uuid) do
+    with %{} = unlocked <- repo().get(Billing.Order, uuid),
+         email when is_binary(email) <- order_email(unlocked) do
+      lock_address(email)
+      lock_invoices(uuid)
+
+      order = repo().one(from(o in Billing.Order, where: o.uuid == ^uuid, lock: "FOR UPDATE"))
+      user = Auth.get_user(user_uuid)
+
+      if earlier_guest_order?(order) and proven?(user) and holds_address?(user, order) do
+        attach(order, user)
+        {:ok, order, user}
+      else
+        :skipped
+      end
+    else
+      _ -> :skipped
+    end
+  end
+
+  defp earlier_guest_order?(%{user_uuid: nil, trashed_at: nil, metadata: metadata})
+       when is_map(metadata) do
+    metadata["source"] == "shop_checkout" and
+      metadata["guest_account"] in ["login_link", "none"] and
+      is_nil(metadata["guest_account_claimed_at"])
+  end
+
+  defp earlier_guest_order?(_order), do: false
+
+  defp holds_address?(%{email: email}, order) when is_binary(email),
+    do: order_email(order) == email |> String.trim() |> String.downcase()
+
+  defp holds_address?(_user, _order), do: false
 
   # The link is checked on the unlocked order first, so a wrong or stale one
   # takes no lock; the address is read from it for the locks (per address and
@@ -344,6 +418,18 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       resource_uuid: order.uuid,
       target_uuid: user.uuid,
       metadata: %{"account_created" => created?}
+    )
+
+    :ok
+  end
+
+  defp log_attached(order, user) do
+    Activity.log("shop.guest_order_attached",
+      mode: "auto",
+      actor_uuid: user.uuid,
+      resource_type: "order",
+      resource_uuid: order.uuid,
+      target_uuid: user.uuid
     )
 
     :ok

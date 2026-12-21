@@ -797,6 +797,21 @@ defmodule PhoenixKitEcommerce do
   end
 
   @doc """
+  Whether a proven account is given the guest orders placed earlier for its
+  address (`shop_attach_guest_orders`,
+  `PhoenixKitEcommerce.GuestOrderAttach`). On by default; a settings-layer
+  error or an unknown value reads as off, since it moves orders.
+  """
+  @spec attach_guest_orders?() :: boolean()
+  def attach_guest_orders? do
+    Settings.get_setting_cached("shop_attach_guest_orders", "true") == "true"
+  rescue
+    _ -> false
+  catch
+    :exit, _ -> false
+  end
+
+  @doc """
   What a guest checkout gives the buyer, the one decision the context and the
   checkout page both follow: `"login_link"` (the order is placed with no
   account, and one emailed link makes the account once it is used) or `"none"`
@@ -1089,8 +1104,9 @@ defmodule PhoenixKitEcommerce do
   # started after `PhoenixKit.Cache.Registry`, a fixed earlier child of the
   # same supervisor.
   # The shipping lookup cache (`Shipping.Cache`), the search-index subscriber
-  # (`Search.Subscriber`) and the supervisor of the shipment attempts
-  # (`Shipments.TaskSupervisor`) go in the same list.
+  # (`Search.Subscriber`), the listener for sign-ins that brings guest orders
+  # to their account (`GuestOrderAttach.Subscriber`) and the supervisor of the
+  # shipment attempts (`Shipments.TaskSupervisor`) go in the same list.
   @impl PhoenixKit.Module
   def children,
     do:
@@ -1098,6 +1114,7 @@ defmodule PhoenixKitEcommerce do
         [
           Shipping.Cache,
           PhoenixKitEcommerce.Search.Subscriber,
+          PhoenixKitEcommerce.GuestOrderAttach.Subscriber,
           {Task.Supervisor, name: PhoenixKitEcommerce.Shipments.TaskSupervisor}
         ]
 
@@ -1192,7 +1209,7 @@ defmodule PhoenixKitEcommerce do
             key: "order_confirmations",
             label: "Your order confirmations",
             description: "Confirmation that an order you placed went through",
-            actions: ["shop.order_confirmed"],
+            actions: ["shop.order_confirmed", "shop.guest_orders_added"],
             default: true
           },
           %{

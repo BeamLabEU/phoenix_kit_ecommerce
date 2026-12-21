@@ -169,6 +169,7 @@ defmodule PhoenixKitEcommerce.ModuleCallbacksTest do
     ids = Enum.map(PhoenixKitEcommerce.children(), &Supervisor.child_spec(&1, []).id)
 
     assert PhoenixKitEcommerce.Search.Subscriber in ids
+    assert PhoenixKitEcommerce.GuestOrderAttach.Subscriber in ids
   end
 
   test "children/0 starts the supervisor of the shipment attempts" do
