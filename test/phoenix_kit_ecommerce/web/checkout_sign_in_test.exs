@@ -1,0 +1,295 @@
+defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
+  @moduledoc """
+  The sign-in methods a guest is offered at checkout: only the ones core has on
+  for the site (magic link, QR code, OAuth providers, and the methods enabled
+  modules declare), each linking to core with a `return_to` back to the
+  checkout; and what happens to the cart and the order once the buyer is back
+  signed in.
+  """
+
+  use PhoenixKitEcommerce.LiveCase, async: false
+
+  alias PhoenixKit.ModuleRegistry
+  alias PhoenixKit.Settings
+  alias PhoenixKit.Utils.Routes
+  alias PhoenixKitBilling, as: Billing
+  alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.DataCase
+  alias PhoenixKitEcommerce.Web.Components.CheckoutSignIn
+  alias PhoenixKitWeb.Users.Auth, as: UserAuth
+
+  @block "#checkout-sign-in"
+  @enabled_key {__MODULE__, :stub_enabled}
+
+  # A module that adds a sign-in method, the way phoenix_kit_smart_id would.
+  # Registered for the test; `enabled?/0` and the page list are the test's to
+  # flip.
+  defmodule StubSignInModule do
+    @moduledoc false
+    def enabled?,
+      do: :persistent_term.get({PhoenixKitEcommerce.Web.CheckoutSignInTest, :stub_enabled}, false)
+
+    def sign_in_methods do
+      [
+        %{
+          id: :stub_eid,
+          label: fn -> "Stub eID" end,
+          icon: "hero-identification",
+          path: "/users/stub-eid/start",
+          pages: [:login, :register]
+        },
+        %{
+          id: :stub_register_only,
+          label: "Register only",
+          path: "/users/stub-register/start",
+          pages: [:register]
+        },
+        %{
+          id: :stub_hidden,
+          label: "Hidden here",
+          path: "/users/stub-hidden/start",
+          visible: fn _context -> false end
+        }
+      ]
+    end
+  end
+
+  setup %{conn: conn} do
+    :ok = ModuleRegistry.register(StubSignInModule)
+    :persistent_term.put(@enabled_key, false)
+
+    on_exit(fn ->
+      ModuleRegistry.unregister(StubSignInModule)
+      :persistent_term.erase(@enabled_key)
+      Settings.update_boolean_setting("magic_link_login_enabled", true)
+      Settings.update_boolean_setting("qr_login_enabled", false)
+      Settings.update_boolean_setting("oauth_enabled", false)
+      Settings.update_boolean_setting("oauth_google_enabled", false)
+      Settings.update_boolean_setting("oauth_github_enabled", false)
+    end)
+
+    # Core's own defaults: magic link on, everything else off.
+    Settings.update_boolean_setting("magic_link_login_enabled", true)
+    Settings.update_boolean_setting("qr_login_enabled", false)
+    Settings.update_boolean_setting("oauth_enabled", false)
+
+    {:ok, product} =
+      Shop.create_product(%{
+        "title" => %{"en" => "Sign-in Widget"},
+        "price" => Decimal.new("10.00"),
+        "status" => "active",
+        "currency" => "USD",
+        "product_type" => "digital",
+        "requires_shipping" => false
+      })
+
+    session_id = "checkout-sign-in-#{System.unique_integer([:positive])}"
+    {:ok, cart} = Shop.create_cart(session_id: session_id)
+    {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+
+    guest = Plug.Test.init_test_session(conn, %{"shop_session_id" => session_id})
+
+    {:ok, guest: guest, session_id: session_id, cart: cart, product: product}
+  end
+
+  describe "which methods are offered" do
+    test "only the built-in methods that are on", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, @block)
+
+      Settings.update_boolean_setting("magic_link_login_enabled", true)
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, "#checkout-sign-in-magic-link")
+      refute has_element?(view, "#checkout-sign-in-qr-code")
+
+      Settings.update_boolean_setting("qr_login_enabled", true)
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, "#checkout-sign-in-magic-link")
+      assert has_element?(view, "#checkout-sign-in-qr-code")
+
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#checkout-sign-in-magic-link")
+      assert has_element?(view, "#checkout-sign-in-qr-code")
+    end
+
+    test "nothing at all when no method is on", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {:ok, view, html} = live(conn, "/checkout")
+
+      refute has_element?(view, @block)
+      refute html =~ "Already have an account?"
+      # The guest path is untouched.
+      assert has_element?(view, "#checkout-guest-notice")
+    end
+
+    test "an OAuth provider is offered only while it is on and configured", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#{@block} a[href*='/users/auth/google']")
+
+      configure_google!()
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, "#{@block} a[href*='/users/auth/google']")
+      refute has_element?(view, "#{@block} a[href*='/users/auth/github']")
+
+      Settings.update_boolean_setting("oauth_google_enabled", false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, @block)
+    end
+
+    test "a module's method is picked up while the module is enabled", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#sign-in-method-stub_eid")
+
+      :persistent_term.put(@enabled_key, true)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      assert has_element?(view, "#{@block} #sign-in-method-stub_eid", "Stub eID")
+      assert render(view) =~ ~s(href="/users/stub-eid/start?return_to=%2Fcheckout")
+      # Not for this page, or hidden by its own `visible` check.
+      refute has_element?(view, "#sign-in-method-stub_register_only")
+      refute has_element?(view, "#sign-in-method-stub_hidden")
+
+      :persistent_term.put(@enabled_key, false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, @block)
+    end
+
+    test "a signed-in buyer is offered nothing", %{conn: conn} do
+      user = DataCase.fixture_user()
+      {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)
+      {:ok, _cart} = Shop.add_to_cart(cart, digital_product(), 1)
+      :persistent_term.put(@enabled_key, true)
+
+      conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      refute has_element?(view, @block)
+      refute has_element?(view, "#checkout-guest-notice")
+    end
+  end
+
+  describe "return_to" do
+    test "every button brings the buyer back to the checkout", %{guest: conn} do
+      Settings.update_boolean_setting("qr_login_enabled", true)
+      configure_google!()
+      :persistent_term.put(@enabled_key, true)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      for selector <- [
+            "#checkout-sign-in-magic-link",
+            "#checkout-sign-in-qr-code",
+            "#checkout-sign-in-password",
+            "#{@block} a[href*='/users/auth/google']",
+            "#sign-in-method-stub_eid"
+          ] do
+        [href] = view |> element(selector) |> render() |> hrefs()
+        assert href =~ "return_to=%2Fcheckout", "#{selector}: #{href}"
+
+        %URI{query: query} = URI.parse(href)
+        assert Routes.local_path?(URI.decode_query(query)["return_to"])
+      end
+    end
+  end
+
+  describe "translations" do
+    @options %{magic_link: true, qr_code: true, oauth_providers: [], module_methods: []}
+
+    test "every locale of the module translates the block's own text" do
+      on_exit(fn -> Gettext.put_locale(PhoenixKitEcommerce.Gettext, "en") end)
+
+      english = render_component(&CheckoutSignIn.sign_in_options/1, options: @options)
+      assert english =~ "Already have an account?"
+
+      for locale <- ~w(et ru uk de fr) do
+        Gettext.put_locale(PhoenixKitEcommerce.Gettext, locale)
+        html = render_component(&CheckoutSignIn.sign_in_options/1, options: @options)
+
+        for text <- [
+              "Already have an account?",
+              "Sign in to check out with your account",
+              "Log in with your email and password",
+              "QR code"
+            ] do
+          refute html =~ text, "#{locale}: #{text} is not translated"
+        end
+
+        assert html =~ "Magic" or html =~ "Lien magique" or html =~ "Посилання"
+      end
+    end
+  end
+
+  describe "the buyer comes back signed in" do
+    test "core's log-in merges the guest cart and lands on the checkout", ctx do
+      %{conn: conn, session_id: session_id, cart: cart} = ctx
+      user = DataCase.fixture_user()
+
+      # What every method ends in: the OAuth callback, a module's controller,
+      # the magic link, the QR hand-off.
+      conn =
+        conn
+        |> Plug.Test.init_test_session(%{"shop_session_id" => session_id})
+        |> Phoenix.Controller.fetch_flash()
+        |> UserAuth.log_in_user(user, %{"return_to" => "/checkout"})
+
+      assert redirected_to(conn) =~ "/checkout"
+
+      cart = Shop.get_cart(cart.uuid)
+      assert cart.user_uuid == user.uuid
+      assert [_line] = cart.items
+    end
+
+    test "the order is the signed-in account's", %{conn: conn, session_id: session_id, cart: cart} do
+      user = DataCase.fixture_user()
+      {:ok, _merged} = Shop.merge_guest_cart(session_id, user)
+
+      conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
+      # An empty cart would have sent the buyer back to /cart: the merged one is here.
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      refute has_element?(view, @block)
+
+      billing = complete_billing("EE", "sign-in")
+      view |> form("#checkout-billing-form", billing: billing) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      view |> element("button[phx-click='confirm_order']") |> render_click()
+
+      {path, _flash} = assert_redirect(view)
+      [uuid] = Regex.run(~r{/checkout/complete/([0-9a-f-]+)}, path, capture: :all_but_first)
+
+      order = Billing.get_order(uuid)
+      assert order.user_uuid == user.uuid
+      assert Shop.get_cart(cart.uuid).user_uuid == user.uuid
+    end
+  end
+
+  defp hrefs(html) do
+    ~r/href="([^"]+)"/ |> Regex.scan(html, capture: :all_but_first) |> List.flatten()
+  end
+
+  defp configure_google! do
+    Settings.update_boolean_setting("oauth_enabled", true)
+    Settings.update_boolean_setting("oauth_google_enabled", true)
+    Settings.update_setting("oauth_google_client_id", "client-id")
+    Settings.update_setting("oauth_google_client_secret", "client-secret")
+  end
+
+  defp digital_product do
+    {:ok, product} =
+      Shop.create_product(%{
+        "title" => %{"en" => "Signed-in Widget"},
+        "price" => Decimal.new("10.00"),
+        "status" => "active",
+        "currency" => "USD",
+        "product_type" => "digital",
+        "requires_shipping" => false
+      })
+
+    product
+  end
+end

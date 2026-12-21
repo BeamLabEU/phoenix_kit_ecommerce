@@ -30,6 +30,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.Shipping.DestinationSuggestion
   alias PhoenixKitEcommerce.Shipping.Locality
   alias PhoenixKitEcommerce.ShippingMethod
+  alias PhoenixKitEcommerce.Web.Components.CheckoutSignIn
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Components.ShippingMethodList
@@ -271,6 +272,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:page_title, gettext("Checkout"))
     |> assign_cart(assigns.cart)
     |> assign(:is_guest, assigns.is_guest)
+    # The sign-in methods core has on, for a guest only; see `CheckoutSignIn`.
+    |> assign(:sign_in_options, CheckoutSignIn.options(socket, assigns.is_guest))
     |> assign(:guest_account_mode, Shop.guest_account_mode())
     # `opt_in` offers a guest an account; see `Shop.guest_account_choice?/0`.
     |> assign(:offer_guest_account, assigns.is_guest and Shop.guest_account_choice?())
@@ -1924,6 +1927,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
             </button>
           </div>
         <% end %>
+
+        <%!-- Sign in with a method the site has on, before the guest notice --%>
+        <CheckoutSignIn.sign_in_options
+          :if={@is_guest and @step in [:payment, :billing]}
+          options={@sign_in_options}
+          current_locale={assigns[:current_locale]}
+        />
 
         <%!-- Guest Checkout Info --%>
         <%= if @is_guest do %>
