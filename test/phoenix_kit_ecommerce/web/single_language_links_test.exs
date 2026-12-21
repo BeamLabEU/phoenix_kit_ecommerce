@@ -107,8 +107,15 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
     {:ok, cart} = Shop.create_cart(session_id: session_id)
     {:ok, cart} = Shop.add_to_cart(cart, product, 1)
 
+    # A signed-in buyer's order: a guest's has no account, and these tests read
+    # the account's pages and notifications.
+    user = PhoenixKitEcommerce.DataCase.fixture_user()
+
     {:ok, order} =
-      Shop.convert_cart_to_order(cart, billing_data: complete_billing("EE", "links-order"))
+      Shop.convert_cart_to_order(cart,
+        billing_data: complete_billing("EE", "links-order"),
+        user_uuid: user.uuid
+      )
 
     {order, session_id}
   end
@@ -230,6 +237,16 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
 
   defp customer(order), do: Auth.get_user(order.user_uuid)
 
+  # The conversion of `order_for/1` already notified the buyer (an account's
+  # order does), in the site's language; the test then asks again with a
+  # language, and the last link is that answer.
+  defp last_order_page_link(order) do
+    order.order_number
+    |> notification_links_mentioning()
+    |> Enum.filter(&String.contains?(&1, "/dashboard/orders/"))
+    |> List.last()
+  end
+
   defp link_to?(links, prefix), do: Enum.any?(links, &String.starts_with?(&1, prefix))
 
   # Walks a digital-cart guest checkout to the review step (a digital cart
@@ -248,15 +265,6 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
     render_change(form)
     html = view |> element("button[phx-click='proceed_to_review']") |> render_click()
     {view, html}
-  end
-
-  # An account that exists and is confirmed: a guest checking out with its
-  # email is told to log in.
-  defp confirmed_account_email do
-    email = "links-account-#{System.unique_integer([:positive])}@example.com"
-    {:ok, user} = Auth.create_guest_user(%{email: email, first_name: "A"})
-    confirm_user!(user)
-    email
   end
 
   defp confirm_user!(user) do
@@ -445,18 +453,6 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
       assert to == "/checkout/complete/#{order.uuid}"
     end
 
-    test "the log-in link of an existing account returns to the locale-free checkout", %{
-      conn: conn
-    } do
-      product = create_product(%{"uk" => slug("probe"), "en" => slug("probe-en")})
-      {view, _html} = review_step(conn, product, "/checkout", confirmed_account_email())
-
-      html = view |> element("button[phx-click='confirm_order']") |> render_click()
-
-      links = assert_locale_free(html, "account-exists notice")
-      assert "/users/log-in?return_to=/checkout" in links
-    end
-
     test "placing the order lands on the locale-free confirmation page", %{conn: conn} do
       product = create_product(%{"uk" => slug("probe"), "en" => slug("probe-en")})
       {view, _html} = review_step(conn, product, "/checkout")
@@ -474,7 +470,7 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
 
       PhoenixKitEcommerce.Notifications.order_placed(order)
 
-      assert ["/dashboard/orders/" <> _] = notification_links_mentioning(order.order_number)
+      assert "/dashboard/orders/" <> _ = last_order_page_link(order)
     end
 
     test "the order confirmation page's links are locale-free", %{conn: conn} do
@@ -627,22 +623,6 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
       assert link_to?(links, Routes.path("/dashboard/billing-profiles", locale: "en"))
     end
 
-    test "the log-in link keeps the page's language and returns to its checkout", %{conn: conn} do
-      product = create_product(%{"uk" => slug("probe"), "en" => slug("probe-en")})
-
-      {view, _html} =
-        review_step(conn, product, "/en/checkout", confirmed_account_email(), %{
-          "phoenix_kit_test_locale" => "en"
-        })
-
-      html = view |> element("button[phx-click='confirm_order']") |> render_click()
-
-      links = assert_only_language(html, "en", "account-exists notice")
-
-      assert (Routes.path("/users/log-in", locale: "en") <>
-                "?return_to=" <> Shop.checkout_url("en")) in links
-    end
-
     test "placing the order redirects to the confirmation page of the page's language", %{
       conn: conn
     } do
@@ -665,8 +645,8 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
 
       PhoenixKitEcommerce.Notifications.order_placed(order, language: "en")
 
-      assert [link] = notification_links_mentioning(order.order_number)
-      assert link == Routes.path("/dashboard/orders/#{order.uuid}", locale: "en")
+      assert last_order_page_link(order) ==
+               Routes.path("/dashboard/orders/#{order.uuid}", locale: "en")
     end
 
     test "a buyer language the site does not serve, or none, gets the primary language's link" do
@@ -678,8 +658,8 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
 
         PhoenixKitEcommerce.Notifications.order_placed(order, opts)
 
-        assert [link] = notification_links_mentioning(order.order_number)
-        assert link == Routes.path("/dashboard/orders/#{order.uuid}", locale: "uk")
+        assert last_order_page_link(order) ==
+                 Routes.path("/dashboard/orders/#{order.uuid}", locale: "uk")
       end
     end
 
@@ -753,17 +733,6 @@ defmodule PhoenixKitEcommerce.Web.SingleLanguageLinksTest do
                links,
                &String.ends_with?(&1, "/edit?return_to=" <> Shop.checkout_url("uk"))
              )
-
-      {view, _html} =
-        review_step(conn, product, "/uk/checkout", confirmed_account_email(), %{
-          "phoenix_kit_test_locale" => "uk"
-        })
-
-      html = view |> element("button[phx-click='confirm_order']") |> render_click()
-      links = assert_only_language(html, "uk", "account-exists notice")
-
-      assert (Routes.path("/users/log-in", locale: "uk") <>
-                "?return_to=" <> Shop.checkout_url("uk")) in links
     end
 
     test "a product with no slug in the page language renders there, in that language", %{

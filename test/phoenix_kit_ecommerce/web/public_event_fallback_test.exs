@@ -119,7 +119,10 @@ defmodule PhoenixKitEcommerce.Web.PublicEventFallbackTest do
       {conn, cart} = cart_session(conn)
 
       {:ok, order} =
-        Shop.convert_cart_to_order(cart, billing_data: complete_billing("EE", "fallback"))
+        Shop.convert_cart_to_order(cart,
+          billing_data: complete_billing("EE", "fallback"),
+          user_uuid: PhoenixKitEcommerce.DataCase.fixture_user().uuid
+        )
 
       %{conn: conn, order: order}
     end

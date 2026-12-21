@@ -585,7 +585,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutBillingProfileTest do
 
       assert is_nil(order.billing_profile_uuid)
       assert order.billing_snapshot["middle_name"] == "Quentin"
-      assert Billing.list_user_billing_profiles(order.user_uuid) == []
+      assert is_nil(order.user_uuid)
       refute_activity_logged("shop.checkout_billing_profile_saved")
     end
 
@@ -600,7 +600,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutBillingProfileTest do
 
       order = placed_order(cart)
       assert is_nil(order.billing_profile_uuid)
-      assert Billing.list_user_billing_profiles(order.user_uuid) == []
+      assert is_nil(order.user_uuid)
     end
   end
 
@@ -828,7 +828,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutBillingProfileTest do
   defp placed_order(cart_uuid) when is_binary(cart_uuid) do
     cart = Shop.get_cart!(cart_uuid)
     assert cart.status == "converted"
-    assert [order] = Billing.list_user_orders(cart.user_uuid)
-    order
+    # A guest's order has no user to list it by: the cart names it.
+    Billing.get_order(cart.metadata["order_uuid"])
   end
 end

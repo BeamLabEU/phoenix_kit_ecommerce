@@ -4,7 +4,7 @@ defmodule PhoenixKitEcommerce.CheckoutSurvivesEmailFailureTest do
   to undo, or skip each other over, a fact the shopper has already completed.
 
   `do_convert_cart_to_order/2` runs three of them in a row — the guest
-  confirmation email, the activity record, the operator's "new order"
+  account link email, the activity record, the operator's "new order"
   notification — and its own comment promises the first one's failure is
   logged rather than raised. It was not: a raise there killed the caller (the
   checkout LiveView, which then remounted onto an empty cart and told the
@@ -29,7 +29,7 @@ defmodule PhoenixKitEcommerce.CheckoutSurvivesEmailFailureTest do
     # exit from anything below it (a GenServer call into a dead mailer, say)
     # unwinds past `rescue` and needs the `catch` clause. The original bug
     # shipped from precisely this kind of unexercised path.
-    def intercept_before_send(_email, _opts), do: throw(:mailer_gone)
+    def adapter_to_provider_name(_adapter, _default), do: throw(:mailer_gone)
   end
 
   defmodule RaisingProvider do
@@ -37,7 +37,7 @@ defmodule PhoenixKitEcommerce.CheckoutSurvivesEmailFailureTest do
     # Stands in for the real failure seen in production: the mail path
     # answering in a shape the caller mis-reads. Any raise on the send path
     # reproduces the same collapse.
-    def intercept_before_send(_email, _opts), do: raise(KeyError, key: :text, term: %{})
+    def adapter_to_provider_name(_adapter, _default), do: raise(KeyError, key: :text, term: %{})
   end
 
   defp lang do
@@ -88,21 +88,26 @@ defmodule PhoenixKitEcommerce.CheckoutSurvivesEmailFailureTest do
     }
   end
 
-  test "a guest checkout still returns its order when the confirmation email raises" do
+  test "a guest checkout still returns its order when the account link email raises" do
     cart = guest_cart()
 
     log =
       capture_log(fn ->
         assert {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: guest_billing())
         assert order.order_number
+        send(self(), {:order, order})
       end)
 
-    # Swallowing the failure is only half the fix: the shopper now has an
-    # account that cannot confirm itself, and the one thing standing between
-    # that and nobody ever finding out is this line. Pinned at `error` — a
-    # later downgrade to `warning` would otherwise pass every test here.
+    # The page of the order tells the buyer the link did not go.
+    assert_received {:order, order}
+    assert order.metadata["guest_account_mail"] == "refused"
+
+    # Swallowing the failure is only half the fix: the shopper is told of a
+    # link that never went, and the one thing standing between that and nobody
+    # ever finding out is this line, with the order number. Pinned at `error` —
+    # a later downgrade to `warning` would otherwise pass every test here.
     assert log =~ "[error]"
-    assert log =~ "[Shop] guest confirmation failed"
+    assert log =~ ~r/\[Shop\] order [^:]+: guest account link failed/
   end
 
   test "the steps after the email still run" do
@@ -146,6 +151,7 @@ defmodule PhoenixKitEcommerce.CheckoutSurvivesEmailFailureTest do
     # gives an operator `:mailer_gone` and no way to find the sender.
     assert log =~ "(throw) :mailer_gone"
     assert log =~ "PhoenixKit.Mailer"
+    assert log =~ "guest account link failed"
   end
 
   # A user holding "shop.manage_carts" through the "Admin" system role — the

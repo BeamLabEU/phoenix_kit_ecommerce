@@ -112,8 +112,8 @@ defmodule PhoenixKitEcommerce.SaveBillingProfileTest do
                save_billing_profile: true
              )
 
-    assert order.user_uuid
-    assert Billing.list_user_billing_profiles(order.user_uuid) == []
+    # No account exists to hold a profile.
+    assert is_nil(order.user_uuid)
     assert is_nil(order.billing_profile_uuid)
     assert order.billing_snapshot["first_name"] == "Test"
   end

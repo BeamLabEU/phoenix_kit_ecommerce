@@ -1,7 +1,8 @@
 defmodule PhoenixKitEcommerce.Web.OrderAccountController do
   @moduledoc """
-  The page behind the link a guest gets after asking for an account under
-  `shop_guest_account_mode: "opt_in"` (`PhoenixKitEcommerce.GuestAccountClaim`).
+  The page behind the link a guest gets after checkout: every guest under
+  `shop_guest_account_mode: "always"`, one who ticked "Create an account" under
+  `"opt_in"` (`PhoenixKitEcommerce.GuestAccountClaim`).
 
   GET shows a card and changes nothing (mail scanners follow links); POST,
   through the browser pipeline's CSRF check, uses the link: the account is made

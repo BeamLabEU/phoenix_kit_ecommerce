@@ -272,7 +272,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign_cart(assigns.cart)
     |> assign(:is_guest, assigns.is_guest)
     |> assign(:guest_account_mode, Shop.guest_account_mode())
-    # `opt_in` offers a guest an account; see `Shop.guest_account_choice?/0`.
+    # Whether a guest can be sent the account link at all, and (`opt_in` only)
+    # whether the "Create an account" box is offered; see
+    # `Shop.guest_account_link_available?/0` and `Shop.guest_account_choice?/0`.
+    |> assign(:guest_link_available, assigns.is_guest and Shop.guest_account_link_available?())
     |> assign(:offer_guest_account, assigns.is_guest and Shop.guest_account_choice?())
     |> assign(:buyer_emails?, OrderEmails.buyer_emails_enabled?())
     |> assign(:authenticated, assigns.authenticated)
@@ -298,7 +301,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:step, assigns.initial_step)
     |> assign(:processing, false)
     |> assign(:error_message, nil)
-    |> assign(:email_exists_error, false)
     |> assign_new_billing_details(assigns.user)
     |> assign_shipping_view()
   end
@@ -1107,11 +1109,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   defp guest_account_outcome(assigns) do
     %{
       guest_account_mode: mode,
-      offer_guest_account: offered?,
+      guest_link_available: available?,
       create_guest_account: ticked?
     } = assigns
 
-    Shop.guest_account_outcome(mode, offered?, ticked?)
+    Shop.guest_account_outcome(mode, available?, ticked?)
   end
 
   # The profile was created inside the conversion transaction, so an order
@@ -1535,13 +1537,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> reject_invalid_shipping_selection(gettext("Please select a shipping method"))
   end
 
-  defp handle_order_result({:error, :email_already_registered}, socket) do
-    socket
-    |> assign(:processing, false)
-    |> assign(:email_exists_error, true)
-    |> assign(:error_message, nil)
-  end
-
   # The selected method stopped serving this cart (usually the billing
   # country ruled it out). Send the shopper back to pick another instead of
   # a dead generic failure.
@@ -1934,13 +1929,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
               <div class="text-sm">
                 <%= case Shop.guest_account_outcome(
                            @guest_account_mode,
-                           @offer_guest_account,
+                           @guest_link_available,
                            @create_guest_account
                          ) do %>
-                  <% "confirm" -> %>
-                    {gettext(
-                      "After placing your order, we'll send a confirmation email to verify your address. Check your inbox and click the link to activate your account and track your order."
-                    )}
                   <% "login_link" -> %>
                     {gettext(
                       "After placing your order, we'll email you a link. Using it creates your account, adds this order to it and signs you in."
@@ -2024,7 +2015,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   currency={@currency}
                   processing={@processing}
                   error_message={@error_message}
-                  email_exists_error={@email_exists_error}
                   selected_payment_option={@selected_payment_option}
                   needs_billing={@needs_billing}
                   payment_options={@payment_options}
@@ -2637,37 +2627,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
           </div>
         </div>
       </div>
-
-      <%!-- Email Already Registered --%>
-      <%= if @email_exists_error do %>
-        <div class="card bg-warning/10 border border-warning">
-          <div class="card-body">
-            <div class="flex items-start gap-4">
-              <.icon name="hero-user-circle" class="w-8 h-8 text-warning flex-shrink-0" />
-              <div>
-                <h3 class="font-semibold text-lg">{gettext("Account already exists")}</h3>
-                <p class="text-sm mt-1">
-                  {gettext(
-                    "An account with this email is already registered. Please log in to complete your order."
-                  )}
-                </p>
-                <div class="mt-3">
-                  <.link
-                    navigate={
-                      Helpers.page_path(assigns, "/users/log-in") <>
-                        "?return_to=" <> Helpers.page_path(assigns, "/checkout")
-                    }
-                    class="btn btn-primary btn-sm"
-                  >
-                    <.icon name="hero-arrow-right-on-rectangle" class="w-4 h-4 mr-1" />
-                    {gettext("Log in to continue")}
-                  </.link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      <% end %>
 
       <%!-- Error Message --%>
       <%= if @error_message do %>

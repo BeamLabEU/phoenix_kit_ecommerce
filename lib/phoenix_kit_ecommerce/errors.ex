@@ -48,8 +48,6 @@ defmodule PhoenixKitEcommerce.Errors do
           | :currency_unavailable
           | {:destination_rejected, String.t()}
           | {:destination_unverified, term()}
-          | :email_already_registered
-          | :email_exists_confirmed
           | :empty_file
           | :file_not_found
           | :forbidden
@@ -162,11 +160,6 @@ defmodule PhoenixKitEcommerce.Errors do
 
   def message(:currency_unavailable),
     do: gettext("This cart's currency is not available right now.")
-
-  def message(:email_already_registered), do: gettext("This email address is already registered.")
-
-  def message(:email_exists_confirmed),
-    do: gettext("An account with this email address already exists.")
 
   def message(:empty_file), do: gettext("The file is empty.")
   def message(:file_not_found), do: gettext("The file could not be found.")

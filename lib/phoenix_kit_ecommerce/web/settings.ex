@@ -1953,7 +1953,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
               <h3 class="font-medium mb-1">{gettext("Guest accounts")}</h3>
               <p class="text-sm text-base-content/60 mb-3">
                 {gettext(
-                  "Off: every guest order creates an account before the address is proven, and sends a confirmation email. On: a guest's order has no account; ticking \"Create an account\" emails one link, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Needs sign-in links (magic link) to be on in the authentication settings; while they are off, guests order without an account."
+                  "A guest's order never creates an account at checkout. Instead, a link is emailed to the address they typed, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Off: every guest is sent the link. On: only a guest who ticks \"Create an account\" is. Needs sign-in links (magic link) to be on in the authentication settings and new registrations to be open; otherwise guests order without an account."
                 )}
               </p>
               <label class="flex items-center gap-2 cursor-pointer">
@@ -1967,7 +1967,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                 <span>{gettext("Create a guest's account only when they ask")}</span>
               </label>
               <p
-                :if={@guest_account_mode == :opt_in and not @magic_link_login?}
+                :if={not @magic_link_login?}
                 id="shop-guest-account-magic-link-off"
                 class="text-sm text-warning mt-2"
               >
