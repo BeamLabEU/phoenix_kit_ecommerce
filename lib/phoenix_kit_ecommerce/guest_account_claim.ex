@@ -211,6 +211,55 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   end
 
   @doc """
+  `redeem/2` for a buyer who asked to reset everything: when the confirmed
+  account of the address is one the claim would refuse, every way into it is
+  ended first (`CoreEmailProof.reset/1`), then the link is used. The account is
+  reset before the order's transaction, so core can count what is left.
+
+  `{:error, :lasting_key}`: the account has a key the reset would keep, and
+  nothing was changed. A link that is not good resets nothing.
+  """
+  @spec reset_and_redeem(String.t(), String.t()) ::
+          {:ok, struct(), struct()}
+          | {:error, :invalid | :unavailable | :reset_required | :lasting_key}
+  def reset_and_redeem(order_uuid, token) do
+    with true <- PhoenixKitWeb.Users.Auth.magic_link_login_enabled?(),
+         {:ok, order} <- peek(order_uuid, token),
+         :ok <- reset_account(order) do
+      redeem(order_uuid, token)
+    else
+      false -> {:error, :invalid}
+      {:error, _reason} = error -> error
+    end
+  end
+
+  # Only an account the claim would answer `:reset_required` for; any other is
+  # left to `redeem/2`.
+  defp reset_account(order) do
+    user = Auth.get_user_by_email(order_email(order))
+
+    cond do
+      not resettable?(user) -> :ok
+      CoreEmailProof.lasting_key?(user) -> {:error, :lasting_key}
+      true -> reset(user)
+    end
+  end
+
+  defp resettable?(%User{confirmed_at: confirmed_at} = user) when not is_nil(confirmed_at) do
+    CoreEmailProof.available?() and Auth.may_sign_in?(user) and
+      not CoreEmailProof.exclusive?(user)
+  end
+
+  defp resettable?(_user), do: false
+
+  defp reset(user) do
+    case CoreEmailProof.reset(user) do
+      {:ok, _user} -> :ok
+      {:error, _reason} -> {:error, :unavailable}
+    end
+  end
+
+  @doc """
   Whether `user` can be given earlier guest orders: core's proof that the
   holder has the address (`CoreEmailProof.proven?/2`, which takes `opts`), on
   an account that may sign in (not a service or managed one, not deactivated).

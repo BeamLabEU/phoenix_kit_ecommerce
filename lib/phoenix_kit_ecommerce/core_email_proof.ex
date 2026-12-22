@@ -9,6 +9,9 @@ defmodule PhoenixKitEcommerce.CoreEmailProof do
   read as an older one (the tests do).
   """
 
+  import Ecto.Query, warn: false
+
+  alias PhoenixKit.API.Keys.Key
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.User
 
@@ -65,6 +68,37 @@ defmodule PhoenixKitEcommerce.CoreEmailProof do
     if available?(),
       do: core(:confirm_user_from_external_proof, [user, [method: "external_proof"]]),
       else: Auth.confirm_user_from_external_proof(user)
+  end
+
+  @doc """
+  Ends every way into a confirmed account (password, sessions, passkeys, linked
+  sign-ins and chat, personal keys and connections, modules' ways in) and
+  records the use of the claim link as an exclusive proof. Only on a core with
+  proofs, and only once the person has asked for it.
+  """
+  @spec reset(struct()) :: {:ok, struct()} | {:error, term()}
+  def reset(%User{} = user) do
+    core(:confirm_user_from_external_proof, [
+      user,
+      [method: "external_proof", reset_credentials: true]
+    ])
+  end
+
+  @doc """
+  Whether the account has a live key that `reset/1` keeps: one made in its name
+  for an integration, not a personal key or a connection. The account would
+  stay non-exclusive, so asking first saves ending everything for nothing.
+  Core has no public question for this, so its key table is read.
+  """
+  @spec lasting_key?(struct()) :: boolean()
+  def lasting_key?(%User{uuid: uuid}) do
+    now = DateTime.utc_now()
+
+    Key
+    |> where([k], k.user_uuid == ^uuid and k.personal == false and is_nil(k.oauth_grant_uuid))
+    |> where([k], is_nil(k.revoked_at) or k.revoked_at > ^now)
+    |> where([k], is_nil(k.expires_at) or k.expires_at > ^now)
+    |> PhoenixKit.RepoHelper.repo().exists?()
   end
 
   defp core(function, arguments), do: apply(Auth, function, arguments)

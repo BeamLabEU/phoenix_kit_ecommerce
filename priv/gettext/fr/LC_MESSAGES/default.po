@@ -9372,7 +9372,7 @@ msgid_plural "The link works for %{count} minutes. Until you use it, the order h
 msgstr[0] "Le lien est valable %{count} minute. Tant que vous ne l'utilisez pas, la commande n'a pas de compte. Vous ne voyez pas l'e-mail ? Vérifiez votre dossier spam."
 msgstr[1] "Le lien est valable %{count} minutes. Tant que vous ne l'utilisez pas, la commande n'a pas de compte. Vous ne voyez pas l'e-mail ? Vérifiez votre dossier spam."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:129
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:149
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Ce lien n'est plus valide. Votre commande est passée."
@@ -9387,7 +9387,7 @@ msgstr "Nous n'avons pas pu envoyer le lien de création du compte"
 msgid "We've sent a link to"
 msgstr "Nous avons envoyé un lien à l'adresse"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:59
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:76
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Votre compte est prêt et cette commande y figure."
@@ -9451,7 +9451,7 @@ msgstr[1] "%{count} commandes antérieures ont été ajoutées à votre compte"
 msgid "Add earlier guest orders to the account of their email"
 msgstr "Ajouter les commandes d'invité antérieures au compte de la même adresse e-mail"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:83
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:101
 #, elixir-autogen, elixir-format
 msgid "This order is already in your account."
 msgstr "Cette commande est déjà dans votre compte."
@@ -9466,43 +9466,63 @@ msgstr "Nécessite une version plus récente de PhoenixKit qui enregistre commen
 msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
 msgstr "Les commandes d'invité passées avec une adresse e-mail sont ajoutées au compte de cette adresse dès que son titulaire prouve qu'elle est à lui et que personne d'autre ne peut se connecter au compte. Les commandes passées après cette preuve attendent la suivante. Un compte qui n'a pas encore cette preuve a besoin d'une réinitialisation du mot de passe, et elle ne suffit pas tant que le compte a une clé d'accès, une connexion sociale liée ou une clé API."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:81
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:83
 #, elixir-autogen, elixir-format
 msgid "Sign out first: the reset page is for signed-out visitors."
 msgstr "Déconnectez-vous d'abord : la page de réinitialisation est réservée aux visiteurs non connectés."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:76
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:78
 #, elixir-autogen, elixir-format
 msgid "A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
 msgstr "La réinitialisation ne suffit pas tant que le compte a une clé d'accès, une connexion sociale liée ou une clé API."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:92
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:121
 #, elixir-autogen, elixir-format
 msgid "Not now"
 msgstr "Pas maintenant"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:89
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:91
 #, elixir-autogen, elixir-format
 msgid "Reset the password by email"
 msgstr "Réinitialiser le mot de passe par e-mail"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:71
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:73
 #, elixir-autogen, elixir-format
 msgid "Reset the password by email and the order is added by itself."
 msgstr "Réinitialisez le mot de passe par e-mail et la commande sera ajoutée automatiquement."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:73
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:75
 #, elixir-autogen, elixir-format
 msgid "Reset the password by email, then open the link from the email again while it still works."
 msgstr "Réinitialisez le mot de passe par e-mail, puis ouvrez de nouveau le lien reçu par e-mail tant qu'il est valable."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:107
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:62
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:127
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:64
 #, elixir-autogen, elixir-format
 msgid "Reset the password to add this order"
 msgstr "Réinitialisez le mot de passe pour ajouter cette commande"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:64
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:66
 #, elixir-autogen, elixir-format
 msgid "Your order %{number} is placed. It was not added to the account with this email address yet: somebody besides you may be able to sign in to that account."
 msgstr "Votre commande %{number} est passée. Elle n'a pas encore été ajoutée au compte de cette adresse e-mail : quelqu'un d'autre que vous peut peut-être se connecter à ce compte."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:114
+#, elixir-autogen, elixir-format
+msgid "I understand what this removes"
+msgstr "Je comprends ce qui sera supprimé"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:108
+#, elixir-autogen, elixir-format
+msgid "Or reset everything now. This removes the account's password, signs it out on every device and removes its passkeys, linked social sign-ins, linked chat, personal API keys, connected applications and any other way to sign in. The profile, orders and addresses stay."
+msgstr "Ou réinitialisez tout maintenant. Cela supprime le mot de passe du compte, le déconnecte de tous les appareils et supprime ses clés d'accès, ses connexions sociales liées, la discussion liée, les clés API personnelles, les applications connectées et tout autre moyen de se connecter. Le profil, les commandes et les adresses sont conservés."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:117
+#, elixir-autogen, elixir-format
+msgid "Reset everything and add this order"
+msgstr "Tout réinitialiser et ajouter cette commande"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:94
+#, elixir-autogen, elixir-format
+msgid "This account has an API key that a full reset does not end, so nothing was changed. Ask the shop for help."
+msgstr "Ce compte a une clé API qu'une réinitialisation complète ne supprime pas, rien n'a donc été modifié. Demandez de l'aide à la boutique."

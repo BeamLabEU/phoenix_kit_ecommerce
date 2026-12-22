@@ -13,8 +13,10 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
 
   import Ecto.Query
 
+  alias PhoenixKit.API.Keys.Key
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
+  alias PhoenixKit.Users.OAuthProvider
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.GuestAccountClaim
   alias PhoenixKitEcommerce.Test.Repo
@@ -199,6 +201,76 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
 
     assert html_response(post(build_conn(), path), 200) =~
              "then open the link from the email again while it still works"
+  end
+
+  describe "reset everything and add this order" do
+    @describetag :needs_email_proof
+
+    setup do
+      {order, token} = place_order()
+      user = confirmed_user(order.billing_snapshot["email"])
+
+      Repo.insert!(%OAuthProvider{
+        user_uuid: user.uuid,
+        provider: "google",
+        provider_uid: "stranger-#{System.unique_integer([:positive])}"
+      })
+
+      %{order: order, token: token, user: user, path: GuestAccountClaim.path(order.uuid, token)}
+    end
+
+    test "ends every other way in, attaches the order and signs the buyer in", ctx do
+      posted = post(ctx.conn, ctx.path, %{"reset_credentials" => "true", "confirm" => "true"})
+
+      assert redirected_to(posted) =~ "/dashboard/orders"
+      assert get_session(posted, :user_token)
+      assert PhoenixKitBilling.get_order(ctx.order.uuid).user_uuid == ctx.user.uuid
+      assert linked_providers(ctx.user) == 0
+      refute Auth.get_user(ctx.user.uuid).hashed_password == ctx.user.hashed_password
+      assert %{exclusive: true} = Auth.email_proof(Auth.get_user(ctx.user.uuid))
+    end
+
+    test "changes nothing without the ticked box", ctx do
+      posted = post(ctx.conn, ctx.path, %{"reset_credentials" => "true"})
+
+      assert html_response(posted, 200) =~ ~s(id="order-account-reset-all")
+      assert_untouched(ctx)
+    end
+
+    test "changes nothing on a link that is not good", ctx do
+      path = GuestAccountClaim.path(ctx.order.uuid, "another-token")
+      posted = post(ctx.conn, path, %{"reset_credentials" => "true", "confirm" => "true"})
+
+      assert redirected_to(posted) =~ "/users/log-in"
+      assert_untouched(ctx)
+    end
+
+    test "changes nothing while the account has a key the reset would keep", ctx do
+      Repo.insert!(%Key{
+        user_uuid: ctx.user.uuid,
+        name: "Integration",
+        prefix: Base.encode16(:crypto.strong_rand_bytes(4), case: :lower),
+        secret_hash: :crypto.strong_rand_bytes(32),
+        personal: false
+      })
+
+      posted = post(ctx.conn, ctx.path, %{"reset_credentials" => "true", "confirm" => "true"})
+      html = html_response(posted, 200)
+
+      assert html =~ ~s(id="order-account-lasting-key")
+      refute html =~ ~s(id="order-account-reset-all")
+      assert_untouched(ctx)
+    end
+  end
+
+  defp assert_untouched(ctx) do
+    assert is_nil(PhoenixKitBilling.get_order(ctx.order.uuid).user_uuid)
+    assert linked_providers(ctx.user) == 1
+    assert Auth.get_user(ctx.user.uuid).hashed_password == ctx.user.hashed_password
+  end
+
+  defp linked_providers(user) do
+    Repo.aggregate(from(p in OAuthProvider, where: p.user_uuid == ^user.uuid), :count)
   end
 
   # A proof and an order are compared to the second.

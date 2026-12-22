@@ -9439,7 +9439,7 @@ msgstr[0] "Ссылка действует %{count} минуту. Пока вы 
 msgstr[1] "Ссылка действует %{count} минуты. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
 msgstr[2] "Ссылка действует %{count} минут. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:129
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:149
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Эта ссылка больше не действует. Ваш заказ оформлен."
@@ -9454,7 +9454,7 @@ msgstr "Не удалось отправить ссылку для создан�
 msgid "We've sent a link to"
 msgstr "Мы отправили ссылку на адрес"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:59
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:76
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Ваш аккаунт готов, и этот заказ уже в нём."
@@ -9519,7 +9519,7 @@ msgstr[2] "В ваш аккаунт добавлено %{count} ранее оф�
 msgid "Add earlier guest orders to the account of their email"
 msgstr "Добавлять ранее оформленные гостевые заказы в аккаунт с тем же email"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:83
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:101
 #, elixir-autogen, elixir-format
 msgid "This order is already in your account."
 msgstr "Этот заказ уже в вашем аккаунте."
@@ -9534,43 +9534,63 @@ msgstr "Нужна более новая версия PhoenixKit, которая
 msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
 msgstr "Гостевые заказы, оформленные на email, добавляются в аккаунт с этим адресом, когда владелец подтверждает, что адрес принадлежит ему, и никто другой не может войти в этот аккаунт. Заказы, оформленные после этого, ждут следующего такого подтверждения. Аккаунту, у которого такого подтверждения ещё нет, нужен сброс пароля, и сброса недостаточно, пока в аккаунте есть ключ доступа, привязанный вход через соцсеть или API-ключ."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:81
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:83
 #, elixir-autogen, elixir-format
 msgid "Sign out first: the reset page is for signed-out visitors."
 msgstr "Сначала выйдите из аккаунта: страница сброса доступна только без входа."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:76
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:78
 #, elixir-autogen, elixir-format
 msgid "A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
 msgstr "Сброса недостаточно, пока в аккаунте есть ключ доступа, привязанный вход через соцсеть или API-ключ."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:92
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:121
 #, elixir-autogen, elixir-format
 msgid "Not now"
 msgstr "Не сейчас"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:89
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:91
 #, elixir-autogen, elixir-format
 msgid "Reset the password by email"
 msgstr "Сбросить пароль по email"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:71
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:73
 #, elixir-autogen, elixir-format
 msgid "Reset the password by email and the order is added by itself."
 msgstr "Сбросьте пароль по email, и заказ добавится сам."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:73
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:75
 #, elixir-autogen, elixir-format
 msgid "Reset the password by email, then open the link from the email again while it still works."
 msgstr "Сбросьте пароль по email, а затем снова откройте ссылку из письма, пока она ещё действует."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:107
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:62
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:127
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:64
 #, elixir-autogen, elixir-format
 msgid "Reset the password to add this order"
 msgstr "Сбросьте пароль, чтобы добавить этот заказ"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:64
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:66
 #, elixir-autogen, elixir-format
 msgid "Your order %{number} is placed. It was not added to the account with this email address yet: somebody besides you may be able to sign in to that account."
 msgstr "Ваш заказ %{number} оформлен. В аккаунт с этим email он пока не добавлен: возможно, войти в тот аккаунт можете не только вы."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:114
+#, elixir-autogen, elixir-format
+msgid "I understand what this removes"
+msgstr "Я понимаю, что будет удалено"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:108
+#, elixir-autogen, elixir-format
+msgid "Or reset everything now. This removes the account's password, signs it out on every device and removes its passkeys, linked social sign-ins, linked chat, personal API keys, connected applications and any other way to sign in. The profile, orders and addresses stay."
+msgstr "Или сбросьте всё сейчас. Это удалит пароль аккаунта, завершит вход на всех устройствах и удалит ключи доступа, привязанные входы через соцсети, привязанный чат, личные API-ключи, подключённые приложения и любые другие способы входа. Профиль, заказы и адреса останутся."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:117
+#, elixir-autogen, elixir-format
+msgid "Reset everything and add this order"
+msgstr "Сбросить всё и добавить этот заказ"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:94
+#, elixir-autogen, elixir-format
+msgid "This account has an API key that a full reset does not end, so nothing was changed. Ask the shop for help."
+msgstr "У этого аккаунта есть API-ключ, который полный сброс не отменяет, поэтому ничего не изменено. Обратитесь в магазин."

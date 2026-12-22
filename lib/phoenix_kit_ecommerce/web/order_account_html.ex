@@ -1,8 +1,8 @@
 defmodule PhoenixKitEcommerce.Web.OrderAccountHTML do
   @moduledoc """
   The cards behind a guest account link: bare cards in the host's root layout,
-  like the checkout claim page. The first one's form posts back to the same
-  address (`<.form>` adds the CSRF token); the second is what the post answers
+  like the checkout claim page. Their forms post back to the same address
+  (`<.form>` adds the CSRF token); the second card is what the post answers
   when the account's password has to be reset first.
   """
 
@@ -47,6 +47,8 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountHTML do
   end
 
   attr :order_number, :string, required: true
+  attr :action, :string, required: true
+  attr :lasting_key?, :boolean, required: true
   attr :attach_on?, :boolean, required: true
   attr :signed_in?, :boolean, required: true
   attr :reset_path, :string, required: true
@@ -88,6 +90,33 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountHTML do
           >
             {gettext("Reset the password by email")}
           </a>
+          <p :if={@lasting_key?} id="order-account-lasting-key" class="alert alert-warning text-sm">
+            {gettext(
+              "This account has an API key that a full reset does not end, so nothing was changed. Ask the shop for help."
+            )}
+          </p>
+          <.form
+            :if={!@lasting_key?}
+            for={%{}}
+            id="order-account-reset-all"
+            action={@action}
+            method="post"
+            class="flex flex-col gap-3 border-t border-base-300 pt-4"
+          >
+            <input type="hidden" name="reset_credentials" value="true" />
+            <p class="text-sm">
+              {gettext(
+                "Or reset everything now. This removes the account's password, signs it out on every device and removes its passkeys, linked social sign-ins, linked chat, personal API keys, connected applications and any other way to sign in. The profile, orders and addresses stay."
+              )}
+            </p>
+            <label class="flex items-start gap-2 text-sm cursor-pointer">
+              <input type="checkbox" class="checkbox checkbox-sm" name="confirm" value="true" required />
+              <span>{gettext("I understand what this removes")}</span>
+            </label>
+            <button type="submit" class="btn btn-error btn-outline btn-block">
+              {gettext("Reset everything and add this order")}
+            </button>
+          </.form>
           <a id="order-account-not-now" href={@shop_path} class="btn btn-ghost btn-block">
             {gettext("Not now")}
           </a>
