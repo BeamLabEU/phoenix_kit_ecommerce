@@ -129,6 +129,41 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     assert users_with_email(order.billing_snapshot["email"]) == 0
   end
 
+  test "a link whose order a sign-in has already attached says so, on GET and POST",
+       %{conn: conn} do
+    {order, token} = place_order()
+    owner = confirmed_user(order.billing_snapshot["email"])
+    assert :ok = GuestAccountClaim.attach_earlier_order(order.uuid, owner.uuid)
+    path = GuestAccountClaim.path(order.uuid, token)
+
+    for conn <- [get(conn, path), post(build_conn(), path)] do
+      assert redirected_to(conn) =~ "/users/log-in"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) ==
+               "This order is already in your account."
+
+      assert is_nil(Phoenix.Flash.get(conn.assigns.flash, :error))
+      assert get_session(conn, :user_return_to) =~ "/dashboard/orders"
+      refute get_session(conn, :user_token)
+    end
+
+    # Its owner, signed in here, goes straight to their orders.
+    conn =
+      build_conn()
+      |> Plug.Test.init_test_session(%{user_token: Auth.generate_user_session_token(owner)})
+      |> get(path)
+
+    assert redirected_to(conn) =~ "/dashboard/orders"
+  end
+
+  defp confirmed_user(email) do
+    {:ok, user} = Auth.register_user(%{"email" => email, "password" => "owner-password-123"})
+
+    user
+    |> Ecto.Changeset.change(confirmed_at: DateTime.utc_now() |> DateTime.truncate(:second))
+    |> Repo.update!()
+  end
+
   # The mailed link of a fresh opt_in order that asked for an account.
   defp place_order do
     {:ok, product} =

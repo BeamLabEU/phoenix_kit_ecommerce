@@ -7494,7 +7494,7 @@ msgstr "Määra igale väärtusele protsendimuutus (0 tähendab muutuseta)"
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Määra igale väärtusele hinnamuutus (0 tähendab muutuseta)"
 
-#: lib/phoenix_kit_ecommerce.ex:7646
+#: lib/phoenix_kit_ecommerce.ex:7647
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Tarne: %{method}"
@@ -9357,7 +9357,7 @@ msgstr "Jätka, et luua konto, lisada tellimus sellele ja sisse logida. Selle li
 msgid "Create my account"
 msgstr "Loo minu konto"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:39
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:41
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:20
 #, elixir-autogen, elixir-format
 msgid "Create your account"
@@ -9370,7 +9370,7 @@ msgid_plural "The link works for %{count} minutes. Until you use it, the order h
 msgstr[0] "Link kehtib %{count} minut. Kuni sa seda ei kasuta, on tellimus ilma kontota. Ei näe kirja? Vaata rämpsposti kausta."
 msgstr[1] "Link kehtib %{count} minutit. Kuni sa seda ei kasuta, on tellimus ilma kontota. Ei näe kirja? Vaata rämpsposti kausta."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:70
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:103
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "See link ei kehti enam. Sinu tellimus on esitatud."
@@ -9385,7 +9385,7 @@ msgstr "Konto loomise linki ei õnnestunud saata"
 msgid "We've sent a link to"
 msgstr "Saatsime lingi aadressile"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:55
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:57
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Sinu konto on valmis ja see tellimus on selles."
@@ -9451,5 +9451,10 @@ msgstr "Lisa varasemad külalise tellimused sama e-posti aadressiga kontole"
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2007
 #, elixir-autogen, elixir-format
-msgid "When somebody signs in to a confirmed account or confirms one, guest orders placed earlier with its email address are added to it. An unconfirmed account gets nothing."
-msgstr "Kui keegi logib sisse kinnitatud kontole või kinnitab konto, lisatakse sellele konto e-posti aadressiga varem esitatud külalise tellimused. Kinnitamata konto ei saa midagi."
+msgid "Off by default: a confirmed account is not proof of who owns the address. An administrator can confirm an account or change its email by hand, and a confirmation link can be used on an account somebody else registered. When on, guest orders placed earlier with an account's email address are added to it at its next sign-in or confirmation. An unconfirmed account gets nothing."
+msgstr "Vaikimisi väljas: kinnitatud konto ei tõenda, kellele aadress kuulub. Administraator saab konto käsitsi kinnitada või selle e-posti aadressi muuta ning kinnituslinki võidakse kasutada kontol, mille registreeris keegi teine. Kui see on sees, lisatakse konto e-posti aadressiga varem esitatud külalise tellimused sellele kontole järgmisel sisselogimisel või kinnitamisel. Kinnitamata konto ei saa midagi."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:78
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account."
+msgstr "See tellimus on juba sinu kontol."

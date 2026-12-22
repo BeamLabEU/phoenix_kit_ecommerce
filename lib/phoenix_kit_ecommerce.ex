@@ -797,14 +797,15 @@ defmodule PhoenixKitEcommerce do
   end
 
   @doc """
-  Whether a proven account is given the guest orders placed earlier for its
+  Whether a confirmed account is given the guest orders placed earlier for its
   address (`shop_attach_guest_orders`,
-  `PhoenixKitEcommerce.GuestOrderAttach`). On by default; a settings-layer
-  error or an unknown value reads as off, since it moves orders.
+  `PhoenixKitEcommerce.GuestOrderAttach`). **Off by default**, since a
+  confirmed account is not proof of who owns the address; a settings-layer
+  error or an unknown value reads as off too.
   """
   @spec attach_guest_orders?() :: boolean()
   def attach_guest_orders? do
-    Settings.get_setting_cached("shop_attach_guest_orders", "true") == "true"
+    Settings.get_setting_cached("shop_attach_guest_orders", "false") == "true"
   rescue
     _ -> false
   catch

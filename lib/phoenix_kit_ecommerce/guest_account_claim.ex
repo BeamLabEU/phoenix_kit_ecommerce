@@ -56,10 +56,12 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   ## Without the link
 
-  A link that was never used is not the end: when the account that holds the
-  address is proven some other way, `PhoenixKitEcommerce.GuestOrderAttach`
-  gives it the order, one `attach_earlier_order/2` at a time, with the same
-  locks and the same writes (logged as `shop.guest_order_attached`).
+  Where the shop switches it on, `PhoenixKitEcommerce.GuestOrderAttach` gives
+  the confirmed account that holds the address the order at a later sign-in,
+  one `attach_earlier_order/2` at a time, with the same locks and the same
+  writes (logged as `shop.guest_order_attached`). The link then does nothing,
+  and its page says the order is already in the account
+  (`attached_by_sign_in/2`).
   """
 
   import Ecto.Query, warn: false
@@ -76,6 +78,8 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   alias PhoenixKitEcommerce.Activity
 
   @key "guest_account_claim"
+  # The hashes of a link whose order a sign-in attached first.
+  @overtaken_key "guest_account_claim_overtaken"
 
   @doc "How long a link lives, in minutes: core's sign-in link lifetime."
   @spec lifetime_minutes() :: pos_integer()
@@ -199,19 +203,40 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   end
 
   @doc """
-  Whether `user` has shown the address is theirs and may be signed in: a
-  confirmed account that is not a service or managed one and not deactivated.
+  Whether `user` can be given earlier guest orders: confirmed, not a service or
+  managed account, not deactivated. This is **not** proof of who owns the
+  address: core records no such proof, and an operator can confirm an account
+  or change its email by hand.
   """
-  @spec proven?(term()) :: boolean()
-  def proven?(%User{confirmed_at: confirmed_at} = user),
+  @spec confirmed_sign_in_account?(term()) :: boolean()
+  def confirmed_sign_in_account?(%User{confirmed_at: confirmed_at} = user),
     do: not is_nil(confirmed_at) and Auth.may_sign_in?(user)
 
-  def proven?(_user), do: false
+  def confirmed_sign_in_account?(_user), do: false
 
   @doc """
-  Attaches one earlier guest order to the account that has proven the order's
-  address, with no link involved. Everything is read again under the locks a
-  redemption takes, so it is safe to call twice or beside one.
+  The order a link was for, when a sign-in attached it before the link was
+  used: `{:ok, order}` for the holder of that link's token, `:error` for
+  anything else. Expiry is not asked, as this lets nothing be done.
+  """
+  @spec attached_by_sign_in(String.t(), String.t()) :: {:ok, struct()} | :error
+  def attached_by_sign_in(order_uuid, token) do
+    with {:ok, uuid} <- cast_uuid(order_uuid),
+         true <- is_binary(token),
+         %{user_uuid: owner, trashed_at: nil, metadata: %{@overtaken_key => claim}} = order
+         when not is_nil(owner) <- repo().get(Billing.Order, uuid),
+         true <- matches?(claim, order, token) do
+      {:ok, order}
+    else
+      _ -> :error
+    end
+  end
+
+  @doc """
+  Attaches one earlier guest order to the account that holds the order's
+  address (`confirmed_sign_in_account?/1`), with no link involved. Everything
+  is read again under the locks a redemption takes, so it is safe to call twice
+  or beside one. The `shop_attach_guest_orders` switch is the caller's to read.
 
   The order must have been placed by the shop's checkout with no account
   (`metadata["guest_account"]` is `"login_link"` or `"none"`), never attached
@@ -240,8 +265,9 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       order = repo().one(from(o in Billing.Order, where: o.uuid == ^uuid, lock: "FOR UPDATE"))
       user = Auth.get_user(user_uuid)
 
-      if earlier_guest_order?(order) and proven?(user) and holds_address?(user, order) do
-        attach(order, user)
+      if earlier_guest_order?(order) and confirmed_sign_in_account?(user) and
+           holds_address?(user, order) do
+        attach(remember_overtaken_link(order), user)
         {:ok, order, user}
       else
         :skipped
@@ -264,6 +290,14 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     do: order_email(order) == email |> String.trim() |> String.downcase()
 
   defp holds_address?(_user, _order), do: false
+
+  # `attach/2` drops the live link; its hashes stay under another key, so the
+  # page it opens can say where the order went.
+  defp remember_overtaken_link(%{metadata: %{@key => %{} = claim} = metadata} = order) do
+    %{order | metadata: Map.put(metadata, @overtaken_key, Map.take(claim, ~w(hash email_hash)))}
+  end
+
+  defp remember_overtaken_link(order), do: order
 
   # The link is checked on the unlocked order first, so a wrong or stale one
   # takes no lock; the address is read from it for the locks (per address and
@@ -423,13 +457,15 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     :ok
   end
 
+  # A job did this, so no actor: the person may not even be the one signed in
+  # (impersonation, an operator confirming). No `target_uuid` either: core turns
+  # a target that is not the actor into a notification, one per order.
   defp log_attached(order, user) do
     Activity.log("shop.guest_order_attached",
       mode: "auto",
-      actor_uuid: user.uuid,
       resource_type: "order",
       resource_uuid: order.uuid,
-      target_uuid: user.uuid
+      metadata: %{"trigger" => "sign_in_or_confirmation", "user_uuid" => user.uuid}
     )
 
     :ok
@@ -444,19 +480,25 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   defp live?(%{user_uuid: nil, trashed_at: nil, metadata: %{@key => claim}} = order, token)
        when is_map(claim) and is_binary(token) do
-    with hash when is_binary(hash) <- claim["hash"],
-         email_hash when is_binary(email_hash) <- claim["email_hash"],
-         true <- Plug.Crypto.secure_compare(email_hash, hash_email(order_email(order))),
-         expires when is_binary(expires) <- claim["expires_at"],
+    with expires when is_binary(expires) <- claim["expires_at"],
          {:ok, at, _offset} <- DateTime.from_iso8601(expires),
          :gt <- DateTime.compare(at, DateTime.utc_now()) do
-      Plug.Crypto.secure_compare(hash, hash_token(token))
+      matches?(claim, order, token)
     else
       _ -> false
     end
   end
 
   defp live?(_order, _token), do: false
+
+  # `token` is the one of this claim, mailed to the order's current address.
+  defp matches?(%{"hash" => hash, "email_hash" => email_hash}, order, token)
+       when is_binary(hash) and is_binary(email_hash) do
+    Plug.Crypto.secure_compare(email_hash, hash_email(order_email(order))) and
+      Plug.Crypto.secure_compare(hash, hash_token(token))
+  end
+
+  defp matches?(_claim, _order, _token), do: false
 
   defp order_email(%{billing_snapshot: %{"email" => email}}) when is_binary(email) do
     case email |> String.trim() |> String.downcase() do

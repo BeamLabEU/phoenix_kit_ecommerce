@@ -7554,7 +7554,7 @@ msgstr "Задайте процентную надбавку для каждог
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Задайте надбавку к цене для каждого значения (0 — без изменений)"
 
-#: lib/phoenix_kit_ecommerce.ex:7646
+#: lib/phoenix_kit_ecommerce.ex:7647
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Доставка: %{method}"
@@ -9425,7 +9425,7 @@ msgstr "Продолжите, чтобы создать аккаунт, доба
 msgid "Create my account"
 msgstr "Создать аккаунт"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:39
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:41
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:20
 #, elixir-autogen, elixir-format
 msgid "Create your account"
@@ -9439,7 +9439,7 @@ msgstr[0] "Ссылка действует %{count} минуту. Пока вы 
 msgstr[1] "Ссылка действует %{count} минуты. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
 msgstr[2] "Ссылка действует %{count} минут. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:70
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:103
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Эта ссылка больше не действует. Ваш заказ оформлен."
@@ -9454,7 +9454,7 @@ msgstr "Не удалось отправить ссылку для создан�
 msgid "We've sent a link to"
 msgstr "Мы отправили ссылку на адрес"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:55
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:57
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Ваш аккаунт готов, и этот заказ уже в нём."
@@ -9521,5 +9521,10 @@ msgstr "Добавлять ранее оформленные гостевые з
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2007
 #, elixir-autogen, elixir-format
-msgid "When somebody signs in to a confirmed account or confirms one, guest orders placed earlier with its email address are added to it. An unconfirmed account gets nothing."
-msgstr "Когда кто-то входит в подтверждённый аккаунт или подтверждает его, гостевые заказы, ранее оформленные на его email, добавляются в этот аккаунт. Неподтверждённый аккаунт ничего не получает."
+msgid "Off by default: a confirmed account is not proof of who owns the address. An administrator can confirm an account or change its email by hand, and a confirmation link can be used on an account somebody else registered. When on, guest orders placed earlier with an account's email address are added to it at its next sign-in or confirmation. An unconfirmed account gets nothing."
+msgstr "По умолчанию выключено: подтверждённый аккаунт не доказывает, кому принадлежит адрес. Администратор может вручную подтвердить аккаунт или изменить его email, а ссылкой подтверждения могут воспользоваться для аккаунта, который зарегистрировал кто-то другой. Если включено, гостевые заказы, ранее оформленные на email аккаунта, добавляются в него при следующем входе или подтверждении. Неподтверждённый аккаунт ничего не получает."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:78
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account."
+msgstr "Этот заказ уже в вашем аккаунте."

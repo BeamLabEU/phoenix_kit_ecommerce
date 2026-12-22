@@ -1,6 +1,6 @@
 defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
   @moduledoc """
-  A proven account gets the guest orders placed earlier for its address
+  A confirmed account gets the guest orders placed earlier for its address
   (`PhoenixKitEcommerce.GuestOrderAttach`): driven by core's own session and
   confirmation events, through the subscriber and the job.
   """
@@ -14,16 +14,22 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.User
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.GuestAccountClaim
   alias PhoenixKitEcommerce.GuestOrderAttach
   alias PhoenixKitEcommerce.GuestOrderAttach.Subscriber
+  alias PhoenixKitEcommerce.Notifications
   alias PhoenixKitEcommerce.SearchFixtures
   alias PhoenixKitEcommerce.Workers.GuestOrderAttachWorker
 
   @action "shop.guest_orders_added"
 
-  setup do
+  setup tags do
     Settings.update_setting_with_module("shop_guest_account_mode", "opt_in", "shop")
     Settings.update_boolean_setting("magic_link_login_enabled", true)
+
+    # Off unless the shop switches it on; `:as_installed` leaves it alone.
+    unless tags[:as_installed],
+      do: Settings.update_setting_with_module("shop_attach_guest_orders", "true", "shop")
 
     on_exit(fn ->
       Settings.update_setting_with_module("shop_guest_account_mode", "always", "shop")
@@ -190,6 +196,71 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
     end
   end
 
+  # `attach_earlier_order/2` is called on a candidate list that may be stale by
+  # the time the order's locks are held.
+  describe "the check under the order's locks" do
+    test "an order that has an owner by now stays with them" do
+      email = unique_email()
+      order = guest_order!(email)
+      user = confirmed_user!(email)
+      other = confirmed_user!(unique_email())
+      set_order!(order, user_uuid: other.uuid)
+
+      assert :skipped = GuestAccountClaim.attach_earlier_order(order.uuid, user.uuid)
+      assert owner(order) == other.uuid
+      refute_activity_logged("shop.guest_order_attached", resource_uuid: order.uuid)
+    end
+
+    test "an account that is not confirmed by now gets nothing" do
+      email = unique_email()
+      order = guest_order!(email)
+      user = unconfirmed_user!(email)
+
+      assert :skipped = GuestAccountClaim.attach_earlier_order(order.uuid, user.uuid)
+      assert owner(order) == nil
+    end
+
+    test "an account of another address gets nothing" do
+      order = guest_order!(unique_email())
+      user = confirmed_user!(unique_email())
+
+      assert :skipped = GuestAccountClaim.attach_earlier_order(order.uuid, user.uuid)
+      assert owner(order) == nil
+    end
+
+    test "a link redeemed first: nothing left to attach" do
+      email = unique_email()
+      {order, token} = linked_order!(email)
+
+      assert {:ok, user, _order} = GuestAccountClaim.redeem(order.uuid, token)
+      revision = revision(order)
+
+      assert :skipped = GuestAccountClaim.attach_earlier_order(order.uuid, user.uuid)
+      assert revision(order) == revision
+      assert :error = GuestAccountClaim.attached_by_sign_in(order.uuid, token)
+
+      assert_activity_logged("shop.guest_account_claimed",
+        resource_uuid: order.uuid,
+        actor_uuid: user.uuid
+      )
+    end
+
+    test "attached first: the link does nothing more, and is still recognised" do
+      email = unique_email()
+      {order, token} = linked_order!(email)
+      user = confirmed_user!(email)
+
+      assert :ok = GuestAccountClaim.attach_earlier_order(order.uuid, user.uuid)
+      revision = revision(order)
+
+      assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token)
+      assert revision(order) == revision
+      assert {:ok, %{uuid: uuid}} = GuestAccountClaim.attached_by_sign_in(order.uuid, token)
+      assert uuid == order.uuid
+      assert :error = GuestAccountClaim.attached_by_sign_in(order.uuid, "another-token")
+    end
+  end
+
   describe "what attaching writes" do
     test "bumps the revision, moves invoices and payments, drops a live link and is logged" do
       email = unique_email()
@@ -220,7 +291,17 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
       assert Repo.get!(PhoenixKitBilling.Invoice, invoice.uuid).user_uuid == user.uuid
       assert Repo.get!(PhoenixKitBilling.Transaction, transaction.uuid).user_uuid == user.uuid
 
-      row = assert_activity_logged("shop.guest_order_attached", resource_uuid: order.uuid)
+      # A job did it, not the person: no actor. And no target either, which
+      # core would turn into a second notification, one per order.
+      row =
+        assert_activity_logged("shop.guest_order_attached",
+          resource_uuid: order.uuid,
+          metadata_has: %{"trigger" => "sign_in_or_confirmation", "user_uuid" => user.uuid}
+        )
+
+      assert is_nil(row.actor_uuid)
+      assert activity_targets("shop.guest_order_attached") == [nil]
+      assert length(notification_rows(user)) == 1
       refute inspect(row) =~ email
     end
 
@@ -242,7 +323,7 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
       orders = for _ <- 1..3, do: guest_order!(email)
       user = confirmed_user!(email)
 
-      log = capture_log(fn -> assert {:ok, 2} = GuestOrderAttach.run(user.uuid, limit: 2) end)
+      log = capture_log(fn -> assert {:more, 2} = GuestOrderAttach.run(user.uuid, limit: 2) end)
 
       assert Enum.count(orders, &(owner(&1) == user.uuid)) == 2
       assert log =~ "more than 2"
@@ -252,7 +333,43 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
       assert Enum.all?(orders, &(owner(&1) == user.uuid))
     end
 
-    test "the setting switches it off, on by default" do
+    test "the job comes back while more are waiting" do
+      previous = Application.fetch_env(:phoenix_kit_ecommerce, :guest_order_attach_batch)
+      Application.put_env(:phoenix_kit_ecommerce, :guest_order_attach_batch, 2)
+
+      on_exit(fn ->
+        case previous do
+          {:ok, value} ->
+            Application.put_env(:phoenix_kit_ecommerce, :guest_order_attach_batch, value)
+
+          :error ->
+            Application.delete_env(:phoenix_kit_ecommerce, :guest_order_attach_batch)
+        end
+      end)
+
+      email = unique_email()
+      orders = for _ <- 1..3, do: guest_order!(email)
+      user = confirmed_user!(email)
+
+      assert {:snooze, seconds} = perform(user)
+      assert is_integer(seconds) and seconds > 0
+      assert :ok = perform(user)
+      assert Enum.all?(orders, &(owner(&1) == user.uuid))
+    end
+
+    @tag :as_installed
+    test "off unless the shop switches it on" do
+      refute Shop.attach_guest_orders?()
+
+      email = unique_email()
+      order = guest_order!(email)
+      user = confirmed_user!(email)
+
+      assert :ok = perform(user)
+      assert owner(order) == nil
+    end
+
+    test "the setting switches it off" do
       assert Shop.attach_guest_orders?()
 
       email = unique_email()
@@ -294,6 +411,21 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
       assert link =~ "/ru/dashboard/orders"
     end
 
+    test "takes the right Russian form for 1, 5 and 21" do
+      SearchFixtures.enable_languages!(["en", "ru"])
+      user = confirmed_user!(unique_email())
+      {:ok, user} = Auth.set_user_custom_field(user, "preferred_locale", "ru")
+
+      for count <- [1, 5, 21], do: Notifications.guest_orders_added(user, count)
+
+      assert Enum.sort(added_texts(user)) ==
+               Enum.sort([
+                 "В ваш аккаунт добавлен 1 ранее оформленный заказ",
+                 "В ваш аккаунт добавлено 5 ранее оформленных заказов",
+                 "В ваш аккаунт добавлен 21 ранее оформленный заказ"
+               ])
+    end
+
     test "nothing is said when nothing was attached" do
       user = confirmed_user!(unique_email())
 
@@ -320,7 +452,7 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
   defp unique_email, do: "attach-#{System.unique_integer([:positive])}@example.com"
 
   # A guest order with no account and no link, as the checkout places it.
-  defp guest_order!(email) do
+  defp guest_order!(email, opts \\ []) do
     {:ok, product} =
       Shop.create_product(%{
         "title" => %{"en" => "Attach Widget #{System.unique_integer([:positive])}"},
@@ -334,9 +466,17 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
     {:ok, cart} = Shop.create_cart(session_id: "attach-#{System.unique_integer([:positive])}")
     {:ok, cart} = Shop.add_to_cart(cart, product, 1)
     data = "EE" |> complete_billing("attach") |> Map.put("email", email)
-    {:ok, order} = Shop.convert_cart_to_order(cart, billing_data: data)
+    {:ok, order} = Shop.convert_cart_to_order(cart, [billing_data: data] ++ opts)
     assert is_nil(order.user_uuid)
     order
+  end
+
+  # A guest order whose buyer asked for the link, and the link's token.
+  defp linked_order!(email) do
+    order = guest_order!(email, create_account: true)
+    assert_received {:email, mail}
+    [_, token] = Regex.run(~r|/checkout/account/#{order.uuid}/([A-Za-z0-9_\-]+)|, mail.text_body)
+    {order, token}
   end
 
   # Somebody else is the site's first user (core confirms and makes that one
@@ -385,6 +525,20 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
     for %{recipient_uuid: recipient, metadata: metadata} <- added_rows(),
         Ecto.UUID.cast!(recipient) == user.uuid,
         do: metadata["notification_text"]
+  end
+
+  defp activity_targets(action) do
+    "phoenix_kit_activities"
+    |> where([a], a.action == ^action)
+    |> select([a], a.target_uuid)
+    |> Repo.all()
+  end
+
+  defp notification_rows(user) do
+    "phoenix_kit_notifications"
+    |> select([n], n.recipient_uuid)
+    |> Repo.all()
+    |> Enum.filter(&(Ecto.UUID.cast!(&1) == user.uuid))
   end
 
   defp added_rows do

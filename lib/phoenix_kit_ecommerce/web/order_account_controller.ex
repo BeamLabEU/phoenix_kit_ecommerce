@@ -9,7 +9,8 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
   or found, the order attached to it, and the buyer signed in on their orders.
   A link that is unknown, used, expired, or that the address's account must not
   be given to, ends on the sign-in page with a notice that is the same for all
-  of them.
+  of them. The one exception: the link of an order a sign-in attached first
+  (`GuestOrderAttach`) says the order is already in the account.
   """
 
   use PhoenixKitEcommerce.Web, :controller
@@ -18,6 +19,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
   # not-to-be-tracked only when the installed version has the API for it.
   @compile {:no_warn_undefined, PhoenixKitWebAnalytics.Plug}
 
+  alias PhoenixKit.Users.Auth
   alias PhoenixKitEcommerce.GuestAccountClaim
   alias PhoenixKitEcommerce.Web.Helpers
   alias PhoenixKitEcommerce.Web.OrderAccountHTML
@@ -40,7 +42,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
         )
 
       {:error, :invalid} ->
-        unavailable(conn)
+        dead_link(conn, order_uuid, token)
     end
   end
 
@@ -56,11 +58,42 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
         |> UserAuth.log_in_user(user, UserAuth.remember_me_params())
 
       {:error, _reason} ->
-        unavailable(conn)
+        dead_link(conn, order_uuid, token)
     end
   end
 
   def create(conn, _params), do: unavailable(conn)
+
+  # Only the holder of the link's own token learns where its order went.
+  defp dead_link(conn, order_uuid, token) do
+    case GuestAccountClaim.attached_by_sign_in(order_uuid, token) do
+      {:ok, order} -> already_in_account(conn, order)
+      :error -> unavailable(conn)
+    end
+  end
+
+  defp already_in_account(conn, order) do
+    put_locale(order)
+    orders = Routes.path("/dashboard/orders")
+    conn = put_flash(conn, :info, gettext("This order is already in your account."))
+
+    if signed_in_as?(conn, order.user_uuid) do
+      redirect(conn, to: orders)
+    else
+      conn
+      |> put_session(:user_return_to, orders)
+      |> redirect(to: Routes.path("/users/log-in"))
+    end
+  end
+
+  defp signed_in_as?(conn, user_uuid) do
+    with token when is_binary(token) <- get_session(conn, :user_token),
+         %{uuid: ^user_uuid} <- Auth.get_user_by_session_token(token) do
+      true
+    else
+      _ -> false
+    end
+  end
 
   # One answer for every refusal, so the page says nothing about the address.
   defp unavailable(conn) do

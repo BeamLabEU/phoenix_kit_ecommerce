@@ -189,7 +189,7 @@ Repo-local aliases:
   `PhoenixKitEcommerce.NamePrefix` (storefront name-prefix stripping),
   `PhoenixKitEcommerce.TranslationSweepSettings` (AI translations and the
   sweep), `PhoenixKitEcommerce` itself (`shipping_skip_mode/0`,
-  `shipping_selection_position/0`, `notify_event?/1`, `attach_guest_orders?/0`,
+  `shipping_selection_position/0`, `notify_event?/1`,
   `enforce_product_currency?/0`, `shopify_enabled?/0`). The wrapper is the
   single source of truth for the default, so the admin UI and the enforcement
   point cannot disagree; every policy reader fails *closed* on a
@@ -199,7 +199,7 @@ Repo-local aliases:
   never read live from the product.** A line that lost the flag formats its
   stored `unit_price` (typically `0`) and renders "0.00" where the customer
   agreed to "price on request".
-- **Money is `Decimal`**, never floats.
+- **Money is `Decimal`.** Never floats for currency.
 - **Warehouse is reached only through `StockTracking`.** The stock of a sale is
   read there, the goods issue of a paid order is posted there, and a refusal is
   `{:insufficient_stock, lines}`. Anything new that sells goes through

@@ -7496,7 +7496,7 @@ msgstr "Prozentualen Aufschlag für jeden Wert festlegen (0 für keine Änderung
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Preisaufschlag für jeden Wert festlegen (0 für keine Änderung)"
 
-#: lib/phoenix_kit_ecommerce.ex:7646
+#: lib/phoenix_kit_ecommerce.ex:7647
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Versand: %{method}"
@@ -9359,7 +9359,7 @@ msgstr "Fahren Sie fort, um Ihr Konto zu erstellen, diese Bestellung hinzuzufüg
 msgid "Create my account"
 msgstr "Mein Konto erstellen"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:39
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:41
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:20
 #, elixir-autogen, elixir-format
 msgid "Create your account"
@@ -9372,7 +9372,7 @@ msgid_plural "The link works for %{count} minutes. Until you use it, the order h
 msgstr[0] "Der Link ist %{count} Minute gültig. Bis Sie ihn verwenden, hat die Bestellung kein Konto. Sie sehen die E-Mail nicht? Prüfen Sie Ihren Spam-Ordner."
 msgstr[1] "Der Link ist %{count} Minuten gültig. Bis Sie ihn verwenden, hat die Bestellung kein Konto. Sie sehen die E-Mail nicht? Prüfen Sie Ihren Spam-Ordner."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:70
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:103
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Dieser Link ist nicht mehr gültig. Ihre Bestellung wurde aufgegeben."
@@ -9387,7 +9387,7 @@ msgstr "Der Konto-Link konnte nicht gesendet werden"
 msgid "We've sent a link to"
 msgstr "Wir haben einen Link gesendet an"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:55
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:57
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Ihr Konto ist bereit, und diese Bestellung wurde ihm hinzugefügt."
@@ -9453,5 +9453,10 @@ msgstr "Frühere Gastbestellungen dem Konto mit derselben E-Mail-Adresse hinzuf�
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2007
 #, elixir-autogen, elixir-format
-msgid "When somebody signs in to a confirmed account or confirms one, guest orders placed earlier with its email address are added to it. An unconfirmed account gets nothing."
-msgstr "Wenn sich jemand bei einem bestätigten Konto anmeldet oder ein Konto bestätigt, werden ihm die Gastbestellungen hinzugefügt, die früher mit seiner E-Mail-Adresse aufgegeben wurden. Ein unbestätigtes Konto erhält nichts."
+msgid "Off by default: a confirmed account is not proof of who owns the address. An administrator can confirm an account or change its email by hand, and a confirmation link can be used on an account somebody else registered. When on, guest orders placed earlier with an account's email address are added to it at its next sign-in or confirmation. An unconfirmed account gets nothing."
+msgstr "Standardmäßig aus: Ein bestätigtes Konto beweist nicht, wem die Adresse gehört. Ein Administrator kann ein Konto von Hand bestätigen oder seine E-Mail-Adresse ändern, und ein Bestätigungslink kann für ein Konto verwendet werden, das jemand anderes registriert hat. Wenn aktiviert, werden Gastbestellungen, die früher mit der E-Mail-Adresse eines Kontos aufgegeben wurden, ihm bei der nächsten Anmeldung oder Bestätigung hinzugefügt. Ein unbestätigtes Konto erhält nichts."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:78
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account."
+msgstr "Diese Bestellung ist bereits in Ihrem Konto."

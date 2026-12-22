@@ -2005,7 +2005,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
               </label>
               <p class="text-sm text-base-content/60 mt-1">
                 {gettext(
-                  "When somebody signs in to a confirmed account or confirms one, guest orders placed earlier with its email address are added to it. An unconfirmed account gets nothing."
+                  "Off by default: a confirmed account is not proof of who owns the address. An administrator can confirm an account or change its email by hand, and a confirmation link can be used on an account somebody else registered. When on, guest orders placed earlier with an account's email address are added to it at its next sign-in or confirmation. An unconfirmed account gets nothing."
                 )}
               </p>
             </div>

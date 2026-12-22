@@ -7496,7 +7496,7 @@ msgstr "Définissez l'ajustement en pourcentage pour chaque valeur (0 pour aucun
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Définissez l'ajustement de prix pour chaque valeur (0 pour aucun changement)"
 
-#: lib/phoenix_kit_ecommerce.ex:7646
+#: lib/phoenix_kit_ecommerce.ex:7647
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Livraison : %{method}"
@@ -9359,7 +9359,7 @@ msgstr "Continuez pour créer votre compte, y ajouter cette commande et vous con
 msgid "Create my account"
 msgstr "Créer mon compte"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:39
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:41
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:20
 #, elixir-autogen, elixir-format
 msgid "Create your account"
@@ -9372,7 +9372,7 @@ msgid_plural "The link works for %{count} minutes. Until you use it, the order h
 msgstr[0] "Le lien est valable %{count} minute. Tant que vous ne l'utilisez pas, la commande n'a pas de compte. Vous ne voyez pas l'e-mail ? Vérifiez votre dossier spam."
 msgstr[1] "Le lien est valable %{count} minutes. Tant que vous ne l'utilisez pas, la commande n'a pas de compte. Vous ne voyez pas l'e-mail ? Vérifiez votre dossier spam."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:70
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:103
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Ce lien n'est plus valide. Votre commande est passée."
@@ -9387,7 +9387,7 @@ msgstr "Nous n'avons pas pu envoyer le lien de création du compte"
 msgid "We've sent a link to"
 msgstr "Nous avons envoyé un lien à l'adresse"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:55
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:57
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Votre compte est prêt et cette commande y figure."
@@ -9453,5 +9453,10 @@ msgstr "Ajouter les commandes d'invité antérieures au compte de la même adres
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2007
 #, elixir-autogen, elixir-format
-msgid "When somebody signs in to a confirmed account or confirms one, guest orders placed earlier with its email address are added to it. An unconfirmed account gets nothing."
-msgstr "Lorsqu'une personne se connecte à un compte confirmé ou en confirme un, les commandes d'invité passées auparavant avec son adresse e-mail y sont ajoutées. Un compte non confirmé ne reçoit rien."
+msgid "Off by default: a confirmed account is not proof of who owns the address. An administrator can confirm an account or change its email by hand, and a confirmation link can be used on an account somebody else registered. When on, guest orders placed earlier with an account's email address are added to it at its next sign-in or confirmation. An unconfirmed account gets nothing."
+msgstr "Désactivé par défaut : un compte confirmé ne prouve pas à qui appartient l'adresse. Un administrateur peut confirmer un compte ou modifier son adresse e-mail à la main, et un lien de confirmation peut être utilisé pour un compte qu'une autre personne a créé. Si l'option est activée, les commandes d'invité passées auparavant avec l'adresse e-mail d'un compte y sont ajoutées à sa prochaine connexion ou confirmation. Un compte non confirmé ne reçoit rien."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:78
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account."
+msgstr "Cette commande est déjà dans votre compte."

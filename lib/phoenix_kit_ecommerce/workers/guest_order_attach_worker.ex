@@ -8,7 +8,8 @@ defmodule PhoenixKitEcommerce.Workers.GuestOrderAttachWorker do
   confirmation and a session, and the confirmation may still be inside its
   transaction. Unique only while it waits, so those become one job, and an
   event that arrives after it started queues another, which reads the account
-  again.
+  again. More orders than one run takes: the job snoozes and takes the next
+  lot, each with a notification of its own.
   """
 
   use Oban.Worker,
@@ -30,6 +31,7 @@ defmodule PhoenixKitEcommerce.Workers.GuestOrderAttachWorker do
   def perform(%Oban.Job{args: %{"user_uuid" => user_uuid}}) do
     case GuestOrderAttach.run(user_uuid) do
       {:ok, _count} -> :ok
+      {:more, _count} -> {:snooze, @delay_seconds}
       {:error, reason} -> {:error, reason}
     end
   end
