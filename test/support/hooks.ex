@@ -55,8 +55,14 @@ defmodule PhoenixKitEcommerce.Test.Hooks do
   # without one.
   def on_mount(:assign_locale, _params, session, socket) do
     case Map.get(session, "phoenix_kit_test_locale") do
-      nil -> {:cont, socket}
-      locale -> {:cont, assign(socket, :current_locale, locale)}
+      nil ->
+        {:cont, socket}
+
+      locale ->
+        # Core's hook also puts the visit's language into the process, where
+        # `Routes.path/1` (core's own links, e.g. its sign-in block) reads it.
+        Gettext.put_locale(PhoenixKitWeb.Gettext, locale)
+        {:cont, assign(socket, :current_locale, locale)}
     end
   end
 

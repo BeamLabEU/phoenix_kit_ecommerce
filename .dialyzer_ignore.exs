@@ -23,5 +23,14 @@
    "Function PhoenixKitWebAnalytics.Plug.skip/1 does not exist."},
   # Same for the guest account link page.
   {"lib/phoenix_kit_ecommerce/web/order_account_controller.ex",
-   "Function PhoenixKitWebAnalytics.Plug.skip/1 does not exist."}
+   "Function PhoenixKitWebAnalytics.Plug.skip/1 does not exist."},
+  # `PhoenixKit.SignInOptions` and its component are newer than the core floor;
+  # `CheckoutSignIn.available?/0` guards every call. Drop these with that guard
+  # once the floor includes them.
+  {"lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex",
+   "Function PhoenixKit.SignInOptions.for_page/2 does not exist."},
+  {"lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex",
+   "Function PhoenixKit.SignInOptions.any?/1 does not exist."},
+  {"lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex",
+   "Function PhoenixKitWeb.Components.SignInOptions.sign_in_options/1 does not exist."}
 ]

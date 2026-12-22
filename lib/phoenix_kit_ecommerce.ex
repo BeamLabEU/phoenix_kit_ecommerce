@@ -6795,6 +6795,7 @@ defmodule PhoenixKitEcommerce do
   - Shipping as additional line item (if selected)
   - Billing profile snapshot (from profile_uuid or direct billing_data)
   - Cart marked as "converted"
+  - Order remains in "pending" status
 
   A guest checkout (no user_uuid on cart) never makes an account: the order
   has no user (`user_uuid: nil`, the email on the billing snapshot), and
@@ -6806,7 +6807,6 @@ defmodule PhoenixKitEcommerce do
   Using the link makes the account (or finds the buyer's confirmed one) and
   attaches the order; nothing is made, confirmed or attached before that
   (`PhoenixKitEcommerce.GuestAccountClaim`).
-  - Order remains in "pending" status
 
   ## Options
 

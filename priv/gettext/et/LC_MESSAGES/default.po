@@ -48,9 +48,9 @@ msgid "Categories"
 msgstr "Kategooriad"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:823
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1886
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2318
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2766
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1889
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2328
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2776
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:31
 #: lib/phoenix_kit_ecommerce/web/trail.ex:47
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:145
@@ -404,8 +404,8 @@ msgstr "Põhiandmed"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:486
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:499
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2111
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2460
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2121
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2470
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:153
 #, elixir-autogen, elixir-format
 msgid "Billing Information"
@@ -916,7 +916,7 @@ msgstr "Digitaalsed tooted"
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:325
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:846
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:591
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2796
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2806
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:113
 #, elixir-autogen, elixir-format
 msgid "Discount"
@@ -1737,7 +1737,7 @@ msgstr "Tellimus %{number}"
 msgid "Order Date"
 msgstr "Tellimuse kuupäev"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2560
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2570
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:39
 #, elixir-autogen, elixir-format
 msgid "Order Items"
@@ -1750,7 +1750,7 @@ msgid "Order Number"
 msgstr "Tellimuse number"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:809
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2750
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2760
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:200
 #, elixir-autogen, elixir-format
 msgid "Order Summary"
@@ -2321,7 +2321,7 @@ msgstr "Märksõnad:"
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:323
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:853
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:584
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2789
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2799
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:106
 #, elixir-autogen, elixir-format
 msgid "Tax"
@@ -2382,7 +2382,7 @@ msgstr "Pealkiri:"
 #: lib/phoenix_kit_ecommerce/web/carts.ex:158
 #: lib/phoenix_kit_ecommerce/web/carts.ex:177
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:597
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2804
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2814
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:119
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:232
 #, elixir-autogen, elixir-format
@@ -3155,9 +3155,9 @@ msgstr "Maksu varuriik"
 msgid "Tax fallback country updated"
 msgstr "Maksu varuriik uuendatud"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:788
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1063
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1632
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:791
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1066
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1635
 #, elixir-autogen, elixir-format
 msgid "That billing profile is not available."
 msgstr "See arveldusprofiil ei ole saadaval."
@@ -3172,13 +3172,13 @@ msgstr "Vaikimisi on valitud turvaline variant. Muuda ainult siis, kui mõistad 
 msgid "e.g. EE"
 msgstr "nt EE"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1569
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1576
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1572
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1579
 #, elixir-autogen, elixir-format
 msgid "An item in your cart is no longer available"
 msgstr "Ostukorvis olev toode ei ole enam saadaval"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:696
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:699
 #, elixir-autogen, elixir-format
 msgid "Please complete the billing address - a physical order needs one"
 msgstr "Palun täida arveaadress — füüsilise tellimuse jaoks on see vajalik"
@@ -3205,12 +3205,12 @@ msgstr "Näita hinna ees „Alates“"
 msgid "Shown after the price (%{lang}). Leave empty for none."
 msgstr "Kuvatakse hinna järel (%{lang}). Jäta tühjaks, kui pole vaja."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1666
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1669
 #, elixir-autogen, elixir-format
 msgid "The selected payment method is no longer available - please pick another"
 msgstr "Valitud makseviis ei ole enam saadaval — palun vali teine"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1343
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1346
 #, elixir-autogen, elixir-format
 msgid "The selected shipping method is not available for your address - please pick another"
 msgstr "Valitud tarneviis ei ole teie aadressil saadaval — palun vali teine"
@@ -3221,8 +3221,8 @@ msgstr "Valitud tarneviis ei ole teie aadressil saadaval — palun vali teine"
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:51
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:518
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:569
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:67
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1674
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:68
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1677
 #: lib/phoenix_kit_ecommerce/web/claim_controller.ex:180
 #: lib/phoenix_kit_ecommerce/web/shop_catalog.ex:38
 #, elixir-autogen, elixir-format
@@ -3393,8 +3393,8 @@ msgid "Clear filters"
 msgstr "Tühjenda filtrid"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:837
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2518
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2780
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2528
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2790
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1751
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:109
 #: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:289
@@ -3408,7 +3408,7 @@ msgid "Failed to remove item"
 msgstr "Toote eemaldamine ebaõnnestus"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:348
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:907
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:910
 #, elixir-autogen, elixir-format
 msgid "Failed to set shipping method"
 msgstr "Tarneviisi määramine ebaõnnestus"
@@ -3459,7 +3459,7 @@ msgid "No shipping methods available for your selection"
 msgstr "Sinu valikule pole tarneviise saadaval"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:825
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2768
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2778
 #, elixir-autogen, elixir-format
 msgid "Not needed"
 msgstr "Pole vajalik"
@@ -3492,8 +3492,8 @@ msgid "Order Status"
 msgstr "Tellimuse olek"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:212
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:144
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1537
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:145
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1540
 #, elixir-autogen, elixir-format
 msgid "Please select a shipping method"
 msgstr "Palun vali tarneviis"
@@ -3530,13 +3530,13 @@ msgid "Secure checkout powered by PhoenixKit"
 msgstr "Turvaline tellimuse vormistamine – PhoenixKit"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:829
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2772
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2782
 #, elixir-autogen, elixir-format
 msgid "Select method"
 msgstr "Vali viis"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:762
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2499
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2509
 #, elixir-autogen, elixir-format
 msgid "Shipping Method"
 msgstr "Tarneviis"
@@ -3553,7 +3553,7 @@ msgid "Thank you for your order. We've received your order and will process it s
 msgstr "Täname tellimuse eest. Oleme selle kätte saanud ja töötleme peagi."
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:439
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:153
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:154
 #, elixir-autogen, elixir-format
 msgid "The selected shipping method is no longer available for this cart - please pick another"
 msgstr "Valitud tarneviis pole selle ostukorvi jaoks enam saadaval – palun vali teine"
@@ -3585,10 +3585,10 @@ msgstr "Saad tellimust igal ajal oma kontolt jälgida."
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:208
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:593
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:118
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:141
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1742
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1786
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:119
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:142
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1745
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1789
 #, elixir-autogen, elixir-format
 msgid "Your cart is empty"
 msgstr "Ostukorv on tühi"
@@ -3821,44 +3821,44 @@ msgstr "Teenuse lisamine ostukorvi ebaõnnestus. Värskenda lehte ja proovi uues
 msgid "What the storefront calls what you sell. Each option is separately translated, not a swapped word, so it reads correctly in every language."
 msgstr "Kuidas pood nimetab seda, mida müüte. Iga variant on eraldi tõlgitud, mitte asendatud sõna, seega on sõnastus igas keeles korrektne."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1928
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1938
 #, elixir-autogen, elixir-format
 msgid "Checking out as a guest"
 msgstr "Vormistamine külalisena"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1875
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1878
 #, elixir-autogen, elixir-format
 msgid "Payment"
 msgstr "Makse"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2113
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2123
 #, elixir-autogen, elixir-format
 msgid "Select Billing Profile"
 msgstr "Vali arveldusprofiil"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:271
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1865
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:272
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1868
 #, elixir-autogen, elixir-format
 msgid "Checkout"
 msgstr "Tellimuse vormistamine"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1682
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1685
 #, elixir-autogen, elixir-format
 msgid "Failed to create order"
 msgstr "Tellimuse loomine ebaõnnestus"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:741
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:744
 #, elixir-autogen, elixir-format
 msgid "Failed to set payment option"
 msgstr "Makseviisi määramine ebaõnnestus"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:488
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:885
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:491
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:888
 #, elixir-autogen, elixir-format
 msgid "Please fill in all required fields"
 msgstr "Täida kõik kohustuslikud väljad"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:850
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:853
 #, elixir-autogen, elixir-format
 msgid "Please select a billing profile"
 msgstr "Vali arveldusprofiil"
@@ -3933,14 +3933,14 @@ msgstr[1] "Leiti %{count} teenust"
 msgid "Access denied"
 msgstr "Juurdepääs keelatud"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1880
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1883
 #, elixir-autogen, elixir-format
 msgid "Billing"
 msgstr "Arveldusandmed"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2431
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2466
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2501
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2441
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2476
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2511
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:387
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1368
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2516
@@ -3962,23 +3962,23 @@ msgstr "Tühjenda"
 msgid "Completed"
 msgstr "Täidetud"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2704
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2714
 #, elixir-autogen, elixir-format
 msgid "Confirm Order"
 msgstr "Kinnita tellimus"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2092
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2102
 #, elixir-autogen, elixir-format
 msgid "Continue to Billing"
 msgstr "Edasi arveldusandmete juurde"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2095
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2172
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2105
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2182
 #, elixir-autogen, elixir-format
 msgid "Continue to Review"
 msgstr "Edasi ülevaate juurde"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2219
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2229
 #: lib/phoenix_kit_ecommerce/web/components/translation_tabs.ex:208
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:225
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:304
@@ -3987,7 +3987,7 @@ msgstr "Edasi ülevaate juurde"
 msgid "Default"
 msgstr "Vaikimisi"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2562
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2572
 #, elixir-autogen, elixir-format
 msgid "Edit Cart"
 msgstr "Muuda ostukorvi"
@@ -4003,7 +4003,7 @@ msgstr "Muuda kategooriat"
 msgid "Edit Product"
 msgstr "Muuda toodet"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1681
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1684
 #, elixir-autogen, elixir-format
 msgid "Failed to create order. Please try again."
 msgstr "Tellimuse loomine ebaõnnestus. Palun proovi uuesti."
@@ -4016,7 +4016,7 @@ msgstr "Laos ei ole piisavalt (saadaval ainult %{count}).\nPalun vähenda kogust
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:375
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:885
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:605
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2825
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2835
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:90
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:127
 #, elixir-autogen, elixir-format
@@ -4044,34 +4044,34 @@ msgstr "Valikut „%{option}“ ei ole olemas.\nToodet muudeti — palun laadi l
 msgid "Option \"%{option}: %{value}\" is no longer available.\nPlease refresh the page for current options."
 msgstr "Valik „%{option}: %{value}“ ei ole enam saadaval.\nPalun laadi leht uuesti, et näha praeguseid valikuid."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2428
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2438
 #, elixir-autogen, elixir-format
 msgid "Payment Method"
 msgstr "Makseviis"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2697
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2702
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2707
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2712
 #, elixir-autogen, elixir-format
 msgid "Processing..."
 msgstr "Töötlemine..."
 
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:1111
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2605
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2615
 #, elixir-autogen, elixir-format
 msgid "Qty: %{count}"
 msgstr "Kogus: %{count}"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2607
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2617
 #, elixir-autogen, elixir-format
 msgid "Qty: %{count} × %{price}"
 msgstr "Kogus: %{count} × %{price}"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1889
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1892
 #, elixir-autogen, elixir-format
 msgid "Review & Confirm"
 msgstr "Ülevaade ja kinnitamine"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2058
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2068
 #, elixir-autogen, elixir-format
 msgid "Select Payment Method"
 msgstr "Vali makseviis"
@@ -4096,7 +4096,7 @@ msgstr[0] "Näidatakse %{shown} / %{total} teenuse"
 msgstr[1] "Näidatakse %{shown} / %{total} teenust"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:814
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2757
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2767
 #, elixir-autogen, elixir-format
 msgid "Subtotal (%{count} item)"
 msgid_plural "Subtotal (%{count} items)"
@@ -4118,7 +4118,7 @@ msgstr "See kirje on läbi müüdud.\nProovi hiljem uuesti või vali mõni teine
 msgid "Unable to add to cart.\nPlease try again or contact support."
 msgstr "Ostukorvi lisamine ebaõnnestus.\nProovi uuesti või võta ühendust klienditoega."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2189
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2199
 #, elixir-autogen, elixir-format
 msgid "You have multiple billing profiles. Please select one or"
 msgstr "Teil on mitu arveldusprofiili. Palun vali üks või"
@@ -4128,7 +4128,7 @@ msgstr "Teil on mitu arveldusprofiili. Palun vali üks või"
 msgid "required option"
 msgstr "kohustuslik valik"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2191
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2201
 #, elixir-autogen, elixir-format
 msgid "set a default in your account settings"
 msgstr "määra konto seadetes vaikimisi profiil"
@@ -4138,8 +4138,8 @@ msgstr "määra konto seadetes vaikimisi profiil"
 msgid "Buyer proceeded to checkout"
 msgstr "Ostja liikus tellimuse vormistamisele"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2355
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2370
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2365
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2380
 #, elixir-autogen, elixir-format
 msgid "Continue"
 msgstr "Jätka"
@@ -4171,7 +4171,7 @@ msgstr "Ei õnnestunud saajaid uuendada"
 msgid "First item added to a cart"
 msgstr "Esimene toode lisatud korvi"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2377
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2387
 #, elixir-autogen, elixir-format
 msgid "No shipping methods are available for your country."
 msgstr "Teie riigi jaoks pole saadaval ühtegi tarneviisi."
@@ -4208,7 +4208,7 @@ msgstr "Saajad"
 msgid "Save recipients"
 msgstr "Salvesta saajad"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2363
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2373
 #, elixir-autogen, elixir-format
 msgid "Shipping to your country will be arranged individually - we will contact you to confirm delivery and details after you place the order."
 msgstr "Tarne teie riiki lepitakse kokku individuaalselt — pärast tellimuse esitamist võtame teiega ühendust, et täpsustada tarnet ja üksikasju."
@@ -4248,7 +4248,7 @@ msgstr "Sul puudub juurdepääs sellele tellimusele"
 msgid "Allow the order through when nothing covers the country - contact the buyer afterwards"
 msgstr "Luba tellimus läbi, kui ükski viis riiki ei kata - võta ostjaga hiljem ühendust"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2401
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2411
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr "Tagasi"
@@ -4753,27 +4753,27 @@ msgstr "Vaikimisi valuutat ei ole seadistatud"
 msgid "This item is priced in a different currency and cannot be added right now."
 msgstr "See toode on hinnastatud teises vääringus ja seda ei saa praegu lisada."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1918
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1921
 #, elixir-autogen, elixir-format
 msgid "Reprice at the current rate"
 msgstr "Arvuta ümber praeguse kursiga"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:983
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:986
 #, elixir-autogen, elixir-format
 msgid "The cart could not be repriced — please try again"
 msgstr "Ostukorvi ei õnnestunud ümber arvutada — proovige uuesti"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1900
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1903
 #, elixir-autogen, elixir-format
 msgid "The exchange rate has changed since you started this cart"
 msgstr "Vahetuskurss on selle ostukorvi loomisest alates muutunud"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:979
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:982
 #, elixir-autogen, elixir-format
 msgid "Your cart has been repriced at the current exchange rate"
 msgstr "Teie ostukorv arvutati ümber praeguse kursiga"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1903
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1906
 #, elixir-autogen, elixir-format
 msgid "Your cart is priced at rate %{frozen}; the current rate is %{current} (%{pct}% apart). Your prices stay as shown unless you reprice."
 msgstr "Teie ostukorv on arvutatud kursiga %{frozen}; praegune kurss on %{current} (erinevus %{pct}%). Hinnad jäävad kuvatuks, kuni te ümber ei arvuta."
@@ -6144,8 +6144,8 @@ msgstr "Vedaja hinnakirja järgi, tasumine kättesaamisel"
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:311
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:835
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:551
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2516
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2778
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2526
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2788
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1749
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:106
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:82
@@ -6163,7 +6163,7 @@ msgstr "Tasumine kättesaamisel vedaja hinnakirja järgi"
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:377
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:893
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:611
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2831
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2841
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:133
 #, elixir-autogen, elixir-format
 msgid "Shipping is not included in this total: you pay the carrier at their rates on delivery."
@@ -6174,27 +6174,27 @@ msgstr "Tarne ei sisaldu selles summas: tasute selle vedajale tema hinnakirja j�
 msgid "The customer pays the carrier at their rates on delivery. The shop charges nothing for shipping: the price is saved as 0 and the free-shipping threshold is cleared."
 msgstr "Klient tasub vedajale tema hinnakirja järgi kättesaamisel. Pood tarne eest tasu ei võta: hind salvestatakse nullina ja tasuta tarne lävi eemaldatakse."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2126
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2136
 #, elixir-autogen, elixir-format
 msgid "Back to saved profiles"
 msgstr "Tagasi salvestatud profiilide juurde"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2287
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2297
 #, elixir-autogen, elixir-format
 msgid "Save as a billing profile"
 msgstr "Salvesta arveldusprofiilina"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1657
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1660
 #, elixir-autogen, elixir-format
 msgid "The billing details could not be saved - please check the highlighted fields"
 msgstr "Arveldusandmeid ei saanud salvestada – palun kontrolli märgitud välju"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2255
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2265
 #, elixir-autogen, elixir-format
 msgid "Use new details"
 msgstr "Kasuta uusi andmeid"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2294
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2304
 #, elixir-autogen, elixir-format
 msgid "This profile could not be saved. Untick \"Save as a billing profile\" to place the order without saving it."
 msgstr "Seda profiili ei saanud salvestada. Eemalda linnuke valikult „Salvesta arveldusprofiilina“, et esitada tellimus ilma salvestamata."
@@ -6267,13 +6267,13 @@ msgstr "Kättesaamisel tasumise tasu %{fee}, mille maksab saaja vedajale"
 msgid "Change city"
 msgstr "Muuda linna"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2159
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2549
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2169
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2559
 #, elixir-autogen, elixir-format
 msgid "Change delivery details"
 msgstr "Muuda tarneandmeid"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2675
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2685
 #, elixir-autogen, elixir-format
 msgid "Check delivery details"
 msgstr "Kontrolli tarneandmeid"
@@ -6341,7 +6341,7 @@ msgid_plural "Delivery in %{min}–%{max} days"
 msgstr[0] "Tarne %{min}–%{max} päeva jooksul"
 msgstr[1] "Tarne %{min}–%{max} päeva jooksul"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2653
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2663
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1330
 #, elixir-autogen, elixir-format
 msgid "Delivery options are temporarily unavailable. Please try again in a moment."
@@ -6470,7 +6470,7 @@ msgid "No. %{number}"
 msgstr "Nr %{number}"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:831
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2774
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2784
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:123
 #, elixir-autogen, elixir-format
 msgid "Not available"
@@ -6661,7 +6661,7 @@ msgid "The chosen point can't take this parcel (weight/size/value). Please choos
 msgstr "Valitud punkt ei saa seda pakki vastu võtta (kaal/mõõtmed/väärtus). Palun valige mõni muu."
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:876
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2818
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2828
 #, elixir-autogen, elixir-format
 msgid "The delivery cost is still to be calculated: the total will change."
 msgstr "Tarnekulu tuleb alles arvutada: kogusumma muutub."
@@ -6686,8 +6686,8 @@ msgstr "Tarnehinda ei õnnestunud arvutada. Proovi uuesti."
 msgid "The delivery price has to be calculated before the order can be placed."
 msgstr "Tarnehind tuleb enne tellimuse esitamist arvutada."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1562
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2665
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1565
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2675
 #, elixir-autogen, elixir-format
 msgid "The delivery price needs to be confirmed - please check your delivery details"
 msgstr "Tarnehind tuleb kinnitada – palun kontrolli oma tarneandmeid"
@@ -6778,19 +6778,19 @@ msgid "This provider is no longer installed. Choose another one; until then the 
 msgstr "See teenusepakkuja pole enam paigaldatud. Vali mõni teine; seni jääb viisile fikseeritud hind."
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:833
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2776
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2786
 #, elixir-autogen, elixir-format
 msgid "To be calculated"
 msgstr "Arvutatakse"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2661
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2671
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1339
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1509
 #, elixir-autogen, elixir-format
 msgid "Try again"
 msgstr "Proovi uuesti"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2643
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2653
 #, elixir-autogen, elixir-format
 msgid "Updating the delivery price..."
 msgstr "Tarnehinda uuendatakse..."
@@ -6904,7 +6904,7 @@ msgstr "Valik loodud"
 msgid "Option deleted"
 msgstr "Valik kustutatud"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:703
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:706
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details - this payment method needs them"
 msgstr "Palun täida arveldusandmed — see makseviis nõuab neid"
@@ -6983,7 +6983,7 @@ msgstr "Vaata"
 #: lib/phoenix_kit_ecommerce/web/categories.ex:582
 #: lib/phoenix_kit_ecommerce/web/categories.ex:608
 #: lib/phoenix_kit_ecommerce/web/categories.ex:618
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1916
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1919
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:246
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:254
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:353
@@ -7915,12 +7915,12 @@ msgstr "Kassa telefoninõue on uuendatud"
 msgid "Failed to update the checkout phone requirement"
 msgstr "Kassa telefoninõude uuendamine ebaõnnestus"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:688
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:691
 #, elixir-autogen, elixir-format
 msgid "Please add a phone number - this shop needs one to place an order"
 msgstr "Palun lisage telefoninumber - selle poe tellimuse esitamiseks on see vajalik"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:691
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:694
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details and add a phone number - this shop needs one to place an order"
 msgstr "Palun täitke arveldusandmed ja lisage telefoninumber - selle poe tellimuse esitamiseks on see vajalik"
@@ -9290,7 +9290,7 @@ msgstr "Poe üldisi valikuid ei õnnestunud uude baasvaluutasse teisendada. Mida
 msgid "Create a guest's account only when they ask"
 msgstr "Loo külalisele konto ainult tema soovil"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2302
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2312
 #, elixir-autogen, elixir-format
 msgid "Create an account"
 msgstr "Loo konto"
@@ -9322,22 +9322,22 @@ msgstr "Sisselogimislingid on autentimise seadetes välja lülitatud, seega üks
 msgid "Thank you! Your payment is still being processed. Reload this page to see whether it has been confirmed."
 msgstr "Aitäh! Teie makset töödeldakse endiselt. Laadige leht uuesti, et näha, kas see on kinnitatud."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1955
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1965
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account."
 msgstr "Sinu tellimus esitatakse ilma kontota."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1951
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1961
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. We'll email you the order details once it is paid."
 msgstr "Sinu tellimus esitatakse ilma kontota. Saadame tellimuse andmed e-postiga pärast selle tasumist."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1947
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1957
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. We'll email you the order details."
 msgstr "Sinu tellimus esitatakse ilma kontota. Saadame tellimuse andmed sulle e-postiga."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1936
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1946
 #, elixir-autogen, elixir-format
 msgid "After placing your order, we'll email you a link. Using it creates your account, adds this order to it and signs you in."
 msgstr "Pärast tellimuse esitamist saadame sulle lingi. Selle kasutamisel luuakse sinu konto, lisatakse tellimus sellele ja logitakse sind sisse."
@@ -9401,7 +9401,7 @@ msgstr "Sinu tellimus %{number} esitati ilma kontota."
 msgid "Your order is placed, without an account."
 msgstr "Sinu tellimus on esitatud ilma kontota."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1941
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1951
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link that creates it and adds this order to it."
 msgstr "Sinu tellimus esitatakse ilma kontota. Märgi „Loo konto“ ja saadame sulle lingi, mis selle loob ja lisab tellimuse sellele."
@@ -9413,7 +9413,7 @@ msgstr "Sinu tellimus esitatakse ilma kontota. Märgi „Loo konto“ ja saadame
 msgid "Pickup by the customer"
 msgstr "Klient tuleb ise järele"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:700
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:703
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details"
 msgstr "Palun täida arveldusandmed"
@@ -9438,6 +9438,21 @@ msgstr "Külalise tellimus ei loo tellimuse vormistamisel kunagi kontot. Selle a
 msgid "New registrations are closed in the authentication settings, so no guest gets an account: every guest order is placed without one."
 msgstr "Uute kontode registreerimine on autentimise seadetes suletud, seega ükski külaline kontot ei saa: iga külalise tellimus esitatakse ilma kontota."
 
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:84
+#, elixir-autogen, elixir-format
+msgid "Already have an account?"
+msgstr "Sul on juba konto?"
+
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:103
+#, elixir-autogen, elixir-format
+msgid "Log in with your email and password"
+msgstr "Logi sisse e-posti aadressi ja parooliga"
+
+#: lib/phoenix_kit_ecommerce/web/components/checkout_sign_in.ex:86
+#, elixir-autogen, elixir-format
+msgid "Sign in to check out with your account, or continue as a guest below."
+msgstr "Logi sisse, et tellimus oma kontoga vormistada, või jätka allpool külalisena."
+
 #: lib/phoenix_kit_ecommerce/notifications.ex:107
 #, elixir-autogen, elixir-format
 msgid "%{count} earlier order was added to your account"
@@ -9445,40 +9460,50 @@ msgid_plural "%{count} earlier orders were added to your account"
 msgstr[0] "%{count} varasem tellimus lisati sinu kontole"
 msgstr[1] "%{count} varasemat tellimust lisati sinu kontole"
 
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:84
+#, elixir-autogen, elixir-format
+msgid "A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Lähtestamisest ei piisa, kuni kontol on pääsuvõti, seotud sotsiaalmeedia sisselogimine või API-võti."
+
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2006
 #, elixir-autogen, elixir-format
 msgid "Add earlier guest orders to the account of their email"
 msgstr "Lisa varasemad külalise tellimused sama e-posti aadressiga kontole"
-
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:142
-#, elixir-autogen, elixir-format
-msgid "This order is already in your account."
-msgstr "See tellimus on juba sinu kontol."
-
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2014
-#, elixir-autogen, elixir-format
-msgid "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
-msgstr "Vajab uuemat PhoenixKiti, mis salvestab, kuidas e-posti aadress tõendati. Seni varasemaid tellimusi ei lisata."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2009
 #, elixir-autogen, elixir-format
 msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
 msgstr "Aadressiga esitatud külalise tellimused lisatakse selle kontole, kui aadressi omanik tõendab, et aadress on tema oma, ja keegi teine ei saa kontole sisse logida. Pärast tõendamist esitatud tellimused ootavad järgmist tõendamist. Konto, millel sellist tõendust veel pole, vajab parooli lähtestamist ning lähtestamisest ei piisa, kuni kontol on pääsuvõti, seotud sotsiaalmeedia sisselogimine või API-võti."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:89
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:122
 #, elixir-autogen, elixir-format
-msgid "Sign out first: the reset page is for signed-out visitors."
-msgstr "Logi enne välja: lähtestamise leht on mõeldud väljalogitud külastajatele."
+msgid "I understand what this removes"
+msgstr "Saan aru, mida see eemaldab"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:84
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2014
 #, elixir-autogen, elixir-format
-msgid "A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
-msgstr "Lähtestamisest ei piisa, kuni kontol on pääsuvõti, seotud sotsiaalmeedia sisselogimine või API-võti."
+msgid "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
+msgstr "Vajab uuemat PhoenixKiti, mis salvestab, kuidas e-posti aadress tõendati. Seni varasemaid tellimusi ei lisata."
 
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:129
 #, elixir-autogen, elixir-format
 msgid "Not now"
 msgstr "Mitte praegu"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:116
+#, elixir-autogen, elixir-format
+msgid "Or reset everything now. This removes the account's password, signs it out on every device and removes its passkeys, linked social sign-ins, linked chat, personal API keys, connected applications and any other way to sign in. The profile, orders and addresses stay."
+msgstr "Või lähtesta kohe kõik. See eemaldab konto parooli, logib konto kõikidest seadmetest välja ning eemaldab selle pääsuvõtmed, seotud sotsiaalmeedia sisselogimised, seotud vestluse, isiklikud API-võtmed, ühendatud rakendused ja kõik muud sisselogimisviisid. Profiil, tellimused ja aadressid jäävad alles."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:146
+#, elixir-autogen, elixir-format
+msgid "Part of this account's sign-in cannot be checked right now, so a reset here might not add the order. Try again later or ask the shop for help."
+msgstr "Osa selle konto sisselogimisviisidest ei saa praegu kontrollida, seega ei pruugi siit lähtestamine tellimust lisada. Proovi hiljem uuesti või küsi abi poest."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:125
+#, elixir-autogen, elixir-format
+msgid "Reset everything and add this order"
+msgstr "Lähtesta kõik ja lisa see tellimus"
 
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:97
 #, elixir-autogen, elixir-format
@@ -9501,35 +9526,15 @@ msgstr "Lähtesta parool e-posti teel ja ava siis kirjas olev link uuesti, kuni 
 msgid "Reset the password to add this order"
 msgstr "Selle tellimuse lisamiseks lähtesta parool"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:72
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:89
 #, elixir-autogen, elixir-format
-msgid "Your order %{number} is placed. It was not added to the account with this email address yet: somebody besides you may be able to sign in to that account."
-msgstr "Sinu tellimus %{number} on esitatud. Selle e-posti aadressiga kontole seda veel ei lisatud: lisaks sinule võib sellele kontole sisse logida veel keegi."
+msgid "Sign out first: the reset page is for signed-out visitors."
+msgstr "Logi enne välja: lähtestamise leht on mõeldud väljalogitud külastajatele."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:122
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:30
 #, elixir-autogen, elixir-format
-msgid "I understand what this removes"
-msgstr "Saan aru, mida see eemaldab"
-
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:116
-#, elixir-autogen, elixir-format
-msgid "Or reset everything now. This removes the account's password, signs it out on every device and removes its passkeys, linked social sign-ins, linked chat, personal API keys, connected applications and any other way to sign in. The profile, orders and addresses stay."
-msgstr "Või lähtesta kohe kõik. See eemaldab konto parooli, logib konto kõikidest seadmetest välja ning eemaldab selle pääsuvõtmed, seotud sotsiaalmeedia sisselogimised, seotud vestluse, isiklikud API-võtmed, ühendatud rakendused ja kõik muud sisselogimisviisid. Profiil, tellimused ja aadressid jäävad alles."
-
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:125
-#, elixir-autogen, elixir-format
-msgid "Reset everything and add this order"
-msgstr "Lähtesta kõik ja lisa see tellimus"
-
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:168
-#, elixir-autogen, elixir-format
-msgid "Your account was reset: its password and other ways to sign in were removed, but the order was not added to it. Reset the password by email to set a new one. If the order still does not appear, contact the shop."
-msgstr "Sinu konto lähtestati: selle parool ja muud sisselogimisviisid eemaldati, kuid tellimust sellele ei lisatud. Uue parooli määramiseks lähtesta parool e-posti teel. Kui tellimus ikka ei ilmu, võta ühendust poega."
-
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:146
-#, elixir-autogen, elixir-format
-msgid "Part of this account's sign-in cannot be checked right now, so a reset here might not add the order. Try again later or ask the shop for help."
-msgstr "Osa selle konto sisselogimisviisidest ei saa praegu kontrollida, seega ei pruugi siit lähtestamine tellimust lisada. Proovi hiljem uuesti või küsi abi poest."
+msgid "The order is being updated right now, so it was not added yet. Press the button again in a moment."
+msgstr "Tellimust muudetakse praegu, seega seda veel ei lisatud. Vajuta hetke pärast nuppu uuesti."
 
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:151
 #, elixir-autogen, elixir-format
@@ -9541,12 +9546,22 @@ msgstr "Seda kontot ei saa siit lähtestada. Küsi abi poest."
 msgid "This account has an API key that a full reset does not end, so a reset here would not add the order. Ask the shop for help."
 msgstr "Sellel kontol on API-võti, mida täielik lähtestamine ei lõpeta, seega siit lähtestamine tellimust ei lisaks. Küsi abi poest."
 
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:142
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account."
+msgstr "See tellimus on juba sinu kontol."
+
 #: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:146
 #, elixir-autogen, elixir-format
 msgid "This order is already in your account. If the reset removed your password, set a new one by email."
 msgstr "See tellimus on juba sinu kontol. Kui lähtestamine eemaldas sinu parooli, määra e-posti teel uus."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:30
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:168
 #, elixir-autogen, elixir-format
-msgid "The order is being updated right now, so it was not added yet. Press the button again in a moment."
-msgstr "Tellimust muudetakse praegu, seega seda veel ei lisatud. Vajuta hetke pärast nuppu uuesti."
+msgid "Your account was reset: its password and other ways to sign in were removed, but the order was not added to it. Reset the password by email to set a new one. If the order still does not appear, contact the shop."
+msgstr "Sinu konto lähtestati: selle parool ja muud sisselogimisviisid eemaldati, kuid tellimust sellele ei lisatud. Uue parooli määramiseks lähtesta parool e-posti teel. Kui tellimus ikka ei ilmu, võta ühendust poega."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:72
+#, elixir-autogen, elixir-format
+msgid "Your order %{number} is placed. It was not added to the account with this email address yet: somebody besides you may be able to sign in to that account."
+msgstr "Sinu tellimus %{number} on esitatud. Selle e-posti aadressiga kontole seda veel ei lisatud: lisaks sinule võib sellele kontole sisse logida veel keegi."
