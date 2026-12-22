@@ -12,7 +12,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
   of them. Two answers differ, both only to the holder of a good token: the
   link of an order attached without it (`GuestOrderAttach`) says the order is
   already in the account, and a confirmed account that somebody else may be
-  able to enter is asked to reset its password first.
+  able to enter gets a card asking to reset its password first.
   """
 
   use PhoenixKitEcommerce.Web, :controller
@@ -92,37 +92,24 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
   end
 
   # Only reached with a good link, so the buyer may be told of the account. The
-  # link is still live. Core's reset page turns a signed-in visitor away, so
-  # they are told on their orders instead.
+  # link is still live.
   defp reset_first(conn, order_uuid, token) do
-    with {:ok, order} <- GuestAccountClaim.peek(order_uuid, token), do: put_locale(order)
+    case GuestAccountClaim.peek(order_uuid, token) do
+      {:ok, order} ->
+        put_locale(order)
 
-    signed_in? = not is_nil(get_session(conn, :user_token))
-    target = if signed_in?, do: "/dashboard/orders", else: "/users/reset-password"
-    told = reset_first_message(PhoenixKitEcommerce.attach_guest_orders?())
+        render(conn, :reset_required,
+          order_number: order.order_number,
+          attach_on?: PhoenixKitEcommerce.attach_guest_orders?(),
+          signed_in?: not is_nil(get_session(conn, :user_token)),
+          reset_path: Routes.path("/users/reset-password"),
+          shop_path: Routes.path("/shop"),
+          page_title: gettext("Reset the password to add this order")
+        )
 
-    told =
-      if signed_in?,
-        do: told <> " " <> gettext("Sign out first: the reset page is for signed-out visitors."),
-        else: told
-
-    conn
-    |> put_flash(:info, told)
-    |> redirect(to: Routes.path(target))
-  end
-
-  # With attaching on, the reset is a proof and the order follows by itself;
-  # otherwise only the link brings it.
-  defp reset_first_message(true) do
-    gettext(
-      "Your order is placed. To keep your account safe it was not added yet: reset the account's password and it is added by itself. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
-    )
-  end
-
-  defp reset_first_message(false) do
-    gettext(
-      "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again while it still works. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
-    )
+      {:error, :invalid} ->
+        unavailable(conn)
+    end
   end
 
   defp signed_in_as?(conn, user_uuid) do
