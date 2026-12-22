@@ -116,4 +116,49 @@ defmodule PhoenixKitEcommerce.OrderFixtures do
       0 -> Enum.reverse(locks)
     end
   end
+
+  @doc """
+  Runs `fun`, making an invoice for `order` just after its invoices are locked,
+  the first `times` times they are: what one made meanwhile looks like. A claim
+  that starts over rolls it back. Returns `fun`'s result and the number of
+  times the invoices were locked. Only the shop's own locks are meant to be
+  counted: stand billing's function down.
+  """
+  def invoiced_after_lock(order, times, fun) do
+    id = {__MODULE__, make_ref()}
+    test = self()
+    locked = :counters.new(1, [])
+
+    :telemetry.attach(
+      id,
+      [:phoenix_kit_ecommerce, :test, :repo, :query],
+      fn _event, _measurements, meta, _config ->
+        if self() == test and invoice_lock?(meta) and !Process.get(id),
+          do: invoice_on_lock(order, times, locked, id)
+      end,
+      nil
+    )
+
+    try do
+      result = fun.()
+      {result, :counters.get(locked, 1)}
+    after
+      :telemetry.detach(id)
+    end
+  end
+
+  defp invoice_lock?(%{source: "phoenix_kit_invoices", query: query}), do: query =~ " FOR UPDATE"
+  defp invoice_lock?(_meta), do: false
+
+  defp invoice_on_lock(order, times, locked, guard) do
+    :counters.add(locked, 1, 1)
+    if :counters.get(locked, 1) <= times, do: invoice!(order, guard)
+  end
+
+  # `guard`: making an invoice runs queries of its own.
+  defp invoice!(order, guard) do
+    Process.put(guard, true)
+    {:ok, _invoice} = order.uuid |> Billing.get_order() |> Billing.create_invoice_from_order()
+    Process.delete(guard)
+  end
 end

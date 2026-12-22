@@ -28,14 +28,6 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     # Fine when asked ahead of the reset, gone by the time it is under way.
     defp answer(:breaks_on_end, :end), do: behave(:broken) && raise("the store is gone")
     defp answer(:breaks_on_end, :count), do: 0
-
-    # Another request of the same buyer adds the order while the reset runs.
-    defp answer({:other_request, attach}, :end) do
-      attach.()
-      0
-    end
-
-    defp answer({:other_request, _attach}, :count), do: 0
   end
 
   # The proof functions are missing from an older core, where the code that
@@ -45,8 +37,9 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
   import Ecto.Query
   import PhoenixKitEcommerce.ActivityLogAssertions
 
-  import PhoenixKitEcommerce.OrderFixtures, only: [locks_taken: 1]
+  import PhoenixKitEcommerce.OrderFixtures, only: [invoiced_after_lock: 3, locks_taken: 1]
 
+  alias Ecto.Adapters.SQL.Sandbox
   alias PhoenixKit.API.Keys.Key
   alias PhoenixKit.ModuleRegistry
   alias PhoenixKit.Settings
@@ -326,6 +319,36 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       assert [:invoices, :order | _] = locks
     end
 
+    # One made in between would be locked under the order, against a payment
+    # that holds it and waits for the order.
+    test "an invoice made while the order was locked: the claim starts over", %{conn: conn} do
+      billing_assign(false)
+      {order, token} = place_order()
+
+      {posted, locked} =
+        invoiced_after_lock(order, 1, fn ->
+          post(conn, GuestAccountClaim.path(order.uuid, token))
+        end)
+
+      assert locked == 2
+      assert redirected_to(posted) =~ "/dashboard/orders"
+      assert PhoenixKitBilling.get_order(order.uuid).user_uuid
+    end
+
+    test "an invoice made every time: the card asks to try again", %{conn: conn} do
+      billing_assign(false)
+      {order, token} = place_order()
+
+      {posted, locked} =
+        invoiced_after_lock(order, 3, fn ->
+          post(conn, GuestAccountClaim.path(order.uuid, token))
+        end)
+
+      assert locked == 3
+      assert html_response(posted, 200) =~ ~s(id="order-account-busy")
+      assert_nothing_written(order, token)
+    end
+
     test "a billing without the function: the shop writes the order itself", %{conn: conn} do
       billing_assign(false)
       {order, token} = place_order()
@@ -383,6 +406,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       refute Auth.get_user(ctx.user.uuid).hashed_password == ctx.user.hashed_password
       assert %{exclusive: true} = Auth.email_proof(Auth.get_user(ctx.user.uuid))
       assert_activity_logged("shop.guest_account_reset", resource_uuid: ctx.user.uuid)
+      assert reset_lock_free?(ctx)
     end
 
     # What core can see it asks first; this appears once the reset is under way.
@@ -401,9 +425,10 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     end
 
     test "a second submit that finds the order added says it is in the account", ctx do
-      stub_module({:other_request, fn -> other_request_adds(ctx.order, ctx.user) end})
-
-      posted = confirm_reset(ctx)
+      posted =
+        during_reset(fn -> other_request_adds(ctx.order, ctx.user) end, fn ->
+          confirm_reset(ctx)
+        end)
 
       assert redirected_to(posted) =~ "/users/log-in"
 
@@ -424,6 +449,50 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
 
       refute get_session(again, :user_token)
       assert Auth.get_user(ctx.user.uuid).hashed_password == password
+    end
+
+    test "another request holds the address: the card asks to press again", ctx do
+      Application.put_env(:phoenix_kit_ecommerce, :reset_lock_wait_ms, 200)
+      on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :reset_lock_wait_ms) end)
+
+      posted = while_another_resets(ctx, :keeps_on, fn -> confirm_reset(ctx) end)
+
+      assert html_response(posted, 200) =~ ~s(id="order-account-busy")
+      refute_activity_logged("shop.guest_account_reset")
+      assert_untouched(ctx)
+      assert {:ok, _order} = GuestAccountClaim.peek(ctx.order.uuid, ctx.token)
+    end
+
+    # A second reset would end the session the first request just made.
+    test "waits for the reset under way, then resets nothing again", ctx do
+      meanwhile = fn ->
+        {:ok, user} =
+          Auth.confirm_user_from_external_proof(Auth.get_user(ctx.user.uuid),
+            reset_credentials: true,
+            method: "external_proof"
+          )
+
+        send(self(), {:session, Auth.generate_user_session_token(user)})
+      end
+
+      posted = while_another_resets(ctx, meanwhile, fn -> confirm_reset(ctx) end)
+
+      assert redirected_to(posted) =~ "/dashboard/orders"
+      assert_received {:session, session}
+      assert Auth.get_user_by_session_token(session)
+      refute_activity_logged("shop.guest_account_reset")
+    end
+
+    test "the link is used up while it waits: nothing is reset", ctx do
+      meanwhile = fn -> other_request_adds(ctx.order, ctx.user) end
+
+      posted = while_another_resets(ctx, meanwhile, fn -> confirm_reset(ctx) end)
+
+      assert redirected_to(posted) =~ "/users/log-in"
+      assert Phoenix.Flash.get(posted.assigns.flash, :info) =~ "already in your account"
+      refute_activity_logged("shop.guest_account_reset")
+      assert linked_providers(ctx.user) == 1
+      assert Auth.get_user(ctx.user.uuid).hashed_password == ctx.user.hashed_password
     end
 
     # The account is reset and proven, only the order could not be written.
@@ -584,6 +653,71 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     stored.user_uuid
   end
 
+  # Another request for the same address holds the reset's lock, on a
+  # connection of its own. `meanwhile` is what it gets done while this one
+  # waits, after which it lets go; `:keeps_on` holds on until `fun` returns.
+  defp while_another_resets(ctx, meanwhile, fun) do
+    test = self()
+    key = reset_lock_key(ctx)
+
+    holder =
+      Task.async(fn ->
+        Sandbox.unboxed_run(Repo, fn ->
+          Repo.query!("SELECT pg_advisory_lock(hashtext($1))", [key])
+          send(test, :held)
+          receive do: (:let_go -> :ok)
+          Repo.query!("SELECT pg_advisory_unlock(hashtext($1))", [key])
+          send(test, :let_go_done)
+        end)
+      end)
+
+    assert_receive :held
+    id = {__MODULE__, make_ref()}
+
+    :telemetry.attach(
+      id,
+      [:phoenix_kit_ecommerce, :test, :repo, :query],
+      fn _event, _measurements, meta, _config ->
+        if self() == test and is_function(meanwhile) and refused_lock?(meta) do
+          :telemetry.detach(id)
+          meanwhile.()
+          send(holder.pid, :let_go)
+          receive do: (:let_go_done -> :ok)
+        end
+      end,
+      nil
+    )
+
+    try do
+      fun.()
+    after
+      :telemetry.detach(id)
+      send(holder.pid, :let_go)
+      Task.await(holder)
+    end
+  end
+
+  defp refused_lock?(%{query: query, result: {:ok, %{rows: [[false]]}}}),
+    do: query =~ "pg_try_advisory_lock"
+
+  defp refused_lock?(_meta), do: false
+
+  defp reset_lock_key(ctx), do: "guest_account_reset:" <> ctx.order.billing_snapshot["email"]
+
+  # Whether a connection other than the test's could take the reset's lock now.
+  defp reset_lock_free?(ctx) do
+    key = reset_lock_key(ctx)
+
+    Task.async(fn -> Sandbox.unboxed_run(Repo, fn -> takes_lock?(key) end) end)
+    |> Task.await()
+  end
+
+  defp takes_lock?(key) do
+    %{rows: [[free?]]} = Repo.query!("SELECT pg_try_advisory_lock(hashtext($1))", [key])
+    if free?, do: Repo.query!("SELECT pg_advisory_unlock(hashtext($1))", [key])
+    free?
+  end
+
   defp confirm_reset(ctx),
     do: post(ctx.conn, ctx.path, %{"reset_credentials" => "true", "confirm" => "true"})
 
@@ -596,6 +730,40 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       __MODULE__.StubSignInModule.forget()
     end)
   end
+
+  # Runs `meanwhile` once, as the reset in `fun` removes the linked provider,
+  # in the test's own process: the reset's lock holds the sandbox's connection,
+  # so no other process can reach the database then.
+  defp during_reset(meanwhile, fun) do
+    id = {__MODULE__, make_ref()}
+    test = self()
+
+    :telemetry.attach(
+      id,
+      [:phoenix_kit_ecommerce, :test, :repo, :query],
+      fn _event, _measurements, meta, _config ->
+        if self() == test and provider_removal?(meta) do
+          :telemetry.detach(id)
+          meanwhile.()
+          send(self(), :ran_during_reset)
+        end
+      end,
+      nil
+    )
+
+    try do
+      result = fun.()
+      assert_received :ran_during_reset
+      result
+    after
+      :telemetry.detach(id)
+    end
+  end
+
+  defp provider_removal?(%{source: "phoenix_kit_user_oauth_providers", query: "DELETE" <> _}),
+    do: true
+
+  defp provider_removal?(_meta), do: false
 
   # What a request that got there first leaves on the order.
   defp other_request_adds(order, user) do

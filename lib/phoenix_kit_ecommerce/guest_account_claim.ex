@@ -179,6 +179,12 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   @busy_retries 2
   @busy_wait_ms 100
 
+  # How long a second reset of one account waits for the first, how often it
+  # looks, and how long the first may keep the connection the lock lives on.
+  @reset_lock_wait_ms 10_000
+  @reset_lock_poll_ms 100
+  @reset_checkout_timeout 60_000
+
   @doc """
   Uses the link: decides the account (see the moduledoc), attaches the order
   to it and consumes the token, in one transaction.
@@ -194,8 +200,8 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     stays live, so it works after a password reset.
   - `{:error, :invalid}`: unknown, used or expired link, or passwordless
     sign-in is off.
-  - `{:error, :busy}`: billing could not write the order just now. Nothing was
-    written and the link stays live, so try again.
+  - `{:error, :busy}`: an invoice was being made or paid for the order just
+    now. Nothing was written and the link stays live, so try again.
 
   Should billing refuse the order for any other reason, the answer is
   `:unavailable` with the link kept.
@@ -239,6 +245,10 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   `{:error, :reset_not_enough}`: the account **was** reset and the order still
   did not go to it, so no second reset is to be offered.
   A link that is not good resets nothing.
+
+  One reset runs at a time for an address. A second one waits for it, then
+  looks at the link and the account again; `{:error, :busy}` if the wait is
+  too long.
   """
   @spec reset_and_redeem(String.t(), String.t()) ::
           {:ok, struct(), struct()}
@@ -252,14 +262,71 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   def reset_and_redeem(order_uuid, token) do
     with true <- PhoenixKitWeb.Users.Auth.magic_link_login_enabled?(),
          {:ok, order} <- peek(order_uuid, token) do
+      with_reset_lock(order_email(order), fn -> reset_then_redeem(order_uuid, token) end)
+    else
+      false -> {:error, :invalid}
+      {:error, _reason} = error -> error
+    end
+  end
+
+  # The link and the account are looked at under the lock: the reset this one
+  # waited for may have used the one and proven the other.
+  defp reset_then_redeem(order_uuid, token) do
+    with {:ok, order} <- peek(order_uuid, token) do
       case reset_account(order) do
         :untouched -> redeem(order_uuid, token)
         :reset -> redeem_after_reset(order_uuid, token)
         {:error, _reason} = error -> error
       end
-    else
-      false -> {:error, :invalid}
-      {:error, _reason} = error -> error
+    end
+  end
+
+  # One reset at a time per address: a double submit would otherwise end every
+  # way in twice, the second taking the session the first had just made. The
+  # lock is the connection's and not a transaction's, because core counts what
+  # is left of an account only once its reset has committed. Polled, so that a
+  # waiter holds no connection while it sleeps (billing locks the start of a
+  # payment the same way).
+  defp with_reset_lock(email, fun) do
+    wait =
+      Application.get_env(:phoenix_kit_ecommerce, :reset_lock_wait_ms, @reset_lock_wait_ms)
+
+    reset_lock_loop(
+      "guest_account_reset:" <> email,
+      System.monotonic_time(:millisecond) + wait,
+      fun
+    )
+  end
+
+  defp reset_lock_loop(key, deadline, fun) do
+    attempt =
+      repo().checkout(fn -> try_reset_lock(key, fun) end, timeout: @reset_checkout_timeout)
+
+    case attempt do
+      {:ran, result} ->
+        result
+
+      :held ->
+        if System.monotonic_time(:millisecond) < deadline do
+          Process.sleep(@reset_lock_poll_ms)
+          reset_lock_loop(key, deadline, fun)
+        else
+          {:error, :busy}
+        end
+    end
+  end
+
+  defp try_reset_lock(key, fun) do
+    case repo().query!("SELECT pg_try_advisory_lock(hashtext($1))", [key]) do
+      %{rows: [[true]]} ->
+        try do
+          {:ran, fun.()}
+        after
+          repo().query!("SELECT pg_advisory_unlock(hashtext($1))", [key])
+        end
+
+      _held ->
+        :held
     end
   end
 
@@ -392,9 +459,9 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     end
   end
 
-  # Billing gives up when an invoice made for the order meanwhile is in use:
-  # its holder may be waiting for the order we lock. Rolling back lets them
-  # through, and the whole transaction runs again.
+  # An invoice made for the order while it was being locked (`lock_order/1`, or
+  # billing's own check) may be held by a payment that waits for the order.
+  # Rolling back lets it through, and the whole transaction runs again.
   defp transaction_retrying(fun, retries \\ @busy_retries) do
     case repo().transaction(fun) do
       {:error, :invoices_busy} when retries > 0 ->
@@ -415,9 +482,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     with %{} = unlocked <- repo().get(Billing.Order, uuid),
          email when is_binary(email) <- order_email(unlocked) do
       lock_address(email)
-      lock_invoices(uuid)
-
-      order = repo().one(from(o in Billing.Order, where: o.uuid == ^uuid, lock: "FOR UPDATE"))
+      order = lock_order(uuid)
       user = Auth.get_user(user_uuid)
 
       # Placed before the proof: a later order that only types the address
@@ -463,9 +528,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
          true <- live?(unlocked, token),
          email when is_binary(email) <- order_email(unlocked) do
       lock_address(email)
-      lock_invoices(uuid)
-
-      order = repo().one(from(o in Billing.Order, where: o.uuid == ^uuid, lock: "FOR UPDATE"))
+      order = lock_order(uuid)
 
       if is_nil(order) or not live?(order, token) do
         {:error, :invalid}
@@ -510,16 +573,19 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     repo().query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["guest_account_claim:" <> email])
   end
 
-  # Billing locks an order's invoices before the order.
-  defp lock_invoices(order_uuid) do
-    repo().all(
-      from(i in Billing.Invoice,
-        where: i.order_uuid == ^order_uuid,
-        order_by: i.uuid,
-        select: i.uuid,
-        lock: "FOR UPDATE"
-      )
-    )
+  # Locked as billing takes them: the invoices by uuid, then the order. An
+  # invoice made between the two would be locked under the order, against a
+  # payment that holds it and waits for the order, so the transaction starts
+  # over (`:invoices_busy`). None can be added once the order is held: its
+  # foreign key waits for that lock.
+  defp lock_order(order_uuid) do
+    invoices = from(i in Billing.Invoice, where: i.order_uuid == ^order_uuid, select: i.uuid)
+    held = repo().all(from(i in invoices, order_by: i.uuid, lock: "FOR UPDATE"))
+    order = repo().one(from(o in Billing.Order, where: o.uuid == ^order_uuid, lock: "FOR UPDATE"))
+
+    if repo().all(invoices) -- held != [], do: repo().rollback(:invoices_busy)
+
+    order
   end
 
   # The account the order may go to, decided now, from the order's own email.

@@ -11,7 +11,7 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
 
   import ExUnit.CaptureLog
 
-  import PhoenixKitEcommerce.OrderFixtures, only: [locks_taken: 1]
+  import PhoenixKitEcommerce.OrderFixtures, only: [invoiced_after_lock: 3, locks_taken: 1]
 
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
@@ -479,6 +479,27 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
 
       assert owner(order) == user.uuid
       assert [:invoices, :order | _] = locks
+    end
+
+    test "an invoice made while the order was locked: the job starts over" do
+      email = unique_email()
+      order = guest_order!(email)
+      user = proven_user!(email)
+
+      Application.put_env(:phoenix_kit_ecommerce, :billing_assign_user, false)
+      on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :billing_assign_user) end)
+
+      {result, locked} = invoiced_after_lock(order, 3, fn -> perform(user) end)
+
+      assert result == {:error, :attach_failed}
+      assert locked == 3
+      assert is_nil(owner(order))
+
+      {result, locked} = invoiced_after_lock(order, 1, fn -> perform(user) end)
+
+      assert result == :ok
+      assert locked == 2
+      assert owner(order) == user.uuid
     end
 
     @tag :needs_billing_assign

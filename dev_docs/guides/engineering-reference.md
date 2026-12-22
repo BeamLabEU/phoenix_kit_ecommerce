@@ -728,8 +728,14 @@ the address.
   Settings -> API in its name (an administrator revokes it there), or a module
   that cannot say what it holds. On a core without that question there is no
   button. If the account is still not proven after a reset, the buyer is told it
-  was reset and is not offered a second one. Using the link on an exclusive
-  account records an `"external_proof"`. An attached order keeps its link's
+  was reset and is not offered a second one. One such reset runs at a time for
+  an address (a session-level advisory lock on a held connection, outside any
+  transaction, as core counts what is left only once the reset has committed):
+  a second submit waits up to 10 s, looks at the link and the account again,
+  and resets nothing that is already proven; past that it is asked to press
+  again. Behind a transaction-mode pooler a session lock does not hold, as for
+  billing's payment lock. Using the link on an exclusive account records an
+  `"external_proof"`. An attached order keeps its link's
   hashes in `metadata["guest_account_claim_used"]`, so a later use of that link
   (a double submit, or after a proof brought the order) says the order is
   already in the account, to that token's holder only; it signs nobody in.
@@ -740,7 +746,10 @@ the address.
   inside the claim's transaction, so before the commit). The claim's marks go
   in its `metadata` option, a `nil` removing the live link. The caller holds
   the invoices and then the order, as billing asks: holding the order first
-  would deadlock with a payment (tests pin the order). `:user_not_assignable`
+  would deadlock with a payment (tests pin the order). An invoice made between
+  those two locks would be taken the wrong way round, so the shop looks again
+  once it holds the order and starts over (`:invoices_busy`).
+  `:user_not_assignable`
   is treated as an account that gets nothing: the link is spent, the job leaves
   the order. `:invoices_busy` rolls the
   whole transaction back and retries it twice; then the claim page asks to
