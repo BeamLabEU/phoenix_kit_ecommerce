@@ -284,6 +284,25 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       assert_nothing_written(order, token)
     end
 
+    # A nested rollback leaves the claim's own transaction unable to go on.
+    test "billing rolls its own write back: nothing is written, the link stays", %{conn: conn} do
+      billing_assign(fn _order, _user, _opts ->
+        Repo.transaction(fn ->
+          Repo.rollback(
+            Ecto.Changeset.add_error(Ecto.Changeset.change({%{}, %{}}), :user_uuid, "x")
+          )
+        end)
+      end)
+
+      {order, token} = place_order()
+
+      posted = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+      assert redirected_to(posted) =~ "/users/log-in"
+      refute get_session(posted, :user_token)
+      assert_nothing_written(order, token)
+    end
+
     test "billing will not give orders to that account: the link is spent", %{conn: conn} do
       stand_in_billing(fn _call -> {:error, :user_not_assignable} end)
       {order, token} = place_order()
