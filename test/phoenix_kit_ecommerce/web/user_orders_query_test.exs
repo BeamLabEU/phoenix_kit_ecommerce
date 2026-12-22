@@ -29,7 +29,10 @@ defmodule PhoenixKitEcommerce.Web.UserOrdersQueryTest do
     {:ok, cart} = Shop.add_to_cart(cart, product, 1)
 
     {:ok, order} =
-      Shop.convert_cart_to_order(cart, billing_data: complete_billing("EE", "orders-query"))
+      Shop.convert_cart_to_order(cart,
+        billing_data: complete_billing("EE", "orders-query"),
+        user_uuid: PhoenixKitEcommerce.DataCase.fixture_user().uuid
+      )
 
     order
   end

@@ -152,20 +152,6 @@ defmodule PhoenixKitEcommerce.ErrorsTest do
     test ":cart_not_found",
       do: assert(Errors.message(:cart_not_found) == "This cart no longer exists.")
 
-    test ":email_already_registered",
-      do:
-        assert(
-          Errors.message(:email_already_registered) ==
-            "This email address is already registered."
-        )
-
-    test ":email_exists_confirmed",
-      do:
-        assert(
-          Errors.message(:email_exists_confirmed) ==
-            "An account with this email address already exists."
-        )
-
     test ":empty_file", do: assert(Errors.message(:empty_file) == "The file is empty.")
 
     test ":file_not_found",

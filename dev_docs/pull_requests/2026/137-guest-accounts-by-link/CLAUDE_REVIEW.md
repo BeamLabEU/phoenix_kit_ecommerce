@@ -1,7 +1,7 @@
 # PR #137 — Give every guest their account through the claim link
 
 - **Author:** timujinne
-- **State:** open at review time, head `128c10d`
+- **State:** open at review time, head `128c10d`, merged on 2026-12-22
 - **Reviewer:** Claude, 2026-12-22, read as `main...128c10d` and run merged onto `main`
   at `9d0d40f` in a scratch worktree, stacked with #138
 
@@ -37,7 +37,7 @@ PR is released alone, add the link beside the guest notice and correct the sente
 `- Order remains in "pending" status` belonged to the list of what the conversion does.
 The rewritten text above it now ends in a paragraph, so the bullet hangs under the
 sentence about the account link. Move it under `- Cart marked as "converted"`. Tried in
-the scratch worktree; not pushed to the author's branch.
+the scratch worktree and applied with the merge.
 
 ## What was checked
 

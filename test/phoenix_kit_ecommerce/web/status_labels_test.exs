@@ -28,7 +28,10 @@ defmodule PhoenixKitEcommerce.Web.StatusLabelsTest do
         )
 
       {:ok, order} =
-        Shop.convert_cart_to_order(cart, billing_data: complete_billing("EE", "status"))
+        Shop.convert_cart_to_order(cart,
+          billing_data: complete_billing("EE", "status"),
+          user_uuid: PhoenixKitEcommerce.DataCase.fixture_user().uuid
+        )
 
       assert order.status == "pending"
 

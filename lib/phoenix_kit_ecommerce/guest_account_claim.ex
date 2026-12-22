@@ -1,7 +1,8 @@
 defmodule PhoenixKitEcommerce.GuestAccountClaim do
   @moduledoc """
-  The account of a guest who asked for one under `shop_guest_account_mode:
-  "opt_in"`, made only once the buyer has shown they own the address.
+  The account of a guest checkout, made only once the buyer has shown they own
+  the address. Every guest is sent the link under `shop_guest_account_mode:
+  "always"`; under `"opt_in"` only a guest who ticked "Create an account".
 
   Nothing is made or attached at checkout. The order is placed with no user,
   and one email goes to the typed address with a link that carries a secret
@@ -11,7 +12,8 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     attached to it;
   - a confirmed account holds it: the order is attached to that account;
   - an unconfirmed account that checkout itself made (a random password
-    nobody knows) holds it: it is confirmed, and the order is attached;
+    nobody knows; an earlier release made one for every guest under `always`)
+    holds it: it is confirmed, and the order is attached;
   - anything else, an unconfirmed account somebody *registered* (its creator
     knows the password), a service account: nothing is confirmed, attached or
     signed in, and the order stays without an account.

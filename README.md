@@ -338,8 +338,8 @@ on the site's own checkout.
   can return `false` for these paths).
 
   **The guest account link has the same property, and more depends on it.** Under
-  `shop_guest_account_mode: "opt_in"` a guest who asks for an account is mailed
-  `/checkout/account/:order_uuid/:token`, and using that link signs its user in (to the account that
+  `shop_guest_account_mode` every guest (`"always"`, the default) or a guest who asks for an account
+  (`"opt_in"`) is mailed `/checkout/account/:order_uuid/:token`, and using that link signs its user in (to the account that
   holds the order's email, an existing one included). Its token is in the path, so the same three
   log lines carry it for as long as the link lives (core's sign-in link lifetime, 15 minutes by
   default): the filter above drops both paths. The page marks itself as not to be tracked
@@ -605,7 +605,7 @@ unprefixed names that the code never read.)
 | `shop_related_fallback` | string | `"off"` | `"off"` or `"category"`: when a product has no related products to show, list others of its category. Read through `PhoenixKitEcommerce.RelatedProducts` |
 | `shop_related_limit` | integer | `4` | Products the "You may also like" block shows, 1–12 |
 | `shop_require_phone_at_checkout` | boolean | `false` | Require a phone number at checkout, for new details and saved profiles alike. Read through `PhoenixKitEcommerce.require_phone_at_checkout?/0` |
-| `shop_guest_account_mode` | string | `"always"` | `"always"`: every guest order creates an account and sends a confirmation email. `"opt_in"`: only a guest who ticks "Create an account" gets one, with one sign-in link (needs core's `magic_link_login_enabled`). Read through `PhoenixKitEcommerce.guest_account_mode/0` |
+| `shop_guest_account_mode` | string | `"always"` | `"always"`: every guest order is placed with no account and one link is emailed to the typed address; using it creates the account and adds the order to it. `"opt_in"`: the link goes only to a guest who ticks "Create an account". Both need core's `magic_link_login_enabled` and `allow_registration`; without them guests order without an account. Read through `PhoenixKitEcommerce.guest_account_mode/0` |
 | `api_confirm_price_change_pct` | integer | `30` | Admin API: a price move above this percent needs a confirmation. Not `shop_`-prefixed |
 
 `shop_catalog_vocabulary` exists because a shop selling colour grading reads
@@ -739,8 +739,8 @@ The templates are overridable like any other (a database template, or files unde
 in the email preview.
 
 ⚠️ The order-confirmation page's copy is independent of this. It tells guests
-that an account-confirmation email is on its way and does **not** promise an order
-email, because the shop can turn those off and an unpaid online order gets none.
+that a link for their account is on its way (while guest account links are on) and does
+**not** promise an order email, because the shop can turn those off and an unpaid online order gets none.
 
 ## Architecture
 
@@ -858,7 +858,7 @@ lib/
 | `/checkout` | Checkout flow |
 | `/checkout/complete/:uuid` | Order confirmation |
 | `/checkout/claim/:token` | Hand-off page of the public cart API (GET shows, POST confirms; no locale prefix) |
-| `/checkout/account/:order_uuid/:token` | Guest account link under `shop_guest_account_mode: "opt_in"` (GET shows, POST creates or finds the account, attaches the order and signs in; no locale prefix) |
+| `/checkout/account/:order_uuid/:token` | Guest account link, sent to every guest under `shop_guest_account_mode: "always"` and to one who ticks "Create an account" under `"opt_in"` (GET shows, POST creates or finds the account, attaches the order and signs in; no locale prefix) |
 
 **Admin:**
 

@@ -52,10 +52,11 @@ defmodule PhoenixKitEcommerce.NotificationAssertions do
   (the metadata's `notification_link`, which `create/1` folds the `:link` key
   into). A standalone `create/1` notification carries no `metadata["action"]`
   — only `create_many/2` stashes it — so a single-recipient one is found by
-  its text.
+  its text. Oldest first.
   """
   def notification_links_mentioning(fragment) do
     "phoenix_kit_notifications"
+    |> order_by([n], asc: n.inserted_at, asc: n.uuid)
     |> select([n], %{metadata: n.metadata})
     |> TestRepo.all()
     |> Enum.filter(&String.contains?(&1.metadata["notification_text"] || "", fragment))

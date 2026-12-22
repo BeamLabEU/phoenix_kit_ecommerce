@@ -1,11 +1,14 @@
 defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
   @moduledoc """
   What a guest sees of `shop_guest_account_mode`: the notice on the checkout
-  steps, the "Create an account" box under `opt_in`, and the confirmation page,
-  which promises only the email that was actually sent.
+  steps, the "Create an account" box under `opt_in` (under `always` every guest
+  is sent the link and there is no box), and the confirmation page, which
+  promises only the email that was actually sent.
   """
 
   use PhoenixKitEcommerce.LiveCase, async: false
+
+  import Ecto.Query
 
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
@@ -38,26 +41,59 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
   end
 
   describe "always" do
-    test "promises the confirmation email and offers no box", ctx do
+    test "promises the emailed link and offers no box", ctx do
       {conn, _cart} = guest_session(ctx)
       {:ok, view, html} = live(conn, "/checkout")
 
-      assert html =~ "we&#39;ll send a confirmation email"
+      assert html =~ "we&#39;ll email you a link"
+      refute html =~ "confirmation email"
       refute has_element?(view, "#checkout-create-account")
-
-      order = place(view, conn, unique_email())
-      {:ok, _view, html} = live(conn, "/checkout/complete/#{order.uuid}")
-
-      assert html =~ "Confirm your account"
     end
 
-    test "the confirmation email is asked for with the visitor's IP address", ctx do
+    test "every guest is sent the link, and no account is made before it is used", ctx do
+      {conn, _cart} = guest_session(ctx)
+      {:ok, view, _html} = live(conn, "/checkout")
+      email = unique_email()
+
+      order = place(view, conn, email)
+
+      assert is_nil(order.user_uuid)
+      assert is_nil(Auth.get_user_by_email(email))
+      assert order.metadata["guest_account"] == "login_link"
+      assert order.metadata["guest_account_mail"] == "sent"
+
+      {:ok, _page, html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      assert html =~ "Click it to create your account, add this order to it and sign in"
+      refute html =~ "Confirm your account"
+      refute html =~ "confirmation email"
+      assert is_nil(Auth.get_user_by_email(email))
+    end
+
+    test "a link core refused: the page says so, and the order has no account", ctx do
+      email = unique_email()
+      exhaust_link_limit!(email)
+      {conn, _cart} = guest_session(ctx)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      order = place(view, conn, email)
+      {:ok, _page, html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      assert order.metadata["guest_account_mail"] == "refused"
+      assert html =~ "We couldn&#39;t send the account link"
+      refute html =~ "Check your inbox"
+      assert is_nil(order.user_uuid)
+      assert is_nil(Auth.get_user_by_email(email))
+    end
+
+    test "the link is asked for with the visitor's IP address, so core's limit on it holds",
+         ctx do
       ip = {198, 51, 100, 24}
 
       Enum.find_value(1..50, fn _ ->
         match?(
           {:error, :rate_limit_exceeded},
-          RateLimiter.check_confirmation_resend_rate_limit(unique_email(), "198.51.100.24")
+          RateLimiter.check_magic_link_rate_limit(unique_email(), "198.51.100.24")
         )
       end) || flunk("core's per-IP limit was never reached")
 
@@ -66,12 +102,48 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
       {:ok, view, _html} = live(conn, "/checkout")
 
       order = place(view, conn, unique_email())
-      {:ok, _view, html} = live(conn, "/checkout/complete/#{order.uuid}")
 
       assert order.metadata["guest_account_mail"] == "refused"
-      assert html =~ "We couldn&#39;t send the confirmation email"
-      assert html =~ "ask for a new confirmation email in a few minutes"
-      refute html =~ "We&#39;ve sent a confirmation email"
+    end
+
+    test "while sign-in links are off no link is promised and the order has no account", ctx do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {conn, _cart} = guest_session(ctx)
+      {:ok, view, html} = live(conn, "/checkout")
+
+      assert html =~ "placed without an account"
+      refute html =~ "we&#39;ll email you a link"
+
+      email = unique_email()
+      order = place(view, conn, email)
+
+      assert is_nil(order.user_uuid)
+      assert order.metadata["guest_account"] == "none"
+      refute Map.has_key?(order.metadata, "guest_account_mail")
+      assert is_nil(Auth.get_user_by_email(email))
+    end
+
+    test "an order the old flow stamped \"confirm\", whose stub account is unconfirmed, shows no confirmation card",
+         ctx do
+      {conn, _cart} = guest_session(ctx)
+      {:ok, view, _html} = live(conn, "/checkout")
+      order = place(view, conn, unique_email())
+
+      {:ok, stub} =
+        Auth.create_guest_user(%{email: unique_email(), first_name: "Old", last_name: "Guest"})
+
+      from(o in PhoenixKitBilling.Order, where: o.uuid == ^order.uuid)
+      |> Repo.update_all(
+        set: [user_uuid: stub.uuid, metadata: Map.put(order.metadata, "guest_account", "confirm")]
+      )
+
+      assert Billing.get_order(order.uuid).metadata["guest_account"] == "confirm"
+
+      {:ok, page, html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      refute has_element?(page, "#guest-account-notice")
+      refute html =~ "Confirm your account"
+      refute html =~ "confirmation email"
     end
   end
 

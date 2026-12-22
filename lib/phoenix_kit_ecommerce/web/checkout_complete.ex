@@ -231,11 +231,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   defp snapshot_email(order), do: get_in(order.billing_snapshot || %{}, ["email"])
 
   # The email the conversion sent a guest, from the order's `guest_account`
-  # stamp: none at all, a sign-in link, or (an order from before the stamp,
-  # and `shop_guest_account_mode: "always"`) the account confirmation.
-  defp guest_account_notice(%{metadata: %{"guest_account" => "none"}}), do: nil
+  # stamp: a sign-in link, or nothing. An order with no stamp, or the old
+  # `"confirm"` one (placed before every guest was sent the link, with an
+  # account made at checkout), says nothing: that email went long ago.
   defp guest_account_notice(%{metadata: %{"guest_account" => "login_link"}}), do: :login_link
-  defp guest_account_notice(_order), do: :confirm
+  defp guest_account_notice(_order), do: nil
 
   defp redirect_with_error(socket, message) do
     socket
@@ -451,54 +451,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
                       "The link works for %{count} minutes. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder.",
                       GuestAccountClaim.lifetime_minutes()
                     )}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        <% end %>
-
-        <%!-- Confirmation email held back by core's limit --%>
-        <%= if @guest_account_notice == :confirm and @guest_link_refused? do %>
-          <div id="guest-account-notice" class="card bg-warning/10 border border-warning mb-6">
-            <div class="card-body">
-              <div class="flex items-start gap-4">
-                <.icon name="hero-exclamation-triangle" class="w-8 h-8 text-warning flex-shrink-0" />
-                <div>
-                  <h3 class="font-semibold text-lg">
-                    {gettext("We couldn't send the confirmation email")}
-                  </h3>
-                  <p class="text-sm mt-1">
-                    {gettext("Your order is placed. You can ask for a new confirmation email in a few minutes.")}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        <% end %>
-
-        <%!-- Guest Order Email Confirmation Reminder --%>
-        <%= if @guest_account_notice == :confirm and not @guest_link_refused? do %>
-          <div id="guest-account-notice" class="card bg-info/10 border border-info mb-6">
-            <div class="card-body">
-              <div class="flex items-start gap-4">
-                <.icon name="hero-envelope" class="w-8 h-8 text-info flex-shrink-0" />
-                <div>
-                  <h3 class="font-semibold text-lg">{gettext("Check your inbox")}</h3>
-                  <p class="text-sm mt-1">
-                    {gettext("We've sent a confirmation email to")}
-                    <strong>{@order_email}</strong>.
-                  </p>
-                  <ol class="text-sm mt-3 space-y-1.5 list-decimal list-inside text-base-content/80">
-                    <li>
-                      {gettext("Open the email titled")}
-                      <strong>{gettext("Confirm your account")}</strong>
-                    </li>
-                    <li>{gettext("Click the confirmation link inside")}</li>
-                    <li>{gettext("Your account will be activated and you can track your order")}</li>
-                  </ol>
-                  <p class="text-xs text-base-content/50 mt-3">
-                    {gettext("Don't see it? Check your spam or junk folder. The email may take a minute to arrive.")}
                   </p>
                 </div>
               </div>

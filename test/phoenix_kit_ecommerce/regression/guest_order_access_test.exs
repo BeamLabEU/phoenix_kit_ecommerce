@@ -98,18 +98,20 @@ defmodule PhoenixKitEcommerce.Regression.GuestOrderAccessTest do
            """
   end
 
-  test "guest checkout still assigns the cart to the created user" do
-    # Guards the fix from the other side: the snapshot must not have been
-    # achieved by skipping the user assignment that guest checkout needs.
+  test "guest checkout makes no user: the order and the cart stay without an owner" do
+    # The other side of the snapshot: the placing session is what proves the
+    # guest placed the order, because there is no account to prove it. The
+    # account comes only from the link emailed to the typed address.
     session_id = "guest-assign-#{System.unique_integer([:positive])}"
 
     {cart, order} = checkout_as_guest(session_id)
 
     reloaded = Shop.get_cart!(cart.uuid)
 
-    refute is_nil(order.user_uuid), "guest checkout should create and attach a user"
-    assert reloaded.user_uuid == order.user_uuid
+    assert is_nil(order.user_uuid)
+    assert is_nil(reloaded.user_uuid)
     assert reloaded.status == "converted"
+    assert order.metadata["session_id"] == session_id
   end
 
   test "a logged-in checkout also records its session" do

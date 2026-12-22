@@ -1,7 +1,7 @@
 # PR #138 — Offer the site's sign-in methods at checkout
 
 - **Author:** timujinne
-- **State:** open at review time, head `e4c7263`
+- **State:** open at review time, head `e4c7263`, merged on 2026-12-22
 - **Reviewer:** Claude, 2026-12-22, read as `main...e4c7263` and run merged onto `main`
   at `9d0d40f` in a scratch worktree, stacked on #137
 
