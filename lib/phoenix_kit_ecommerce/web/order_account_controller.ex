@@ -79,8 +79,8 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
       {:error, :reset_required} ->
         reset_first(conn, order_uuid, token)
 
-      {:error, :lasting_key} ->
-        reset_first(conn, order_uuid, token, lasting_key?: true)
+      {:error, :blocked} ->
+        reset_first(conn, order_uuid, token)
 
       {:error, :reset_not_enough} ->
         reset_not_enough(conn, order_uuid, token)
@@ -92,7 +92,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
 
   # Only the holder of the link's own token learns where its order went.
   defp dead_link(conn, order_uuid, token) do
-    case GuestAccountClaim.attached_without_link(order_uuid, token) do
+    case GuestAccountClaim.attached_order(order_uuid, token) do
       {:ok, order} -> already_in_account(conn, order)
       :error -> unavailable(conn)
     end
@@ -113,7 +113,15 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
   end
 
   # The account was reset, which signed it out: say what is gone, offer nothing.
+  # Unless another request of the same buyer added the order meanwhile.
   defp reset_not_enough(conn, order_uuid, token) do
+    case GuestAccountClaim.attached_order(order_uuid, token) do
+      {:ok, order} -> already_in_account(conn, order)
+      :error -> order_not_added(conn, order_uuid, token)
+    end
+  end
+
+  defp order_not_added(conn, order_uuid, token) do
     case GuestAccountClaim.peek(order_uuid, token) do
       {:ok, order} -> put_locale(order)
       {:error, :invalid} -> put_locale(nil)
@@ -131,7 +139,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
 
   # Only reached with a good link, so the buyer may be told of the account. The
   # link is still live.
-  defp reset_first(conn, order_uuid, token, opts \\ []) do
+  defp reset_first(conn, order_uuid, token) do
     case GuestAccountClaim.peek(order_uuid, token) do
       {:ok, order} ->
         put_locale(order)
@@ -139,7 +147,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
         render(conn, :reset_required,
           order_number: order.order_number,
           action: GuestAccountClaim.path(order_uuid, token),
-          lasting_key?: Keyword.get(opts, :lasting_key?, false),
+          reset_offer: GuestAccountClaim.reset_offer(order),
           attach_on?: PhoenixKitEcommerce.attach_guest_orders?(),
           signed_in?: not is_nil(get_session(conn, :user_token)),
           reset_path: Routes.path("/users/reset-password"),

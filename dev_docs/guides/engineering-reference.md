@@ -717,16 +717,20 @@ the address.
   `{:error, :reset_required}`: nothing is written, the link stays live, and the
   page shows a card: reset the password by email, or "Reset everything and add
   this order". That button (`reset_and_redeem/2`, behind a ticked box) calls
-  core with `reset_credentials: true`, which removes the password, sessions,
-  passkeys, linked sign-ins and chat, personal keys, connections and modules'
-  ways in; the profile and orders stay. It is logged as
-  `shop.guest_account_reset`. It does nothing while the account has a key the
-  reset would keep (`CoreEmailProof.lasting_key?/1` reads core's key table). If
-  core still does not call the account proven afterwards, the buyer is told it
-  was reset and is not offered a second one. Using the link on an exclusive account records
-  an `"external_proof"`. A link whose order was attached without it keeps its
-  hashes in `metadata["guest_account_claim_overtaken"]`; the page it opens says
-  the order is already in the account, to that token's holder only.
+  core with `reset_credentials: true, only_if_exclusive: true`, which removes
+  the password, sessions, passkeys, linked sign-ins and chat, personal keys,
+  connections and modules' ways in; the profile and orders stay. It is logged
+  as `shop.guest_account_reset`. The card asks
+  `Auth.reset_credentials_blockers/1` first (`reset_offer/1`) and offers no
+  button while something would keep the account unproven: a key made on
+  Settings -> API in its name (an administrator revokes it there), or a module
+  that cannot say what it holds. On a core without that question there is no
+  button. If the account is still not proven after a reset, the buyer is told it
+  was reset and is not offered a second one. Using the link on an exclusive
+  account records an `"external_proof"`. An attached order keeps its link's
+  hashes in `metadata["guest_account_claim_used"]`, so a later use of that link
+  (a double submit, or after a proof brought the order) says the order is
+  already in the account, to that token's holder only; it signs nobody in.
 - **Bounds.** 100 orders per run, oldest first; the job snoozes and takes the
   next lot. An order that raises is logged and the job is retried. No index
   covers the address: the scan is over accountless orders.

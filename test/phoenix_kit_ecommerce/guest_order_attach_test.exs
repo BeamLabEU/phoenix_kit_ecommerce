@@ -403,7 +403,8 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
 
       assert :skipped = GuestAccountClaim.attach_earlier_order(order.uuid, user.uuid)
       assert revision(order) == revision
-      assert :error = GuestAccountClaim.attached_without_link(order.uuid, token)
+      assert {:ok, _order} = GuestAccountClaim.attached_order(order.uuid, token)
+      assert :error = GuestAccountClaim.attached_order(order.uuid, "another-token")
 
       assert_activity_logged("shop.guest_account_claimed",
         resource_uuid: order.uuid,
@@ -421,9 +422,9 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
 
       assert {:error, :invalid} = GuestAccountClaim.redeem(order.uuid, token)
       assert revision(order) == revision
-      assert {:ok, %{uuid: uuid}} = GuestAccountClaim.attached_without_link(order.uuid, token)
+      assert {:ok, %{uuid: uuid}} = GuestAccountClaim.attached_order(order.uuid, token)
       assert uuid == order.uuid
-      assert :error = GuestAccountClaim.attached_without_link(order.uuid, "another-token")
+      assert :error = GuestAccountClaim.attached_order(order.uuid, "another-token")
     end
   end
 

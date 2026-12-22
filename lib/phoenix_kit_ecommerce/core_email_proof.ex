@@ -9,9 +9,6 @@ defmodule PhoenixKitEcommerce.CoreEmailProof do
   read as an older one (the tests do).
   """
 
-  import Ecto.Query, warn: false
-
-  alias PhoenixKit.API.Keys.Key
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.User
 
@@ -71,34 +68,41 @@ defmodule PhoenixKitEcommerce.CoreEmailProof do
   end
 
   @doc """
+  Whether core can end every way into an account and, asked beforehand, say
+  what would keep that from proving it. Without both, no reset is offered.
+  """
+  @spec reset_available?() :: boolean()
+  def reset_available? do
+    available?() and
+      Application.get_env(:phoenix_kit_ecommerce, :core_credential_reset, true) != false and
+      function_exported?(Auth, :reset_credentials_blockers, 1)
+  end
+
+  @doc """
+  What would keep `reset/1` from ending with an exclusive proof; `[]` when
+  nothing core can see would. Changes nothing. Ask only if
+  `reset_available?/0`.
+  """
+  @spec reset_blockers(struct()) :: [atom()]
+  def reset_blockers(%User{} = user), do: core(:reset_credentials_blockers, [user])
+
+  @doc """
   Ends every way into a confirmed account (password, sessions, passkeys, linked
   sign-ins and chat, personal keys and connections, modules' ways in) and
-  records the use of the claim link as an exclusive proof. Only on a core with
-  proofs, and only once the person has asked for it.
+  records the use of the claim link as a proof. Only once the person has asked
+  for it, and only if `reset_available?/0`.
+
+  Core refuses with `{:error, {:not_exclusive, blockers}}`, ending nothing,
+  while something stands in the way. What appears after that question can still
+  leave the proof without the exclusive mark, so ask `proven?/1` of the user
+  returned.
   """
   @spec reset(struct()) :: {:ok, struct()} | {:error, term()}
   def reset(%User{} = user) do
     core(:confirm_user_from_external_proof, [
       user,
-      [method: "external_proof", reset_credentials: true]
+      [method: "external_proof", reset_credentials: true, only_if_exclusive: true]
     ])
-  end
-
-  @doc """
-  Whether the account has a live key that `reset/1` keeps: one made in its name
-  for an integration, not a personal key or a connection. The account would
-  stay non-exclusive, so asking first saves ending everything for nothing.
-  Core has no public question for this, so its key table is read.
-  """
-  @spec lasting_key?(struct()) :: boolean()
-  def lasting_key?(%User{uuid: uuid}) do
-    now = DateTime.utc_now()
-
-    Key
-    |> where([k], k.user_uuid == ^uuid and k.personal == false and is_nil(k.oauth_grant_uuid))
-    |> where([k], is_nil(k.revoked_at) or k.revoked_at > ^now)
-    |> where([k], is_nil(k.expires_at) or k.expires_at > ^now)
-    |> PhoenixKit.RepoHelper.repo().exists?()
   end
 
   defp core(function, arguments), do: apply(Auth, function, arguments)

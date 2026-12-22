@@ -65,7 +65,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   proof, one `attach_earlier_order/2` at a time, with the same locks and the
   same writes (logged as `shop.guest_order_attached`). The link then does
   nothing, and its page says the order is already in the account
-  (`attached_without_link/2`).
+  (`attached_order/2`).
   """
 
   import Ecto.Query, warn: false
@@ -84,7 +84,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   @key "guest_account_claim"
   # The hashes of a link whose order was attached without it.
-  @overtaken_key "guest_account_claim_overtaken"
+  @used_key "guest_account_claim_used"
 
   @doc "How long a link lives, in minutes: core's sign-in link lifetime."
   @spec lifetime_minutes() :: pos_integer()
@@ -216,14 +216,15 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   ended first (`CoreEmailProof.reset/1`), then the link is used. The account is
   reset before the order's transaction, so core can count what is left.
 
-  `{:error, :lasting_key}`: the account has a key the reset would keep, and
-  nothing was changed. `{:error, :reset_not_enough}`: the account **was** reset
-  and the order still did not go to it, so no second reset is to be offered.
+  `{:error, :blocked}`: something would keep the reset from proving the account
+  (`reset_offer/1` says what), and nothing was changed.
+  `{:error, :reset_not_enough}`: the account **was** reset and the order still
+  did not go to it, so no second reset is to be offered.
   A link that is not good resets nothing.
   """
   @spec reset_and_redeem(String.t(), String.t()) ::
           {:ok, struct(), struct()}
-          | {:error, :invalid | :unavailable | :reset_required | :lasting_key | :reset_not_enough}
+          | {:error, :invalid | :unavailable | :reset_required | :blocked | :reset_not_enough}
   def reset_and_redeem(order_uuid, token) do
     with true <- PhoenixKitWeb.Users.Auth.magic_link_login_enabled?(),
          {:ok, order} <- peek(order_uuid, token) do
@@ -248,20 +249,36 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     end
   end
 
+  @doc """
+  What the buyer may be offered for the account of the order's address:
+  `:offer` (end every way in and add the order), `{:blocked, blockers}` (that
+  would not prove the account, so it is not offered), or `:none` (no account
+  that needs it, or a core that cannot say). Changes nothing.
+  """
+  @spec reset_offer(struct()) :: :offer | {:blocked, [atom()]} | :none
+  def reset_offer(order) do
+    user = Auth.get_user_by_email(order_email(order))
+
+    if resettable?(user) do
+      case CoreEmailProof.reset_blockers(user) do
+        [] -> :offer
+        blockers -> {:blocked, blockers}
+      end
+    else
+      :none
+    end
+  end
+
   # Only an account the claim would answer `:reset_required` for; any other is
   # left to `redeem/2`.
   defp reset_account(order) do
     user = Auth.get_user_by_email(order_email(order))
 
-    cond do
-      not resettable?(user) -> :untouched
-      CoreEmailProof.lasting_key?(user) -> {:error, :lasting_key}
-      true -> reset(user, order)
-    end
+    if resettable?(user), do: reset(user, order), else: :untouched
   end
 
   defp resettable?(%User{confirmed_at: confirmed_at} = user) when not is_nil(confirmed_at) do
-    CoreEmailProof.available?() and Auth.may_sign_in?(user) and
+    CoreEmailProof.reset_available?() and Auth.may_sign_in?(user) and
       not CoreEmailProof.exclusive?(user)
   end
 
@@ -270,7 +287,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   # Core logs what it removed only when there was more than a password.
   defp reset(user, order) do
     case CoreEmailProof.reset(user) do
-      {:ok, _user} ->
+      {:ok, reset_user} ->
         Activity.log("shop.guest_account_reset",
           mode: "auto",
           actor_uuid: user.uuid,
@@ -280,7 +297,12 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
           metadata: %{"order_uuid" => order.uuid}
         )
 
-        :reset
+        if CoreEmailProof.proven?(reset_user),
+          do: :reset,
+          else: {:error, :reset_not_enough}
+
+      {:error, {:not_exclusive, _blockers}} ->
+        {:error, :blocked}
 
       {:error, _reason} ->
         {:error, :unavailable}
@@ -305,11 +327,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   `{:ok, order}` for the holder of that link's token, `:error` for anything
   else. Expiry is not asked, as this lets nothing be done.
   """
-  @spec attached_without_link(String.t(), String.t()) :: {:ok, struct()} | :error
-  def attached_without_link(order_uuid, token) do
+  @spec attached_order(String.t(), String.t()) :: {:ok, struct()} | :error
+  def attached_order(order_uuid, token) do
     with {:ok, uuid} <- cast_uuid(order_uuid),
          true <- is_binary(token),
-         %{user_uuid: owner, trashed_at: nil, metadata: %{@overtaken_key => claim}} = order
+         %{user_uuid: owner, trashed_at: nil, metadata: %{@used_key => claim}} = order
          when not is_nil(owner) <- repo().get(Billing.Order, uuid),
          true <- matches?(claim, order, token) do
       {:ok, order}
@@ -356,7 +378,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       # waits for the next one.
       if earlier_guest_order?(order) and proven_account?(user, after: order.inserted_at) and
            holds_address?(user, order) do
-        attach(remember_overtaken_link(order), user)
+        attach(order, user)
         {:ok, order, user}
       else
         :skipped
@@ -379,14 +401,6 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     do: order_email(order) == email |> String.trim() |> String.downcase()
 
   defp holds_address?(_user, _order), do: false
-
-  # `attach/2` drops the live link; its hashes stay under another key, so the
-  # page it opens can say where the order went.
-  defp remember_overtaken_link(%{metadata: %{@key => %{} = claim} = metadata} = order) do
-    %{order | metadata: Map.put(metadata, @overtaken_key, Map.take(claim, ~w(hash email_hash)))}
-  end
-
-  defp remember_overtaken_link(order), do: order
 
   # The link is checked on the unlocked order first, so a wrong or stale one
   # takes no lock; the address is read from it for the locks (per address and
@@ -527,6 +541,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     # `Order.changeset/2` would, so a synced system learns the buyer changed.
     metadata =
       order.metadata
+      |> remember_link()
       |> Map.delete(@key)
       |> Map.put("guest_account_claimed_at", DateTime.to_iso8601(now))
       |> Map.put("revision", Billing.Order.revision(order) + 1)
@@ -548,6 +563,14 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
     :ok
   end
+
+  # The live link goes; its hashes stay under another key, so a later use of it
+  # (a double submit, or after a proof brought the order) can say where the
+  # order went.
+  defp remember_link(%{@key => %{} = claim} = metadata),
+    do: Map.put(metadata, @used_key, Map.take(claim, ~w(hash email_hash)))
+
+  defp remember_link(metadata), do: metadata
 
   # The audit trail carries no PII: uuids and a flag.
   defp log_claimed(order, user, created?) do

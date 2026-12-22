@@ -7,12 +7,35 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
 
   use PhoenixKitEcommerce.LiveCase, async: false
 
-  defmodule BrokenSignInModule do
-    @moduledoc "A module whose own ways into accounts cannot be read."
-    def module_key, do: "broken_sign_in"
-    def module_name, do: "Broken sign-in"
+  defmodule StubSignInModule do
+    @moduledoc """
+    A module that signs people in, for the reset. It holds nothing; how it
+    behaves is set per test. Core calls it in a task of its own, so the setting
+    lives in `:persistent_term`.
+    """
+    def module_key, do: "stub_sign_in"
+    def module_name, do: "Stub sign-in"
     def enabled?, do: false
-    def sign_in_credentials(_user_uuid, _action), do: raise("the module's store is gone")
+
+    def behave(behaviour), do: :persistent_term.put(__MODULE__, behaviour)
+    def forget, do: :persistent_term.erase(__MODULE__)
+
+    def sign_in_credentials(_user_uuid, action),
+      do: answer(:persistent_term.get(__MODULE__), action)
+
+    defp answer(:broken, _action), do: raise("the module's store is gone")
+
+    # Fine when asked ahead of the reset, gone by the time it is under way.
+    defp answer(:breaks_on_end, :end), do: behave(:broken) && raise("the store is gone")
+    defp answer(:breaks_on_end, :count), do: 0
+
+    # Another request of the same buyer adds the order while the reset runs.
+    defp answer({:other_request, attach}, :end) do
+      attach.()
+      0
+    end
+
+    defp answer({:other_request, _attach}, :count), do: 0
   end
 
   # The proof functions are missing from an older core, where the code that
@@ -70,10 +93,15 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     refute is_nil(user.confirmed_at)
     assert PhoenixKitBilling.get_order(order.uuid).user_uuid == user.uuid
 
-    # The link is spent.
+    # The link is spent. A second submit, sent before the first answered, has no
+    # session yet: it is told where the order is and signs nobody in.
     conn = post(build_conn(), GuestAccountClaim.path(order.uuid, token))
     assert redirected_to(conn) =~ "/users/log-in"
-    assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "no longer valid"
+
+    assert Phoenix.Flash.get(conn.assigns.flash, :info) ==
+             "This order is already in your account."
+
+    refute get_session(conn, :user_token)
   end
 
   test "the order goes to the account of its own email, not to whoever is signed in here",
@@ -241,13 +269,11 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       assert_activity_logged("shop.guest_account_reset", resource_uuid: ctx.user.uuid)
     end
 
-    # A module that cannot say it holds no way in costs the account its mark,
-    # so core resets and the claim is refused all the same.
+    # What core can see it asks first; this appears once the reset is under way.
     test "a reset that does not prove the account says so and offers no second one", ctx do
-      ModuleRegistry.register(__MODULE__.BrokenSignInModule)
-      on_exit(fn -> ModuleRegistry.unregister(__MODULE__.BrokenSignInModule) end)
+      stub_module(:breaks_on_end)
 
-      posted = post(ctx.conn, ctx.path, %{"reset_credentials" => "true", "confirm" => "true"})
+      posted = confirm_reset(ctx)
 
       assert redirected_to(posted) =~ "/users/log-in"
       assert Phoenix.Flash.get(posted.assigns.flash, :error) =~ "Your account was reset"
@@ -256,6 +282,46 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       assert linked_providers(ctx.user) == 0
       refute Auth.get_user(ctx.user.uuid).hashed_password == ctx.user.hashed_password
       assert_activity_logged("shop.guest_account_reset", resource_uuid: ctx.user.uuid)
+    end
+
+    test "a second submit that finds the order added says it is in the account", ctx do
+      stub_module({:other_request, fn -> other_request_adds(ctx.order, ctx.user) end})
+
+      posted = confirm_reset(ctx)
+
+      assert redirected_to(posted) =~ "/users/log-in"
+
+      assert Phoenix.Flash.get(posted.assigns.flash, :info) ==
+               "This order is already in your account."
+
+      assert is_nil(Phoenix.Flash.get(posted.assigns.flash, :error))
+    end
+
+    test "offers no reset, and runs none, while a module cannot be checked", ctx do
+      stub_module(:broken)
+
+      card = ctx.conn |> post(ctx.path) |> html_response(200)
+      assert card =~ ~s(id="order-account-reset-blocked")
+      assert card =~ "cannot be checked right now"
+      refute card =~ ~s(id="order-account-reset-all")
+
+      posted = confirm_reset(ctx)
+
+      assert html_response(posted, 200) =~ ~s(id="order-account-reset-blocked")
+      assert_untouched(ctx)
+    end
+
+    test "offers no reset on a core that cannot say what would be left", ctx do
+      Application.put_env(:phoenix_kit_ecommerce, :core_credential_reset, false)
+      on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :core_credential_reset) end)
+
+      card = ctx.conn |> post(ctx.path) |> html_response(200)
+      assert card =~ ~s(id="order-account-reset")
+      refute card =~ ~s(id="order-account-reset-all")
+      refute card =~ ~s(id="order-account-reset-blocked")
+
+      assert ctx |> confirm_reset() |> html_response(200) =~ ~s(id="order-account-reset")
+      assert_untouched(ctx)
     end
 
     test "resets nothing on an account that is proven already", ctx do
@@ -309,7 +375,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       assert_untouched(ctx)
     end
 
-    test "changes nothing while the account has a key the reset would keep", ctx do
+    test "offers no reset, and runs none, while the account has a key it would keep", ctx do
       Repo.insert!(%Key{
         user_uuid: ctx.user.uuid,
         name: "Integration",
@@ -318,11 +384,12 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
         personal: false
       })
 
-      posted = post(ctx.conn, ctx.path, %{"reset_credentials" => "true", "confirm" => "true"})
-      html = html_response(posted, 200)
+      card = ctx.conn |> post(ctx.path) |> html_response(200)
+      assert card =~ ~s(id="order-account-reset-blocked")
+      assert card =~ "an API key that a full reset does not end"
+      refute card =~ ~s(id="order-account-reset-all")
 
-      assert html =~ ~s(id="order-account-lasting-key")
-      refute html =~ ~s(id="order-account-reset-all")
+      assert ctx |> confirm_reset() |> html_response(200) =~ ~s(id="order-account-reset-blocked")
       assert_untouched(ctx)
     end
   end
@@ -337,6 +404,33 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     assert redirected_to(posted) =~ "/dashboard/orders"
     assert PhoenixKitBilling.get_order(order.uuid).user_uuid
     refute_activity_logged("shop.guest_account_reset")
+  end
+
+  defp confirm_reset(ctx),
+    do: post(ctx.conn, ctx.path, %{"reset_credentials" => "true", "confirm" => "true"})
+
+  defp stub_module(behaviour) do
+    __MODULE__.StubSignInModule.behave(behaviour)
+    ModuleRegistry.register(__MODULE__.StubSignInModule)
+
+    on_exit(fn ->
+      ModuleRegistry.unregister(__MODULE__.StubSignInModule)
+      __MODULE__.StubSignInModule.forget()
+    end)
+  end
+
+  # What a request that got there first leaves on the order.
+  defp other_request_adds(order, user) do
+    order = PhoenixKitBilling.get_order(order.uuid)
+    {claim, metadata} = Map.pop(order.metadata, "guest_account_claim")
+    used = Map.take(claim, ["hash", "email_hash"])
+
+    order
+    |> Ecto.Changeset.change(
+      user_uuid: user.uuid,
+      metadata: Map.put(metadata, "guest_account_claim_used", used)
+    )
+    |> Repo.update!()
   end
 
   defp assert_untouched(ctx) do

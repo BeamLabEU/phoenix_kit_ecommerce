@@ -48,7 +48,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountHTML do
 
   attr :order_number, :string, required: true
   attr :action, :string, required: true
-  attr :lasting_key?, :boolean, required: true
+  attr :reset_offer, :any, required: true, doc: "`GuestAccountClaim.reset_offer/1`"
   attr :attach_on?, :boolean, required: true
   attr :signed_in?, :boolean, required: true
   attr :reset_path, :string, required: true
@@ -90,13 +90,15 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountHTML do
           >
             {gettext("Reset the password by email")}
           </a>
-          <p :if={@lasting_key?} id="order-account-lasting-key" class="alert alert-warning text-sm">
-            {gettext(
-              "This account has an API key that a full reset does not end, so nothing was changed. Ask the shop for help."
-            )}
+          <p
+            :if={match?({:blocked, _}, @reset_offer)}
+            id="order-account-reset-blocked"
+            class="alert alert-warning text-sm"
+          >
+            {blocked_message(@reset_offer)}
           </p>
           <.form
-            :if={!@lasting_key?}
+            :if={@reset_offer == :offer}
             for={%{}}
             id="order-account-reset-all"
             action={@action}
@@ -124,5 +126,23 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountHTML do
       </div>
     </div>
     """
+  end
+
+  # Why a full reset is not offered.
+  defp blocked_message({:blocked, blockers}) do
+    cond do
+      :settings_api_key in blockers ->
+        gettext(
+          "This account has an API key that a full reset does not end, so a reset here would not add the order. Ask the shop for help."
+        )
+
+      :module_sign_in_unknown in blockers ->
+        gettext(
+          "Part of this account's sign-in cannot be checked right now, so a reset here might not add the order. Try again later or ask the shop for help."
+        )
+
+      true ->
+        gettext("This account cannot be reset from here. Ask the shop for help.")
+    end
   end
 end
