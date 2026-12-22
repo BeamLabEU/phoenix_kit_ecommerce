@@ -2007,7 +2007,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
               </label>
               <p :if={@email_proof?} class="text-sm text-base-content/60 mt-1">
                 {gettext(
-                  "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account confirmed earlier, by the confirmation link or by hand, needs a password reset."
+                  "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
                 )}
               </p>
               <p :if={!@email_proof?} class="text-sm text-base-content/60 mt-1">

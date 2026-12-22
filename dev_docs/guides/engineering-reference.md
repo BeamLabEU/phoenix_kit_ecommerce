@@ -704,7 +704,9 @@ the address.
   proof only.
 - **Why a job.** The subscriber only queues `Workers.GuestOrderAttachWorker`
   (`default` queue, starting 5 s later, unique per account while it waits), so
-  the scan is never on the sign-in and a failure is retried.
+  the scan is never on the sign-in and a failure is retried. Core may announce
+  a proof before its transaction commits: the job carries the proof's time and
+  snoozes until the account shows it, for a minute at most.
 - **Writes.** `GuestAccountClaim.attach_earlier_order/2`, one transaction per
   order with the claim's locks and writes (revision, invoices, transactions),
   logged as `shop.guest_order_attached` with no actor, the account's uuid and

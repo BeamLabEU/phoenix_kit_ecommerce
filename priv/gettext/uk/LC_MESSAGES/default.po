@@ -9441,7 +9441,7 @@ msgstr[0] "Посилання діє %{count} хвилину. Доки ви ни
 msgstr[1] "Посилання діє %{count} хвилини. Доки ви ним не скористаєтеся, замовлення залишається без облікового запису. Не бачите листа? Перевірте папку «Спам»."
 msgstr[2] "Посилання діє %{count} хвилин. Доки ви ним не скористаєтеся, замовлення залишається без облікового запису. Не бачите листа? Перевірте папку «Спам»."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:127
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:142
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Це посилання більше не дійсне. Ваше замовлення оформлено."
@@ -9531,12 +9531,22 @@ msgstr "Це замовлення вже у вашому обліковому з
 msgid "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
 msgstr "Потрібна новіша версія PhoenixKit, яка записує, як було підтверджено email-адресу. До того попередні замовлення не додаються."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:106
-#, elixir-autogen, elixir-format
-msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again."
-msgstr "Ваше замовлення оформлено. Задля безпеки облікового запису його ще не додано: скиньте пароль облікового запису, а потім знову відкрийте посилання з листа."
-
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2009
 #, elixir-autogen, elixir-format
-msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account confirmed earlier, by the confirmation link or by hand, needs a password reset."
-msgstr "Гостьові замовлення, оформлені на email-адресу, додаються до облікового запису з цією адресою, коли власник підтверджує, що адреса належить йому, і ніхто інший не може увійти в цей обліковий запис. Замовлення, оформлені після цього, чекають на наступне таке підтвердження. Обліковому запису, підтвердженому раніше за посиланням із листа або вручну, потрібно скинути пароль."
+msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Гостьові замовлення, оформлені на email-адресу, додаються до облікового запису з цією адресою, коли власник підтверджує, що адреса належить йому, і ніхто інший не може увійти в цей обліковий запис. Замовлення, оформлені після цього, чекають на наступне таке підтвердження. Обліковому запису, у якого такого підтвердження ще немає, потрібно скинути пароль, і скидання недостатньо, поки в обліковому записі є ключ доступу, прив'язаний вхід через соцмережу або API-ключ."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:106
+#, elixir-autogen, elixir-format
+msgid "Sign out first: the reset page is for signed-out visitors."
+msgstr "Спочатку вийдіть з облікового запису: сторінка скидання доступна лише без входу."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:117
+#, elixir-autogen, elixir-format
+msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password and it is added by itself. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Ваше замовлення оформлено. Задля безпеки облікового запису його ще не додано: скиньте пароль облікового запису, і замовлення додасться само. Скидання недостатньо, поки в обліковому записі є ключ доступу, прив'язаний вхід через соцмережу або API-ключ."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:123
+#, elixir-autogen, elixir-format
+msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again while it still works. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Ваше замовлення оформлено. Задля безпеки облікового запису його ще не додано: скиньте пароль облікового запису, а потім знову відкрийте посилання з листа, поки воно ще діє. Скидання недостатньо, поки в обліковому записі є ключ доступу, прив'язаний вхід через соцмережу або API-ключ."

@@ -71,6 +71,15 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
       assert owner(order) == user.uuid
     end
 
+    test "the job carries the proof's time", ctx do
+      user = proven_user!(unique_email())
+      :sys.get_state(ctx.subscriber)
+
+      assert [job] = queued(user)
+      assert {:ok, at, 0} = DateTime.from_iso8601(job.args["proven_at"])
+      assert at == proof_at(user)
+    end
+
     test "several proofs for one account queue one job", ctx do
       user = proven_user!(unique_email())
       prove!(user)
@@ -163,6 +172,43 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
       assert :ok = perform(user)
       assert owner(order) == nil
       assert :skipped = GuestAccountClaim.attach_earlier_order(order.uuid, user.uuid)
+    end
+  end
+
+  # Core may announce a proof made inside a transaction before it commits.
+  describe "a proof that is announced before it can be read" do
+    setup do
+      email = unique_email()
+      order = guest_order!(email)
+      user = proven_user!(email)
+      %{order: order, user: user}
+    end
+
+    test "the job waits for it", ctx do
+      age_proof!(ctx.user, 7_200)
+
+      assert {:snooze, seconds} = perform(ctx.user, DateTime.utc_now(:second))
+      assert is_integer(seconds) and seconds > 0
+      assert owner(ctx.order) == nil
+
+      prove!(ctx.user)
+
+      assert :ok = perform(ctx.user, proof_at(ctx.user))
+      assert owner(ctx.order) == ctx.user.uuid
+    end
+
+    test "but not for ever: it then goes by the proof it can read", ctx do
+      age_proof!(ctx.user, 1_800)
+
+      assert :ok = perform(ctx.user, DateTime.add(DateTime.utc_now(:second), -120))
+      assert owner(ctx.order) == ctx.user.uuid
+    end
+
+    test "a proof dropped since is not waited for after a while either", ctx do
+      {:ok, user} = Auth.update_user_profile(ctx.user, %{"email" => unique_email()})
+
+      assert :ok = perform(user, DateTime.add(DateTime.utc_now(:second), -120))
+      assert owner(ctx.order) == nil
     end
   end
 
@@ -453,6 +499,24 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
       assert Enum.all?(orders, &(owner(&1) == user.uuid))
     end
 
+    # Later orders do not qualify, so they must not take up the batch.
+    test "orders placed after the proof do not count against the batch" do
+      email = unique_email()
+      user = proven_user!(email)
+      age_proof!(user, 1_800)
+      earlier = guest_order!(email)
+      set_order!(earlier, inserted_at: DateTime.add(DateTime.utc_now(:second), -3_600))
+      later = for _ <- 1..3, do: guest_order!(email)
+
+      for order <- later, do: set_order!(order, inserted_at: DateTime.utc_now(:second))
+
+      log = capture_log(fn -> assert {:ok, 1} = GuestOrderAttach.run(user.uuid, limit: 2) end)
+
+      refute log =~ "more than 2"
+      assert owner(earlier) == user.uuid
+      for order <- later, do: assert(owner(order) == nil)
+    end
+
     test "the job comes back while more are waiting" do
       previous = Application.fetch_env(:phoenix_kit_ecommerce, :guest_order_attach_batch)
       Application.put_env(:phoenix_kit_ecommerce, :guest_order_attach_batch, 2)
@@ -553,6 +617,13 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
   end
 
   defp perform(user), do: perform_job(GuestOrderAttachWorker, %{"user_uuid" => user.uuid})
+
+  defp perform(user, proven_at) do
+    perform_job(GuestOrderAttachWorker, %{
+      "user_uuid" => user.uuid,
+      "proven_at" => DateTime.to_iso8601(proven_at)
+    })
+  end
 
   defp queued(user),
     do: all_enqueued(worker: GuestOrderAttachWorker, args: %{"user_uuid" => user.uuid})

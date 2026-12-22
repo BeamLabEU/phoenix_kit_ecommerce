@@ -39,6 +39,14 @@ defmodule PhoenixKitEcommerce.CoreEmailProof do
     if proven?(user), do: core(:email_proof, [user]).at
   end
 
+  @doc "When the proof core holds for `user` was made, whatever it is worth, or `nil`."
+  @spec recorded_at(term()) :: DateTime.t() | nil
+  def recorded_at(%User{} = user) do
+    if available?(), do: with(%{at: at} <- core(:email_proof, [user]), do: at)
+  end
+
+  def recorded_at(_user), do: nil
+
   @doc """
   Whether nobody but the holder of the address has a way into the account, by
   any method of proof, the confirmation link included.

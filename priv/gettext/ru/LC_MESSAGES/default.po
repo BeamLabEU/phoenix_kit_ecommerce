@@ -9439,7 +9439,7 @@ msgstr[0] "Ссылка действует %{count} минуту. Пока вы 
 msgstr[1] "Ссылка действует %{count} минуты. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
 msgstr[2] "Ссылка действует %{count} минут. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:127
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:142
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Эта ссылка больше не действует. Ваш заказ оформлен."
@@ -9529,12 +9529,22 @@ msgstr "Этот заказ уже в вашем аккаунте."
 msgid "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
 msgstr "Нужна более новая версия PhoenixKit, которая записывает, как был подтверждён email-адрес. До тех пор прежние заказы не добавляются."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:106
-#, elixir-autogen, elixir-format
-msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again."
-msgstr "Ваш заказ оформлен. Ради безопасности аккаунта он пока не добавлен: сбросьте пароль аккаунта, а затем снова откройте ссылку из письма."
-
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2009
 #, elixir-autogen, elixir-format
-msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account confirmed earlier, by the confirmation link or by hand, needs a password reset."
-msgstr "Гостевые заказы, оформленные на email, добавляются в аккаунт с этим адресом, когда владелец подтверждает, что адрес принадлежит ему, и никто другой не может войти в этот аккаунт. Заказы, оформленные после этого, ждут следующего такого подтверждения. Аккаунту, подтверждённому раньше по ссылке из письма или вручную, нужен сброс пароля."
+msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Гостевые заказы, оформленные на email, добавляются в аккаунт с этим адресом, когда владелец подтверждает, что адрес принадлежит ему, и никто другой не может войти в этот аккаунт. Заказы, оформленные после этого, ждут следующего такого подтверждения. Аккаунту, у которого такого подтверждения ещё нет, нужен сброс пароля, и сброса недостаточно, пока в аккаунте есть ключ доступа, привязанный вход через соцсеть или API-ключ."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:106
+#, elixir-autogen, elixir-format
+msgid "Sign out first: the reset page is for signed-out visitors."
+msgstr "Сначала выйдите из аккаунта: страница сброса доступна только без входа."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:117
+#, elixir-autogen, elixir-format
+msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password and it is added by itself. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Ваш заказ оформлен. Ради безопасности аккаунта он пока не добавлен: сбросьте пароль аккаунта, и заказ добавится сам. Сброса недостаточно, пока в аккаунте есть ключ доступа, привязанный вход через соцсеть или API-ключ."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:123
+#, elixir-autogen, elixir-format
+msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again while it still works. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Ваш заказ оформлен. Ради безопасности аккаунта он пока не добавлен: сбросьте пароль аккаунта, а затем снова откройте ссылку из письма, пока она ещё действует. Сброса недостаточно, пока в аккаунте есть ключ доступа, привязанный вход через соцсеть или API-ключ."

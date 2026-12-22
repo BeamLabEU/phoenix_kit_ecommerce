@@ -7,8 +7,9 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach.Subscriber do
 
   It listens for `{:email_proven, user, …}` on the users topic of
   `PhoenixKit.Admin.Events`, which a core that records proofs sends on every
-  new one. Only the uuid is taken from the event: the job reads the account
-  again. An older core never sends it.
+  new one. Only the uuid and the proof's time are taken from the event: the job
+  reads the account again, and waits until that proof can be read. An older
+  core never sends it.
 
   It runs beside the sign-in, never inside it, so nothing here can slow or
   fail one. A broadcast is not stored: one missed while this process restarts
@@ -43,16 +44,16 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach.Subscriber do
     {:noreply, state}
   end
 
-  def handle_info({:email_proven, %{uuid: uuid}, _proof}, state) when is_binary(uuid) do
-    queue(uuid)
+  def handle_info({:email_proven, %{uuid: uuid}, %{} = proof}, state) when is_binary(uuid) do
+    queue(uuid, Map.get(proof, :at))
     {:noreply, state}
   end
 
   def handle_info(_message, state), do: {:noreply, state}
 
-  defp queue(user_uuid) do
+  defp queue(user_uuid, proven_at) do
     if Shop.enabled?() and Shop.attach_guest_orders?() do
-      case GuestOrderAttachWorker.enqueue(user_uuid) do
+      case GuestOrderAttachWorker.enqueue(user_uuid, proven_at) do
         {:ok, _job} -> :ok
         {:error, _reason} -> log_not_queued(user_uuid, "refused")
       end

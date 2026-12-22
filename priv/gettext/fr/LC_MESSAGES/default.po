@@ -9372,7 +9372,7 @@ msgid_plural "The link works for %{count} minutes. Until you use it, the order h
 msgstr[0] "Le lien est valable %{count} minute. Tant que vous ne l'utilisez pas, la commande n'a pas de compte. Vous ne voyez pas l'e-mail ? Vérifiez votre dossier spam."
 msgstr[1] "Le lien est valable %{count} minutes. Tant que vous ne l'utilisez pas, la commande n'a pas de compte. Vous ne voyez pas l'e-mail ? Vérifiez votre dossier spam."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:127
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:142
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Ce lien n'est plus valide. Votre commande est passée."
@@ -9461,12 +9461,22 @@ msgstr "Cette commande est déjà dans votre compte."
 msgid "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
 msgstr "Nécessite une version plus récente de PhoenixKit qui enregistre comment une adresse e-mail a été prouvée. D'ici là, aucune commande antérieure n'est ajoutée."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:106
-#, elixir-autogen, elixir-format
-msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again."
-msgstr "Votre commande est passée. Pour la sécurité de votre compte, elle n'y a pas encore été ajoutée : réinitialisez le mot de passe du compte, puis ouvrez de nouveau le lien reçu par e-mail."
-
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2009
 #, elixir-autogen, elixir-format
-msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account confirmed earlier, by the confirmation link or by hand, needs a password reset."
-msgstr "Les commandes d'invité passées avec une adresse e-mail sont ajoutées au compte de cette adresse dès que son titulaire prouve qu'elle est à lui et que personne d'autre ne peut se connecter au compte. Les commandes passées après cette preuve attendent la suivante. Un compte confirmé auparavant, par le lien de confirmation ou à la main, a besoin d'une réinitialisation du mot de passe."
+msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Les commandes d'invité passées avec une adresse e-mail sont ajoutées au compte de cette adresse dès que son titulaire prouve qu'elle est à lui et que personne d'autre ne peut se connecter au compte. Les commandes passées après cette preuve attendent la suivante. Un compte qui n'a pas encore cette preuve a besoin d'une réinitialisation du mot de passe, et elle ne suffit pas tant que le compte a une clé d'accès, une connexion sociale liée ou une clé API."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:106
+#, elixir-autogen, elixir-format
+msgid "Sign out first: the reset page is for signed-out visitors."
+msgstr "Déconnectez-vous d'abord : la page de réinitialisation est réservée aux visiteurs non connectés."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:117
+#, elixir-autogen, elixir-format
+msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password and it is added by itself. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Votre commande est passée. Pour la sécurité de votre compte, elle n'y a pas encore été ajoutée : réinitialisez le mot de passe du compte et elle sera ajoutée automatiquement. La réinitialisation ne suffit pas tant que le compte a une clé d'accès, une connexion sociale liée ou une clé API."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:123
+#, elixir-autogen, elixir-format
+msgid "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again while it still works. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Votre commande est passée. Pour la sécurité de votre compte, elle n'y a pas encore été ajoutée : réinitialisez le mot de passe du compte, puis ouvrez de nouveau le lien reçu par e-mail tant qu'il est valable. La réinitialisation ne suffit pas tant que le compte a une clé d'accès, une connexion sociale liée ou une clé API."

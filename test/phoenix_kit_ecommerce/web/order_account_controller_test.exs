@@ -172,7 +172,10 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     posted = post(conn, path)
 
     assert redirected_to(posted) =~ "/users/reset-password"
-    assert Phoenix.Flash.get(posted.assigns.flash, :info) =~ "reset the account's password"
+    told = Phoenix.Flash.get(posted.assigns.flash, :info)
+    assert told =~ "reset the account's password and it is added by itself"
+    assert told =~ "passkey, a linked social sign-in or an API key"
+    refute told =~ "Sign out first"
     refute get_session(posted, :user_token)
     assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
     # The link is still good.
@@ -185,6 +188,13 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       |> post(path)
 
     assert redirected_to(signed_in) =~ "/dashboard/orders"
+    assert Phoenix.Flash.get(signed_in.assigns.flash, :info) =~ "Sign out first"
+
+    # With attaching off, only the link brings the order.
+    Settings.update_setting_with_module("shop_attach_guest_orders", "false", "shop")
+
+    told = Phoenix.Flash.get(post(build_conn(), path).assigns.flash, :info)
+    assert told =~ "then open the link from the email again while it still works"
   end
 
   # A proof and an order are compared to the second.

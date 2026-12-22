@@ -97,17 +97,32 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
   defp reset_first(conn, order_uuid, token) do
     with {:ok, order} <- GuestAccountClaim.peek(order_uuid, token), do: put_locale(order)
 
-    target =
-      if get_session(conn, :user_token), do: "/dashboard/orders", else: "/users/reset-password"
+    signed_in? = not is_nil(get_session(conn, :user_token))
+    target = if signed_in?, do: "/dashboard/orders", else: "/users/reset-password"
+    told = reset_first_message(PhoenixKitEcommerce.attach_guest_orders?())
+
+    told =
+      if signed_in?,
+        do: told <> " " <> gettext("Sign out first: the reset page is for signed-out visitors."),
+        else: told
 
     conn
-    |> put_flash(
-      :info,
-      gettext(
-        "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again."
-      )
-    )
+    |> put_flash(:info, told)
     |> redirect(to: Routes.path(target))
+  end
+
+  # With attaching on, the reset is a proof and the order follows by itself;
+  # otherwise only the link brings it.
+  defp reset_first_message(true) do
+    gettext(
+      "Your order is placed. To keep your account safe it was not added yet: reset the account's password and it is added by itself. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+    )
+  end
+
+  defp reset_first_message(false) do
+    gettext(
+      "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again while it still works. A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+    )
   end
 
   defp signed_in_as?(conn, user_uuid) do
