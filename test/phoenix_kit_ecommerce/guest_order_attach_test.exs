@@ -11,6 +11,8 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
 
   import ExUnit.CaptureLog
 
+  import PhoenixKitEcommerce.OrderFixtures, only: [locks_taken: 1]
+
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.User
@@ -425,6 +427,74 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
       assert {:ok, %{uuid: uuid}} = GuestAccountClaim.attached_order(order.uuid, token)
       assert uuid == order.uuid
       assert :error = GuestAccountClaim.attached_order(order.uuid, "another-token")
+    end
+  end
+
+  describe "billing writes the order" do
+    test "billing busy: the job fails, to be tried again, and the order stays" do
+      email = unique_email()
+      order = guest_order!(email)
+      user = proven_user!(email)
+
+      Application.put_env(:phoenix_kit_ecommerce, :billing_assign_user, fn _, _, _ ->
+        {:error, :invoices_busy}
+      end)
+
+      on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :billing_assign_user) end)
+
+      assert {:error, :attach_failed} = perform(user)
+      assert is_nil(owner(order))
+      assert count_added_notifications() == 0
+
+      Application.delete_env(:phoenix_kit_ecommerce, :billing_assign_user)
+
+      assert :ok = perform(user)
+      assert owner(order) == user.uuid
+      assert count_added_notifications() == 1
+    end
+
+    test "billing will not give orders to that account: the order is left" do
+      email = unique_email()
+      order = guest_order!(email)
+      user = proven_user!(email)
+
+      Application.put_env(:phoenix_kit_ecommerce, :billing_assign_user, fn _, _, _ ->
+        {:error, :user_not_assignable}
+      end)
+
+      on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :billing_assign_user) end)
+
+      assert :skipped = GuestAccountClaim.attach_earlier_order(order.uuid, user.uuid)
+      assert :ok = perform(user)
+      assert is_nil(owner(order))
+      assert count_added_notifications() == 0
+    end
+
+    test "the job locks the order's invoices before the order" do
+      email = unique_email()
+      order = guest_order!(email)
+      user = proven_user!(email)
+
+      locks = locks_taken(fn -> assert :ok = perform(user) end)
+
+      assert owner(order) == user.uuid
+      assert [:invoices, :order | _] = locks
+    end
+
+    @tag :needs_billing_assign
+    test "through billing's function, which logs it with no actor" do
+      email = unique_email()
+      order = guest_order!(email)
+      user = proven_user!(email)
+      revision = revision(order)
+
+      assert :ok = perform(user)
+
+      assert owner(order) == user.uuid
+      assert revision(order) == revision + 1
+      row = assert_activity_logged("billing.order_user_assigned", resource_uuid: order.uuid)
+      assert is_nil(row.actor_uuid)
+      assert_activity_logged("shop.guest_order_attached", resource_uuid: order.uuid)
     end
   end
 

@@ -10,6 +10,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountHTML do
 
   attr :order_number, :string, required: true
   attr :action, :string, required: true
+  attr :busy?, :boolean, default: false, doc: "the last press could not write the order"
   attr :flash, :map, default: %{}
 
   @doc "The card: what the button does, and the button."
@@ -23,6 +24,11 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountHTML do
             {gettext("Your order %{number} was placed without an account.", number: @order_number)}
             {gettext(
               "Continue to create your account, add this order to it and sign in. Using this link shows that the address is yours."
+            )}
+          </p>
+          <p :if={@busy?} id="order-account-busy" class="alert alert-warning text-sm">
+            {gettext(
+              "The order is being updated right now, so it was not added yet. Press the button again in a moment."
             )}
           </p>
           <.form

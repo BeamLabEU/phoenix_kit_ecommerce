@@ -53,10 +53,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   for one new address redeemed together would otherwise race on the insert),
   the order's `user_uuid`, its revision (`user_uuid` is a revision field, so a
   synced system is told the buyer changed), the `user_uuid` of the invoices'
-  transactions recorded before it, and the invoices' own. Billing has no
-  function that moves a confirmed or paid order to a user (`update_order/2`
-  refuses anything past draft or pending), so these are locked `update_all`s.
-  `shop.guest_account_claimed` goes to the activity log after the commit.
+  transactions recorded before it, and the invoices' own. Billing's
+  `assign_order_user/3` writes them where billing has it; an older billing has
+  no way to move a confirmed or paid order to a user, and there the shop does it
+  with locked `update_all`s. `shop.guest_account_claimed` goes to the activity
+  log after the commit.
 
   ## Without the link
 
@@ -173,6 +174,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     :exit, _ -> false
   end
 
+  # Retries, and the wait between them, when billing finds the order's invoices
+  # in use (`:invoices_busy`).
+  @busy_retries 2
+  @busy_wait_ms 100
+
   @doc """
   Uses the link: decides the account (see the moduledoc), attaches the order
   to it and consumes the token, in one transaction.
@@ -188,26 +194,38 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     stays live, so it works after a password reset.
   - `{:error, :invalid}`: unknown, used or expired link, or passwordless
     sign-in is off.
+  - `{:error, :busy}`: billing could not write the order just now. Nothing was
+    written and the link stays live, so try again.
+
+  Should billing refuse the order for any other reason, the answer is
+  `:unavailable` with the link kept.
   """
   @spec redeem(String.t(), String.t()) ::
-          {:ok, struct(), struct()} | {:error, :invalid | :unavailable | :reset_required}
+          {:ok, struct(), struct()}
+          | {:error, :invalid | :unavailable | :reset_required | :busy}
   def redeem(order_uuid, token) do
     with true <- PhoenixKitWeb.Users.Auth.magic_link_login_enabled?(),
          {:ok, uuid} <- cast_uuid(order_uuid),
          true <- is_binary(token) do
-      {:ok, result} = repo().transaction(fn -> redeem_locked(uuid, token) end)
-
-      case result do
-        {:ok, user, order, created?} ->
-          log_claimed(order, user, created?)
-          {:ok, user, order}
-
-        {:error, _reason} = error ->
-          error
-      end
+      redeemed(transaction_retrying(fn -> redeem_locked(uuid, token) end), uuid)
     else
       _ -> {:error, :invalid}
     end
+  end
+
+  # The transaction's outcome as `redeem/2` answers it; an error outside `:ok`
+  # is one it was rolled back with.
+  defp redeemed({:ok, {:ok, user, order, created?}}, _uuid) do
+    log_claimed(order, user, created?)
+    {:ok, user, order}
+  end
+
+  defp redeemed({:ok, {:error, _reason} = error}, _uuid), do: error
+  defp redeemed({:error, :invoices_busy}, _uuid), do: {:error, :busy}
+
+  defp redeemed({:error, reason}, uuid) do
+    Logger.warning("[Shop] order #{uuid}: billing refused it (#{refusal(reason)})")
+    {:error, :unavailable}
   end
 
   @doc """
@@ -224,7 +242,13 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   """
   @spec reset_and_redeem(String.t(), String.t()) ::
           {:ok, struct(), struct()}
-          | {:error, :invalid | :unavailable | :reset_required | :blocked | :reset_not_enough}
+          | {:error,
+             :invalid
+             | :unavailable
+             | :reset_required
+             | :blocked
+             | :reset_not_enough
+             | :busy}
   def reset_and_redeem(order_uuid, token) do
     with true <- PhoenixKitWeb.Users.Auth.magic_link_login_enabled?(),
          {:ok, order} <- peek(order_uuid, token) do
@@ -245,6 +269,8 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   defp redeem_after_reset(order_uuid, token) do
     case redeem(order_uuid, token) do
       {:ok, _user, _order} = claimed -> claimed
+      # The account is proven and the link kept: the card asks to try again.
+      {:error, :busy} = busy -> busy
       {:error, _reason} -> {:error, :reset_not_enough}
     end
   end
@@ -353,17 +379,36 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   before, not trashed, without an owner, and carry the account's email. So an
   order that lost a deleted account's owner stays without one: a signed-in
   buyer's has no such mark, and `"confirm"` marks the orders an earlier
-  release put on a stub account. `:ok`, or `:skipped`, which writes nothing.
+  release put on a stub account. `:ok`, or `:skipped`, which writes nothing;
+  `{:error, reason}` when billing would not write the order (`:invoices_busy`
+  after the retries), with nothing written either.
   """
-  @spec attach_earlier_order(String.t(), String.t()) :: :ok | :skipped
+  @spec attach_earlier_order(String.t(), String.t()) :: :ok | :skipped | {:error, term()}
   def attach_earlier_order(order_uuid, user_uuid) do
-    {:ok, result} = repo().transaction(fn -> attach_earlier_locked(order_uuid, user_uuid) end)
-
-    case result do
-      {:ok, order, user} -> log_attached(order, user)
-      :skipped -> :skipped
+    case transaction_retrying(fn -> attach_earlier_locked(order_uuid, user_uuid) end) do
+      {:ok, {:ok, order, user}} -> log_attached(order, user)
+      {:ok, :skipped} -> :skipped
+      {:error, _reason} = error -> error
     end
   end
+
+  # Billing gives up when an invoice made for the order meanwhile is in use:
+  # its holder may be waiting for the order we lock. Rolling back lets them
+  # through, and the whole transaction runs again.
+  defp transaction_retrying(fun, retries \\ @busy_retries) do
+    case repo().transaction(fun) do
+      {:error, :invoices_busy} when retries > 0 ->
+        Process.sleep(@busy_wait_ms)
+        transaction_retrying(fun, retries - 1)
+
+      result ->
+        result
+    end
+  end
+
+  # A changeset quotes the values it was given: only its field names are logged.
+  defp refusal(%Ecto.Changeset{errors: errors}), do: inspect(Keyword.keys(errors))
+  defp refusal(reason), do: inspect(reason)
 
   # Same lock order as a redemption: the address, the invoices, the order.
   defp attach_earlier_locked(uuid, user_uuid) do
@@ -379,13 +424,19 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       # waits for the next one.
       if earlier_guest_order?(order) and proven_account?(user, after: order.inserted_at) and
            holds_address?(user, order) do
-        attach(order, user)
-        {:ok, order, user}
+        give_earlier(order, user)
       else
         :skipped
       end
     else
       _ -> :skipped
+    end
+  end
+
+  defp give_earlier(order, user) do
+    case attach(order, user, nil) do
+      :ok -> {:ok, order, user}
+      :refused -> :skipped
     end
   end
 
@@ -429,17 +480,28 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   defp decide(order) do
     case account_for(order) do
       {:ok, user, created?} ->
-        attach(order, user)
-        {:ok, user, %{order | user_uuid: user.uuid}, created?}
+        give(order, user, created?)
 
       :refused ->
-        spend(order)
-        {:error, :unavailable}
+        refuse(order)
 
       # The link is kept: it works once the password has been reset.
       :reset_required ->
         {:error, :reset_required}
     end
+  end
+
+  defp give(order, user, created?) do
+    case attach(order, user, user.uuid) do
+      :ok -> {:ok, user, %{order | user_uuid: user.uuid}, created?}
+      :refused -> refuse(order)
+    end
+  end
+
+  # The address's account is not one to give the order to: the link is spent.
+  defp refuse(order) do
+    spend(order)
+    {:error, :unavailable}
   end
 
   # Two orders for one new address, used together, would both find no account
@@ -535,16 +597,72 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     end
   end
 
-  defp attach(order, user) do
+  # Gives the order its user, inside the caller's transaction, which holds the
+  # invoices and then the order (that order, never the other way round: billing
+  # would deadlock with a payment). Billing does it where it has a function for
+  # that (it logs and broadcasts); for an older billing the shop writes the rows.
+  # `actor_uuid` is the buyer for a link, nil for a job. `:refused` when billing
+  # will not give orders to this account; any other refusal rolls back.
+  defp attach(order, user, actor_uuid) do
+    marks = claim_marks(order.metadata)
+
+    case billing_assign() do
+      nil ->
+        write_owner(order, user, marks)
+
+      assign ->
+        case assign.(order.uuid, user.uuid, actor_uuid: actor_uuid, metadata: marks) do
+          {:ok, _order} -> :ok
+          {:error, :user_not_assignable} -> :refused
+          {:error, reason} -> repo().rollback(reason)
+        end
+    end
+  end
+
+  # `config :phoenix_kit_ecommerce, :billing_assign_user` is for the tests:
+  # `false` reads as a billing without the function, a function stands in for it.
+  defp billing_assign do
+    case Application.get_env(:phoenix_kit_ecommerce, :billing_assign_user, true) do
+      stand_in when is_function(stand_in, 3) ->
+        stand_in
+
+      false ->
+        nil
+
+      true ->
+        if Code.ensure_loaded?(Billing) and function_exported?(Billing, :assign_order_user, 3),
+          do: &billing(:assign_order_user, [&1, &2, &3])
+    end
+  end
+
+  # Through `apply/3`: the function is missing from the oldest billing this
+  # package takes.
+  defp billing(function, arguments), do: apply(Billing, function, arguments)
+
+  # What the order keeps of its claim: when it got an owner and, in place of the
+  # live link, the link's hashes, so a later use of it (a double submit, or after
+  # a proof brought the order) can say where the order went. `nil` removes a key.
+  defp claim_marks(metadata) do
+    claimed_at = DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+    marks = %{"guest_account_claimed_at" => claimed_at, @key => nil}
+
+    case metadata do
+      %{@key => %{} = claim} -> Map.put(marks, @used_key, Map.take(claim, ~w(hash email_hash)))
+      _ -> marks
+    end
+  end
+
+  defp write_owner(order, user, marks) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     # `user_uuid` is one of billing's revision fields: bump the revision, as
     # `Order.changeset/2` would, so a synced system learns the buyer changed.
     metadata =
-      order.metadata
-      |> remember_link()
-      |> Map.delete(@key)
-      |> Map.put("guest_account_claimed_at", DateTime.to_iso8601(now))
+      marks
+      |> Enum.reduce(order.metadata, fn
+        {key, nil}, acc -> Map.delete(acc, key)
+        {key, value}, acc -> Map.put(acc, key, value)
+      end)
       |> Map.put("revision", Billing.Order.revision(order) + 1)
 
     from(o in Billing.Order, where: o.uuid == ^order.uuid)
@@ -564,14 +682,6 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
     :ok
   end
-
-  # The live link goes; its hashes stay under another key, so a later use of it
-  # (a double submit, or after a proof brought the order) can say where the
-  # order went.
-  defp remember_link(%{@key => %{} = claim} = metadata),
-    do: Map.put(metadata, @used_key, Map.take(claim, ~w(hash email_hash)))
-
-  defp remember_link(metadata), do: metadata
 
   # The audit trail carries no PII: uuids and a flag.
   defp log_claimed(order, user, created?) do

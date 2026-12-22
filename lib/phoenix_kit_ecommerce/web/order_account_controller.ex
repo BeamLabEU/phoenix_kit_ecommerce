@@ -86,10 +86,31 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
       {:error, :blocked} ->
         reset_first(conn, order_uuid, token)
 
+      {:error, :busy} ->
+        try_again(conn, order_uuid, token, reset?)
+
       {:error, :reset_not_enough} ->
         reset_not_enough(conn, order_uuid, token)
 
       {:error, _reason} ->
+        dead_link(conn, order_uuid, token, reset?)
+    end
+  end
+
+  # Billing was busy with the order: nothing was written and the link is good.
+  defp try_again(conn, order_uuid, token, reset?) do
+    case GuestAccountClaim.peek(order_uuid, token) do
+      {:ok, order} ->
+        put_locale(order)
+
+        render(conn, :card,
+          order_number: order.order_number,
+          action: GuestAccountClaim.path(order_uuid, token),
+          busy?: true,
+          page_title: gettext("Create your account")
+        )
+
+      {:error, :invalid} ->
         dead_link(conn, order_uuid, token, reset?)
     end
   end

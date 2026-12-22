@@ -77,4 +77,43 @@ defmodule PhoenixKitEcommerce.OrderFixtures do
 
     Billing.get_order(order.uuid)
   end
+
+  @doc """
+  The row locks `fun` takes on invoices and orders in this process, in order:
+  `:invoices` or `:order` for each statement that locks (`FOR ...`) or writes.
+  """
+  def locks_taken(fun) do
+    id = {__MODULE__, make_ref()}
+    test = self()
+
+    :telemetry.attach(
+      id,
+      [:phoenix_kit_ecommerce, :test, :repo, :query],
+      fn _event, _measurements, meta, _config -> note_lock(test, id, meta) end,
+      nil
+    )
+
+    try do
+      fun.()
+    after
+      :telemetry.detach(id)
+    end
+
+    drain_locks(id, [])
+  end
+
+  defp note_lock(test, id, %{source: source, query: query}) do
+    table = %{"phoenix_kit_invoices" => :invoices, "phoenix_kit_orders" => :order}[source]
+
+    if table && self() == test && query =~ ~r/\AUPDATE| FOR (NO KEY )?(UPDATE|SHARE)/,
+      do: send(test, {id, table})
+  end
+
+  defp drain_locks(id, locks) do
+    receive do
+      {^id, table} -> drain_locks(id, [table | locks])
+    after
+      0 -> Enum.reverse(locks)
+    end
+  end
 end

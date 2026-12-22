@@ -39,8 +39,8 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach do
   Attaches the account's earlier guest orders, oldest first, and tells the
   person how many arrived. `{:ok, count}`, with 0 for an account that gets
   nothing; `{:more, count}` when others are still waiting; `{:error,
-  :attach_failed}` when some order raised, so the job is tried again (the ones
-  that went stay).
+  :attach_failed}` when some order raised or billing would not write it, so the
+  job is tried again (the ones that went stay).
 
   `:limit` overrides the number of orders one run takes (#{@batch}, or
   `config :phoenix_kit_ecommerce, :guest_order_attach_batch`).
@@ -102,7 +102,17 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach do
   # One order's failure does not keep the others from arriving. The exception's
   # message may quote the address: log its kind only.
   defp attach_one(order_uuid, user) do
-    GuestAccountClaim.attach_earlier_order(order_uuid, user.uuid)
+    case GuestAccountClaim.attach_earlier_order(order_uuid, user.uuid) do
+      {:error, reason} ->
+        kind = if is_atom(reason), do: reason, else: :invalid
+
+        Logger.warning("[Shop] order #{order_uuid}: not added to account #{user.uuid} (#{kind})")
+
+        :error
+
+      result ->
+        result
+    end
   rescue
     error ->
       Logger.error(

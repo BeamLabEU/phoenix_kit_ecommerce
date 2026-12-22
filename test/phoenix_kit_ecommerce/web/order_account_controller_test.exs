@@ -45,6 +45,8 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
   import Ecto.Query
   import PhoenixKitEcommerce.ActivityLogAssertions
 
+  import PhoenixKitEcommerce.OrderFixtures, only: [locks_taken: 1]
+
   alias PhoenixKit.API.Keys.Key
   alias PhoenixKit.ModuleRegistry
   alias PhoenixKit.Settings
@@ -241,6 +243,101 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
              "then open the link from the email again while it still works"
   end
 
+  # Billing's `assign_order_user/3` does the write where billing has it; the
+  # stand-ins drive the answers a sandboxed test cannot provoke.
+  describe "writing the order" do
+    test "billing busy: the card asks to try again, and nothing is written", %{conn: conn} do
+      calls = stand_in_billing(fn _call -> {:error, :invoices_busy} end)
+      {order, token} = place_order()
+
+      posted = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+      assert html_response(posted, 200) =~ ~s(id="order-account-busy")
+      refute get_session(posted, :user_token)
+      assert :counters.get(calls, 1) == 3
+      assert_nothing_written(order, token)
+    end
+
+    test "billing busy once: the second go gets through", %{conn: conn} do
+      calls =
+        stand_in_billing(fn
+          1 -> {:error, :invoices_busy}
+          _ -> {:ok, :order}
+        end)
+
+      {order, token} = place_order()
+
+      posted = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+      assert redirected_to(posted) =~ "/dashboard/orders"
+      assert :counters.get(calls, 1) == 2
+    end
+
+    test "billing refuses the order: the link is not spent", %{conn: conn} do
+      stand_in_billing(fn _call -> {:error, :already_assigned} end)
+      {order, token} = place_order()
+
+      posted = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+      assert redirected_to(posted) =~ "/users/log-in"
+      refute get_session(posted, :user_token)
+      assert_nothing_written(order, token)
+    end
+
+    test "billing will not give orders to that account: the link is spent", %{conn: conn} do
+      stand_in_billing(fn _call -> {:error, :user_not_assignable} end)
+      {order, token} = place_order()
+
+      posted = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+      assert redirected_to(posted) =~ "/users/log-in"
+      assert Phoenix.Flash.get(posted.assigns.flash, :error) =~ "no longer valid"
+      refute get_session(posted, :user_token)
+      assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+      assert {:error, :invalid} = GuestAccountClaim.peek(order.uuid, token)
+    end
+
+    # Billing deadlocks with a payment if its caller holds the order first.
+    test "the claim locks the order's invoices before the order", %{conn: conn} do
+      {order, token} = place_order()
+
+      locks = locks_taken(fn -> post(conn, GuestAccountClaim.path(order.uuid, token)) end)
+
+      assert PhoenixKitBilling.get_order(order.uuid).user_uuid
+      assert [:invoices, :order | _] = locks
+    end
+
+    test "a billing without the function: the shop writes the order itself", %{conn: conn} do
+      billing_assign(false)
+      {order, token} = place_order()
+      revision = PhoenixKitBilling.Order.revision(PhoenixKitBilling.get_order(order.uuid))
+
+      posted = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+      assert redirected_to(posted) =~ "/dashboard/orders"
+      assert_given(order, revision)
+      refute_activity_logged("billing.order_user_assigned")
+    end
+
+    @tag :needs_billing_assign
+    test "billing gives the order its user, once, and logs who asked", %{conn: conn} do
+      {order, token} = place_order()
+      revision = PhoenixKitBilling.Order.revision(PhoenixKitBilling.get_order(order.uuid))
+
+      posted = post(conn, GuestAccountClaim.path(order.uuid, token))
+
+      assert redirected_to(posted) =~ "/dashboard/orders"
+      user = assert_given(order, revision)
+
+      assert_activity_logged("billing.order_user_assigned",
+        resource_uuid: order.uuid,
+        actor_uuid: user
+      )
+
+      assert_activity_logged("shop.guest_account_claimed", resource_uuid: order.uuid)
+    end
+  end
+
   describe "reset everything and add this order" do
     @describetag :needs_email_proof
 
@@ -308,6 +405,18 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
 
       refute get_session(again, :user_token)
       assert Auth.get_user(ctx.user.uuid).hashed_password == password
+    end
+
+    # The account is reset and proven, only the order could not be written.
+    test "billing busy after the reset: the card asks to press again", ctx do
+      stand_in_billing(fn _call -> {:error, :invoices_busy} end)
+
+      posted = confirm_reset(ctx)
+
+      assert html_response(posted, 200) =~ ~s(id="order-account-busy")
+      assert is_nil(PhoenixKitBilling.get_order(ctx.order.uuid).user_uuid)
+      assert linked_providers(ctx.user) == 0
+      assert {:ok, _order} = GuestAccountClaim.peek(ctx.order.uuid, ctx.token)
     end
 
     test "offers no reset, and runs none, while a module cannot be checked", ctx do
@@ -417,6 +526,43 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     assert redirected_to(posted) =~ "/dashboard/orders"
     assert PhoenixKitBilling.get_order(order.uuid).user_uuid
     refute_activity_logged("shop.guest_account_reset")
+  end
+
+  defp billing_assign(value) do
+    Application.put_env(:phoenix_kit_ecommerce, :billing_assign_user, value)
+    on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :billing_assign_user) end)
+  end
+
+  # `answer` takes the number of the call. Returns the counter of the calls.
+  defp stand_in_billing(answer) do
+    calls = :counters.new(1, [])
+
+    billing_assign(fn _order, _user, _opts ->
+      :counters.add(calls, 1, 1)
+      answer.(:counters.get(calls, 1))
+    end)
+
+    calls
+  end
+
+  # Neither the order nor an account for its address, and the link still good.
+  defp assert_nothing_written(order, token) do
+    assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+    assert users_with_email(order.billing_snapshot["email"]) == 0
+    assert {:ok, _order} = GuestAccountClaim.peek(order.uuid, token)
+  end
+
+  # The order's owner, one revision on, with the claim's marks.
+  defp assert_given(order, revision) do
+    stored = PhoenixKitBilling.get_order(order.uuid)
+
+    assert stored.user_uuid == Auth.get_user_by_email(order.billing_snapshot["email"]).uuid
+    assert PhoenixKitBilling.Order.revision(stored) == revision + 1
+    assert stored.metadata["guest_account_claimed_at"]
+    assert %{"hash" => _, "email_hash" => _} = stored.metadata["guest_account_claim_used"]
+    refute Map.has_key?(stored.metadata, "guest_account_claim")
+
+    stored.user_uuid
   end
 
   defp confirm_reset(ctx),
