@@ -7,6 +7,10 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
 
   use PhoenixKitEcommerce.LiveCase, async: false
 
+  # The proof functions are missing from an older core, where the code that
+  # calls them does not run but is still compiled.
+  @compile {:no_warn_undefined, PhoenixKit.Users.Auth}
+
   import Ecto.Query
 
   alias PhoenixKit.Settings
@@ -129,10 +133,12 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     assert users_with_email(order.billing_snapshot["email"]) == 0
   end
 
-  test "a link whose order a sign-in has already attached says so, on GET and POST",
+  @tag :needs_email_proof
+  test "a link whose order a proof has already attached says so, on GET and POST",
        %{conn: conn} do
     {order, token} = place_order()
-    owner = confirmed_user(order.billing_snapshot["email"])
+    set_placed_an_hour_ago(order)
+    owner = proven_user(order.billing_snapshot["email"])
     assert :ok = GuestAccountClaim.attach_earlier_order(order.uuid, owner.uuid)
     path = GuestAccountClaim.path(order.uuid, token)
 
@@ -154,6 +160,47 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       |> get(path)
 
     assert redirected_to(conn) =~ "/dashboard/orders"
+  end
+
+  @tag :needs_email_proof
+  test "an account somebody else may enter: the buyer is asked to reset its password",
+       %{conn: conn} do
+    {order, token} = place_order()
+    user = confirmed_user(order.billing_snapshot["email"])
+    path = GuestAccountClaim.path(order.uuid, token)
+
+    posted = post(conn, path)
+
+    assert redirected_to(posted) =~ "/users/reset-password"
+    assert Phoenix.Flash.get(posted.assigns.flash, :info) =~ "reset the account's password"
+    refute get_session(posted, :user_token)
+    assert is_nil(PhoenixKitBilling.get_order(order.uuid).user_uuid)
+    # The link is still good.
+    assert html_response(get(build_conn(), path), 200)
+
+    # A signed-in visitor cannot use the reset page: told on their orders.
+    signed_in =
+      build_conn()
+      |> Plug.Test.init_test_session(%{user_token: Auth.generate_user_session_token(user)})
+      |> post(path)
+
+    assert redirected_to(signed_in) =~ "/dashboard/orders"
+  end
+
+  # A proof and an order are compared to the second.
+  defp set_placed_an_hour_ago(order) do
+    order
+    |> Ecto.Changeset.change(inserted_at: DateTime.add(DateTime.utc_now(:second), -3600))
+    |> Repo.update!()
+  end
+
+  defp proven_user(email) do
+    {:ok, stub} = Auth.create_guest_user(%{email: email})
+
+    {:ok, user} =
+      Auth.confirm_user_from_external_proof(stub, method: "magic_link")
+
+    user
   end
 
   defp confirmed_user(email) do

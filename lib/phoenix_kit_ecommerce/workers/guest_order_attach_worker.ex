@@ -4,12 +4,11 @@ defmodule PhoenixKitEcommerce.Workers.GuestOrderAttachWorker do
   (`PhoenixKitEcommerce.GuestOrderAttach.run/2`).
 
   On `default`, a queue every host runs, so it does not wait behind an import.
-  It starts a few seconds after it is queued: one sign-in can announce both a
-  confirmation and a session, and the confirmation may still be inside its
-  transaction. Unique only while it waits, so those become one job, and an
-  event that arrives after it started queues another, which reads the account
-  again. More orders than one run takes: the job snoozes and takes the next
-  lot, each with a notification of its own.
+  It starts a few seconds after it is queued: a proof may still be inside its
+  transaction when it is announced. Unique only while it waits, so several
+  proofs become one job, and one that arrives after it started queues another,
+  which reads the account again. More orders than one run takes: the job
+  snoozes and takes the next lot, each with a notification of its own.
   """
 
   use Oban.Worker,

@@ -340,7 +340,8 @@ on the site's own checkout.
   **The guest account link has the same property, and more depends on it.** Under
   `shop_guest_account_mode` every guest (`"always"`, the default) or a guest who asks for an account
   (`"opt_in"`) is mailed `/checkout/account/:order_uuid/:token`, and using that link signs its user in (to the account that
-  holds the order's email, an existing one included). Its token is in the path, so the same three
+  holds the order's email, an existing one included; where core records proofs of an address, an
+  existing one only if nobody else can sign in to it, otherwise the page asks for a password reset). Its token is in the path, so the same three
   log lines carry it for as long as the link lives (core's sign-in link lifetime, 15 minutes by
   default): the filter above drops both paths. The page marks itself as not to be tracked
   (`PhoenixKitWebAnalytics.Plug.skip/1`); with an analytics version that has no `skip/1`, add
@@ -606,7 +607,7 @@ unprefixed names that the code never read.)
 | `shop_related_limit` | integer | `4` | Products the "You may also like" block shows, 1–12 |
 | `shop_require_phone_at_checkout` | boolean | `false` | Require a phone number at checkout, for new details and saved profiles alike. Read through `PhoenixKitEcommerce.require_phone_at_checkout?/0` |
 | `shop_guest_account_mode` | string | `"always"` | `"always"`: every guest order is placed with no account and one link is emailed to the typed address; using it creates the account and adds the order to it. `"opt_in"`: the link goes only to a guest who ticks "Create an account". Both need core's `magic_link_login_enabled` and `allow_registration`; without them guests order without an account. Read through `PhoenixKitEcommerce.guest_account_mode/0` |
-| `shop_attach_guest_orders` | boolean | `false` | When on, a confirmed account gets the guest orders placed earlier with its email address: at its next sign-in, or when it is confirmed. Off by default because a confirmed account is not proof of who owns the address (an administrator can confirm one by hand). Unconfirmed, service, managed and deactivated accounts get nothing. Needs the host's Oban `default` queue. Read through `PhoenixKitEcommerce.attach_guest_orders?/0` |
+| `shop_attach_guest_orders` | boolean | `true` | When the holder of an account proves its email address (a sign-in link, a social sign-in, a password reset, an email change) and nobody else can sign in to it, the guest orders placed with that address before the proof are added to the account. Needs a PhoenixKit that records such proofs (`Auth.email_proven?/2`); on an older one it is off whatever is stored. Needs the host's Oban `default` queue. Read through `PhoenixKitEcommerce.attach_guest_orders?/0` |
 | `api_confirm_price_change_pct` | integer | `30` | Admin API: a price move above this percent needs a confirmation. Not `shop_`-prefixed |
 
 `shop_catalog_vocabulary` exists because a shop selling colour grading reads

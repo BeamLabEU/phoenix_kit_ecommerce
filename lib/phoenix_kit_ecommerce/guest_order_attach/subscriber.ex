@@ -1,20 +1,19 @@
 defmodule PhoenixKitEcommerce.GuestOrderAttach.Subscriber do
   @moduledoc """
-  Hears that somebody signed in or confirmed an account, and queues
+  Hears that the holder of an account proved its email address, and queues
   `Workers.GuestOrderAttachWorker` for them (see
   `PhoenixKitEcommerce.GuestOrderAttach`). Started by
   `PhoenixKitEcommerce.children/0`.
 
-  It listens to `PhoenixKit.Admin.Events`: `{:session_created, user, _}`,
-  which core broadcasts for every session token it makes (password, magic
-  link, OAuth, passkey, QR code, a module's own flow), and
-  `{:user_confirmed, user}`, for an account confirmed later. Only the uuid is
-  taken from an event.
+  It listens for `{:email_proven, user, …}` on the users topic of
+  `PhoenixKit.Admin.Events`, which a core that records proofs sends on every
+  new one. Only the uuid is taken from the event: the job reads the account
+  again. An older core never sends it.
 
   It runs beside the sign-in, never inside it, so nothing here can slow or
   fail one. A broadcast is not stored: one missed while this process restarts
-  is made up at the account's next sign-in. A subscription that fails (a
-  server that is not up yet) is retried every five seconds.
+  is made up at the account's next proof. A subscription that fails (a server
+  that is not up yet) is retried every five seconds.
   """
 
   use GenServer
@@ -35,18 +34,16 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach.Subscriber do
   @impl GenServer
   def init(_opts) do
     send(self(), :subscribe)
-    {:ok, %{subscribed: MapSet.new()}}
+    {:ok, %{}}
   end
 
   @impl GenServer
-  def handle_info(:subscribe, state), do: {:noreply, subscribe_all(state)}
-
-  def handle_info({:session_created, %{uuid: uuid}, _token_info}, state) when is_binary(uuid) do
-    queue(uuid)
+  def handle_info(:subscribe, state) do
+    if subscribe() == :error, do: Process.send_after(self(), :subscribe, @retry_ms)
     {:noreply, state}
   end
 
-  def handle_info({:user_confirmed, %{uuid: uuid}}, state) when is_binary(uuid) do
+  def handle_info({:email_proven, %{uuid: uuid}, _proof}, state) when is_binary(uuid) do
     queue(uuid)
     {:noreply, state}
   end
@@ -70,40 +67,22 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach.Subscriber do
     Logger.warning("[Shop] account #{user_uuid}: guest order attach not queued (#{why})")
   end
 
-  defp subscribe_all(state) do
-    pending =
-      [
-        {:sessions, &Events.subscribe_to_sessions/0},
-        {:users, &Events.subscribe_to_users/0}
-      ]
-      |> Enum.reject(fn {name, _fun} -> MapSet.member?(state.subscribed, name) end)
-
-    subscribed =
-      for {name, fun} <- pending, safe_subscribe(name, fun) == :ok, into: state.subscribed do
-        name
-      end
-
-    if MapSet.size(subscribed) < 2, do: Process.send_after(self(), :subscribe, @retry_ms)
-
-    %{state | subscribed: subscribed}
-  end
-
-  defp safe_subscribe(name, fun) do
-    case fun.() do
+  defp subscribe do
+    case Events.subscribe_to_users() do
       :ok ->
         :ok
 
       other ->
-        Logger.warning("[Shop] could not subscribe to #{name} events: #{inspect(other)}")
-        :error
+        log_not_subscribed(inspect(other))
     end
   rescue
-    error ->
-      Logger.warning("[Shop] could not subscribe to #{name} events: #{inspect(error.__struct__)}")
-      :error
+    error -> log_not_subscribed(inspect(error.__struct__))
   catch
-    :exit, reason ->
-      Logger.warning("[Shop] could not subscribe to #{name} events: #{inspect(reason)}")
-      :error
+    :exit, reason -> log_not_subscribed(inspect(reason))
+  end
+
+  defp log_not_subscribed(why) do
+    Logger.warning("[Shop] could not subscribe to user events: #{why}")
+    :error
   end
 end

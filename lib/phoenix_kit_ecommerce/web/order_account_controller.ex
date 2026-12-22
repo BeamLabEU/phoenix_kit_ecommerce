@@ -9,8 +9,10 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
   or found, the order attached to it, and the buyer signed in on their orders.
   A link that is unknown, used, expired, or that the address's account must not
   be given to, ends on the sign-in page with a notice that is the same for all
-  of them. The one exception: the link of an order a sign-in attached first
-  (`GuestOrderAttach`) says the order is already in the account.
+  of them. Two answers differ, both only to the holder of a good token: the
+  link of an order attached without it (`GuestOrderAttach`) says the order is
+  already in the account, and a confirmed account that somebody else may be
+  able to enter is asked to reset its password first.
   """
 
   use PhoenixKitEcommerce.Web, :controller
@@ -57,6 +59,9 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
         |> put_flash(:info, gettext("Your account is ready and this order is in it."))
         |> UserAuth.log_in_user(user, UserAuth.remember_me_params())
 
+      {:error, :reset_required} ->
+        reset_first(conn, order_uuid, token)
+
       {:error, _reason} ->
         dead_link(conn, order_uuid, token)
     end
@@ -66,7 +71,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
 
   # Only the holder of the link's own token learns where its order went.
   defp dead_link(conn, order_uuid, token) do
-    case GuestAccountClaim.attached_by_sign_in(order_uuid, token) do
+    case GuestAccountClaim.attached_without_link(order_uuid, token) do
       {:ok, order} -> already_in_account(conn, order)
       :error -> unavailable(conn)
     end
@@ -84,6 +89,25 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
       |> put_session(:user_return_to, orders)
       |> redirect(to: Routes.path("/users/log-in"))
     end
+  end
+
+  # Only reached with a good link, so the buyer may be told of the account. The
+  # link is still live. Core's reset page turns a signed-in visitor away, so
+  # they are told on their orders instead.
+  defp reset_first(conn, order_uuid, token) do
+    with {:ok, order} <- GuestAccountClaim.peek(order_uuid, token), do: put_locale(order)
+
+    target =
+      if get_session(conn, :user_token), do: "/dashboard/orders", else: "/users/reset-password"
+
+    conn
+    |> put_flash(
+      :info,
+      gettext(
+        "Your order is placed. To keep your account safe it was not added yet: reset the account's password, then open the link from the email again."
+      )
+    )
+    |> redirect(to: Routes.path(target))
   end
 
   defp signed_in_as?(conn, user_uuid) do

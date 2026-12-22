@@ -1,24 +1,24 @@
 defmodule PhoenixKitEcommerce.GuestOrderAttach do
   @moduledoc """
-  Gives a confirmed account the guest orders placed earlier for its address.
+  Gives an account the guest orders placed for its address before its holder
+  proved that address.
 
   A guest order has no account until the buyer uses the link mailed to them
   (`PhoenixKitEcommerce.GuestAccountClaim`), and that link is short-lived and
-  never sent again. With this switched on, the orders go to the account at a
-  later sign-in or confirmation: `GuestOrderAttach.Subscriber` hears core's
-  session and confirmation events and queues `Workers.GuestOrderAttachWorker`,
-  which calls `run/2`.
+  never sent again. When the holder of the address proves it later (a sign-in
+  link, a social sign-in, a password reset, an email change),
+  `GuestOrderAttach.Subscriber` hears core's `{:email_proven, …}` event and
+  queues `Workers.GuestOrderAttachWorker`, which calls `run/2`.
 
-  `shop_attach_guest_orders` is **off by default**
-  (`PhoenixKitEcommerce.attach_guest_orders?/0`): a confirmed account is not
-  proof of who owns its address. Core records no such proof, an operator can
-  confirm an account or change its email by hand, and a confirmation link can
-  confirm an account somebody else registered.
+  The proof is core's (`PhoenixKitEcommerce.CoreEmailProof`): it must be of
+  the current address and exclusive, so a confirmed account that somebody else
+  registered or confirmed by hand gets nothing. Only orders placed **before**
+  the proof qualify; one that types the address afterwards waits for the next
+  proof. On a core that records no proofs, this does nothing.
 
-  Neither event says anything by itself (a password sign-in of an unconfirmed
-  account creates a session too), so `run/2` reads the account again. Which
-  orders qualify, and what attaching writes, is `GuestAccountClaim`'s: see
-  `attach_earlier_order/2`.
+  Which orders qualify, and what attaching writes, is `GuestAccountClaim`'s:
+  see `attach_earlier_order/2`. `shop_attach_guest_orders` switches it off
+  (`PhoenixKitEcommerce.attach_guest_orders?/0`).
   """
 
   import Ecto.Query, warn: false
@@ -28,6 +28,7 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach do
   alias PhoenixKit.Users.Auth
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.CoreEmailProof
   alias PhoenixKitEcommerce.GuestAccountClaim
   alias PhoenixKitEcommerce.Notifications
 
@@ -49,8 +50,9 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach do
   def run(user_uuid, opts \\ []) do
     with true <- Shop.enabled?() and Shop.attach_guest_orders?(),
          %{} = user <- Auth.get_user(user_uuid),
-         true <- GuestAccountClaim.confirmed_sign_in_account?(user) do
-      attach_all(user, Keyword.get_lazy(opts, :limit, &batch/0))
+         true <- Auth.may_sign_in?(user),
+         %DateTime{} = proven_at <- CoreEmailProof.proven_at(user) do
+      attach_all(user, proven_at, Keyword.get_lazy(opts, :limit, &batch/0))
     else
       _ -> {:ok, 0}
     end
@@ -58,8 +60,8 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach do
 
   defp batch, do: Application.get_env(:phoenix_kit_ecommerce, :guest_order_attach_batch, @batch)
 
-  defp attach_all(user, limit) do
-    {batch, rest} = user.email |> candidates(limit + 1) |> Enum.split(limit)
+  defp attach_all(user, proven_at, limit) do
+    {batch, rest} = user.email |> candidates(proven_at, limit + 1) |> Enum.split(limit)
 
     if rest != [] do
       Logger.warning("[Shop] account #{user.uuid}: more than #{limit} earlier guest orders")
@@ -81,11 +83,12 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach do
 
   # A filter only: `attach_earlier_order/2` checks each order again under its
   # locks.
-  defp candidates(email, limit) do
+  defp candidates(email, proven_at, limit) do
     email = email |> String.trim() |> String.downcase()
 
     Billing.Order
     |> where([o], is_nil(o.user_uuid) and is_nil(o.trashed_at))
+    |> where([o], o.inserted_at < ^DateTime.truncate(proven_at, :second))
     |> where([o], fragment("lower(btrim(?->>'email')) = ?", o.billing_snapshot, ^email))
     |> where([o], fragment("?->>'source' = 'shop_checkout'", o.metadata))
     |> where([o], fragment("?->>'guest_account' IN ('login_link', 'none')", o.metadata))

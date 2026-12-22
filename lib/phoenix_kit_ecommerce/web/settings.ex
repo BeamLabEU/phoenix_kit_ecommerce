@@ -78,6 +78,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       |> assign(:require_phone, Shop.require_phone_at_checkout?())
       |> assign(:guest_account_mode, Shop.guest_account_mode())
       |> assign(:attach_guest_orders, Shop.attach_guest_orders?())
+      |> assign(:email_proof?, PhoenixKitEcommerce.CoreEmailProof.available?())
       |> assign(:magic_link_login?, PhoenixKitWeb.Users.Auth.magic_link_login_enabled?())
       |> assign(:registration_open?, PhoenixKitEcommerce.GuestAccountClaim.registration_open?())
       |> assign(:category_icon_mode, get_category_icon_mode())
@@ -1999,13 +2000,19 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   class="checkbox checkbox-primary"
                   id="toggle-shop-attach-guest-orders"
                   checked={@attach_guest_orders}
+                  disabled={!@email_proof?}
                   phx-click="toggle_attach_guest_orders"
                 />
                 <span>{gettext("Add earlier guest orders to the account of their email")}</span>
               </label>
-              <p class="text-sm text-base-content/60 mt-1">
+              <p :if={@email_proof?} class="text-sm text-base-content/60 mt-1">
                 {gettext(
-                  "Off by default: a confirmed account is not proof of who owns the address. An administrator can confirm an account or change its email by hand, and a confirmation link can be used on an account somebody else registered. When on, guest orders placed earlier with an account's email address are added to it at its next sign-in or confirmation. An unconfirmed account gets nothing."
+                  "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account confirmed earlier, by the confirmation link or by hand, needs a password reset."
+                )}
+              </p>
+              <p :if={!@email_proof?} class="text-sm text-base-content/60 mt-1">
+                {gettext(
+                  "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
                 )}
               </p>
             </div>
@@ -2585,6 +2592,14 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          put_flash(socket, :error, gettext("Failed to update the guest account setting"))}
     end
   end
+
+  # The checkbox is disabled on an older core; a pushed event writes nothing.
+  defp gated_event(
+         "toggle_attach_guest_orders",
+         _params,
+         %{assigns: %{email_proof?: false}} = socket
+       ),
+       do: {:noreply, socket}
 
   defp gated_event("toggle_attach_guest_orders", _params, socket) do
     value = !socket.assigns.attach_guest_orders

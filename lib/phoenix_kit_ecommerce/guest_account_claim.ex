@@ -10,7 +10,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   - no account holds the address: one is made, confirmed, and the order is
     attached to it;
-  - a confirmed account holds it: the order is attached to that account;
+  - a confirmed account holds it: the order is attached to that account. On a
+    core that records proofs of an address (`CoreEmailProof`), only when the
+    account's own proof is exclusive; otherwise somebody else may be able to
+    enter it, so nothing is changed, the link stays live, and the buyer is
+    asked to reset the password first (`{:error, :reset_required}`);
   - an unconfirmed account that checkout itself made (a random password
     nobody knows; an earlier release made one for every guest under `always`)
     holds it: it is confirmed, and the order is attached;
@@ -56,12 +60,12 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   ## Without the link
 
-  Where the shop switches it on, `PhoenixKitEcommerce.GuestOrderAttach` gives
-  the confirmed account that holds the address the order at a later sign-in,
-  one `attach_earlier_order/2` at a time, with the same locks and the same
-  writes (logged as `shop.guest_order_attached`). The link then does nothing,
-  and its page says the order is already in the account
-  (`attached_by_sign_in/2`).
+  When the holder of an account later proves its address,
+  `PhoenixKitEcommerce.GuestOrderAttach` gives it the orders placed before the
+  proof, one `attach_earlier_order/2` at a time, with the same locks and the
+  same writes (logged as `shop.guest_order_attached`). The link then does
+  nothing, and its page says the order is already in the account
+  (`attached_without_link/2`).
   """
 
   import Ecto.Query, warn: false
@@ -76,9 +80,10 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce.Activity
+  alias PhoenixKitEcommerce.CoreEmailProof
 
   @key "guest_account_claim"
-  # The hashes of a link whose order a sign-in attached first.
+  # The hashes of a link whose order was attached without it.
   @overtaken_key "guest_account_claim_overtaken"
 
   @doc "How long a link lives, in minutes: core's sign-in link lifetime."
@@ -178,11 +183,14 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     account that must not be confirmed or given this order, or has no account
     while the site takes no new ones (`registration_open?/0`). The link is
     spent; the order stays without an account.
+  - `{:error, :reset_required}`: the link was good, but the confirmed account
+    of the address has no exclusive proof. Nothing is written and the link
+    stays live, so it works after a password reset.
   - `{:error, :invalid}`: unknown, used or expired link, or passwordless
     sign-in is off.
   """
   @spec redeem(String.t(), String.t()) ::
-          {:ok, struct(), struct()} | {:error, :invalid | :unavailable}
+          {:ok, struct(), struct()} | {:error, :invalid | :unavailable | :reset_required}
   def redeem(order_uuid, token) do
     with true <- PhoenixKitWeb.Users.Auth.magic_link_login_enabled?(),
          {:ok, uuid} <- cast_uuid(order_uuid),
@@ -203,24 +211,25 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   end
 
   @doc """
-  Whether `user` can be given earlier guest orders: confirmed, not a service or
-  managed account, not deactivated. This is **not** proof of who owns the
-  address: core records no such proof, and an operator can confirm an account
-  or change its email by hand.
+  Whether `user` can be given earlier guest orders: core's proof that the
+  holder has the address (`CoreEmailProof.proven?/2`, which takes `opts`), on
+  an account that may sign in (not a service or managed one, not deactivated).
   """
-  @spec confirmed_sign_in_account?(term()) :: boolean()
-  def confirmed_sign_in_account?(%User{confirmed_at: confirmed_at} = user),
-    do: not is_nil(confirmed_at) and Auth.may_sign_in?(user)
+  @spec proven_account?(term(), keyword()) :: boolean()
+  def proven_account?(user, opts \\ [])
 
-  def confirmed_sign_in_account?(_user), do: false
+  def proven_account?(%User{} = user, opts),
+    do: Auth.may_sign_in?(user) and CoreEmailProof.proven?(user, opts)
+
+  def proven_account?(_user, _opts), do: false
 
   @doc """
-  The order a link was for, when a sign-in attached it before the link was
-  used: `{:ok, order}` for the holder of that link's token, `:error` for
-  anything else. Expiry is not asked, as this lets nothing be done.
+  The order a link was for, when it was attached before the link was used:
+  `{:ok, order}` for the holder of that link's token, `:error` for anything
+  else. Expiry is not asked, as this lets nothing be done.
   """
-  @spec attached_by_sign_in(String.t(), String.t()) :: {:ok, struct()} | :error
-  def attached_by_sign_in(order_uuid, token) do
+  @spec attached_without_link(String.t(), String.t()) :: {:ok, struct()} | :error
+  def attached_without_link(order_uuid, token) do
     with {:ok, uuid} <- cast_uuid(order_uuid),
          true <- is_binary(token),
          %{user_uuid: owner, trashed_at: nil, metadata: %{@overtaken_key => claim}} = order
@@ -233,10 +242,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   end
 
   @doc """
-  Attaches one earlier guest order to the account that holds the order's
-  address (`confirmed_sign_in_account?/1`), with no link involved. Everything
-  is read again under the locks a redemption takes, so it is safe to call twice
-  or beside one. The `shop_attach_guest_orders` switch is the caller's to read.
+  Attaches one earlier guest order to the account whose holder proved the
+  order's address after the order was placed (`proven_account?/2`), with no
+  link involved. Everything is read again under the locks a redemption takes,
+  so it is safe to call twice or beside one. The `shop_attach_guest_orders`
+  switch is the caller's to read.
 
   The order must have been placed by the shop's checkout with no account
   (`metadata["guest_account"]` is `"login_link"` or `"none"`), never attached
@@ -265,7 +275,9 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       order = repo().one(from(o in Billing.Order, where: o.uuid == ^uuid, lock: "FOR UPDATE"))
       user = Auth.get_user(user_uuid)
 
-      if earlier_guest_order?(order) and confirmed_sign_in_account?(user) and
+      # Placed before the proof: a later order that only types the address
+      # waits for the next one.
+      if earlier_guest_order?(order) and proven_account?(user, after: order.inserted_at) and
            holds_address?(user, order) do
         attach(remember_overtaken_link(order), user)
         {:ok, order, user}
@@ -331,6 +343,10 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       :refused ->
         spend(order)
         {:error, :unavailable}
+
+      # The link is kept: it works once the password has been reset.
+      :reset_required ->
+        {:error, :reset_required}
     end
   end
 
@@ -391,7 +407,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
         :refused
 
       not is_nil(user.confirmed_at) ->
-        {:ok, user, false}
+        classify_confirmed(user)
 
       # Unconfirmed: only an account guest checkout made (random password, its
       # `source` stamp, and an order of its own placed under this very
@@ -405,10 +421,23 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     end
   end
 
+  # Confirmed says nothing about who else can enter the account: somebody may
+  # have registered it with this address and their own password. Where core can
+  # tell, only an account nobody else can enter is given the order; its holder's
+  # use of the link is then recorded as a proof. An older core cannot tell.
+  defp classify_confirmed(user) do
+    cond do
+      not CoreEmailProof.available?() -> {:ok, user, false}
+      CoreEmailProof.exclusive?(user) -> confirm(user, false)
+      true -> :reset_required
+    end
+  end
+
   # The proof is the link; this is the call core's own magic link and OAuth
-  # confirm with: it also revokes the account's tokens and rotates its password.
+  # confirm with: on an unconfirmed account it also revokes its tokens and
+  # rotates its password.
   defp confirm(user, created?) do
-    case Auth.confirm_user_from_external_proof(user) do
+    case CoreEmailProof.confirm(user) do
       {:ok, confirmed} -> {:ok, confirmed, created?}
       {:error, _reason} -> :refused
     end
@@ -457,15 +486,14 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     :ok
   end
 
-  # A job did this, so no actor: the person may not even be the one signed in
-  # (impersonation, an operator confirming). No `target_uuid` either: core turns
-  # a target that is not the actor into a notification, one per order.
+  # A job did this, so no actor. No `target_uuid` either: core turns a target
+  # that is not the actor into a notification, one per order.
   defp log_attached(order, user) do
     Activity.log("shop.guest_order_attached",
       mode: "auto",
       resource_type: "order",
       resource_uuid: order.uuid,
-      metadata: %{"trigger" => "sign_in_or_confirmation", "user_uuid" => user.uuid}
+      metadata: %{"trigger" => "email_proof", "user_uuid" => user.uuid}
     )
 
     :ok

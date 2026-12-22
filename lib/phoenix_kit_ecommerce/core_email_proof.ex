@@ -1,0 +1,63 @@
+defmodule PhoenixKitEcommerce.CoreEmailProof do
+  @moduledoc """
+  Core's record that the holder of an account proved its email address
+  (`PhoenixKit.Users.Auth.email_proven?/2`), asked in one place because an
+  older core does not have it. There, `available?/0` is false and nothing is
+  proven.
+
+  `config :phoenix_kit_ecommerce, :core_email_proof, false` makes a newer core
+  read as an older one (the tests do).
+  """
+
+  alias PhoenixKit.Users.Auth
+  alias PhoenixKit.Users.Auth.User
+
+  # Core is called through `apply/3`: these functions are missing from the
+  # oldest core this package takes.
+
+  @doc "Whether the installed core records proofs of an email address."
+  @spec available?() :: boolean()
+  def available? do
+    Application.get_env(:phoenix_kit_ecommerce, :core_email_proof, true) != false and
+      Code.ensure_loaded?(Auth) and function_exported?(Auth, :email_proven?, 2) and
+      function_exported?(Auth, :email_proof, 1)
+  end
+
+  @doc """
+  Core's `email_proven?/2`: by default true only for a confirmed account whose
+  current address has an exclusive proof by a method stronger than the
+  confirmation link. False on an older core.
+  """
+  @spec proven?(term(), keyword()) :: boolean()
+  def proven?(user, opts \\ [])
+  def proven?(%User{} = user, opts), do: available?() and core(:email_proven?, [user, opts])
+  def proven?(_user, _opts), do: false
+
+  @doc "When the holder of `user` proved the address, or `nil` if `proven?/1` is false."
+  @spec proven_at(term()) :: DateTime.t() | nil
+  def proven_at(user) do
+    if proven?(user), do: core(:email_proof, [user]).at
+  end
+
+  @doc """
+  Whether nobody but the holder of the address has a way into the account, by
+  any method of proof, the confirmation link included.
+  """
+  @spec exclusive?(term()) :: boolean()
+  def exclusive?(user),
+    do: available?() and proven?(user, methods: core(:email_proof_methods, []))
+
+  @doc """
+  Confirms `user` on a proof from outside core's own sign-in pages (the mailed
+  claim link), recorded as `"external_proof"` where core records proofs.
+  Ends every way into an unconfirmed account; a confirmed one keeps them.
+  """
+  @spec confirm(struct()) :: {:ok, struct()} | {:error, term()}
+  def confirm(%User{} = user) do
+    if available?(),
+      do: core(:confirm_user_from_external_proof, [user, [method: "external_proof"]]),
+      else: Auth.confirm_user_from_external_proof(user)
+  end
+
+  defp core(function, arguments), do: apply(Auth, function, arguments)
+end

@@ -797,15 +797,16 @@ defmodule PhoenixKitEcommerce do
   end
 
   @doc """
-  Whether a confirmed account is given the guest orders placed earlier for its
-  address (`shop_attach_guest_orders`,
-  `PhoenixKitEcommerce.GuestOrderAttach`). **Off by default**, since a
-  confirmed account is not proof of who owns the address; a settings-layer
-  error or an unknown value reads as off too.
+  Whether an account whose holder proves its email address is given the guest
+  orders placed with it before (`shop_attach_guest_orders`,
+  `PhoenixKitEcommerce.GuestOrderAttach`). On by default on a core that
+  records such proofs; always off on one that does not, whatever is stored. A
+  settings-layer error or an unknown value reads as off.
   """
   @spec attach_guest_orders?() :: boolean()
   def attach_guest_orders? do
-    Settings.get_setting_cached("shop_attach_guest_orders", "false") == "true"
+    PhoenixKitEcommerce.CoreEmailProof.available?() and
+      Settings.get_setting_cached("shop_attach_guest_orders", "true") == "true"
   rescue
     _ -> false
   catch
@@ -1105,7 +1106,7 @@ defmodule PhoenixKitEcommerce do
   # started after `PhoenixKit.Cache.Registry`, a fixed earlier child of the
   # same supervisor.
   # The shipping lookup cache (`Shipping.Cache`), the search-index subscriber
-  # (`Search.Subscriber`), the listener for sign-ins that brings guest orders
+  # (`Search.Subscriber`), the listener for email proofs that brings guest orders
   # to their account (`GuestOrderAttach.Subscriber`) and the supervisor of the
   # shipment attempts (`Shipments.TaskSupervisor`) go in the same list.
   @impl PhoenixKit.Module

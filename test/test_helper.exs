@@ -356,6 +356,21 @@ analytics_exclude =
     [:analytics]
   end
 
+# Attaching earlier guest orders needs core's record of an email proof
+# (`PhoenixKit.Users.Auth.email_proven?/2`). The `:needs_email_proof` tests are
+# excluded, and counted as such, on a core without it.
+email_proof_exclude =
+  if PhoenixKitEcommerce.CoreEmailProof.available?() do
+    []
+  else
+    Logger.info(
+      "[test_helper] core records no email proofs - the guest order attach " <>
+        "tests (:needs_email_proof) excluded."
+    )
+
+    [:needs_email_proof]
+  end
+
 ExUnit.start(
   exclude:
     integration_exclude ++
@@ -364,5 +379,5 @@ ExUnit.start(
       billing_user_menu_exclude ++
       billing_order_sync_exclude ++
       billing_start_order_payment_exclude ++
-      trigram_exclude ++ analytics_exclude
+      trigram_exclude ++ analytics_exclude ++ email_proof_exclude
 )
