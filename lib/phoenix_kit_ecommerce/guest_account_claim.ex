@@ -322,11 +322,27 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
         try do
           {:ran, fun.()}
         after
-          repo().query!("SELECT pg_advisory_unlock(hashtext($1))", [key])
+          release_reset_lock(key)
         end
 
       _held ->
         :held
+    end
+  end
+
+  # `false`: this connection does not hold the lock. Behind a transaction-mode
+  # pooler the two statements can reach different server connections, and the
+  # lock then stays on the other one. The key holds the address: not logged.
+  defp release_reset_lock(key) do
+    case repo().query!("SELECT pg_advisory_unlock(hashtext($1))", [key]) do
+      %{rows: [[true]]} ->
+        :ok
+
+      _not_held ->
+        Logger.warning(
+          "[Shop] the guest account reset lock was not released: resets for that address " <>
+            "answer busy while another database connection holds it (a transaction-mode pooler?)"
+        )
     end
   end
 

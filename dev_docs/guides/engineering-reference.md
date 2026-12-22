@@ -733,8 +733,13 @@ the address.
   transaction, as core counts what is left only once the reset has committed):
   a second submit waits up to 10 s, looks at the link and the account again,
   and resets nothing that is already proven; past that it is asked to press
-  again. Behind a transaction-mode pooler a session lock does not hold, as for
-  billing's payment lock. Using the link on an exclusive account records an
+  again. Behind a transaction-mode pooler the lock and the unlock can reach
+  different server connections: the lock then stays held on the first (a
+  warning is logged), and resets for that address answer busy until the pooler
+  recycles that connection. `config :phoenix_kit_ecommerce,
+  :reset_lock_wait_ms, 10_000` (the default) is how long a waiting reset tries
+  before it answers busy; a lower value shortens that wait. Using the link on
+  an exclusive account records an
   `"external_proof"`. An attached order keeps its link's
   hashes in `metadata["guest_account_claim_used"]`, so a later use of that link
   (a double submit, or after a proof brought the order) says the order is

@@ -35,6 +35,7 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
   @compile {:no_warn_undefined, PhoenixKit.Users.Auth}
 
   import Ecto.Query
+  import ExUnit.CaptureLog
   import PhoenixKitEcommerce.ActivityLogAssertions
 
   import PhoenixKitEcommerce.OrderFixtures, only: [invoiced_after_lock: 3, locks_taken: 1]
@@ -493,6 +494,22 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       refute_activity_logged("shop.guest_account_reset")
       assert linked_providers(ctx.user) == 1
       assert Auth.get_user(ctx.user.uuid).hashed_password == ctx.user.hashed_password
+    end
+
+    # What a transaction-mode pooler does: the unlock reaches a connection that
+    # does not hold the lock.
+    test "a lock no longer held when it is released is logged, without the address", ctx do
+      release = fn ->
+        Repo.query!("SELECT pg_advisory_unlock(hashtext($1))", [reset_lock_key(ctx)])
+      end
+
+      log =
+        capture_log([level: :warning], fn ->
+          during_reset(release, fn -> confirm_reset(ctx) end)
+        end)
+
+      assert log =~ "reset lock was not released"
+      refute log =~ ctx.order.billing_snapshot["email"]
     end
 
     # The account is reset and proven, only the order could not be written.
