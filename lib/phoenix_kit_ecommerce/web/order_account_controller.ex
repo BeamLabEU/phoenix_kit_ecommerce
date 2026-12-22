@@ -82,6 +82,9 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
       {:error, :lasting_key} ->
         reset_first(conn, order_uuid, token, lasting_key?: true)
 
+      {:error, :reset_not_enough} ->
+        reset_not_enough(conn, order_uuid, token)
+
       {:error, _reason} ->
         dead_link(conn, order_uuid, token)
     end
@@ -107,6 +110,23 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
       |> put_session(:user_return_to, orders)
       |> redirect(to: Routes.path("/users/log-in"))
     end
+  end
+
+  # The account was reset, which signed it out: say what is gone, offer nothing.
+  defp reset_not_enough(conn, order_uuid, token) do
+    case GuestAccountClaim.peek(order_uuid, token) do
+      {:ok, order} -> put_locale(order)
+      {:error, :invalid} -> put_locale(nil)
+    end
+
+    conn
+    |> put_flash(
+      :error,
+      gettext(
+        "Your account was reset: its password and other ways to sign in were removed, but the order was not added to it. Reset the password by email to set a new one. If the order still does not appear, contact the shop."
+      )
+    )
+    |> redirect(to: Routes.path("/users/log-in"))
   end
 
   # Only reached with a good link, so the buyer may be told of the account. The

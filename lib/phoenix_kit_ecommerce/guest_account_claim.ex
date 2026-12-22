@@ -217,19 +217,34 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   reset before the order's transaction, so core can count what is left.
 
   `{:error, :lasting_key}`: the account has a key the reset would keep, and
-  nothing was changed. A link that is not good resets nothing.
+  nothing was changed. `{:error, :reset_not_enough}`: the account **was** reset
+  and the order still did not go to it, so no second reset is to be offered.
+  A link that is not good resets nothing.
   """
   @spec reset_and_redeem(String.t(), String.t()) ::
           {:ok, struct(), struct()}
-          | {:error, :invalid | :unavailable | :reset_required | :lasting_key}
+          | {:error, :invalid | :unavailable | :reset_required | :lasting_key | :reset_not_enough}
   def reset_and_redeem(order_uuid, token) do
     with true <- PhoenixKitWeb.Users.Auth.magic_link_login_enabled?(),
-         {:ok, order} <- peek(order_uuid, token),
-         :ok <- reset_account(order) do
-      redeem(order_uuid, token)
+         {:ok, order} <- peek(order_uuid, token) do
+      case reset_account(order) do
+        :untouched -> redeem(order_uuid, token)
+        :reset -> redeem_after_reset(order_uuid, token)
+        {:error, _reason} = error -> error
+      end
     else
       false -> {:error, :invalid}
       {:error, _reason} = error -> error
+    end
+  end
+
+  # Core can reset and still not call the account proven (a module that cannot
+  # say what it holds, a credential added meanwhile). Everything is gone by
+  # now, so whatever stops the claim is answered as that.
+  defp redeem_after_reset(order_uuid, token) do
+    case redeem(order_uuid, token) do
+      {:ok, _user, _order} = claimed -> claimed
+      {:error, _reason} -> {:error, :reset_not_enough}
     end
   end
 
@@ -239,9 +254,9 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     user = Auth.get_user_by_email(order_email(order))
 
     cond do
-      not resettable?(user) -> :ok
+      not resettable?(user) -> :untouched
       CoreEmailProof.lasting_key?(user) -> {:error, :lasting_key}
-      true -> reset(user)
+      true -> reset(user, order)
     end
   end
 
@@ -252,10 +267,23 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   defp resettable?(_user), do: false
 
-  defp reset(user) do
+  # Core logs what it removed only when there was more than a password.
+  defp reset(user, order) do
     case CoreEmailProof.reset(user) do
-      {:ok, _user} -> :ok
-      {:error, _reason} -> {:error, :unavailable}
+      {:ok, _user} ->
+        Activity.log("shop.guest_account_reset",
+          mode: "auto",
+          actor_uuid: user.uuid,
+          resource_type: "user",
+          resource_uuid: user.uuid,
+          target_uuid: user.uuid,
+          metadata: %{"order_uuid" => order.uuid}
+        )
+
+        :reset
+
+      {:error, _reason} ->
+        {:error, :unavailable}
     end
   end
 

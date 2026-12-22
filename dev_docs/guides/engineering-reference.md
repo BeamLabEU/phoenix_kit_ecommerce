@@ -715,7 +715,15 @@ the address.
 - **The claim link.** For a confirmed account it now needs that account's proof
   to be exclusive (any method). Otherwise `redeem/2` answers
   `{:error, :reset_required}`: nothing is written, the link stays live, and the
-  page asks for a password reset. Using the link on an exclusive account records
+  page shows a card: reset the password by email, or "Reset everything and add
+  this order". That button (`reset_and_redeem/2`, behind a ticked box) calls
+  core with `reset_credentials: true`, which removes the password, sessions,
+  passkeys, linked sign-ins and chat, personal keys, connections and modules'
+  ways in; the profile and orders stay. It is logged as
+  `shop.guest_account_reset`. It does nothing while the account has a key the
+  reset would keep (`CoreEmailProof.lasting_key?/1` reads core's key table). If
+  core still does not call the account proven afterwards, the buyer is told it
+  was reset and is not offered a second one. Using the link on an exclusive account records
   an `"external_proof"`. A link whose order was attached without it keeps its
   hashes in `metadata["guest_account_claim_overtaken"]`; the page it opens says
   the order is already in the account, to that token's holder only.

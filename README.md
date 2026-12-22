@@ -342,7 +342,8 @@ on the site's own checkout.
   (`"opt_in"`) is mailed `/checkout/account/:order_uuid/:token`, and using that link signs its user in (to the account that
   holds the order's email, an existing one included; where core records proofs of an address, an
   existing one only if nobody else can sign in to it, otherwise the page asks for a password reset,
-  which is not enough while the account has a passkey, a linked social sign-in or an API key). Its token is in the path, so the same three
+  which is not enough while the account has a passkey, a linked social sign-in or an API key, or
+  offers to remove every way into the account, after a ticked box, and add the order). Its token is in the path, so the same three
   log lines carry it for as long as the link lives (core's sign-in link lifetime, 15 minutes by
   default): the filter above drops both paths. The page marks itself as not to be tracked
   (`PhoenixKitWebAnalytics.Plug.skip/1`); with an analytics version that has no `skip/1`, add
