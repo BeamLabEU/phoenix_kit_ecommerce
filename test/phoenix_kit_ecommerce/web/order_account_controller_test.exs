@@ -291,10 +291,23 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
 
       assert redirected_to(posted) =~ "/users/log-in"
 
-      assert Phoenix.Flash.get(posted.assigns.flash, :info) ==
-               "This order is already in your account."
-
+      assert Phoenix.Flash.get(posted.assigns.flash, :info) =~ "set a new one by email"
       assert is_nil(Phoenix.Flash.get(posted.assigns.flash, :error))
+    end
+
+    test "submitted again after it worked: says where the order is and how to get in", ctx do
+      assert redirected_to(confirm_reset(ctx)) =~ "/dashboard/orders"
+      password = Auth.get_user(ctx.user.uuid).hashed_password
+
+      again = confirm_reset(%{ctx | conn: build_conn()})
+
+      assert redirected_to(again) =~ "/users/log-in"
+
+      assert Phoenix.Flash.get(again.assigns.flash, :info) ==
+               "This order is already in your account. If the reset removed your password, set a new one by email."
+
+      refute get_session(again, :user_token)
+      assert Auth.get_user(ctx.user.uuid).hashed_password == password
     end
 
     test "offers no reset, and runs none, while a module cannot be checked", ctx do

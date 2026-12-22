@@ -65,7 +65,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   proof, one `attach_earlier_order/2` at a time, with the same locks and the
   same writes (logged as `shop.guest_order_attached`). The link then does
   nothing, and its page says the order is already in the account
-  (`attached_order/2`).
+  (`attached_order/2`), as it does after the link itself was used.
   """
 
   import Ecto.Query, warn: false
@@ -323,9 +323,10 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   def proven_account?(_user, _opts), do: false
 
   @doc """
-  The order a link was for, when it was attached before the link was used:
-  `{:ok, order}` for the holder of that link's token, `:error` for anything
-  else. Expiry is not asked, as this lets nothing be done.
+  The order a link was for, once it has an owner, whether the link itself or a
+  proof put it there: `{:ok, order}` for the holder of that link's token,
+  `:error` for anything else. Expiry is not asked, as this lets nothing be
+  done.
   """
   @spec attached_order(String.t(), String.t()) :: {:ok, struct()} | :error
   def attached_order(order_uuid, token) do

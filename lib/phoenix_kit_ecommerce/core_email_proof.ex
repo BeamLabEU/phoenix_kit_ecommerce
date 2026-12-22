@@ -6,7 +6,8 @@ defmodule PhoenixKitEcommerce.CoreEmailProof do
   proven.
 
   `config :phoenix_kit_ecommerce, :core_email_proof, false` makes a newer core
-  read as an older one (the tests do).
+  read as an older one, and `:core_credential_reset, false` as one that cannot
+  say what a full reset would leave (the tests do both).
   """
 
   alias PhoenixKit.Users.Auth

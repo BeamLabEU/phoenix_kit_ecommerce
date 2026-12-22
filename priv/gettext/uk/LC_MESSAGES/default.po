@@ -9441,7 +9441,7 @@ msgstr[0] "Посилання діє %{count} хвилину. Доки ви ни
 msgstr[1] "Посилання діє %{count} хвилини. Доки ви ним не скористаєтеся, замовлення залишається без облікового запису. Не бачите листа? Перевірте папку «Спам»."
 msgstr[2] "Посилання діє %{count} хвилин. Доки ви ним не скористаєтеся, замовлення залишається без облікового запису. Не бачите листа? Перевірте папку «Спам»."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:177
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:191
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Це посилання більше не дійсне. Ваше замовлення оформлено."
@@ -9456,7 +9456,7 @@ msgstr "Не вдалося надіслати посилання для обл�
 msgid "We've sent a link to"
 msgstr "Ми надіслали посилання на адресу"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:76
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:80
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Ваш обліковий запис готовий, і це замовлення вже в ньому."
@@ -9521,7 +9521,7 @@ msgstr[2] "До вашого облікового запису додано %{co
 msgid "Add earlier guest orders to the account of their email"
 msgstr "Додавати раніше оформлені гостьові замовлення до облікового запису з тією самою email-адресою"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:104
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:121
 #, elixir-autogen, elixir-format
 msgid "This order is already in your account."
 msgstr "Це замовлення вже у вашому обліковому записі."
@@ -9566,7 +9566,7 @@ msgstr "Скиньте пароль через email, і замовлення д
 msgid "Reset the password by email, then open the link from the email again while it still works."
 msgstr "Скиньте пароль через email, а потім знову відкрийте посилання з листа, поки воно ще діє."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:155
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:169
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:64
 #, elixir-autogen, elixir-format
 msgid "Reset the password to add this order"
@@ -9592,7 +9592,7 @@ msgstr "Або скиньте все зараз. Це вилучить паро�
 msgid "Reset everything and add this order"
 msgstr "Скинути все й додати це замовлення"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:133
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:147
 #, elixir-autogen, elixir-format
 msgid "Your account was reset: its password and other ways to sign in were removed, but the order was not added to it. Reset the password by email to set a new one. If the order still does not appear, contact the shop."
 msgstr "Ваш обліковий запис скинуто: пароль та інші способи входу вилучено, але замовлення до нього не додано. Скиньте пароль через email, щоб задати новий. Якщо замовлення так і не з'явиться, зв'яжіться з магазином."
@@ -9611,3 +9611,8 @@ msgstr "Цей обліковий запис не можна скинути зв
 #, elixir-autogen, elixir-format
 msgid "This account has an API key that a full reset does not end, so a reset here would not add the order. Ask the shop for help."
 msgstr "У цього облікового запису є API-ключ, який повне скидання не скасовує, тому скидання звідси не додало б замовлення. Зверніться до магазину."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:125
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account. If the reset removed your password, set a new one by email."
+msgstr "Це замовлення вже у вашому обліковому записі. Якщо скидання вилучило ваш пароль, задайте новий через email."

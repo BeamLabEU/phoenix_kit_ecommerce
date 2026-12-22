@@ -731,6 +731,7 @@ the address.
   hashes in `metadata["guest_account_claim_used"]`, so a later use of that link
   (a double submit, or after a proof brought the order) says the order is
   already in the account, to that token's holder only; it signs nobody in.
+  After a full reset the message adds how to set a new password.
 - **Bounds.** 100 orders per run, oldest first; the job snoozes and takes the
   next lot. An order that raises is logged and the job is retried. No index
   covers the address: the scan is over accountless orders.

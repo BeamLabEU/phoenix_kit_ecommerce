@@ -56,17 +56,21 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
         conn,
         %{"order_uuid" => order_uuid, "token" => token, "reset_credentials" => "true"} = params
       ) do
-    if params["confirm"] == "true",
-      do: finish(conn, order_uuid, token, GuestAccountClaim.reset_and_redeem(order_uuid, token)),
-      else: reset_first(conn, order_uuid, token)
+    if params["confirm"] == "true" do
+      result = GuestAccountClaim.reset_and_redeem(order_uuid, token)
+      finish(conn, order_uuid, token, result, true)
+    else
+      reset_first(conn, order_uuid, token)
+    end
   end
 
   def create(conn, %{"order_uuid" => order_uuid, "token" => token}),
-    do: finish(conn, order_uuid, token, GuestAccountClaim.redeem(order_uuid, token))
+    do: finish(conn, order_uuid, token, GuestAccountClaim.redeem(order_uuid, token), false)
 
   def create(conn, _params), do: unavailable(conn)
 
-  defp finish(conn, order_uuid, token, result) do
+  # `reset?`: the buyer asked for the full reset.
+  defp finish(conn, order_uuid, token, result, reset?) do
     case result do
       {:ok, user, order} ->
         put_locale(order)
@@ -86,22 +90,22 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
         reset_not_enough(conn, order_uuid, token)
 
       {:error, _reason} ->
-        dead_link(conn, order_uuid, token)
+        dead_link(conn, order_uuid, token, reset?)
     end
   end
 
   # Only the holder of the link's own token learns where its order went.
-  defp dead_link(conn, order_uuid, token) do
+  defp dead_link(conn, order_uuid, token, reset? \\ false) do
     case GuestAccountClaim.attached_order(order_uuid, token) do
-      {:ok, order} -> already_in_account(conn, order)
+      {:ok, order} -> already_in_account(conn, order, reset?)
       :error -> unavailable(conn)
     end
   end
 
-  defp already_in_account(conn, order) do
+  defp already_in_account(conn, order, reset?) do
     put_locale(order)
     orders = Routes.path("/dashboard/orders")
-    conn = put_flash(conn, :info, gettext("This order is already in your account."))
+    conn = put_flash(conn, :info, already_message(reset?))
 
     if signed_in_as?(conn, order.user_uuid) do
       redirect(conn, to: orders)
@@ -112,11 +116,21 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountController do
     end
   end
 
+  # After a full reset this is a second submit, and the browser dropped the
+  # first answer with its session: the buyer has no password to log in with.
+  defp already_message(false), do: gettext("This order is already in your account.")
+
+  defp already_message(true),
+    do:
+      gettext(
+        "This order is already in your account. If the reset removed your password, set a new one by email."
+      )
+
   # The account was reset, which signed it out: say what is gone, offer nothing.
   # Unless another request of the same buyer added the order meanwhile.
   defp reset_not_enough(conn, order_uuid, token) do
     case GuestAccountClaim.attached_order(order_uuid, token) do
-      {:ok, order} -> already_in_account(conn, order)
+      {:ok, order} -> already_in_account(conn, order, true)
       :error -> order_not_added(conn, order_uuid, token)
     end
   end

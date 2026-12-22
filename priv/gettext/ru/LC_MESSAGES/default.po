@@ -9439,7 +9439,7 @@ msgstr[0] "Ссылка действует %{count} минуту. Пока вы 
 msgstr[1] "Ссылка действует %{count} минуты. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
 msgstr[2] "Ссылка действует %{count} минут. Пока вы ею не воспользуетесь, заказ остаётся без аккаунта. Не видите письма? Проверьте папку «Спам»."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:177
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:191
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Эта ссылка больше не действует. Ваш заказ оформлен."
@@ -9454,7 +9454,7 @@ msgstr "Не удалось отправить ссылку для создан�
 msgid "We've sent a link to"
 msgstr "Мы отправили ссылку на адрес"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:76
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:80
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Ваш аккаунт готов, и этот заказ уже в нём."
@@ -9519,7 +9519,7 @@ msgstr[2] "В ваш аккаунт добавлено %{count} ранее оф�
 msgid "Add earlier guest orders to the account of their email"
 msgstr "Добавлять ранее оформленные гостевые заказы в аккаунт с тем же email"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:104
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:121
 #, elixir-autogen, elixir-format
 msgid "This order is already in your account."
 msgstr "Этот заказ уже в вашем аккаунте."
@@ -9564,7 +9564,7 @@ msgstr "Сбросьте пароль по email, и заказ добавитс
 msgid "Reset the password by email, then open the link from the email again while it still works."
 msgstr "Сбросьте пароль по email, а затем снова откройте ссылку из письма, пока она ещё действует."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:155
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:169
 #: lib/phoenix_kit_ecommerce/web/order_account_html.ex:64
 #, elixir-autogen, elixir-format
 msgid "Reset the password to add this order"
@@ -9590,7 +9590,7 @@ msgstr "Или сбросьте всё сейчас. Это удалит пар�
 msgid "Reset everything and add this order"
 msgstr "Сбросить всё и добавить этот заказ"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:133
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:147
 #, elixir-autogen, elixir-format
 msgid "Your account was reset: its password and other ways to sign in were removed, but the order was not added to it. Reset the password by email to set a new one. If the order still does not appear, contact the shop."
 msgstr "Ваш аккаунт сброшен: пароль и другие способы входа удалены, но заказ в него не добавлен. Сбросьте пароль по email, чтобы задать новый. Если заказ так и не появится, свяжитесь с магазином."
@@ -9609,3 +9609,8 @@ msgstr "Этот аккаунт нельзя сбросить отсюда. Об
 #, elixir-autogen, elixir-format
 msgid "This account has an API key that a full reset does not end, so a reset here would not add the order. Ask the shop for help."
 msgstr "У этого аккаунта есть API-ключ, который полный сброс не отменяет, поэтому сброс отсюда не добавил бы заказ. Обратитесь в магазин."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:125
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account. If the reset removed your password, set a new one by email."
+msgstr "Этот заказ уже в вашем аккаунте. Если сброс удалил ваш пароль, задайте новый по email."
