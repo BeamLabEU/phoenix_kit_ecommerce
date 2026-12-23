@@ -314,6 +314,9 @@ gets its topic, subscribe and broadcast functions in `Events`.
 `Search.Subscriber` listens to the two topics above **and** to the catalogue's
 own topic (`PhoenixKitCatalogue.Catalogue.PubSub`, on the host's PubSub, a
 different server) and turns events into Oban jobs; it never indexes inline.
+`GuestOrderAttach.Subscriber` listens to core's `PhoenixKit.Admin.Events`
+(users) in the same way; see [Guest orders of a proven
+address](#guest-orders-of-a-proven-address).
 
 ### Web layer
 
@@ -509,7 +512,9 @@ Rules that must hold:
 Tests: the API's tests are tagged by what they need (`:catalogue_api`,
 `:old_catalogue`, `:no_catalogue`, `:core_api`, `:core_confirm`,
 `:core_no_confirm`, `:warehouse`, `:warehouse_line_options`; see
-`test/test_helper.exs`). Run the suite
+`test/test_helper.exs`, which also tags `:needs_email_proof` (core records
+proofs of an address) and `:needs_billing_assign` (billing has
+`assign_order_user/3`)). Run the suite
 once per build and read the excluded count each time.
 
 ### Permissions
@@ -660,6 +665,117 @@ to the shop.
   enabled, and a code the site no longer serves falls back). An address list with
   one bad entry is refused whole.
 
+### Guest orders of a proven address
+
+A guest order whose claim link was never used has no account.
+`GuestOrderAttach` gives such orders to the account whose holder later proves
+the address.
+
+- **Needs core's proof record** (`Auth.email_proven?/2`, `Auth.email_proof/1`,
+  the `{:email_proven, …}` event). `CoreEmailProof` is the only place that asks
+  core for it, through `apply/3`, so the package still takes a core without it.
+  There the feature is off whatever is stored, the settings checkbox is
+  disabled and the claim link behaves as before.
+  `config :phoenix_kit_ecommerce, :core_email_proof, false` makes any core read
+  as that one (tests).
+- **Why `confirmed_at` is not enough.** `admin_confirm_user/1` and the admin
+  toggle set it with no proof, and a confirmation link can confirm an account a
+  stranger registered, whose password stays. Core's proof names the current
+  address and is *exclusive* only when nobody else had a way into the account.
+- **Who.** `GuestAccountClaim.proven_account?/2`, read fresh in the job and
+  again under the order's locks: `email_proven?/2` with its defaults (exclusive,
+  not the confirmation link) and `Auth.may_sign_in?/1`, which core's check does
+  not ask.
+- **Which orders.** Placed by the shop's checkout (`metadata["source"]`) with
+  no account (`metadata["guest_account"]` is `"login_link"` or `"none"`; the old
+  `"confirm"` went on an order already put on a stub), no user, not trashed,
+  never attached before (`metadata["guest_account_claimed_at"]`, so an order
+  does not come back after its account is deleted), `billing_snapshot["email"]`
+  equal to the account's (ignoring case and surrounding spaces), and **placed
+  before the proof**. Anybody can type an address at checkout; an order placed
+  after the proof waits for the next one. Both times are cut to the second and
+  the bound is strict. The bound narrows this, it does not close it: an order
+  somebody else placed with the address arrives at the holder's next proof. An
+  order an operator assigned by hand carries no claimed mark: if that user is
+  deleted it can go to the holder of its address.
+- **What proves it.** A magic-link, social (provider-verified) or first-time
+  sign-in of an unconfirmed account, magic-link registration and a mailed
+  password reset make an exclusive proof. On an already confirmed account a
+  later proof only **inherits** exclusivity: a sign-in link does not make an
+  account that has none exclusive, a mailed password reset does, and only when
+  it leaves no passkey, linked provider, API key or module credential. Core has
+  no backfill, so every account confirmed before it records proofs starts
+  without one.
+- **Trigger.** `GuestOrderAttach.Subscriber` (in `children/0`) hears
+  `{:email_proven, user, _}` on core's users topic. A password sign-in proves
+  nothing and triggers nothing. A broadcast is not stored: one missed during a
+  restart, or sent while the setting was off, is made up at the account's next
+  proof only.
+- **Why a job.** The subscriber only queues `Workers.GuestOrderAttachWorker`
+  (`default` queue, starting 5 s later, unique per account while it waits), so
+  the scan is never on the sign-in and a failure is retried. Core may announce
+  a proof before its transaction commits: the job carries the proof's time and
+  snoozes until the account shows it, for a minute at most.
+- **Writes.** `GuestAccountClaim.attach_earlier_order/2`, one transaction per
+  order with the claim's locks and writes (revision, invoices, transactions),
+  logged as `shop.guest_order_attached` with no actor, the account's uuid and
+  the trigger in the metadata. No `target_uuid`: core would turn each row into
+  a notification.
+- **The claim link.** For a confirmed account it now needs that account's proof
+  to be exclusive (any method). Otherwise `redeem/2` answers
+  `{:error, :reset_required}`: nothing is written, the link stays live, and the
+  page shows a card: reset the password by email, or "Reset everything and add
+  this order". That button (`reset_and_redeem/2`, behind a ticked box) calls
+  core with `reset_credentials: true, only_if_exclusive: true`, which removes
+  the password, sessions, passkeys, linked sign-ins and chat, personal keys,
+  connections and modules' ways in; the profile and orders stay. It is logged
+  as `shop.guest_account_reset`. The card asks
+  `Auth.reset_credentials_blockers/1` first (`reset_offer/1`) and offers no
+  button while something would keep the account unproven: a key made on
+  Settings -> API in its name (an administrator revokes it there), or a module
+  that cannot say what it holds. On a core without that question there is no
+  button. If the account is still not proven after a reset, the buyer is told it
+  was reset and is not offered a second one. One such reset runs at a time for
+  an address (a session-level advisory lock on a held connection, outside any
+  transaction, as core counts what is left only once the reset has committed):
+  a second submit waits up to 10 s, looks at the link and the account again,
+  and resets nothing that is already proven; past that it is asked to press
+  again. Behind a transaction-mode pooler the lock and the unlock can reach
+  different server connections: the lock then stays held on the first (a
+  warning is logged), and resets for that address answer busy until the pooler
+  recycles that connection. `config :phoenix_kit_ecommerce,
+  :reset_lock_wait_ms, 10_000` (the default) is how long a waiting reset tries
+  before it answers busy; a lower value shortens that wait. Using the link on
+  an exclusive account records an
+  `"external_proof"`. An attached order keeps its link's
+  hashes in `metadata["guest_account_claim_used"]`, so a later use of that link
+  (a double submit, or after a proof brought the order) says the order is
+  already in the account, to that token's holder only; it signs nobody in.
+  After a full reset the message adds how to set a new password.
+- **Who writes the order.** Billing's `assign_order_user/3` where billing has
+  it: it writes the order, invoices and transactions, moves the revision once,
+  logs `billing.order_user_assigned` and broadcasts `:order_updated` (from
+  inside the claim's transaction, so before the commit). The claim's marks go
+  in its `metadata` option, a `nil` removing the live link. The caller holds
+  the invoices and then the order, as billing asks: holding the order first
+  would deadlock with a payment (tests pin the order). An invoice made between
+  those two locks would be taken the wrong way round, so the shop looks again
+  once it holds the order and starts over (`:invoices_busy`).
+  `:user_not_assignable`
+  is treated as an account that gets nothing: the link is spent, the job leaves
+  the order. `:invoices_busy` rolls the
+  whole transaction back and retries it twice; then the claim page asks to
+  press again (the link stays live) and the job fails, to be retried. An older
+  billing has no such function: the shop writes the same rows itself, with no
+  billing log or broadcast.
+- **Bounds.** 100 orders per run, oldest first; the job snoozes and takes the
+  next lot. An order that raises is logged and the job is retried. No index
+  covers the address: the scan is over accountless orders.
+- **Notice.** `Notifications.guest_orders_added/2`, one in-app notification per
+  run (`shop.guest_orders_added`, sub-type `order_confirmations`) with the
+  count, in the recipient's language, linking to `/dashboard/orders`. A job has
+  no request, so there is no flash.
+
 ### Settings keys
 
 All stored via `PhoenixKit.Settings`. Keys are **`shop_`-prefixed**, except `api_confirm_price_change_pct`.
@@ -683,6 +799,12 @@ All stored via `PhoenixKit.Settings`. Keys are **`shop_`-prefixed**, except `api
   resolution logs a warning, and the admin API refuses with
   `no_shop_catalogue`. It never picks a catalogue by itself, because creating
   an unrelated catalogue must not change what the shop sells.
+- `shop_attach_guest_orders` — give an account that proves its address the
+  guest orders placed with it before (default: `true`; a read error or an
+  unknown value counts as off). Always off on a core that records no proofs.
+  Read through `attach_guest_orders?/0`; a change is logged as
+  `shop.guest_order_attach_changed`. See [Guest orders of a proven
+  address](#guest-orders-of-a-proven-address).
 - `shop_allow_price_override` — allow per-product price overrides (default: `false`)
 - `shop_enforce_product_currency` — refuse, rather than warn, when a product's
   currency does not match the shop's (default: `false`). Read through
@@ -1317,7 +1439,7 @@ and `schema_prefix_conformance_test.exs` (every table-backed schema uses
 
 | Feature | Constraint that must hold | Where |
 |---|---|---|
-| Guest accounts | `shop_guest_account_mode` decides whether a guest checkout is sent the claim link, stamped as the order's `metadata["guest_account"]` and read by `CheckoutComplete` (no stamp, or the old `"confirm"`: no account card, as that email went long ago). The decision (`"login_link"` or `"none"`) is the public `guest_account_outcome/3`, used by the context and the checkout page. **The rule: nothing is created, confirmed, attached or signed in from checkout until the buyer has proven they own the address.** No mode breaks it: the conversion never calls `Auth.create_guest_user/1`, never reuses an existing account (a stub an earlier release made included), never refuses an address because an account holds it (`:email_already_registered` is gone, with the "Account already exists" card) and sends no account-confirmation email. The orders of the old `always` (an unconfirmed stub holding `custom_fields["source"] == "guest_checkout"`, an order of its own marked `metadata["guest_checkout"]` under the same address) stay as they are, and `guest_checkout_account?/1` recognises such a stub only when the link is used. `"none"` (`opt_in` with the box unticked, or sign-in links off, or registration closed): `user_uuid: nil`, the email only on the snapshot; no account, no mail, and nothing attaches the order later. `"login_link"` (`always`, or `opt_in` with `create_account: true`, honoured only while `guest_account_choice?/0`; both need `guest_account_link_available?/0`, i.e. core's `magic_link_login_enabled` is on, because the link signs the buyer in, and `allow_registration` is on, because the link may make an account): the order is placed **with no account**, exactly as for `"none"`, and after commit `GuestAccountClaim.send_link/3` emails the typed address one link to `/checkout/account/:order_uuid/:token` (`Web.OrderAccountController`; `Routes.generate/1`, not locale-prefixed). The token is 32 random bytes kept on the order only as a SHA-256 hash with an expiry and a SHA-256 of the address it was mailed to (`metadata["guest_account_claim"]`); the clear value exists only in the mail, and the claim works only while the order's email still hashes to the mailed one (an admin correcting a typo in the order's email kills the old link instead of signing its holder in as the new address). GET shows a card and changes nothing (mail scanners follow links), POST (CSRF-protected) uses it: `GuestAccountClaim.redeem/2` locks the order row, checks hash, expiry and that the order still has no user, decides the account **now** from the order's own email (not at checkout, since somebody can register the address in between, and never from whoever is signed in in that browser) and consumes the token in the same transaction, under an advisory lock per address (two orders for one new address used together would race on the insert) and after locking the order's invoices, as billing does: no account holds the address, so one is made (`create_guest_user/1`) while `allow_registration` is on, and with registration closed since the link went the link is spent and nothing is made, confirmed and given the order (confirmation is `Auth.confirm_user_from_external_proof/1`, the call core's magic link and OAuth use: it also revokes the account's tokens and rotates its password); a confirmed account, the order is attached to it, unrenamed; an unconfirmed account guest checkout itself made, it is confirmed and given the order; an unconfirmed account somebody registered (its creator knows the password), a service account, a managed or deactivated one: **nothing** is confirmed, attached or signed in, the link is spent, and the page is the same refusal a dead link gets. The buyer is then signed in with `UserAuth.log_in_user/3` and sent to `/dashboard/orders`. The link goes to every address alike, so neither the page nor the mail says what holds it (the same work is done for every address; at send time the account is looked up only to pick the mail's language, and what it is decides nothing until the link is used). It lives `GuestAccountClaim.lifetime_minutes/0`, which is core's sign-in link lifetime (`MagicLink.expiry_minutes/0`, 15 by default; shown on the confirmation page and the same as the mail says, as the mail is core's template); core limits the links per email address, per IP address (the checkout passes the visitor's, read at mount with `IpAddress.client_address_from_socket/1`, as `:ip_address`) and site-wide, through `RateLimiter.check_magic_link_rate_limit/2`. The host's LiveView socket must pass `:peer_data`, and behind a proxy `:x_headers` too; without them the address is nil, only the per-email and site-wide limits apply, and the shop logs one warning per node. The mail is core's sign-in-link email (`Mailer.send_magic_link_email/3`, which takes a `%User{}`, so an address with no account is wrapped in `%User{email: _}`): its template says "sign in", a shop-specific template is a follow-up. The attach is a locked `update_all` of `user_uuid` and `metadata` (with billing's `revision` bumped by hand, as `user_uuid` is a revision field), the order's invoices without a user and the transactions recorded on them before the order had an owner, and `shop.guest_account_claimed` goes to the activity log (uuids and a flag): billing has no function that moves a paid or confirmed order to a user (`update_order/2` refuses anything past draft or pending), so billing's `order updated` broadcast is not sent. The link's fate is recorded as `metadata["guest_account_mail"]`: `"sent"` or `"refused"` (a limit, or the mailer failed; logged with the order number, never failing the order, and no token is kept), and on `"refused"` the confirmation page says so: the order has no account and nothing resends the link. An order whose link is never used stays without an account, and a later account is not attached to it by email (that is how an order could be pushed into somebody else's account). The confirmation page of an order with no account follows no buyer topic (billing broadcasts such an order on `"phoenix_kit:billing:orders:user:"` with an empty suffix, which every such page would share), so while the order awaits payment that page reads it again every 5 s for up to 15 minutes (`config :phoenix_kit_ecommerce, :order_page_poll, every_ms: …, for_ms: …`), then asks the buyer to reload; its shipments are read only when the status moved. The typed email is validated on the accountless path (required, no whitespace or control characters, at most 160 characters; `{:error, changeset}` otherwise), as `Auth.create_guest_user/1` would, and stored trimmed on the snapshot (`trim_snapshot_email/1`). A refused link (core's limit, or the mailer) is recorded as `"guest_account_mail" => "refused"` and the confirmation page then shows a warning card in place of "We've sent a link"; the order stands. `ip_address` is passed for every guest checkout so the per-IP bucket of the link is charged. The settings text says that no account is made before the buyer uses the link. **Personal data:** an order without an account keeps the buyer's name, address and phone only in its `billing_snapshot`; nothing is indexed by email, so there is no per-email export or erase path for it. **OAuth and the other sign-in methods:** not a second proof of the typed address; they are a way to sign in *before* the order (see the "Checkout sign-in methods" feature note). Core's callback signs an existing account in only when the provider asserts the address verified (`oauth_require_verified_email`), and a logged-in checkout puts the order on the signed-in account whatever email was typed, so the order is the signed-in user's, not tied to the typed address. Core's callback also confirms an existing unconfirmed registered account whose address the provider verified (`maybe_confirm_user`), which is core's decision. An existing account is never renamed: `create_guest_user/1` (which writes the typed name onto the unconfirmed row it finds) is called only by the claim, and only when no account holds the email. Two redemptions with one new address are serialised by the per-address advisory lock; if one still loses the insert race it gets `{:error, :email_exists_unconfirmed, user}` and the claim refuses it. The shop settings warn that with sign-in links off no guest gets an account (either mode: every guest order is placed without one) | `PhoenixKitEcommerce.convert_cart_to_order/2`, `GuestAccountClaim`, `Web.OrderAccountController`, `Web.CheckoutPage`, `Web.CheckoutComplete`, `guest_account_mode_test.exs`, `order_account_controller_test.exs` |
+| Guest accounts | `shop_guest_account_mode` decides whether a guest checkout is sent the claim link, stamped as the order's `metadata["guest_account"]` and read by `CheckoutComplete` (no stamp, or the old `"confirm"`: no account card, as that email went long ago). The decision (`"login_link"` or `"none"`) is the public `guest_account_outcome/3`, used by the context and the checkout page. **The rule: nothing is created, confirmed, attached or signed in from checkout until the buyer has proven they own the address.** No mode breaks it: the conversion never calls `Auth.create_guest_user/1`, never reuses an existing account (a stub an earlier release made included), never refuses an address because an account holds it (`:email_already_registered` is gone, with the "Account already exists" card) and sends no account-confirmation email. The orders of the old `always` (an unconfirmed stub holding `custom_fields["source"] == "guest_checkout"`, an order of its own marked `metadata["guest_checkout"]` under the same address) stay as they are, and `guest_checkout_account?/1` recognises such a stub only when the link is used. `"none"` (`opt_in` with the box unticked, or sign-in links off, or registration closed): `user_uuid: nil`, the email only on the snapshot; no account and no mail; only a later proof of the address brings the order to an account (see "Guest orders of a proven address"). `"login_link"` (`always`, or `opt_in` with `create_account: true`, honoured only while `guest_account_choice?/0`; both need `guest_account_link_available?/0`, i.e. core's `magic_link_login_enabled` is on, because the link signs the buyer in, and `allow_registration` is on, because the link may make an account): the order is placed **with no account**, exactly as for `"none"`, and after commit `GuestAccountClaim.send_link/3` emails the typed address one link to `/checkout/account/:order_uuid/:token` (`Web.OrderAccountController`; `Routes.generate/1`, not locale-prefixed). The token is 32 random bytes kept on the order only as a SHA-256 hash with an expiry and a SHA-256 of the address it was mailed to (`metadata["guest_account_claim"]`); the clear value exists only in the mail, and the claim works only while the order's email still hashes to the mailed one (an admin correcting a typo in the order's email kills the old link instead of signing its holder in as the new address). GET shows a card and changes nothing (mail scanners follow links), POST (CSRF-protected) uses it: `GuestAccountClaim.redeem/2` locks the order row, checks hash, expiry and that the order still has no user, decides the account **now** from the order's own email (not at checkout, since somebody can register the address in between, and never from whoever is signed in in that browser) and consumes the token in the same transaction, under an advisory lock per address (two orders for one new address used together would race on the insert) and after locking the order's invoices, as billing does: no account holds the address, so one is made (`create_guest_user/1`) while `allow_registration` is on, and with registration closed since the link went the link is spent and nothing is made, confirmed and given the order (confirmation is `Auth.confirm_user_from_external_proof/1`, the call core's magic link and OAuth use: it also revokes the account's tokens and rotates its password); a confirmed account, the order is attached to it, unrenamed (on a core that records proofs of an address, only when the account's proof is exclusive; otherwise nothing is written, the link stays live and the page asks for a password reset); an unconfirmed account guest checkout itself made, it is confirmed and given the order; an unconfirmed account somebody registered (its creator knows the password), a service account, a managed or deactivated one: **nothing** is confirmed, attached or signed in, the link is spent, and the page is the same refusal a dead link gets. The buyer is then signed in with `UserAuth.log_in_user/3` and sent to `/dashboard/orders`. The link goes to every address alike, so neither the page nor the mail says what holds it (the same work is done for every address; at send time the account is looked up only to pick the mail's language, and what it is decides nothing until the link is used). It lives `GuestAccountClaim.lifetime_minutes/0`, which is core's sign-in link lifetime (`MagicLink.expiry_minutes/0`, 15 by default; shown on the confirmation page and the same as the mail says, as the mail is core's template); core limits the links per email address, per IP address (the checkout passes the visitor's, read at mount with `IpAddress.client_address_from_socket/1`, as `:ip_address`) and site-wide, through `RateLimiter.check_magic_link_rate_limit/2`. The host's LiveView socket must pass `:peer_data`, and behind a proxy `:x_headers` too; without them the address is nil, only the per-email and site-wide limits apply, and the shop logs one warning per node. The mail is core's sign-in-link email (`Mailer.send_magic_link_email/3`, which takes a `%User{}`, so an address with no account is wrapped in `%User{email: _}`): its template says "sign in", a shop-specific template is a follow-up. The attach gives the order, its invoices without a user and the transactions recorded on them to the account (see "Who writes the order" under "Guest orders of a proven address"), and `shop.guest_account_claimed` goes to the activity log (uuids and a flag). The link's fate is recorded as `metadata["guest_account_mail"]`: `"sent"` or `"refused"` (a limit, or the mailer failed; logged with the order number, never failing the order, and no token is kept), and on `"refused"` the confirmation page says so: the order has no account and nothing resends the link. An order whose link is never used stays without an account until its address is proven some other way (see "Guest orders of a proven address"). The confirmation page of an order with no account follows no buyer topic (billing broadcasts such an order on `"phoenix_kit:billing:orders:user:"` with an empty suffix, which every such page would share), so while the order awaits payment that page reads it again every 5 s for up to 15 minutes (`config :phoenix_kit_ecommerce, :order_page_poll, every_ms: …, for_ms: …`), then asks the buyer to reload; its shipments are read only when the status moved. The typed email is validated on the accountless path (required, no whitespace or control characters, at most 160 characters; `{:error, changeset}` otherwise), as `Auth.create_guest_user/1` would, and stored trimmed on the snapshot (`trim_snapshot_email/1`). A refused link (core's limit, or the mailer) is recorded as `"guest_account_mail" => "refused"` and the confirmation page then shows a warning card in place of "We've sent a link"; the order stands. `ip_address` is passed for every guest checkout so the per-IP bucket of the link is charged. The settings text says that no account is made before the buyer uses the link. **Personal data:** an order without an account keeps the buyer's name, address and phone only in its `billing_snapshot`; nothing is indexed by email, so there is no per-email export or erase path for it. **OAuth and the other sign-in methods:** not a second proof of the typed address; they are a way to sign in *before* the order (see the "Checkout sign-in methods" feature note). Core's callback signs an existing account in only when the provider asserts the address verified (`oauth_require_verified_email`), and a logged-in checkout puts the order on the signed-in account whatever email was typed, so the order is the signed-in user's, not tied to the typed address. Core's callback also confirms an existing unconfirmed registered account whose address the provider verified (`maybe_confirm_user`), which is core's decision. An existing account is never renamed: `create_guest_user/1` (which writes the typed name onto the unconfirmed row it finds) is called only by the claim, and only when no account holds the email. Two redemptions with one new address are serialised by the per-address advisory lock; if one still loses the insert race it gets `{:error, :email_exists_unconfirmed, user}` and the claim refuses it. The shop settings warn that with sign-in links off no guest gets an account (either mode: every guest order is placed without one) | `PhoenixKitEcommerce.convert_cart_to_order/2`, `GuestAccountClaim`, `Web.OrderAccountController`, `Web.CheckoutPage`, `Web.CheckoutComplete`, `guest_account_mode_test.exs`, `order_account_controller_test.exs` |
 | Checkout sign-in methods | A guest on the first checkout step (`:payment` or `:billing`) is offered the sign-in methods core has ON for the site, above the guest notice, with `return_to` = the checkout (`Web.Components.CheckoutSignIn`, `CheckoutSignIn.options/2` at mount, nil for a signed-in buyer). The list and the block are core's: `PhoenixKit.SignInOptions.for_page(:login, socket: socket)` in `mount/3` (core reads the visitor's address there only and rate-limits the passkey on it) and `PhoenixKitWeb.Components.SignInOptions.sign_in_options/1` (plain `href` links), so the shop holds no per-method code and a method core or a module adds later appears with no change here. Passkey is core's LiveComponent and answers its own events; the checkout defines no `handle_event` for it. Every flow is a link to core's pages and controllers, which run their own flow and end in `UserAuth.log_in_user/4`; that call merges the session cart into the user's (`merge_guest_cart/2`, by the `shop_session_id` in the session or cookie, so a redirect-based OAuth flow, a module flow of several requests and a magic link opened in another tab of the same browser all keep the cart) and redirects to the sanitised `return_to`. Nothing is created, confirmed or attached by the shop on the way; the order of the signed-in buyer is the ordinary logged-in checkout's. **Older core:** `PhoenixKit.SignInOptions` is newer than the 3.13.0 floor; the shop checks `CheckoutSignIn.available?/0` and keeps the package warning-free with `@compile {:no_warn_undefined, …}`; without core's module only the password link is drawn (no warning, no call to a missing function). The grid renders only when a method is on; the password link (`#checkout-sign-in-password`) is always drawn for a guest, so a site where the password is the only way in still offers sign-in. **Not kept:** what a guest typed into the billing form (the sign-in leaves the page: the block sits above the form so it is offered before anything is typed, and a saved billing profile is there after). A link opened in another browser or device has no `shop_session_id`, so there is no cart to merge | `Web.Components.CheckoutSignIn`, `Web.CheckoutPage`, `checkout_sign_in_test.exs` |
 | Price display and storefront i18n | "Price on request" is snapshotted onto the cart line and the order line, never read live; every public LiveView calls `put_content_locale/1` in `mount/3`; `push_event` names, paths, route segments and setting keys are never wrapped in `gettext` | `dev_docs/guides/storefront.md` |
 | AI translation control | Fingerprints are hashed identically in Elixir and SQL (`sql_trim_chars/0`); the sweep never auto-queues `unknown`; a write whose field fingerprint still matches is narrowed away; nothing enqueues under the catalogue product source. The sweep's chain, gates and budget are `PhoenixKitAI.TranslationSweep`'s — the worker supplies only the shop's gates, settings, candidates and prompts, and answers `:ai_unavailable` when the installed `phoenix_kit_ai` has no engine | `TranslationFingerprint`, `Workers.TranslationSweepWorker`, `Web.Translations` moduledocs |

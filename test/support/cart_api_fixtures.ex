@@ -335,7 +335,7 @@ defmodule PhoenixKitEcommerce.CartApiFixtures do
   end
 
   defp decode(body) do
-    case Jason.decode(to_string(body)) do
+    case JSON.decode(to_string(body)) do
       {:ok, decoded} -> decoded
       _ -> body
     end

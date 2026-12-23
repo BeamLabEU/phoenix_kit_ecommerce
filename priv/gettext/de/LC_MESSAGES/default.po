@@ -27,7 +27,7 @@ msgstr "Dashboard"
 #: lib/phoenix_kit_ecommerce/web/dashboard.ex:154
 #: lib/phoenix_kit_ecommerce/web/products.ex:64
 #: lib/phoenix_kit_ecommerce/web/products.ex:299
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3341
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3425
 #: lib/phoenix_kit_ecommerce/web/trail.ex:45
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1855
 #, elixir-autogen
@@ -103,7 +103,7 @@ msgstr "%{count} Kategorien aktualisiert"
 msgid "%{count} categories updated to %{status}"
 msgstr "%{count} Kategorien auf %{status} aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:53
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:42
 #, elixir-autogen, elixir-format
 msgid "%{count} order"
 msgid_plural "%{count} orders"
@@ -199,7 +199,7 @@ msgstr "Aktionen"
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:432
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:999
 #: lib/phoenix_kit_ecommerce/web/products.ex:329
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:610
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:627
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:55
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:61
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:62
@@ -223,7 +223,7 @@ msgstr "Aktiv — Kategorie und Produkte sichtbar"
 #: lib/phoenix_kit_ecommerce/web/components/cross_sells.ex:66
 #: lib/phoenix_kit_ecommerce/web/options_settings.ex:489
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1545
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1628
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1642
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2671
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2690
 #, elixir-autogen, elixir-format
@@ -377,7 +377,7 @@ msgstr "Automatisch aus dem Titel generiert"
 msgid "Available Options"
 msgstr "Verfügbare Optionen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1588
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1602
 #, elixir-autogen, elixir-format
 msgid "Available Product Options"
 msgstr "Verfügbare Produktoptionen"
@@ -399,7 +399,7 @@ msgid "Base price:"
 msgstr "Grundpreis:"
 
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:419
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:339
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:342
 #, elixir-autogen, elixir-format
 msgid "Basic Information"
 msgstr "Grundlegende Informationen"
@@ -419,7 +419,7 @@ msgstr "Rechnungsinformationen"
 msgid "Billing module is not enabled"
 msgstr "Das Abrechnungsmodul ist nicht aktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1335
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1349
 #, elixir-autogen, elixir-format
 msgid "Billing module settings"
 msgstr "Einstellungen des Abrechnungsmoduls"
@@ -436,7 +436,7 @@ msgid "Brand or manufacturer"
 msgstr "Marke oder Hersteller"
 
 #: lib/phoenix_kit_ecommerce/vocabulary.ex:89
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:80
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:69
 #, elixir-autogen, elixir-format
 msgid "Browse Products"
 msgstr "Produkte durchsuchen"
@@ -446,7 +446,7 @@ msgstr "Produkte durchsuchen"
 msgid "Browse Shop"
 msgstr "Shop durchsuchen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1370
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1384
 #, elixir-autogen, elixir-format
 msgid "CSV Import Filters"
 msgstr "CSV-Import-Filter"
@@ -466,10 +466,10 @@ msgstr "CSV-Import-Filter"
 #: lib/phoenix_kit_ecommerce/web/products.ex:729
 #: lib/phoenix_kit_ecommerce/web/products.ex:757
 #: lib/phoenix_kit_ecommerce/web/products.ex:783
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1234
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1374
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1397
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:631
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1250
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1390
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1413
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:648
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -481,7 +481,6 @@ msgstr "Migration abbrechen"
 
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:48
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:93
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:41
 #, elixir-autogen, elixir-format
 msgid "Cancelled"
 msgstr "Storniert"
@@ -501,12 +500,12 @@ msgstr "Wiederholung nicht möglich: Datei existiert nicht mehr"
 msgid "Carts will appear here when customers add items"
 msgstr "Warenkörbe werden hier angezeigt, sobald Kunden Artikel hinzufügen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2926
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3010
 #, elixir-autogen, elixir-format
 msgid "Categories in shop disabled"
 msgstr "Kategorien im Shop deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2925
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3009
 #, elixir-autogen, elixir-format
 msgid "Categories in shop enabled"
 msgstr "Kategorien im Shop aktiviert"
@@ -521,7 +520,7 @@ msgstr "Kategorien im Shop aktiviert"
 msgid "Category"
 msgstr "Kategorie"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2025
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2093
 #, elixir-autogen, elixir-format
 msgid "Category Icons"
 msgstr "Kategoriesymbole"
@@ -531,7 +530,7 @@ msgstr "Kategoriesymbole"
 msgid "Category Image"
 msgstr "Kategoriebild"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1790
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1804
 #, elixir-autogen, elixir-format
 msgid "Category Name Display"
 msgstr "Anzeige des Kategorienamens"
@@ -556,18 +555,18 @@ msgstr "Kategorie gelöscht"
 msgid "Category description"
 msgstr "Kategoriebeschreibung"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2782
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2866
 #, elixir-autogen, elixir-format
 msgid "Category display setting updated"
 msgstr "Anzeigeeinstellung der Kategorie aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3031
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3115
 #, elixir-autogen, elixir-format
 msgid "Category icon setting updated"
 msgstr "Symboleinstellung der Kategorie aktualisiert"
 
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:534
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2064
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2132
 #, elixir-autogen, elixir-format
 msgid "Category image"
 msgstr "Kategoriebild"
@@ -630,8 +629,8 @@ msgid "Completed At"
 msgstr "Abgeschlossen am"
 
 #: lib/phoenix_kit_ecommerce/web/imports.ex:867
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1356
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1379
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1370
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1393
 #, elixir-autogen, elixir-format
 msgid "Configure"
 msgstr "Konfigurieren"
@@ -642,23 +641,23 @@ msgid "Configure Option Mappings"
 msgstr "Optionszuordnungen konfigurieren"
 
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:177
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1372
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1386
 #, elixir-autogen, elixir-format
 msgid "Configure keyword filters and category rules for CSV product imports"
 msgstr "Konfigurieren Sie Schlüsselwortfilter und Kategorieregeln für CSV-Produktimporte"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:326
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:329
 #, elixir-autogen, elixir-format
 msgid "Configure shipping method details"
 msgstr "Details der Versandmethode konfigurieren"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:619
+#: lib/phoenix_kit_ecommerce/web/settings.ex:628
 #, elixir-autogen, elixir-format
 msgid "Configure your e-commerce store"
 msgstr "Konfigurieren Sie Ihren Onlineshop"
 
 #: lib/phoenix_kit_ecommerce/web/imports.ex:848
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1432
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1456
 #, elixir-autogen, elixir-format
 msgid "Confirm"
 msgstr "Bestätigen"
@@ -668,7 +667,7 @@ msgstr "Bestätigen"
 msgid "Confirm Import"
 msgstr "Import bestätigen"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:483
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:500
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:132
 #, elixir-autogen, elixir-format
 msgid "Constraints"
@@ -702,7 +701,7 @@ msgstr "Kosten pro Artikel"
 msgid "Create Category"
 msgstr "Kategorie erstellen"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:635
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:652
 #, elixir-autogen, elixir-format
 msgid "Create Method"
 msgstr "Methode erstellen"
@@ -738,17 +737,17 @@ msgid "Created:"
 msgstr "Erstellt:"
 
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:161
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:394
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:397
 #, elixir-autogen, elixir-format
 msgid "Currency"
 msgstr "Währung"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1331
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1345
 #, elixir-autogen, elixir-format
 msgid "Currency & Tax Settings"
 msgstr "Währungs- und Steuereinstellungen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1333
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1347
 #, elixir-autogen, elixir-format
 msgid "Currency and tax configuration is managed in the"
 msgstr "Die Konfiguration von Währung und Steuern erfolgt in"
@@ -793,7 +792,7 @@ msgstr "Standardpreis"
 msgid "Define options specific to this category. These override global options with the same key."
 msgstr "Definieren Sie Optionen, die speziell für diese Kategorie gelten. Diese überschreiben globale Optionen mit demselben Schlüssel."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1351
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1365
 #, elixir-autogen, elixir-format
 msgid "Define options that apply to all products (size, color, material, etc.)"
 msgstr "Definieren Sie Optionen, die für alle Produkte gelten (Größe, Farbe, Material usw.)"
@@ -857,7 +856,6 @@ msgstr "Diese Versandmethode löschen?"
 
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:46
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:91
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:35
 #, elixir-autogen, elixir-format
 msgid "Delivered"
 msgstr "Geliefert"
@@ -871,12 +869,12 @@ msgstr "Geliefert"
 msgid "Delivery"
 msgstr "Lieferung"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:565
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:582
 #, elixir-autogen, elixir-format
 msgid "Delivery & Status"
 msgstr "Lieferung & Status"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:365
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:368
 #, elixir-autogen, elixir-format
 msgid "Delivery in 3-5 business days"
 msgstr "Lieferung in 3–5 Werktagen"
@@ -886,7 +884,7 @@ msgstr "Lieferung in 3–5 Werktagen"
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:692
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1054
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1320
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:364
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:367
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1669
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1464
 #, elixir-autogen, elixir-format
@@ -959,7 +957,7 @@ msgstr "Produktentwürfe"
 msgid "Drag CSV file here or click to browse"
 msgstr "CSV-Datei hierher ziehen oder zum Durchsuchen klicken"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:618
+#: lib/phoenix_kit_ecommerce/web/settings.ex:627
 #, elixir-autogen, elixir-format
 msgid "E-Commerce Settings"
 msgstr "E-Commerce-Einstellungen"
@@ -977,7 +975,7 @@ msgstr "E-Commerce-Einstellungen"
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:174
 #: lib/phoenix_kit_ecommerce/web/products.ex:486
 #: lib/phoenix_kit_ecommerce/web/products.ex:614
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:81
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:82
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:113
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:231
 #, elixir-autogen, elixir-format
@@ -985,7 +983,7 @@ msgid "Edit"
 msgstr "Bearbeiten"
 
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:116
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:82
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:83
 #, elixir-autogen, elixir-format
 msgid "Edit %{name}"
 msgstr "%{name} bearbeiten"
@@ -1016,7 +1014,7 @@ msgstr "Produktdetails bearbeiten"
 msgid "Editable"
 msgstr "Bearbeitbar"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1534
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1548
 #, elixir-autogen, elixir-format
 msgid "Enabled"
 msgstr "Aktiviert"
@@ -1038,12 +1036,12 @@ msgstr "Fehler"
 msgid "Errors"
 msgstr "Fehler"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:582
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:599
 #, elixir-autogen, elixir-format
 msgid "Est. days (max)"
 msgstr "Geschätzte Tage (max.)"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:572
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:589
 #, elixir-autogen, elixir-format
 msgid "Est. days (min)"
 msgstr "Geschätzte Tage (min.)"
@@ -1071,8 +1069,8 @@ msgstr "Ablaufdatum:"
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3101
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3138
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3185
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3222
 #, elixir-autogen, elixir-format
 msgid "Failed to add filter"
 msgstr "Filter konnte nicht hinzugefügt werden"
@@ -1109,47 +1107,47 @@ msgstr "Versandmethode konnte nicht gelöscht werden"
 msgid "Failed to read CSV file headers"
 msgstr "CSV-Dateiköpfe konnten nicht gelesen werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3154
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3238
 #, elixir-autogen, elixir-format
 msgid "Failed to remove filter"
 msgstr "Filter konnte nicht entfernt werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3169
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3253
 #, elixir-autogen, elixir-format
 msgid "Failed to reset filters"
 msgstr "Filter konnten nicht zurückgesetzt werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2786
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2870
 #, elixir-autogen, elixir-format
 msgid "Failed to update category display setting"
 msgstr "Anzeigeeinstellung der Kategorie konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3034
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3118
 #, elixir-autogen, elixir-format
 msgid "Failed to update category icon setting"
 msgstr "Symboleinstellung der Kategorie konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3056
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3140
 #, elixir-autogen, elixir-format
 msgid "Failed to update filter"
 msgstr "Filter konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3071
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3155
 #, elixir-autogen, elixir-format
 msgid "Failed to update filter label"
 msgstr "Filterbezeichnung konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:608
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2177
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2813
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2840
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2877
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2905
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2931
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2960
+#: lib/phoenix_kit_ecommerce/web/settings.ex:617
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2245
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2897
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2924
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2961
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2989
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3018
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3398
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3015
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3044
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3073
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3102
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3482
 #, elixir-autogen, elixir-format
 msgid "Failed to update setting"
 msgstr "Einstellung konnte nicht aktualisiert werden"
@@ -1179,29 +1177,29 @@ msgstr "Datei:"
 msgid "Filename"
 msgstr "Dateiname"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1531
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1545
 #, elixir-autogen, elixir-format
 msgid "Filter"
 msgstr "Filter"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3098
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3135
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3182
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3219
 #, elixir-autogen, elixir-format
 msgid "Filter '%{key}' added"
 msgstr "Filter „%{key}“ hinzugefügt"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3080
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3116
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3164
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3200
 #, elixir-autogen, elixir-format
 msgid "Filter for '%{key}' already exists"
 msgstr "Filter für „%{key}“ existiert bereits"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3151
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3235
 #, elixir-autogen, elixir-format
 msgid "Filter removed"
 msgstr "Filter entfernt"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3166
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3250
 #, elixir-autogen, elixir-format
 msgid "Filters reset to defaults"
 msgstr "Filter auf Standardwerte zurückgesetzt"
@@ -1211,12 +1209,12 @@ msgstr "Filter auf Standardwerte zurückgesetzt"
 msgid "Final Price"
 msgstr "Endpreis"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2052
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2120
 #, elixir-autogen, elixir-format
 msgid "Folder icon"
 msgstr "Ordnersymbol"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:419
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:422
 #, elixir-autogen, elixir-format
 msgid "Free above"
 msgstr "Kostenlos ab"
@@ -1231,7 +1229,7 @@ msgstr "Aus Import"
 msgid "Full Description:"
 msgstr "Vollständige Beschreibung:"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1349
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1363
 #, elixir-autogen, elixir-format
 msgid "Global Product Options"
 msgstr "Globale Produktoptionen"
@@ -1265,7 +1263,7 @@ msgstr "Ausgeblendet"
 msgid "Hidden — Category and products hidden"
 msgstr "Ausgeblendet — Kategorie und Produkte ausgeblendet"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1792
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1806
 #, elixir-autogen, elixir-format
 msgid "How category names should be displayed in the sidebar"
 msgstr "Wie Kategorienamen in der Seitenleiste angezeigt werden sollen"
@@ -1297,7 +1295,7 @@ msgid "Import"
 msgstr "Import"
 
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:176
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1366
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1380
 #, elixir-autogen, elixir-format
 msgid "Import Configurations"
 msgstr "Importkonfigurationen"
@@ -1419,7 +1417,7 @@ msgstr "Schlüssel"
 
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:833
 #: lib/phoenix_kit_ecommerce/web/options_settings.ex:438
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1533
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1547
 #, elixir-autogen, elixir-format
 msgid "Label"
 msgstr "Bezeichnung"
@@ -1444,12 +1442,12 @@ msgstr "Als Stammkategorie festlegen (ohne übergeordnete Kategorie)"
 msgid "Manage your e-commerce store"
 msgstr "Verwalten Sie Ihren Online-Shop"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:521
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:538
 #, elixir-autogen, elixir-format
 msgid "Max order"
 msgstr "Max. Bestellung"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:500
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:517
 #, elixir-autogen, elixir-format
 msgid "Max weight (g)"
 msgstr "Max. Gewicht (g)"
@@ -1460,7 +1458,7 @@ msgstr "Max. Gewicht (g)"
 msgid "Merged"
 msgstr "Zusammengeführt"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1014
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1032
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:130
 #, elixir-autogen, elixir-format
 msgid "Method"
@@ -1481,12 +1479,12 @@ msgstr "Migrieren Sie Produktbilder von externen CDN-URLs in das Speicher-Modul 
 msgid "Migrated"
 msgstr "Migriert"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:510
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:527
 #, elixir-autogen, elixir-format
 msgid "Min order"
 msgstr "Min. Bestellung"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:490
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:507
 #, elixir-autogen, elixir-format
 msgid "Min weight (g)"
 msgstr "Min. Gewicht (g)"
@@ -1519,8 +1517,8 @@ msgstr "Meine Bestellungen"
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:679
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:280
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:409
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1326
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:346
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1342
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:349
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1468
 #, elixir-autogen, elixir-format
 msgid "Name"
@@ -1583,7 +1581,7 @@ msgstr "Keine kategoriespezifischen Optionen"
 msgid "No filter (import all products)"
 msgstr "Kein Filter (alle Produkte importieren)"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2040
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2108
 #, elixir-autogen, elixir-format
 msgid "No icons"
 msgstr "Keine Symbole"
@@ -1599,7 +1597,7 @@ msgstr "Kein Bild"
 msgid "No imports yet"
 msgstr "Noch keine Importe"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:502
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:519
 #, elixir-autogen, elixir-format
 msgid "No limit"
 msgstr "Kein Limit"
@@ -1609,12 +1607,12 @@ msgstr "Kein Limit"
 msgid "No limits"
 msgstr "Keine Limits"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:524
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:541
 #, elixir-autogen, elixir-format
 msgid "No max"
 msgstr "Kein Max."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:513
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:530
 #, elixir-autogen, elixir-format
 msgid "No min"
 msgstr "Kein Min."
@@ -1625,12 +1623,12 @@ msgstr "Kein Min."
 msgid "No options defined"
 msgstr "Keine Optionen definiert"
 
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:71
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:60
 #, elixir-autogen, elixir-format
 msgid "No orders with this status. Try a different filter."
 msgstr "Keine Bestellungen mit diesem Status. Versuchen Sie einen anderen Filter."
 
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:68
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:57
 #, elixir-autogen, elixir-format
 msgid "No orders yet"
 msgstr "Noch keine Bestellungen"
@@ -1650,7 +1648,7 @@ msgstr "Keine Produkte mit Bildern in dieser Kategorie. Fügen Sie Produktbilder
 msgid "No shipping methods"
 msgstr "Keine Versandmethoden"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:422
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:425
 #, elixir-autogen, elixir-format
 msgid "No threshold"
 msgstr "Kein Schwellenwert"
@@ -1770,7 +1768,7 @@ msgstr "Bestellung nicht gefunden"
 msgid "Original price"
 msgstr "Ursprünglicher Preis"
 
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:130
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:147
 #, elixir-autogen, elixir-format
 msgid "Page %{page} of %{total}"
 msgstr "Seite %{page} von %{total}"
@@ -1789,7 +1787,6 @@ msgstr "Übergeordnete Kategorie"
 #: lib/phoenix_kit_ecommerce/web/imports.ex:952
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:41
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:78
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:26
 #, elixir-autogen, elixir-format
 msgid "Pending"
 msgstr "Ausstehend"
@@ -1829,7 +1826,7 @@ msgstr "Bitte wählen Sie zuerst eine CSV-Datei aus"
 #: lib/phoenix_kit_ecommerce/web/categories.ex:409
 #: lib/phoenix_kit_ecommerce/web/categories.ex:450
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:482
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:592
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:609
 #, elixir-autogen, elixir-format
 msgid "Position"
 msgstr "Position"
@@ -1849,7 +1846,7 @@ msgstr "Vorschau:"
 msgid "Preview: Merged Schema"
 msgstr "Vorschau: Zusammengeführtes Schema"
 
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:127
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:144
 #, elixir-autogen, elixir-format
 msgid "Previous"
 msgstr "Zurück"
@@ -1859,7 +1856,7 @@ msgstr "Zurück"
 #: lib/phoenix_kit_ecommerce/web/product_detail.ex:440
 #: lib/phoenix_kit_ecommerce/web/products.ex:445
 #: lib/phoenix_kit_ecommerce/web/products.ex:506
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:383
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:386
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:79
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:131
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1673
@@ -1877,21 +1874,20 @@ msgstr "Preisberechnung"
 msgid "Price Range"
 msgstr "Preisspanne"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1353
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1367
 #, elixir-autogen, elixir-format
 msgid "Price override is configured per-option in the options settings."
 msgstr "Die Preisüberschreibung wird pro Option in den Optionseinstellungen konfiguriert."
 
 #: lib/phoenix_kit_ecommerce/web/product_detail.ex:434
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1074
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:376
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:379
 #, elixir-autogen, elixir-format
 msgid "Pricing"
 msgstr "Preisgestaltung"
 
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:44
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:79
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:29
 #, elixir-autogen, elixir-format
 msgid "Processing"
 msgstr "In Bearbeitung"
@@ -1915,7 +1911,7 @@ msgid "Product Images"
 msgstr "Produktbilder"
 
 #: lib/phoenix_kit_ecommerce/web/options_settings.ex:236
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1345
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1359
 #, elixir-autogen, elixir-format
 msgid "Product Options"
 msgstr "Produktoptionen"
@@ -1986,9 +1982,9 @@ msgstr "Statistiken aktualisieren"
 
 #: lib/phoenix_kit_ecommerce/catalogue/related_picker.ex:262
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:2839
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1572
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1576
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1353
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1586
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1590
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1369
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr "Entfernen"
@@ -1998,7 +1994,7 @@ msgstr "Entfernen"
 msgid "Remove auto-created categories that have no products after import"
 msgstr "Automatisch erstellte Kategorien ohne Produkte nach dem Import entfernen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1573
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1587
 #, elixir-autogen, elixir-format
 msgid "Remove this filter?"
 msgstr "Diesen Filter entfernen?"
@@ -2020,21 +2016,21 @@ msgstr "Pflichtfeld"
 msgid "Requires Shipping:"
 msgstr "Erfordert Versand:"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1516
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1530
 #, elixir-autogen, elixir-format
 msgid "Reset to defaults"
 msgstr "Auf Standardwerte zurücksetzen"
 
 #: lib/phoenix_kit_ecommerce/web/imports.ex:1042
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:934
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:952
 #, elixir-autogen, elixir-format
 msgid "Results"
 msgstr "Ergebnisse"
 
 #: lib/phoenix_kit_ecommerce/web/imports.ex:1100
 #: lib/phoenix_kit_ecommerce/web/imports.ex:1103
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1189
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1376
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1205
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1392
 #, elixir-autogen, elixir-format
 msgid "Retry"
 msgstr "Erneut versuchen"
@@ -2134,7 +2130,6 @@ msgid "Settings"
 msgstr "Einstellungen"
 
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:45
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:32
 #, elixir-autogen, elixir-format
 msgid "Shipped"
 msgstr "Versandt"
@@ -2144,7 +2139,7 @@ msgstr "Versandt"
 msgid "Shipping Methods"
 msgstr "Versandmethoden"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:169
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:172
 #, elixir-autogen, elixir-format
 msgid "Shipping method created"
 msgstr "Versandmethode erstellt"
@@ -2154,7 +2149,7 @@ msgstr "Versandmethode erstellt"
 msgid "Shipping method deleted"
 msgstr "Versandmethode gelöscht"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:196
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:199
 #, elixir-autogen, elixir-format
 msgid "Shipping method updated"
 msgstr "Versandmethode aktualisiert"
@@ -2174,17 +2169,17 @@ msgstr "Warenkörbe"
 msgid "Short product description"
 msgstr "Kurze Produktbeschreibung"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1697
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1711
 #, elixir-autogen, elixir-format
 msgid "Show Categories in Shop"
 msgstr "Kategorien im Shop anzeigen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2027
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2095
 #, elixir-autogen, elixir-format
 msgid "Show icons next to category names in sidebar"
 msgstr "Symbole neben Kategorienamen in der Seitenleiste anzeigen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1677
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1691
 #, elixir-autogen, elixir-format
 msgid "Sidebar Display"
 msgstr "Seitenleistenanzeige"
@@ -2218,7 +2213,7 @@ msgstr "Slot-Schlüssel"
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:453
 #: lib/phoenix_kit_ecommerce/web/import_show.ex:174
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1008
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:356
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:359
 #, elixir-autogen, elixir-format
 msgid "Slug"
 msgstr "Slug"
@@ -2236,7 +2231,7 @@ msgstr "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
 msgid "Specifications"
 msgstr "Spezifikationen"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:347
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:350
 #, elixir-autogen, elixir-format
 msgid "Standard Shipping"
 msgstr "Standardversand"
@@ -2247,7 +2242,7 @@ msgstr "Standardversand"
 msgid "Start Import"
 msgstr "Import starten"
 
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:73
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:62
 #, elixir-autogen, elixir-format
 msgid "Start shopping to see your orders here."
 msgstr "Beginnen Sie mit dem Einkaufen, um hier Ihre Bestellungen zu sehen."
@@ -2276,9 +2271,9 @@ msgstr "Migration für %{count} Produkte gestartet"
 #: lib/phoenix_kit_ecommerce/web/products.ex:325
 #: lib/phoenix_kit_ecommerce/web/products.ex:435
 #: lib/phoenix_kit_ecommerce/web/products.ex:503
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:914
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1105
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:599
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:932
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1123
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:616
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:134
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1672
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2650
@@ -2292,12 +2287,12 @@ msgstr "Status"
 msgid "Storage image has priority"
 msgstr "Bild aus dem Speicher hat Vorrang"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1513
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1527
 #, elixir-autogen, elixir-format
 msgid "Storefront Filters"
 msgstr "Shop-Filter"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3053
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3137
 #, elixir-autogen, elixir-format
 msgid "Storefront filter updated"
 msgstr "Shop-Filter aktualisiert"
@@ -2344,7 +2339,7 @@ msgstr "Steuerpflichtig:"
 msgid "Text fields will be imported to this language"
 msgstr "Textfelder werden in diese Sprache importiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1590
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1604
 #, elixir-autogen, elixir-format
 msgid "These option keys were found in product metadata. Click to add as a filter."
 msgstr "Diese Optionsschlüssel wurden in den Produktmetadaten gefunden. Klicken Sie, um sie als Filter hinzuzufügen."
@@ -2397,7 +2392,7 @@ msgstr "Gesamt"
 msgid "Total Products"
 msgstr "Produkte insgesamt"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:622
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:639
 #, elixir-autogen, elixir-format
 msgid "Tracking supported"
 msgstr "Sendungsverfolgung unterstützt"
@@ -2424,7 +2419,7 @@ msgstr "Übersetzte Beschreibung"
 msgid "Translations"
 msgstr "Übersetzungen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1805
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1819
 #, elixir-autogen, elixir-format
 msgid "Truncate (single line)"
 msgstr "Kürzen (einzeilig)"
@@ -2435,7 +2430,7 @@ msgstr "Kürzen (einzeilig)"
 #: lib/phoenix_kit_ecommerce/web/products.ex:338
 #: lib/phoenix_kit_ecommerce/web/products.ex:436
 #: lib/phoenix_kit_ecommerce/web/products.ex:504
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1532
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1546
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1852
 #, elixir-autogen, elixir-format
 msgid "Type"
@@ -2492,7 +2487,7 @@ msgstr "Aktualisieren"
 msgid "Update Category"
 msgstr "Kategorie aktualisieren"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:635
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:652
 #, elixir-autogen, elixir-format
 msgid "Update Method"
 msgstr "Methode aktualisieren"
@@ -2608,7 +2603,7 @@ msgstr "Bestellverlauf anzeigen"
 msgid "Weight:"
 msgstr "Gewicht:"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1817
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1831
 #, elixir-autogen, elixir-format
 msgid "Wrap (multi-line)"
 msgstr "Umbruch (mehrzeilig)"
@@ -2640,7 +2635,7 @@ msgstr "Ihre Bestellung wurde zugestellt."
 msgid "Your order is on its way!"
 msgstr "Ihre Bestellung ist unterwegs!"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:357
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:360
 #, elixir-autogen, elixir-format
 msgid "auto-generated if empty"
 msgstr "automatisch generiert, wenn leer"
@@ -2681,7 +2676,7 @@ msgstr "herausgefiltert"
 msgid "in Storage"
 msgstr "im Speicher"
 
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:93
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:83
 #, elixir-autogen, elixir-format
 msgid "item"
 msgid_plural "items"
@@ -2723,7 +2718,7 @@ msgstr "Ein Slug ist erforderlich."
 msgid "A title is required."
 msgstr "Ein Titel ist erforderlich."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1521
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1535
 #, elixir-autogen, elixir-format
 msgid "Configure product filters shown on the storefront sidebar. Customers can search by name, SKU, or tags, and filter by price, vendor, and product options."
 msgstr "Konfigurieren Sie die im Shop-Seitenbereich angezeigten Produktfilter. Kunden können nach Name, SKU oder Tags suchen und nach Preis, Anbieter und Produktoptionen filtern."
@@ -3040,119 +3035,119 @@ msgstr "Übersetzen Sie den Produktinhalt für verschiedene Sprachen. Die Standa
 msgid "Translated product title"
 msgstr "Übersetzter Produkttitel"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1013
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1027
 #, elixir-autogen, elixir-format
 msgid "Allow SVG images from import"
 msgstr "SVG-Bilder beim Import zulassen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1001
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1015
 #, elixir-autogen, elixir-format
 msgid "Allow raw HTML in product descriptions"
 msgstr "Unverarbeitetes HTML in Produktbeschreibungen zulassen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1047
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1061
 #, elixir-autogen, elixir-format
 msgid "Cleanup removes only categories the import created"
 msgstr "Die Bereinigung entfernt nur Kategorien, die der Import erstellt hat"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2147
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2215
 #, elixir-autogen, elixir-format
 msgid "Enter a two-letter country code, or leave it blank."
 msgstr "Geben Sie einen zweistelligen Ländercode ein oder lassen Sie das Feld leer."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2118
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2186
 #, elixir-autogen, elixir-format
 msgid "Image import network policy updated"
 msgstr "Netzwerkrichtlinie für den Bildimport aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1043
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1057
 #, elixir-autogen, elixir-format
 msgid "Import Behaviour"
 msgstr "Importverhalten"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2129
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2197
 #, elixir-autogen, elixir-format
 msgid "Import cleanup scope updated"
 msgstr "Umfang der Importbereinigung aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1025
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1039
 #, elixir-autogen, elixir-format
 msgid "Let image import reach internal addresses"
 msgstr "Dem Bildimport Zugriff auf interne Adressen erlauben"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1015
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1029
 #, elixir-autogen, elixir-format
 msgid "Off (recommended): SVG files are rejected by the image importer. SVG can carry scripts and stored images are served inline."
 msgstr "Aus (empfohlen): SVG-Dateien werden vom Bildimporteur abgelehnt. SVG kann Skripte enthalten, und gespeicherte Bilder werden inline ausgeliefert."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1003
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1017
 #, elixir-autogen, elixir-format
 msgid "Off (recommended): descriptions are sanitized before display. On: descriptions render as-is, which trusts everyone who can edit a product — or supply a CSV import — with running scripts in every shopper's browser."
 msgstr "Aus (empfohlen): Beschreibungen werden vor der Anzeige bereinigt. Ein: Beschreibungen werden unverändert dargestellt, wodurch jedem, der ein Produkt bearbeiten oder einen CSV-Import liefern kann, erlaubt wird, Skripte im Browser jedes Käufers auszuführen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1027
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1041
 #, elixir-autogen, elixir-format
 msgid "Off (recommended): the importer refuses private and loopback addresses. Turn on only when importing from an image host inside your own network."
 msgstr "Aus (empfohlen): Der Importeur lehnt private und Loopback-Adressen ab. Aktivieren Sie dies nur, wenn Sie von einem Bild-Host innerhalb Ihres eigenen Netzwerks importieren."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1049
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1063
 #, elixir-autogen, elixir-format
 msgid "On (recommended): the post-import cleanup only deletes empty categories that the import itself created. Off: it deletes every empty category in your catalog, including ones you left empty on purpose."
 msgstr "Ein (empfohlen): Die Bereinigung nach dem Import löscht nur leere Kategorien, die der Import selbst erstellt hat. Aus: Es werden alle leeren Kategorien in Ihrem Katalog gelöscht, auch solche, die Sie absichtlich leer gelassen haben."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:991
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1005
 #, elixir-autogen, elixir-format
 msgid "On: an order confirmation page opens only for the person who placed the order. Off: anyone with the order link can read its name, address, phone and email — turn this off only if you deliberately mail shareable order links."
 msgstr "Ein: Eine Bestellbestätigungsseite öffnet sich nur für die Person, die die Bestellung aufgegeben hat. Aus: Jeder mit dem Bestelllink kann Name, Adresse, Telefonnummer und E-Mail einsehen — deaktivieren Sie dies nur, wenn Sie bewusst teilbare Bestelllinks versenden."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1309
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1323
 #, elixir-autogen, elixir-format
 msgid "Optional. Tax is normally calculated from the address collected at checkout. Set a two-letter country code here if your shop is single-jurisdiction and should charge tax even before an address is supplied. Leave blank to charge tax only against a real address."
 msgstr "Optional. Die Steuer wird normalerweise anhand der beim Checkout erfassten Adresse berechnet. Legen Sie hier einen zweistelligen Ländercode fest, wenn Ihr Shop nur in einer Jurisdiktion tätig ist und bereits vor Angabe einer Adresse Steuer berechnen soll. Lassen Sie das Feld leer, um Steuer nur anhand einer echten Adresse zu berechnen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2091
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2159
 #, elixir-autogen, elixir-format
 msgid "Order access policy updated"
 msgstr "Zugriffsrichtlinie für Bestellungen aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:989
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1003
 #, elixir-autogen, elixir-format
 msgid "Order pages need the buyer's session"
 msgstr "Bestellseiten benötigen die Sitzung des Käufers"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2100
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2168
 #, elixir-autogen, elixir-format
 msgid "Product description rendering updated"
 msgstr "Darstellung der Produktbeschreibung aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2109
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2177
 #, elixir-autogen, elixir-format
 msgid "SVG import policy updated"
 msgstr "SVG-Importrichtlinie aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:796
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1266
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1322
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1452
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1880
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1906
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1398
+#: lib/phoenix_kit_ecommerce/web/settings.ex:805
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1280
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1336
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1466
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1894
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1920
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1414
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2934
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr "Speichern"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:980
+#: lib/phoenix_kit_ecommerce/web/settings.ex:994
 #, elixir-autogen, elixir-format
 msgid "Security & Privacy"
 msgstr "Sicherheit & Datenschutz"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1306
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1320
 #, elixir-autogen, elixir-format
 msgid "Tax Fallback Country"
 msgstr "Ausweichland für Steuer"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2143
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2211
 #, elixir-autogen, elixir-format
 msgid "Tax fallback country updated"
 msgstr "Ausweichland für Steuer aktualisiert"
@@ -3164,12 +3159,12 @@ msgstr "Ausweichland für Steuer aktualisiert"
 msgid "That billing profile is not available."
 msgstr "Dieses Rechnungsprofil ist nicht verfügbar."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:983
+#: lib/phoenix_kit_ecommerce/web/settings.ex:997
 #, elixir-autogen, elixir-format
 msgid "These default to the safe option. Change one only if you understand what it opens up — each is explained below."
 msgstr "Diese sind standardmäßig auf die sichere Option eingestellt. Ändern Sie eine nur, wenn Sie verstehen, was sie ermöglicht — jede wird unten erklärt."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1319
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1333
 #, elixir-autogen, elixir-format
 msgid "e.g. EE"
 msgstr "z. B. EE"
@@ -3242,7 +3237,7 @@ msgstr "z. B. pro Stunde, pro m², pro Liter"
 msgid "From"
 msgstr "Ab"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1750
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1764
 #, elixir-autogen, elixir-format
 msgid "A compact Shop / Cart bar on catalog pages. Turn it off if your own site header already links to the cart."
 msgstr "Eine kompakte Shop-/Warenkorb-Leiste auf Katalogseiten. Deaktivieren Sie dies, wenn Ihre eigene Website-Kopfzeile bereits auf den Warenkorb verlinkt."
@@ -3252,57 +3247,57 @@ msgstr "Eine kompakte Shop-/Warenkorb-Leiste auf Katalogseiten. Deaktivieren Sie
 msgid "Cart"
 msgstr "Warenkorb"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1748
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1762
 #, elixir-autogen, elixir-format
 msgid "Show the storefront cart bar"
 msgstr "Warenkorb-Leiste im Shop anzeigen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2955
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3039
 #, elixir-autogen, elixir-format
 msgid "Storefront cart bar disabled"
 msgstr "Warenkorb-Leiste deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2954
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3038
 #, elixir-autogen, elixir-format
 msgid "Storefront cart bar enabled"
 msgstr "Warenkorb-Leiste aktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1762
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1776
 #, elixir-autogen, elixir-format
 msgid "Show the admin Edit button on storefront pages"
 msgstr "Bearbeiten-Schaltfläche für Admins auf Shop-Seiten anzeigen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1764
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1778
 #, elixir-autogen, elixir-format
 msgid "An Edit button next to the cart bar for admins on shop, category and product pages. Turn it on if your site's header does not show an Edit entry of its own; a layout that hands the page's Edit link to core's account menu already does."
 msgstr "Eine Bearbeiten-Schaltfläche neben der Warenkorb-Leiste für Administratoren auf Shop-, Kategorie- und Produktseiten. Aktivieren Sie sie, wenn der Kopfbereich Ihrer Website keinen eigenen Bearbeiten-Eintrag zeigt; ein Layout, das den Bearbeiten-Link der Seite an das Kontomenü des Kerns weitergibt, zeigt ihn bereits."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2984
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3068
 #, elixir-autogen, elixir-format
 msgid "Storefront admin Edit button disabled"
 msgstr "Bearbeiten-Schaltfläche für Admins im Shop deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2983
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3067
 #, elixir-autogen, elixir-format
 msgid "Storefront admin Edit button enabled"
 msgstr "Bearbeiten-Schaltfläche für Admins im Shop aktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1776
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1790
 #, elixir-autogen, elixir-format
 msgid "Show the breadcrumb row on the shop index"
 msgstr "Breadcrumb-Zeile auf der Shop-Startseite anzeigen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1778
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1792
 #, elixir-autogen, elixir-format
 msgid "The shop's front page is the first crumb itself, so its breadcrumb row holds one label that links nowhere. Turn it off to drop that row and leave the cart bar and Edit button alone at the right; category and product pages keep their breadcrumbs."
 msgstr "Die Startseite des Shops ist selbst der erste Eintrag, daher enthält ihre Breadcrumb-Zeile nur eine Bezeichnung ohne Link. Deaktivieren Sie dies, um diese Zeile zu entfernen und Warenkorb-Leiste und Bearbeiten-Schaltfläche allein rechts anzuzeigen; Kategorie- und Produktseiten behalten ihre Breadcrumbs."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3013
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3097
 #, elixir-autogen, elixir-format
 msgid "Shop index breadcrumbs disabled"
 msgstr "Breadcrumbs der Shop-Startseite deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3012
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3096
 #, elixir-autogen, elixir-format
 msgid "Shop index breadcrumbs enabled"
 msgstr "Breadcrumbs der Shop-Startseite aktiviert"
@@ -3635,7 +3630,7 @@ msgstr "Preis auf Anfrage (Betrag ausblenden)"
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:1139
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:1147
 #: lib/phoenix_kit_ecommerce/web/components/cross_sells.ex:64
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1627
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1641
 #, elixir-autogen, elixir-format
 msgid "Adding…"
 msgstr "Wird hinzugefügt…"
@@ -3671,7 +3666,7 @@ msgstr "Fügen Sie etwas hinzu, um zu beginnen"
 msgid "All Services"
 msgstr "Alle Dienstleistungen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3340
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3424
 #, elixir-autogen, elixir-format
 msgid "Both (neutral wording)"
 msgstr "Beide (neutrale Formulierung)"
@@ -3711,12 +3706,12 @@ msgstr "Durchstöbern Sie unsere Dienstleistungen in verschiedenen Kategorien"
 msgid "Catalogue"
 msgstr "Katalog"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1993
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2061
 #, elixir-autogen, elixir-format
 msgid "Catalogue vocabulary"
 msgstr "Katalog-Terminologie"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2759
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2843
 #, elixir-autogen, elixir-format
 msgid "Catalogue vocabulary updated"
 msgstr "Katalog-Terminologie aktualisiert"
@@ -3726,8 +3721,8 @@ msgstr "Katalog-Terminologie aktualisiert"
 msgid "Everything"
 msgstr "Alles"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2762
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2767
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2846
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2851
 #, elixir-autogen, elixir-format
 msgid "Failed to update catalogue vocabulary"
 msgstr "Aktualisierung der Katalog-Terminologie fehlgeschlagen"
@@ -3783,7 +3778,7 @@ msgid "Service not found"
 msgstr "Dienstleistung nicht gefunden"
 
 #: lib/phoenix_kit_ecommerce/vocabulary.ex:63
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3339
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3423
 #, elixir-autogen, elixir-format
 msgid "Services"
 msgstr "Dienstleistungen"
@@ -3818,7 +3813,7 @@ msgstr "Dieser Artikel konnte nicht zum Warenkorb hinzugefügt werden. Bitte akt
 msgid "Unable to add this service to cart. Please refresh the page and try again."
 msgstr "Diese Dienstleistung konnte nicht zum Warenkorb hinzugefügt werden. Bitte aktualisieren Sie die Seite und versuchen Sie es erneut."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1995
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2063
 #, elixir-autogen, elixir-format
 msgid "What the storefront calls what you sell. Each option is separately translated, not a swapped word, so it reads correctly in every language."
 msgstr "Wie die Storefront das nennt, was Sie verkaufen. Jede Option wird separat übersetzt, nicht durch ein ausgetauschtes Wort, sodass sie in jeder Sprache korrekt wiedergegeben wird."
@@ -3872,22 +3867,22 @@ msgstr "Bitte wählen Sie ein Rechnungsprofil aus"
 msgid "%{price} each"
 msgstr "%{price} pro Stück"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2536
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2604
 #, elixir-autogen, elixir-format
 msgid "Failed to update price format"
 msgstr "Preisformat konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1926
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1940
 #, elixir-autogen, elixir-format
 msgid "Hide .00 on whole prices (40 instead of 40.00)"
 msgstr "„.00“ bei ganzen Preisen ausblenden (40 statt 40.00)"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1913
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1927
 #, elixir-autogen, elixir-format
 msgid "Price format"
 msgstr "Preisformat"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2533
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2601
 #, elixir-autogen, elixir-format
 msgid "Price format updated"
 msgstr "Preisformat aktualisiert"
@@ -3904,7 +3899,7 @@ msgid_plural "Showing %{shown} of %{total} items"
 msgstr[0] "Zeige %{shown} von %{total} Artikel"
 msgstr[1] "Zeige %{shown} von %{total} Artikeln"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1915
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1929
 #, elixir-autogen, elixir-format
 msgid "Storefront only. Invoices and receipts always keep two decimals."
 msgstr "Nur Storefront. Rechnungen und Belege behalten immer zwei Dezimalstellen."
@@ -3952,14 +3947,13 @@ msgstr "Ändern"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_provider_card.ex:332
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2500
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:48
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:37
 #, elixir-autogen, elixir-format
 msgid "Clear"
 msgstr "Löschen"
 
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:47
 #: lib/phoenix_kit_ecommerce/web/status_labels.ex:80
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:38
 #, elixir-autogen, elixir-format
 msgid "Completed"
 msgstr "Abgeschlossen"
@@ -4031,7 +4025,7 @@ msgid "Missing required option: %{option}.\nPlease select all required parameter
 msgstr "Erforderliche Option fehlt: %{option}.\nBitte wählen Sie alle erforderlichen Parameter aus."
 
 #: lib/phoenix_kit_ecommerce/web/translations.ex:2034
-#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:138
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:155
 #, elixir-autogen, elixir-format
 msgid "Next"
 msgstr "Weiter"
@@ -4135,7 +4129,7 @@ msgstr "erforderliche Option"
 msgid "set a default in your account settings"
 msgstr "legen Sie in Ihren Kontoeinstellungen ein Standardprofil fest"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:938
+#: lib/phoenix_kit_ecommerce/web/settings.ex:952
 #, elixir-autogen, elixir-format
 msgid "Buyer proceeded to checkout"
 msgstr "Käufer ist zur Kasse gegangen"
@@ -4146,29 +4140,29 @@ msgstr "Käufer ist zur Kasse gegangen"
 msgid "Continue"
 msgstr "Weiter"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:930
+#: lib/phoenix_kit_ecommerce/web/settings.ex:944
 #, elixir-autogen, elixir-format
 msgid "Every item added to a cart"
 msgstr "Jeder zum Warenkorb hinzugefügte Artikel"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2245
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2261
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2277
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2316
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2313
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2329
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2358
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2345
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2384
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2397
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2426
 #, elixir-autogen, elixir-format
 msgid "Failed to update notification setting"
 msgstr "Benachrichtigungseinstellung konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2303
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2342
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2374
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2371
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2410
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2442
 #, elixir-autogen, elixir-format
 msgid "Failed to update recipients"
 msgstr "Empfänger konnten nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:922
+#: lib/phoenix_kit_ecommerce/web/settings.ex:936
 #, elixir-autogen, elixir-format
 msgid "First item added to a cart"
 msgstr "Erster zum Warenkorb hinzugefügter Artikel"
@@ -4178,34 +4172,34 @@ msgstr "Erster zum Warenkorb hinzugefügter Artikel"
 msgid "No shipping methods are available for your country."
 msgstr "Für Ihr Land sind keine Versandmethoden verfügbar."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2300
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2339
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2371
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2368
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2407
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2439
 #, elixir-autogen, elixir-format
 msgid "Notification recipients updated"
 msgstr "Benachrichtigungsempfänger aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2242
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2258
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2274
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2313
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2310
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2326
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2355
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2342
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2381
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2394
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2423
 #, elixir-autogen, elixir-format
 msgid "Notification setting updated"
 msgstr "Benachrichtigungseinstellung aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:915
+#: lib/phoenix_kit_ecommerce/web/settings.ex:929
 #, elixir-autogen, elixir-format
 msgid "Notify shop operators about cart activity. Delivery uses each recipient's own notification channels (email, Telegram, in-app)."
 msgstr "Benachrichtigen Sie Shop-Betreiber über Warenkorbaktivitäten. Die Zustellung erfolgt über die eigenen Benachrichtigungskanäle jedes Empfängers (E-Mail, Telegram, In-App)."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:950
+#: lib/phoenix_kit_ecommerce/web/settings.ex:964
 #, elixir-autogen, elixir-format
 msgid "Recipients"
 msgstr "Empfänger"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:969
+#: lib/phoenix_kit_ecommerce/web/settings.ex:983
 #, elixir-autogen, elixir-format
 msgid "Save recipients"
 msgstr "Empfänger speichern"
@@ -4215,7 +4209,7 @@ msgstr "Empfänger speichern"
 msgid "Shipping to your country will be arranged individually - we will contact you to confirm delivery and details after you place the order."
 msgstr "Der Versand in Ihr Land wird individuell arrangiert - wir werden Sie nach der Bestellung kontaktieren, um Lieferung und Details zu bestätigen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:913
+#: lib/phoenix_kit_ecommerce/web/settings.ex:927
 #, elixir-autogen, elixir-format
 msgid "Storefront notifications"
 msgstr "Storefront-Benachrichtigungen"
@@ -4235,7 +4229,7 @@ msgstr "Verwenden Sie „Mit KI übersetzen“, um die fehlenden Sprachen automa
 msgid "We will contact you to arrange shipping and confirm your order details."
 msgstr "Wir werden Sie kontaktieren, um den Versand zu arrangieren und Ihre Bestelldetails zu bestätigen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:952
+#: lib/phoenix_kit_ecommerce/web/settings.ex:966
 #, elixir-autogen, elixir-format
 msgid "Applies to the cart-activity notifications above. Leave all unchecked to notify every shop administrator."
 msgstr "Gilt für die oben genannten Warenkorb-Aktivitätsbenachrichtigungen. Lassen Sie alle Kästchen leer, um alle Shop-Administratoren zu benachrichtigen."
@@ -4245,7 +4239,7 @@ msgstr "Gilt für die oben genannten Warenkorb-Aktivitätsbenachrichtigungen. La
 msgid "You don't have access to this order"
 msgstr "Sie haben keinen Zugriff auf diese Bestellung"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:642
+#: lib/phoenix_kit_ecommerce/web/settings.ex:651
 #, elixir-autogen, elixir-format
 msgid "Allow the order through when nothing covers the country - contact the buyer afterwards"
 msgstr "Bestellung zulassen, wenn keine Methode das Land abdeckt - Käufer anschließend kontaktieren"
@@ -4255,64 +4249,64 @@ msgstr "Bestellung zulassen, wenn keine Methode das Land abdeckt - Käufer ansch
 msgid "Back"
 msgstr "Zurück"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:678
+#: lib/phoenix_kit_ecommerce/web/settings.ex:687
 #, elixir-autogen, elixir-format
 msgid "Cart page (default)"
 msgstr "Warenkorbseite (Standard)"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:679
+#: lib/phoenix_kit_ecommerce/web/settings.ex:688
 #, elixir-autogen, elixir-format
 msgid "Checkout step, after billing"
 msgstr "Checkout-Schritt, nach Rechnungsdaten"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2410
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2415
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2478
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2483
 #, elixir-autogen, elixir-format
 msgid "Failed to update shipping requirement"
 msgstr "Versandanforderung konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2432
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2437
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2500
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2505
 #, elixir-autogen, elixir-format
 msgid "Failed to update shipping selection step"
 msgstr "Versandauswahlschritt konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:645
+#: lib/phoenix_kit_ecommerce/web/settings.ex:654
 #, elixir-autogen, elixir-format
 msgid "Never ask for a shipping method"
 msgstr "Nie nach einer Versandmethode fragen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:670
+#: lib/phoenix_kit_ecommerce/web/settings.ex:679
 #, elixir-autogen, elixir-format
 msgid "On the cart page the destination country is not known yet, so every method is listed. As a checkout step after billing, methods are filtered by the real country."
 msgstr "Auf der Warenkorbseite ist das Zielland noch nicht bekannt, daher werden alle Methoden angezeigt. Als Checkout-Schritt nach den Rechnungsdaten werden die Methoden nach dem tatsächlichen Land gefiltert."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:640
+#: lib/phoenix_kit_ecommerce/web/settings.ex:649
 #, elixir-autogen, elixir-format
 msgid "Require a shipping method (default)"
 msgstr "Versandmethode erforderlich (Standard)"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:628
+#: lib/phoenix_kit_ecommerce/web/settings.ex:637
 #, elixir-autogen, elixir-format
 msgid "Shipping requirement"
 msgstr "Versandanforderung"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2407
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2475
 #, elixir-autogen, elixir-format
 msgid "Shipping requirement updated"
 msgstr "Versandanforderung aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2429
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2497
 #, elixir-autogen, elixir-format
 msgid "Shipping selection step updated"
 msgstr "Versandauswahlschritt aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:632
+#: lib/phoenix_kit_ecommerce/web/settings.ex:641
 #, elixir-autogen, elixir-format
 msgid "What happens when no active shipping method covers the buyer's country."
 msgstr "Was passiert, wenn keine aktive Versandmethode das Land des Käufers abdeckt."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:668
+#: lib/phoenix_kit_ecommerce/web/settings.ex:677
 #, elixir-autogen, elixir-format
 msgid "Where the buyer picks a shipping method"
 msgstr "Wo der Käufer eine Versandmethode auswählt"
@@ -4439,12 +4433,12 @@ msgstr "Klicken Sie auf **Save**"
 msgid "Configure Admin API scopes"
 msgstr "Admin-API-Berechtigungen konfigurieren"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1499
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1513
 #, elixir-autogen, elixir-format
 msgid "Connect"
 msgstr "Verbinden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1488
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1502
 #, elixir-autogen, elixir-format
 msgid "Connect a Shopify Admin API token in Integrations settings, then review and apply catalog changes from the Shopify Sync page."
 msgstr "Hinterlegen Sie ein Shopify-Admin-API-Token in den Integrationseinstellungen und prüfen und übernehmen Sie Katalogänderungen anschließend auf der Seite „Shopify Sync“."
@@ -4548,12 +4542,12 @@ msgstr "Keine Änderungen – der Shop stimmt mit Shopify überein."
 msgid "No price differences found. Other fields were not compared — see the notice above."
 msgstr "Keine Preisunterschiede gefunden. Andere Felder wurden nicht verglichen – siehe Hinweis oben."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1486
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1500
 #, elixir-autogen, elixir-format
 msgid "One-way sync from Shopify"
 msgstr "Einweg-Synchronisierung von Shopify"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1502
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1516
 #, elixir-autogen, elixir-format
 msgid "Open Sync"
 msgstr "Sync öffnen"
@@ -4603,8 +4597,8 @@ msgstr "Shop-Domain nicht gefunden – prüfen Sie die Shop-Domain der Verbindun
 msgid "Shopify"
 msgstr "Shopify"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1134
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1482
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1148
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1496
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:162
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2191
 #, elixir-autogen, elixir-format
@@ -4745,7 +4739,7 @@ msgstr "Titel"
 msgid "Vendors"
 msgstr "Anbieter"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:400
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:403
 #, elixir-autogen, elixir-format
 msgid "No default currency configured"
 msgstr "Keine Standardwährung konfiguriert"
@@ -4848,22 +4842,22 @@ msgstr "Gewicht (Gramm)"
 msgid "comma, separated, tags"
 msgstr "komma, getrennte, Tags"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1614
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1628
 #, elixir-autogen, elixir-format
 msgid "Add a storefront filter backed by a catalogue attribute set, by its slug."
 msgstr "Fügen Sie einen Storefront-Filter hinzu, der auf einem Katalog-Attributset basiert, anhand seines Slugs."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1612
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1626
 #, elixir-autogen, elixir-format
 msgid "Attribute Set Filter"
 msgstr "Attributset-Filter"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3112
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3196
 #, elixir-autogen, elixir-format
 msgid "Set slug can't be blank"
 msgstr "Set-Slug darf nicht leer sein"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1623
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1637
 #, elixir-autogen, elixir-format
 msgid "Set slug, e.g. size"
 msgstr "Set-Slug, z. B. size"
@@ -4982,17 +4976,17 @@ msgstr "Unbekannt"
 msgid "default"
 msgstr "Standard"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1890
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1904
 #, elixir-autogen, elixir-format
 msgid "Comma-separated prefixes to strip from product and category names on public pages only — e.g. \"3D Printed\" turns \"3D Printed Costume Masks\" into \"Costume Masks\". Stored names, admin pages and Shopify sync are never affected. Leave blank to keep every name exactly as stored (default)."
 msgstr "Kommagetrennte Präfixe, die nur auf öffentlichen Seiten aus Produkt- und Kategorienamen entfernt werden — z. B. wird aus „3D Printed Costume Masks“ mit dem Präfix „3D Printed“ „Costume Masks“. Die gespeicherten Namen, die Admin-Seiten und der Shopify-Abgleich sind davon nie betroffen. Leer lassen, um jeden Namen genau wie gespeichert anzuzeigen (Standard)."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1888
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1902
 #, elixir-autogen, elixir-format
 msgid "Hide name prefixes on the storefront"
 msgstr "Namenspräfixe im Shop ausblenden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2174
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2242
 #, elixir-autogen, elixir-format
 msgid "Storefront name prefixes updated"
 msgstr "Namenspräfixe im Shop aktualisiert"
@@ -5002,7 +4996,7 @@ msgstr "Namenspräfixe im Shop aktualisiert"
 msgid "changes"
 msgstr "Änderungen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1903
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1917
 #, elixir-autogen, elixir-format
 msgid "e.g. Handmade"
 msgstr "z. B. Handgemacht"
@@ -5034,13 +5028,13 @@ msgstr "Die Basiswährung des Shops hat sich geändert und dieser Warenkorb kann
 msgid "This cart's currency is not available right now."
 msgstr "Die Währung dieses Warenkorbs ist derzeit nicht verfügbar."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2183
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2198
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2791
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2844
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2849
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2910
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3039
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2251
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2266
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2875
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2928
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2933
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2994
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3123
 #, elixir-autogen, elixir-format
 msgid "Invalid value"
 msgstr "Ungültiger Wert"
@@ -5097,7 +5091,7 @@ msgstr "Eine Übersetzung, deren Quelle sich seither geändert hat („veraltet�
 msgid "A translation whose source has changed since (\"stale\") is accepted as up to date — the sweep will stop picking it up until its reference is reset."
 msgstr "Eine Übersetzung, deren Quelle sich seither geändert hat („veraltet“), gilt als aktuell — der Abgleich erfasst sie nicht mehr, bis ihre Referenz zurückgesetzt wird."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1070
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1084
 #, elixir-autogen, elixir-format
 msgid "AI Translations"
 msgstr "KI-Übersetzungen"
@@ -5188,12 +5182,12 @@ msgid_plural "Clear the stored reference for %{count} resources matching the fil
 msgstr[0] "Die gespeicherte Referenz für %{count} Ressource, die den obigen Filtern entspricht, löschen — über alle Seiten hinweg, nicht nur die angezeigte. Die vorhandene Übersetzung bleibt unverändert; das Paar gilt als „unbekannt“, bis es festgelegt oder erneut übersetzt wird."
 msgstr[1] "Die gespeicherte Referenz für %{count} Ressourcen, die den obigen Filtern entsprechen, löschen — über alle Seiten hinweg, nicht nur die angezeigte. Die vorhandene Übersetzung bleibt unverändert; das Paar gilt als „unbekannt“, bis es festgelegt oder erneut übersetzt wird."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2618
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2702
 #, elixir-autogen, elixir-format
 msgid "Configure an enabled AI endpoint in the AI section before enabling this."
 msgstr "Konfigurieren Sie zuerst einen aktivierten KI-Endpunkt im Bereich „KI“, bevor Sie dies aktivieren."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1091
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1105
 #, elixir-autogen, elixir-format
 msgid "Configure an enabled AI endpoint in the AI section first — this stays off until one exists."
 msgstr "Konfigurieren Sie zuerst einen aktivierten KI-Endpunkt im Bereich „KI“ — bis dahin bleibt dies deaktiviert."
@@ -5208,77 +5202,77 @@ msgstr "Die Übersetzungswarteschlange konnte nicht gestoppt werden — nichts w
 msgid "Diagnostics — recent AI request log entries"
 msgstr "Diagnose — letzte Protokolleinträge der KI-Anfragen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1145
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1159
 #, elixir-autogen, elixir-format
 msgid "Enable Shopify sync"
 msgstr "Shopify-Sync aktivieren"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1176
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1190
 #, elixir-autogen, elixir-format
 msgid "Stock"
 msgstr "Lagerbestand"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1182
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1196
 #, elixir-autogen, elixir-format
 msgid "Stock tracking"
 msgstr "Bestandsverfolgung"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2653
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2737
 #, elixir-autogen, elixir-format
 msgid "Stock tracking enabled"
 msgstr "Bestandsverfolgung aktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2654
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2738
 #, elixir-autogen, elixir-format
 msgid "Stock tracking disabled"
 msgstr "Bestandsverfolgung deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3236
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3320
 #, elixir-autogen, elixir-format
 msgid "Stock tracking was not turned on: the Warehouse module is not installed."
 msgstr "Bestandsverfolgung wurde nicht aktiviert: Das Modul Warehouse ist nicht installiert."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3239
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3323
 #, elixir-autogen, elixir-format
 msgid "Stock tracking was not turned on: the Warehouse module is disabled."
 msgstr "Bestandsverfolgung wurde nicht aktiviert: Das Modul Warehouse ist deaktiviert."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3242
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3326
 #, elixir-autogen, elixir-format
 msgid "Failed to update stock tracking"
 msgstr "Bestandsverfolgung konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3251
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3335
 #, elixir-autogen, elixir-format
 msgid "Stock tracking needs the Warehouse module. Install it from Modules → Not installed."
 msgstr "Die Bestandsverfolgung benötigt das Modul Warehouse. Installieren Sie es unter Module → Nicht installiert."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3263
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3347
 #, elixir-autogen, elixir-format
 msgid "Stock tracking needs the Warehouse module. Enable it in Modules → Disabled."
 msgstr "Die Bestandsverfolgung benötigt das Modul Warehouse. Aktivieren Sie es unter Module → Deaktiviert."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3273
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3357
 #, elixir-autogen, elixir-format
 msgid "Stock is kept by the Warehouse module. Choose a default warehouse in Warehouse settings first."
 msgstr "Der Bestand wird vom Modul Warehouse geführt. Wählen Sie zuerst in den Warehouse-Einstellungen ein Standardlager aus."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3254
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3338
 #, elixir-autogen, elixir-format
 msgid "Open Modules"
 msgstr "Module öffnen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3264
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3348
 #, elixir-autogen, elixir-format
 msgid "Enable Warehouse"
 msgstr "Warehouse aktivieren"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3276
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3360
 #, elixir-autogen, elixir-format
 msgid "Set up Warehouse"
 msgstr "Warehouse einrichten"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3288
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3372
 #, elixir-autogen, elixir-format
 msgid "Open stock"
 msgstr "Bestand öffnen"
@@ -5288,17 +5282,17 @@ msgstr "Bestand öffnen"
 msgid "Enable automatic sweep"
 msgstr "Automatischen Abgleich aktivieren"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1081
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1095
 #, elixir-autogen, elixir-format
 msgid "Enable shop translations"
 msgstr "Shop-Übersetzungen aktivieren"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3322
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3406
 #, elixir-autogen, elixir-format
 msgid "Failed to update Shopify sync"
 msgstr "Shopify-Sync konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3201
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3285
 #, elixir-autogen, elixir-format
 msgid "Failed to update shop translations"
 msgstr "Shop-Übersetzungen konnten nicht aktualisiert werden"
@@ -5394,12 +5388,12 @@ msgstr "Keine Quelle"
 msgid "Only successful model calls are attributed to a resource here — a transport failure (e.g. a timeout) never carries attribution, so it won't appear even though it may have been a retryable failure. See the design notes for why."
 msgstr "Hier wird einer Ressource nur ein erfolgreicher Modellaufruf zugeordnet — ein Übertragungsfehler (z. B. ein Timeout) wird nie zugeordnet und erscheint daher nicht, selbst wenn es sich um einen wiederholbaren Fehler gehandelt haben könnte. Die Gründe dafür stehen in den Design-Notizen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1162
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1176
 #, elixir-autogen, elixir-format
 msgid "Open the Shopify sync page →"
 msgstr "Shopify-Sync-Seite öffnen →"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1115
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1129
 #, elixir-autogen, elixir-format
 msgid "Open the translations page →"
 msgstr "Übersetzungsseite öffnen →"
@@ -5510,22 +5504,22 @@ msgstr "Shop-Übersetzungen"
 msgid "Shop translations aren't enabled. Turn them on in E-Commerce settings first."
 msgstr "Shop-Übersetzungen sind nicht aktiviert. Aktivieren Sie sie zuerst in den E-Commerce-Einstellungen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3196
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3280
 #, elixir-autogen, elixir-format
 msgid "Shop translations disabled"
 msgstr "Shop-Übersetzungen deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3195
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3279
 #, elixir-autogen, elixir-format
 msgid "Shop translations enabled"
 msgstr "Shop-Übersetzungen aktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3317
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3401
 #, elixir-autogen, elixir-format
 msgid "Shopify sync disabled"
 msgstr "Shopify-Sync deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3316
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3400
 #, elixir-autogen, elixir-format
 msgid "Shopify sync enabled"
 msgstr "Shopify-Sync aktiviert"
@@ -5679,12 +5673,12 @@ msgstr "Erneut übersetzen?"
 msgid "Translate?"
 msgstr "Übersetzen?"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1137
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1151
 #, elixir-autogen, elixir-format
 msgid "Turns off the Shopify sync page, its sidebar entry, and the Shopify option on the integrations page. A saved connection and its access token are kept — turning this back on restores them exactly as they were."
 msgstr "Schaltet die Shopify-Sync-Seite, ihren Eintrag in der Seitenleiste und die Shopify-Option auf der Integrationsseite aus. Eine gespeicherte Verbindung und ihr Zugriffstoken bleiben erhalten — wird dies wieder eingeschaltet, werden sie genau wie zuvor wiederhergestellt."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1073
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1087
 #, elixir-autogen, elixir-format
 msgid "Turns on AI-powered translation of products and categories: the management page, its sidebar entry, and manual translate/stamp/reset actions. Requires a configured AI endpoint."
 msgstr "Aktiviert die KI-gestützte Übersetzung von Produkten und Kategorien: die Verwaltungsseite, ihren Eintrag in der Seitenleiste sowie die manuellen Aktionen Übersetzen/Als Referenz festlegen/Zurücksetzen. Erfordert einen konfigurierten KI-Endpunkt."
@@ -5747,8 +5741,8 @@ msgstr "Kategorien werden jetzt im Modul „Kataloge“ verwaltet."
 msgid "Products are managed in the Catalogues module now."
 msgstr "Produkte werden jetzt im Modul „Kataloge“ verwaltet."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1083
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2608
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1097
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2692
 #, elixir-autogen, elixir-format
 msgid "Not available while the shop reads products from the Catalogues module — the translation adapters only cover the shop's own product and category tables."
 msgstr "Nicht verfügbar, solange der Shop Produkte aus dem Modul „Kataloge“ bezieht — die Übersetzungsadapter decken nur die eigenen Produkt- und Kategorietabellen des Shops ab."
@@ -6082,13 +6076,13 @@ msgstr "Läuft…"
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:637
 #: lib/phoenix_kit_ecommerce/web/options_settings.ex:671
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:2080
-#: lib/phoenix_kit_ecommerce/web/settings.ex:795
-#: lib/phoenix_kit_ecommerce/web/settings.ex:850
-#: lib/phoenix_kit_ecommerce/web/settings.ex:903
-#: lib/phoenix_kit_ecommerce/web/settings.ex:968
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1322
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1906
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:633
+#: lib/phoenix_kit_ecommerce/web/settings.ex:804
+#: lib/phoenix_kit_ecommerce/web/settings.ex:864
+#: lib/phoenix_kit_ecommerce/web/settings.ex:917
+#: lib/phoenix_kit_ecommerce/web/settings.ex:982
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1336
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1920
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:650
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2933
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1808
 #, elixir-autogen, elixir-format
@@ -6157,7 +6151,7 @@ msgstr "Zum Tarif des Versanddienstleisters, Zahlung bei Lieferung"
 msgid "Paid on delivery"
 msgstr "Zahlung bei Lieferung"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:436
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:439
 #, elixir-autogen, elixir-format
 msgid "Paid on delivery at carrier rates"
 msgstr "Zahlung bei Lieferung zum Tarif des Versanddienstleisters"
@@ -6171,7 +6165,7 @@ msgstr "Zahlung bei Lieferung zum Tarif des Versanddienstleisters"
 msgid "Shipping is not included in this total: you pay the carrier at their rates on delivery."
 msgstr "Der Versand ist in dieser Summe nicht enthalten: Sie bezahlen ihn bei Lieferung zum Tarif des Versanddienstleisters."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:439
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:442
 #, elixir-autogen, elixir-format
 msgid "The customer pays the carrier at their rates on delivery. The shop charges nothing for shipping: the price is saved as 0 and the free-shipping threshold is cleared."
 msgstr "Der Kunde bezahlt den Versanddienstleister bei Lieferung zu dessen Tarifen. Der Shop berechnet nichts für den Versand: Der Preis wird als 0 gespeichert und die Schwelle für kostenlosen Versand entfernt."
@@ -6211,12 +6205,12 @@ msgstr "%{name}: verbunden"
 msgid "%{name}: not connected"
 msgstr "%{name}: nicht verbunden"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:740
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:757
 #, elixir-autogen, elixir-format
 msgid "%{provider} (not installed)"
 msgstr "%{provider} (nicht installiert)"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:752
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:769
 #, elixir-autogen, elixir-format
 msgid "%{service} (unavailable)"
 msgstr "%{service} (nicht verfügbar)"
@@ -6280,7 +6274,7 @@ msgstr "Lieferdaten ändern"
 msgid "Check delivery details"
 msgstr "Lieferdaten prüfen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2507
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2575
 #, elixir-autogen, elixir-format
 msgid "Check the default parcel values"
 msgstr "Prüfen Sie die Standardwerte für das Paket"
@@ -6302,12 +6296,12 @@ msgstr "Vom Kunden angegeben"
 
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:483
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:600
-#: lib/phoenix_kit_ecommerce/web/settings.ex:750
+#: lib/phoenix_kit_ecommerce/web/settings.ex:759
 #, elixir-autogen, elixir-format
 msgid "Default parcel"
 msgstr "Standardpaket"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2501
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2569
 #, elixir-autogen, elixir-format
 msgid "Default parcel updated"
 msgstr "Standardpaket aktualisiert"
@@ -6366,8 +6360,8 @@ msgstr "Lieferzeit bis (Tage)"
 msgid "Estimated price: the carrier did not respond"
 msgstr "Geschätzter Preis: Der Versanddienstleister hat nicht geantwortet"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2510
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2515
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2578
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2583
 #, elixir-autogen, elixir-format
 msgid "Failed to update the default parcel"
 msgstr "Standardpaket konnte nicht aktualisiert werden"
@@ -6386,8 +6380,8 @@ msgstr "Festpreis"
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:514
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:634
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1225
-#: lib/phoenix_kit_ecommerce/web/settings.ex:783
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1344
+#: lib/phoenix_kit_ecommerce/web/settings.ex:792
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1360
 #, elixir-autogen, elixir-format
 msgid "Height (mm)"
 msgstr "Höhe (mm)"
@@ -6407,8 +6401,8 @@ msgstr "Rundung leer lassen, wenn nicht gerundet werden soll."
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:496
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:614
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1205
-#: lib/phoenix_kit_ecommerce/web/settings.ex:769
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1342
+#: lib/phoenix_kit_ecommerce/web/settings.ex:778
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1358
 #, elixir-autogen, elixir-format
 msgid "Length (mm)"
 msgstr "Länge (mm)"
@@ -6729,7 +6723,7 @@ msgstr "Der Dienst ist gerade ausgelastet. Bitte versuchen Sie es gleich noch ei
 msgid "The shipping provider settings are not valid"
 msgstr "Die Einstellungen des Versandanbieters sind ungültig"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:752
+#: lib/phoenix_kit_ecommerce/web/settings.ex:761
 #, elixir-autogen, elixir-format
 msgid "The size every parcel is at least as big as, and the weight assumed for a product that has none. Carriers price the parcel by them. A product's own values and its category's defaults come first. Leave empty to set nothing."
 msgstr "Die Größe, die jedes Paket mindestens hat, und das Gewicht, das für ein Produkt ohne eigenes angenommen wird. Versanddienstleister berechnen den Paketpreis nach diesen Werten. Die eigenen Werte eines Produkts und die Standardwerte seiner Kategorie haben Vorrang. Leer lassen, um nichts festzulegen."
@@ -6805,8 +6799,8 @@ msgstr "Volumendivisor (cm³ pro kg)"
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:523
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:644
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1195
-#: lib/phoenix_kit_ecommerce/web/settings.ex:790
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1341
+#: lib/phoenix_kit_ecommerce/web/settings.ex:799
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1357
 #, elixir-autogen, elixir-format
 msgid "Weight (g)"
 msgstr "Gewicht (g)"
@@ -6825,8 +6819,8 @@ msgstr "Woher der Preis dieser Methode stammt."
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:505
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:624
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1215
-#: lib/phoenix_kit_ecommerce/web/settings.ex:776
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1343
+#: lib/phoenix_kit_ecommerce/web/settings.ex:785
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1359
 #, elixir-autogen, elixir-format
 msgid "Width (mm)"
 msgstr "Breite (mm)"
@@ -6995,7 +6989,7 @@ msgstr "Ansehen"
 #: lib/phoenix_kit_ecommerce/web/products.ex:681
 #: lib/phoenix_kit_ecommerce/web/products.ex:707
 #: lib/phoenix_kit_ecommerce/web/products.ex:716
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1515
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1529
 #, elixir-autogen, elixir-format
 msgid "Working…"
 msgstr "Wird ausgeführt…"
@@ -7496,7 +7490,7 @@ msgstr "Prozentualen Aufschlag für jeden Wert festlegen (0 für keine Änderung
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Preisaufschlag für jeden Wert festlegen (0 für keine Änderung)"
 
-#: lib/phoenix_kit_ecommerce.ex:7629
+#: lib/phoenix_kit_ecommerce.ex:7648
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Versand: %{method}"
@@ -7643,54 +7637,54 @@ msgstr "„%{sync}“ ist bereits eingereiht oder läuft — es läuft jeweils n
 msgid "“%{sync}” is running. One sync runs at a time — the others can start when it has finished."
 msgstr "„%{sync}“ läuft. Es läuft jeweils nur eine Synchronisierung — die anderen können starten, sobald sie beendet ist."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1392
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1406
 #, elixir-autogen, elixir-format
 msgid "Admin API"
 msgstr "Admin-API"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1395
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1409
 #, elixir-autogen, elixir-format
 msgid "Outside systems, scripts and AI agents can read and change prices, availability and images through the admin API. The on/off switch and the keys are on the API settings page."
 msgstr "Externe Systeme, Skripte und KI-Agenten können über die Admin-API Preise, Verfügbarkeit und Bilder lesen und ändern. Der Ein/Aus-Schalter und die Schlüssel befinden sich auf der API-Einstellungsseite."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1406
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1420
 #, elixir-autogen, elixir-format
 msgid "The admin API is switched on."
 msgstr "Die Admin-API ist eingeschaltet."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1408
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1422
 #, elixir-autogen, elixir-format
 msgid "The admin API is switched off."
 msgstr "Die Admin-API ist ausgeschaltet."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1417
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1431
 #, elixir-autogen, elixir-format
 msgid "Shopify sync is off. The admin API is how an outside system feeds products into this shop."
 msgstr "Die Shopify-Synchronisierung ist aus. Über die Admin-API kann ein externes System Produkte in diesen Shop einspielen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1426
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1440
 #, elixir-autogen, elixir-format
 msgid "Shopify sync is on. A price written through the API can be overwritten by the next sync; the change log shows who wrote each value."
 msgstr "Die Shopify-Synchronisierung ist an. Ein über die API geschriebener Preis kann von der nächsten Synchronisierung überschrieben werden; das Änderungsprotokoll zeigt, wer welchen Wert geschrieben hat."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1439
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1455
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1453
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1469
 #, elixir-autogen, elixir-format
 msgid "Confirmation threshold for price changes (%)"
 msgstr "Bestätigungsschwelle für Preisänderungen (%)"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1469
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1483
 #, elixir-autogen, elixir-format
 msgid "Open API settings →"
 msgstr "API-Einstellungen öffnen →"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2221
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2289
 #, elixir-autogen, elixir-format
 msgid "Price change threshold updated"
 msgstr "Schwelle für Preisänderungen aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2224
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2230
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2292
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2298
 #, elixir-autogen, elixir-format
 msgid "Enter a whole number from 0 to 1000."
 msgstr "Geben Sie eine ganze Zahl von 0 bis 1000 ein."
@@ -7747,47 +7741,47 @@ msgstr "Einige Artikel konnten nicht hinzugefügt werden, da sie nicht mehr verf
 msgid "Something went wrong. Your cart was not changed."
 msgstr "Etwas ist schiefgelaufen. Ihr Warenkorb wurde nicht geändert."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1825
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1839
 #, elixir-autogen, elixir-format
 msgid "Assistant carts"
 msgstr "Assistenten-Warenkörbe"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1827
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1841
 #, elixir-autogen, elixir-format
 msgid "Carts built by an AI assistant through the shop API. The caps limit the notifications about them (0 turns them off). How many new assistant carts one client may open is set on the API settings page."
 msgstr "Warenkörbe, die ein KI-Assistent über die Shop-API aufgebaut hat. Die Obergrenzen begrenzen die Benachrichtigungen darüber (0 schaltet sie aus). Wie viele neue Assistenten-Warenkörbe ein Client öffnen darf, wird auf der API-Einstellungsseite festgelegt."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1850
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1864
 #, elixir-autogen, elixir-format
 msgid "Days before an idle assistant cart is abandoned"
 msgstr "Tage, bis ein inaktiver Assistenten-Warenkorb aufgegeben wird"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1859
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1873
 #, elixir-autogen, elixir-format
 msgid "Minutes a checkout link works"
 msgstr "Minuten, die ein Checkout-Link gültig ist"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1868
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1882
 #, elixir-autogen, elixir-format
 msgid "Assistant notifications per cart per hour"
 msgstr "Assistenten-Benachrichtigungen pro Warenkorb und Stunde"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1877
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1891
 #, elixir-autogen, elixir-format
 msgid "Assistant notifications per hour, all carts"
 msgstr "Assistenten-Benachrichtigungen pro Stunde, alle Warenkörbe"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3396
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3480
 #, elixir-autogen, elixir-format
 msgid "Assistant cart settings updated"
 msgstr "Einstellungen für Assistenten-Warenkörbe aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2193
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2261
 #, elixir-autogen, elixir-format
 msgid "Enter whole numbers within the shown ranges."
 msgstr "Geben Sie ganze Zahlen innerhalb der angezeigten Bereiche ein."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1459
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1473
 #, elixir-autogen, elixir-format
 msgid "A price change larger than this percentage of the current price is held until it is confirmed. A price set to zero is always held; any other first price is not. From 100 percent on, only increases are held, as a cut cannot exceed 100 percent."
 msgstr "Eine Preisänderung, die diesen Prozentsatz des aktuellen Preises überschreitet, wird bis zur Bestätigung zurückgehalten. Ein auf null gesetzter Preis wird immer zurückgehalten; jeder andere erste Preis nicht. Ab 100 Prozent werden nur Erhöhungen zurückgehalten, da eine Senkung 100 Prozent nicht übersteigen kann."
@@ -7817,102 +7811,102 @@ msgstr "Der Käufer wählt beim Checkout einen davon aus. Ist nur ein Service an
 msgid "Choose the city first."
 msgstr "Wählen Sie zuerst die Stadt."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:548
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:565
 #, elixir-autogen, elixir-format
 msgid "Deliver only to"
 msgstr "Nur liefern nach"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:549
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:566
 #, elixir-autogen, elixir-format
 msgid "Leave empty for every country the provider serves."
 msgstr "Leer lassen für alle Länder, die der Anbieter bedient."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:536
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:553
 #, elixir-autogen, elixir-format
 msgid "Limit by country"
 msgstr "Nach Land einschränken"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:555
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:572
 #, elixir-autogen, elixir-format
 msgid "Never deliver to"
 msgstr "Nie liefern nach"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:266
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:269
 #, elixir-autogen, elixir-format
 msgid "Selected: %{countries}"
 msgstr "Ausgewählt: %{countries}"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:556
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:573
 #, elixir-autogen, elixir-format
 msgid "This method is never offered to these countries."
 msgstr "Diese Versandart wird für diese Länder nie angeboten."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1738
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1752
 #, elixir-autogen, elixir-format
 msgid "Buttons"
 msgstr "Schaltflächen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1726
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1740
 #, elixir-autogen, elixir-format
 msgid "Cards"
 msgstr "Karten"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1711
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1725
 #, elixir-autogen, elixir-format
 msgid "Cards are large pictures; buttons are one compact row (All plus each category) that wraps on narrow screens."
 msgstr "Karten sind große Bilder; Schaltflächen sind eine kompakte Zeile (Alle plus jede Kategorie), die auf schmalen Bildschirmen umbricht."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2872
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2956
 #, elixir-autogen, elixir-format
 msgid "Catalog sidebar disabled"
 msgstr "Katalog-Seitenleiste deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2871
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2955
 #, elixir-autogen, elixir-format
 msgid "Catalog sidebar enabled"
 msgstr "Katalog-Seitenleiste aktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1709
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1723
 #, elixir-autogen, elixir-format
 msgid "Category block style"
 msgstr "Stil des Kategoriebereichs"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2902
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2986
 #, elixir-autogen, elixir-format
 msgid "Category display updated"
 msgstr "Kategorieanzeige aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1683
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1697
 #, elixir-autogen, elixir-format
 msgid "Show the catalog sidebar"
 msgstr "Katalog-Seitenleiste anzeigen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1685
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1699
 #, elixir-autogen, elixir-format
 msgid "The filter and category sidebar beside the products. Turn it off for a full-width product grid; filters and categories stay reachable above the products."
 msgstr "Die Filter- und Kategorie-Seitenleiste neben den Produkten. Ausschalten für ein Produktraster in voller Breite; Filter und Kategorien bleiben oberhalb der Produkte erreichbar."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1698
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1712
 #, elixir-autogen, elixir-format
 msgid "Show the categories on the main shop page, as cards or as a row of buttons (see Category block style)"
 msgstr "Kategorien auf der Shop-Startseite als Karten oder als Button-Reihe anzeigen (siehe Kategorieblock-Stil)"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1935
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1949
 #, elixir-autogen, elixir-format
 msgid "Carriers often need a recipient phone number to deliver a parcel."
 msgstr "Paketdienste benötigen oft die Telefonnummer des Empfängers, um ein Paket zuzustellen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1933
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1947
 #, elixir-autogen, elixir-format
 msgid "Checkout phone number"
 msgstr "Telefonnummer an der Kasse"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2581
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2665
 #, elixir-autogen, elixir-format
 msgid "Checkout phone requirement updated"
 msgstr "Telefonpflicht an der Kasse aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2585
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2669
 #, elixir-autogen, elixir-format
 msgid "Failed to update the checkout phone requirement"
 msgstr "Die Telefonpflicht an der Kasse konnte nicht aktualisiert werden"
@@ -7927,7 +7921,7 @@ msgstr "Bitte geben Sie eine Telefonnummer an - dieser Shop benötigt sie für d
 msgid "Please complete your billing details and add a phone number - this shop needs one to place an order"
 msgstr "Bitte vervollständigen Sie Ihre Rechnungsdaten und geben Sie eine Telefonnummer an - dieser Shop benötigt sie für die Bestellung"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1947
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1961
 #, elixir-autogen, elixir-format
 msgid "Require a phone number at checkout"
 msgstr "Telefonnummer an der Kasse verlangen"
@@ -7983,7 +7977,7 @@ msgstr "Ihre Bestellung ist gespeichert und wird bearbeitet, sobald sie bezahlt 
 msgid "(untitled)"
 msgstr "(ohne Titel)"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1643
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1657
 #, elixir-autogen, elixir-format
 msgid "Fill an empty block from the product's category"
 msgstr "Leeren Block mit Produkten der Kategorie füllen"
@@ -8006,20 +8000,20 @@ msgstr "Nach oben"
 msgid "No matches"
 msgstr "Keine Treffer"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1657
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1671
 #, elixir-autogen, elixir-format
 msgid "Products in the block"
 msgstr "Produkte im Block"
 
 #: lib/phoenix_kit_ecommerce/catalogue/related_picker.ex:192
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1240
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1638
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1652
 #, elixir-autogen, elixir-format
 msgid "Related products"
 msgstr "Verwandte Produkte"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2810
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2837
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2894
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2921
 #, elixir-autogen, elixir-format
 msgid "Related products updated"
 msgstr "Verwandte Produkte aktualisiert"
@@ -8042,7 +8036,7 @@ msgstr "Wird unter diesem Produkt als \"Das könnte Ihnen auch gefallen\" in die
 msgid "The list is full (%{max} products)."
 msgstr "Die Liste ist voll (%{max} Produkte)."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1645
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1659
 #, elixir-autogen, elixir-format
 msgid "When a product has no related products to show, the \"You may also like\" block lists other products of its category."
 msgstr "Hat ein Produkt keine verwandten Produkte, listet der Block \"Das könnte Ihnen auch gefallen\" andere Produkte seiner Kategorie."
@@ -8080,7 +8074,7 @@ msgstr "Artikel zum Warenkorb hinzugefügt"
 msgid "Offered in the cart when this product is in it (\"Add to your order\"), in this order. Drafts and hidden products are never shown to shoppers."
 msgstr "Wird im Warenkorb angeboten, wenn dieses Produkt darin liegt (\"Zu Ihrer Bestellung hinzufügen\"), in dieser Reihenfolge. Entwürfe und versteckte Produkte werden Kunden nie gezeigt."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1660
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1674
 #, elixir-autogen, elixir-format
 msgid "How many products each block shows at most: related products on the product page, cross-sells in the cart."
 msgstr "Wie viele Produkte jeder Block höchstens zeigt: verwandte Produkte auf der Produktseite, Cross-Selling im Warenkorb."
@@ -8090,7 +8084,7 @@ msgstr "Wie viele Produkte jeder Block höchstens zeigt: verwandte Produkte auf 
 msgid "Not enough stock for: %{items}.\nPlease change your cart."
 msgstr "Nicht genügend auf Lager: %{items}.\nBitte ändern Sie Ihren Warenkorb."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:3285
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3369
 #, elixir-autogen, elixir-format
 msgid "Stock is kept by the Warehouse module. Sales are limited to the stock of the default warehouse, and an item with no stock there is out of stock. A paid order is written off automatically."
 msgstr "Der Bestand wird vom Warehouse-Modul geführt. Verkäufe sind auf den Bestand des Standardlagers begrenzt, und ein Artikel ohne Bestand dort ist ausverkauft. Eine bezahlte Bestellung wird automatisch ausgebucht."
@@ -8137,12 +8131,12 @@ msgstr "Kunde: {{customer_name}}"
 msgid "Delivery: {{delivery}}"
 msgstr "Lieferung: {{delivery}}"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:839
+#: lib/phoenix_kit_ecommerce/web/settings.ex:853
 #, elixir-autogen, elixir-format
 msgid "Each new order is sent here with the buyer's contacts. Separate addresses with commas; leave empty to send nothing."
 msgstr "Jede neue Bestellung wird mit den Kontaktdaten des Käufers hierher gesendet. Trennen Sie Adressen mit Kommas; leer lassen, um nichts zu senden."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:815
+#: lib/phoenix_kit_ecommerce/web/settings.ex:824
 #, elixir-autogen, elixir-format
 msgid "Email the buyer when an order is placed and when it is paid"
 msgstr "Käufer per E-Mail benachrichtigen, wenn eine Bestellung aufgegeben und wenn sie bezahlt wird"
@@ -8183,7 +8177,7 @@ msgstr "Bestellung öffnen: {{admin_order_url}}"
 msgid "Order confirmation"
 msgstr "Bestellbestätigung"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:806
+#: lib/phoenix_kit_ecommerce/web/settings.ex:815
 #, elixir-autogen, elixir-format
 msgid "Order emails"
 msgstr "Bestell-E-Mails"
@@ -8203,13 +8197,13 @@ msgstr "Zahlung für Bestellung {{order_number}} eingegangen"
 msgid "Phone: {{customer_phone}}"
 msgstr "Telefon: {{customer_phone}}"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:851
-#: lib/phoenix_kit_ecommerce/web/settings.ex:904
+#: lib/phoenix_kit_ecommerce/web/settings.ex:865
+#: lib/phoenix_kit_ecommerce/web/settings.ex:918
 #, elixir-autogen, elixir-format
 msgid "Save addresses"
 msgstr "Adressen speichern"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:808
+#: lib/phoenix_kit_ecommerce/web/settings.ex:817
 #, elixir-autogen, elixir-format
 msgid "Sent automatically, whatever each user's notification preferences say. The templates can be previewed and overridden like the other emails."
 msgstr "Werden automatisch gesendet, unabhängig von den Benachrichtigungseinstellungen der einzelnen Benutzer. Die Vorlagen lassen sich wie die anderen E-Mails in der Vorschau ansehen und überschreiben."
@@ -8229,7 +8223,7 @@ msgstr "Wird an den Käufer gesendet, wenn eine Bestellung aufgegeben wird, auß
 msgid "Sent to the shop's order email addresses when an order is placed, or paid if it waited for online payment."
 msgstr "Wird an die Bestell-E-Mail-Adressen des Shops gesendet, wenn eine Bestellung aufgegeben wird, oder wenn sie bezahlt ist, falls sie auf eine Online-Zahlung gewartet hat."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:837
+#: lib/phoenix_kit_ecommerce/web/settings.ex:851
 #, elixir-autogen, elixir-format
 msgid "Shop's addresses"
 msgstr "Adressen des Shops"
@@ -8279,27 +8273,27 @@ msgstr "[Bestellung öffnen]({{admin_order_url}})"
 msgid "[View your order]({{order_url}})"
 msgstr "[Ihre Bestellung ansehen]({{order_url}})"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:890
+#: lib/phoenix_kit_ecommerce/web/settings.ex:904
 #, elixir-autogen, elixir-format
 msgid "Copies of the buyer's emails"
 msgstr "Kopien der E-Mails an den Käufer"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:892
+#: lib/phoenix_kit_ecommerce/web/settings.ex:906
 #, elixir-autogen, elixir-format
 msgid "Each email sent to a buyer is also sent here, exactly as the buyer got it. Separate addresses with commas; leave empty to send no copies."
 msgstr "Jede E-Mail an einen Käufer wird auch hierher gesendet, genau so, wie der Käufer sie erhalten hat. Adressen mit Kommas trennen; leer lassen, um keine Kopien zu senden."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:861
+#: lib/phoenix_kit_ecommerce/web/settings.ex:875
 #, elixir-autogen, elixir-format
 msgid "Language of the shop's email"
 msgstr "Sprache der E-Mail an den Shop"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:873
+#: lib/phoenix_kit_ecommerce/web/settings.ex:887
 #, elixir-autogen, elixir-format
 msgid "Site's primary language (%{language})"
 msgstr "Hauptsprache der Website (%{language})"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:863
+#: lib/phoenix_kit_ecommerce/web/settings.ex:877
 #, elixir-autogen, elixir-format
 msgid "The buyer's emails are in the language they checked out in. The shop's email is in this one."
 msgstr "Die E-Mails an den Käufer sind in der Sprache, in der er bestellt hat. Die E-Mail an den Shop ist in dieser."
@@ -8309,7 +8303,7 @@ msgstr "Die E-Mails an den Käufer sind in der Sprache, in der er bestellt hat. 
 msgid "This language is not enabled on the site."
 msgstr "Diese Sprache ist auf der Website nicht aktiviert."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1280
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1294
 #, elixir-autogen, elixir-format
 msgid "A refund does not say whether the goods came back. Telling the keeper leaves the stock as it is; putting the goods back posts a goods receipt for what the order took out."
 msgstr "Eine Erstattung sagt nicht, ob die Ware zurückkam. Beim Benachrichtigen des Lagerverwalters bleibt der Bestand unverändert; beim Wiedereinlagern wird ein Wareneingang für das gebucht, was die Bestellung entnommen hat."
@@ -8331,28 +8325,28 @@ msgstr[1] "Nur noch %{count} verfügbar"
 msgid "Out of stock"
 msgstr "Nicht vorrätig"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1293
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1307
 #, elixir-autogen, elixir-format
 msgid "Put the goods back in stock"
 msgstr "Ware wieder einlagern"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1253
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1267
 #, elixir-autogen, elixir-format
 msgid "Show how many are left at or below"
 msgstr "Restbestand anzeigen bei höchstens"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2679
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2699
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2763
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2783
 #, elixir-autogen, elixir-format
 msgid "Stock setting updated"
 msgstr "Lagereinstellung aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1290
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1304
 #, elixir-autogen, elixir-format
 msgid "Tell the warehouse keeper"
 msgstr "Lagerverwalter benachrichtigen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1268
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1282
 #, elixir-autogen, elixir-format
 msgid "The product page reads \"Only 3 left\" when this many or fewer are in stock. 0 never shows it."
 msgstr "Die Produktseite zeigt „Nur noch 3 verfügbar“, wenn so viele oder weniger auf Lager sind. Bei 0 erscheint der Hinweis nie."
@@ -8362,7 +8356,7 @@ msgstr "Die Produktseite zeigt „Nur noch 3 verfügbar“, wenn so viele oder w
 msgid "The stock setting could not be saved."
 msgstr "Die Lagereinstellung konnte nicht gespeichert werden."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1278
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1292
 #, elixir-autogen, elixir-format
 msgid "When a paid order is refunded"
 msgstr "Wenn eine bezahlte Bestellung erstattet wird"
@@ -8534,19 +8528,19 @@ msgstr "Der Versanddienst hat die Stornierung nicht bestätigt (%{reason}), mög
 msgid "The recipient details are not valid."
 msgstr "Die Empfängerangaben sind nicht gültig."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:926
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:944
 #, elixir-autogen, elixir-format
 msgid "(%{current} of %{total})"
 msgstr "(%{current} von %{total})"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:992
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1010
 #, elixir-autogen, elixir-format
 msgid "1 order to ship"
 msgid_plural "%{count} orders to ship"
 msgstr[0] "%{count} Bestellung zu versenden"
 msgstr[1] "%{count} Bestellungen zu versenden"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1079
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1097
 #, elixir-autogen, elixir-format
 msgid "1 shipment"
 msgid_plural "%{count} shipments"
@@ -8558,17 +8552,17 @@ msgstr[1] "%{count} Sendungen"
 msgid "A chosen shipment has no label at the carrier: it is not registered, or it is already delivered, returned or cancelled."
 msgstr "Für eine ausgewählte Sendung hat der Versanddienst kein Etikett: Sie ist nicht registriert oder bereits zugestellt, zurückgesendet oder storniert."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1337
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1353
 #, elixir-autogen, elixir-format
 msgid "Add a parcel"
 msgstr "Paket hinzufügen"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:905
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:923
 #, elixir-autogen, elixir-format
 msgid "All carriers"
 msgstr "Alle Versanddienste"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:915
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:933
 #, elixir-autogen, elixir-format
 msgid "All statuses"
 msgstr "Alle Status"
@@ -8578,100 +8572,101 @@ msgstr "Alle Status"
 msgid "At most 50 labels can be printed at once."
 msgstr "Es können höchstens 50 Etiketten auf einmal gedruckt werden."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1430
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1454
 #, elixir-autogen, elixir-format
 msgid "Cancel the shipment at the carrier?"
 msgstr "Sendung beim Versanddienst stornieren?"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1246
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1262
 #, elixir-autogen, elixir-format
 msgid "Cancelled at the carrier"
 msgstr "Beim Versanddienst storniert"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1530
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1554
 #, elixir-autogen, elixir-format
 msgid "Cancelled at the carrier by the shop"
 msgstr "Vom Shop beim Versanddienst storniert"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1431
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1455
 #, elixir-autogen, elixir-format
 msgid "Cancelled at the carrier?"
 msgstr "Beim Versanddienst storniert?"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1428
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1452
 #, elixir-autogen, elixir-format
 msgid "Cancelling the shipment of order %{number} at the carrier…"
 msgstr "Die Sendung der Bestellung %{number} wird beim Versanddienst storniert…"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:904
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1104
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:922
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1122
 #, elixir-autogen, elixir-format
 msgid "Carrier"
 msgstr "Versanddienst"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1526
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1550
 #, elixir-autogen, elixir-format
 msgid "Carrier's answer"
 msgstr "Antwort des Versanddienstes"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1327
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1343
 #, elixir-autogen, elixir-format
 msgid "Company"
 msgstr "Firma"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1013
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1360
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1031
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1376
 #, elixir-autogen, elixir-format
 msgid "Destination"
 msgstr "Ziel"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:936
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:954
 #, elixir-autogen, elixir-format
 msgid "Dismiss"
 msgstr "Ausblenden"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1328
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1344
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr "E-Mail"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:826
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:831
 #, elixir-autogen, elixir-format
 msgid "Enter each parcel's weight in grams, and its sizes in millimetres or nothing."
 msgstr "Geben Sie das Gewicht jedes Pakets in Gramm und seine Maße in Millimetern an oder lassen Sie sie leer."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1390
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1406
 #, elixir-autogen, elixir-format
 msgid "Enter the number the carrier's portal shows for this shipment. The shipment is then registered."
 msgstr "Geben Sie die Nummer ein, die das Portal des Versanddienstes für diese Sendung anzeigt. Die Sendung gilt dann als registriert."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1388
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1404
 #, elixir-autogen, elixir-format
 msgid "Enter the tracking number"
 msgstr "Sendungsnummer eingeben"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1211
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1227
 #, elixir-autogen, elixir-format
 msgid "Enter tracking number"
 msgstr "Sendungsnummer eingeben"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2450
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2455
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2518
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2523
 #, elixir-autogen, elixir-format
 msgid "Failed to update the label size"
 msgstr "Etikettengröße konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:674
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:679
 #, elixir-autogen, elixir-format
 msgid "Failed: %{error}"
 msgstr "Fehlgeschlagen: %{error}"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1156
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:910
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1172
 #, elixir-autogen, elixir-format
 msgid "History"
 msgstr "Verlauf"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2447
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2515
 #, elixir-autogen, elixir-format
 msgid "Label size updated"
 msgstr "Etikettengröße aktualisiert"
@@ -8681,28 +8676,28 @@ msgstr "Etikettengröße aktualisiert"
 msgid "Labels can be printed together only for shipments of one carrier connection."
 msgstr "Etiketten können nur für Sendungen einer Versanddienst-Verbindung gemeinsam gedruckt werden."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1222
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1238
 #, elixir-autogen, elixir-format
 msgid "Mark failed"
 msgstr "Als fehlgeschlagen markieren"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1528
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1552
 #, elixir-autogen, elixir-format
 msgid "Marked failed"
 msgstr "Als fehlgeschlagen markiert"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:890
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:902
 #, elixir-autogen, elixir-format
 msgid "Needs attention"
 msgstr "Erfordert Aufmerksamkeit"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1149
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1533
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1165
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1557
 #, elixir-autogen, elixir-format
 msgid "No answer for 10 minutes"
 msgstr "Seit 10 Minuten keine Antwort"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1021
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1039
 #, elixir-autogen, elixir-format
 msgid "No paid order is waiting for a shipment."
 msgstr "Keine bezahlte Bestellung wartet auf eine Sendung."
@@ -8712,33 +8707,33 @@ msgstr "Keine bezahlte Bestellung wartet auf eine Sendung."
 msgid "No point of this method takes this order."
 msgstr "Keine Abholstelle dieser Versandart nimmt diese Bestellung an."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1114
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1433
 #, elixir-autogen, elixir-format
 msgid "No shipment is on its way."
 msgstr "Keine Sendung ist unterwegs."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1115
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1434
 #, elixir-autogen, elixir-format
 msgid "No shipment needs attention."
 msgstr "Keine Sendung erfordert Aufmerksamkeit."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:884
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:896
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr "Offen"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1011
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1102
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1029
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1120
 #, elixir-autogen, elixir-format
 msgid "Order"
 msgstr "Bestellung"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1335
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1351
 #, elixir-autogen, elixir-format
 msgid "Parcels"
 msgstr "Pakete"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1329
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1345
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr "Telefon"
@@ -8753,102 +8748,102 @@ msgstr "Bitte geben Sie den Code der Abholstelle ein"
 msgid "Point code"
 msgstr "Code der Abholstelle"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1179
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1195
 #, elixir-autogen, elixir-format
 msgid "Print label"
 msgstr "Etikett drucken"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1093
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1111
 #, elixir-autogen, elixir-format
 msgid "Print labels (%{count})"
 msgstr "Etiketten drucken (%{count})"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1012
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1103
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1324
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1030
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1121
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1340
 #, elixir-autogen, elixir-format
 msgid "Recipient"
 msgstr "Empfänger"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1442
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1466
 #, elixir-autogen, elixir-format
 msgid "Record the shipment as cancelled because it was cancelled in the carrier's portal. The carrier is not contacted."
 msgstr "Die Sendung als storniert erfassen, weil sie im Portal des Versanddienstes storniert wurde. Der Versanddienst wird nicht kontaktiert."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1531
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1555
 #, elixir-autogen, elixir-format
 msgid "Recorded as cancelled at the carrier"
 msgstr "Als beim Versanddienst storniert erfasst"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1058
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1376
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1076
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1392
 #, elixir-autogen, elixir-format
 msgid "Register"
 msgstr "Registrieren"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1002
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1020
 #, elixir-autogen, elixir-format
 msgid "Register selected (%{count})"
 msgstr "Ausgewählte registrieren (%{count})"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1319
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1335
 #, elixir-autogen, elixir-format
 msgid "Register the shipment of order %{number}"
 msgstr "Sendung der Bestellung %{number} registrieren"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:671
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:676
 #, elixir-autogen, elixir-format
 msgid "Registered, tracking number %{number}"
 msgstr "Registriert, Sendungsnummer %{number}"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1422
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1446
 #, elixir-autogen, elixir-format
 msgid "Registering the shipment of order %{number} with the carrier…"
 msgstr "Die Sendung der Bestellung %{number} wird beim Versanddienst registriert…"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1524
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1548
 #, elixir-autogen, elixir-format
 msgid "Registration started"
 msgstr "Registrierung begonnen"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1527
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1551
 #, elixir-autogen, elixir-format
 msgid "Retried"
 msgstr "Erneut versucht"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1318
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1334
 #, elixir-autogen, elixir-format
 msgid "Retry the shipment of order %{number}"
 msgstr "Sendung der Bestellung %{number} erneut versuchen"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1425
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1449
 #, elixir-autogen, elixir-format
 msgid "Retrying the shipment of order %{number} with the carrier…"
 msgstr "Die Sendung der Bestellung %{number} wird erneut beim Versanddienst versucht…"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1525
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1549
 #, elixir-autogen, elixir-format
 msgid "Sent to the carrier"
 msgstr "An den Versanddienst gesendet"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:702
+#: lib/phoenix_kit_ecommerce/web/settings.ex:711
 #, elixir-autogen, elixir-format
 msgid "Shipment label size"
 msgstr "Größe des Versandetiketts"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:468
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:473
 #, elixir-autogen, elixir-format
 msgid "Shipment of order %{number}: %{status}"
 msgstr "Sendung der Bestellung %{number}: %{status}"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:59
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:868
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:61
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:873
 #, elixir-autogen, elixir-format
 msgid "Shipments"
 msgstr "Sendungen"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:135
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:578
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:583
 #, elixir-autogen, elixir-format
 msgid "The carrier did not answer. Please try again."
 msgstr "Der Versanddienst hat nicht geantwortet. Bitte versuchen Sie es erneut."
@@ -8858,12 +8853,12 @@ msgstr "Der Versanddienst hat nicht geantwortet. Bitte versuchen Sie es erneut."
 msgid "The carrier did not return the labels. Try again later."
 msgstr "Der Versanddienst hat die Etiketten nicht geliefert. Versuchen Sie es später erneut."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1436
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1460
 #, elixir-autogen, elixir-format
 msgid "The carrier is asked to cancel the shipment. This cannot be undone."
 msgstr "Der Versanddienst wird gebeten, die Sendung zu stornieren. Das kann nicht rückgängig gemacht werden."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:678
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:683
 #, elixir-autogen, elixir-format
 msgid "The carrier's answer is not known. Check the carrier's portal, then enter the tracking number or mark it failed."
 msgstr "Die Antwort des Versanddienstes ist nicht bekannt. Prüfen Sie das Portal des Versanddienstes und geben Sie dann die Sendungsnummer ein oder markieren Sie die Sendung als fehlgeschlagen."
@@ -8878,12 +8873,12 @@ msgstr "Die Dienste des Versanddienstes konnten nicht geladen werden, daher kann
 msgid "The list of shipments is not valid."
 msgstr "Die Liste der Sendungen ist ungültig."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:704
+#: lib/phoenix_kit_ecommerce/web/settings.ex:713
 #, elixir-autogen, elixir-format
 msgid "The paper size the carrier is asked to print shipment labels in. A carrier that cannot print a size answers with an error."
 msgstr "Das Papierformat, in dem der Versanddienst die Versandetiketten drucken soll. Ein Versanddienst, der ein Format nicht drucken kann, antwortet mit einem Fehler."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:349
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:354
 #, elixir-autogen, elixir-format
 msgid "The tracking number is recorded."
 msgstr "Die Sendungsnummer ist gespeichert."
@@ -8893,24 +8888,24 @@ msgstr "Die Sendungsnummer ist gespeichert."
 msgid "This carrier cannot print labels from the shop."
 msgstr "Dieser Versanddienst kann keine Etiketten aus dem Shop drucken."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:878
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:890
 #, elixir-autogen, elixir-format
 msgid "To ship"
 msgstr "Zu versenden"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1394
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1410
 #, elixir-autogen, elixir-format
 msgid "Tracking link (optional)"
 msgstr "Sendungsverfolgungslink (optional)"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:240
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1106
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1393
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1124
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1409
 #, elixir-autogen, elixir-format
 msgid "Tracking number"
 msgstr "Sendungsnummer"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1529
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1553
 #, elixir-autogen, elixir-format
 msgid "Tracking number entered"
 msgstr "Sendungsnummer eingegeben"
@@ -8925,28 +8920,28 @@ msgstr "Diese Adresse verwenden"
 msgid "Use this point"
 msgstr "Diese Abholstelle verwenden"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:431
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:436
 #, elixir-autogen, elixir-format
 msgid "Wait until the carrier has answered the current request."
 msgstr "Warten Sie, bis der Versanddienst die aktuelle Anfrage beantwortet hat."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:297
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:302
 #, elixir-autogen, elixir-format
 msgid "At most %{count} orders can be registered at once."
 msgstr "Es können höchstens %{count} Bestellungen auf einmal registriert werden."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1200
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1216
 #, elixir-autogen, elixir-format
 msgctxt "shipment"
 msgid "Close"
 msgstr "Abschließen"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1532
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1556
 #, elixir-autogen, elixir-format
 msgid "Closed, the order was cancelled or refunded"
 msgstr "Abgeschlossen, die Bestellung wurde storniert oder erstattet"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:965
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:983
 #, elixir-autogen, elixir-format
 msgid "Loading the order's shipping details from the carrier…"
 msgstr "Die Versanddaten der Bestellung werden beim Versanddienst geladen…"
@@ -8956,7 +8951,7 @@ msgstr "Die Versanddaten der Bestellung werden beim Versanddienst geladen…"
 msgid "Only a shipment of a cancelled or refunded order can be closed."
 msgstr "Nur die Sendung einer stornierten oder erstatteten Bestellung kann abgeschlossen werden."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1302
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1318
 #, elixir-autogen, elixir-format
 msgid "Showing the first %{limit} of %{count}. Narrow the list with the filters."
 msgstr "Die ersten %{limit} von %{count} werden angezeigt. Grenzen Sie die Liste mit den Filtern ein."
@@ -9017,56 +9012,57 @@ msgid "Sent to the buyer once per shipment, when the carrier reports the parcel 
 msgstr "Wird dem Käufer einmal pro Sendung geschickt, sobald der Versanddienst das Paket als unterwegs meldet, mit Sendungsnummer und Link."
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:271
+#: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:128
 #, elixir-autogen, elixir-format
 msgid "Track your parcel"
 msgstr "Sendung verfolgen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:732
+#: lib/phoenix_kit_ecommerce/web/settings.ex:741
 #, elixir-autogen, elixir-format
 msgid "Register shipments when an order is paid"
 msgstr "Sendungen registrieren, sobald eine Bestellung bezahlt ist"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:734
+#: lib/phoenix_kit_ecommerce/web/settings.ex:743
 #, elixir-autogen, elixir-format
 msgid "The carrier is asked as soon as the payment lands, for methods whose carrier can register shipments. A shipment it refuses waits on the Shipments page."
 msgstr "Der Versanddienst wird gefragt, sobald die Zahlung eingeht, bei Versandarten, deren Versanddienst Sendungen registrieren kann. Eine abgelehnte Sendung wartet auf der Seite Sendungen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2473
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2541
 #, elixir-autogen, elixir-format
 msgid "Shipment registration updated"
 msgstr "Sendungsregistrierung aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2477
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2545
 #, elixir-autogen, elixir-format
 msgid "Failed to update the shipment registration"
 msgstr "Sendungsregistrierung konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:824
+#: lib/phoenix_kit_ecommerce/web/settings.ex:833
 #, elixir-autogen, elixir-format
 msgid "Email the buyer when a shipment is on its way"
 msgstr "Käufer per E-Mail benachrichtigen, wenn eine Sendung unterwegs ist"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:825
+#: lib/phoenix_kit_ecommerce/web/settings.ex:834
 #, elixir-autogen, elixir-format
 msgid "With the carrier, the tracking number and the tracking link."
 msgstr "Mit Versanddienst, Sendungsnummer und Link zur Sendungsverfolgung."
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1534
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1558
 #, elixir-autogen, elixir-format
 msgid "Carrier's tracking"
 msgstr "Sendungsverfolgung des Versanddienstes"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1535
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1559
 #, elixir-autogen, elixir-format
 msgid "Tracking failed"
 msgstr "Sendungsverfolgung fehlgeschlagen"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1536
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1560
 #, elixir-autogen, elixir-format
 msgid "Tracking answers again"
 msgstr "Sendungsverfolgung antwortet wieder"
 
-#: lib/phoenix_kit_ecommerce/web/shipments.ex:1269
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1285
 #, elixir-autogen, elixir-format
 msgid "Tracking failing since %{time}"
 msgstr "Sendungsverfolgung schlägt seit %{time} fehl"
@@ -9106,27 +9102,27 @@ msgstr "Die Sendungsnummer darf höchstens 255 Zeichen lang sein."
 msgid "Not turned on: the installed Warehouse module cannot keep product options on its lines."
 msgstr "Nicht aktiviert: Das installierte Lagermodul kann keine Produktoptionen in seinen Zeilen führen."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1217
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1231
 #, elixir-autogen, elixir-format
 msgid "Separate warehouse lines by product options"
 msgstr "Getrennte Lagerzeilen nach Produktoptionen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2726
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2810
 #, elixir-autogen, elixir-format
 msgid "Separate warehouse lines turned off"
 msgstr "Getrennte Lagerzeilen deaktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2725
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2809
 #, elixir-autogen, elixir-format
 msgid "Separate warehouse lines turned on"
 msgstr "Getrennte Lagerzeilen aktiviert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1238
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1252
 #, elixir-autogen, elixir-format
 msgid "This needs a newer version of the Warehouse module. Until then the quantities of an item are added into one line."
 msgstr "Dafür ist eine neuere Version des Lagermoduls nötig. Bis dahin werden die Mengen eines Artikels in einer Zeile zusammengefasst."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1233
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1247
 #, elixir-autogen, elixir-format
 msgid "When on, a shop order gives the warehouse one line per item and chosen options, so the keeper sees which size or colour to pick. Stock is still counted per item. When off, the quantities of an item are added into one line."
 msgstr "Wenn aktiviert, übergibt eine Shop-Bestellung dem Lager eine Zeile je Artikel und gewählten Optionen, damit der Lagerverwalter sieht, welche Größe oder Farbe zu entnehmen ist. Der Bestand wird weiterhin je Artikel geführt. Wenn deaktiviert, werden die Mengen eines Artikels in einer Zeile zusammengefasst."
@@ -9292,22 +9288,24 @@ msgstr "Die globalen Optionen des Shops konnten nicht in die neue Basiswährung 
 msgid "Create an account"
 msgstr "Konto erstellen"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2562
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2646
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3503
 #, elixir-autogen, elixir-format
 msgid "Failed to update the guest account setting"
 msgstr "Einstellung für Gastkonten konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:2558
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2642
+#: lib/phoenix_kit_ecommerce/web/settings.ex:3499
 #, elixir-autogen, elixir-format
 msgid "Guest account setting updated"
 msgstr "Einstellung für Gastkonten aktualisiert"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1954
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1968
 #, elixir-autogen, elixir-format
 msgid "Guest accounts"
 msgstr "Gastkonten"
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1975
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2022
 #, elixir-autogen, elixir-format
 msgid "Sign-in links are off in the authentication settings, so no guest gets an account: every guest order is placed without one."
 msgstr "Anmeldelinks sind in den Authentifizierungseinstellungen ausgeschaltet, daher erhält kein Gast ein Konto: Jede Gastbestellung wird ohne Konto aufgegeben."
@@ -9342,18 +9340,19 @@ msgstr "Nach dem Aufgeben Ihrer Bestellung senden wir Ihnen einen Link. Über di
 msgid "Click it to create your account, add this order to it and sign in."
 msgstr "Klicken Sie darauf, um Ihr Konto zu erstellen, diese Bestellung hinzuzufügen und sich anzumelden."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:23
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:25
 #, elixir-autogen, elixir-format
 msgid "Continue to create your account, add this order to it and sign in. Using this link shows that the address is yours."
 msgstr "Fahren Sie fort, um Ihr Konto zu erstellen, diese Bestellung hinzuzufügen und sich anzumelden. Mit diesem Link zeigen Sie, dass die Adresse Ihnen gehört."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:39
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:46
 #, elixir-autogen, elixir-format
 msgid "Create my account"
 msgstr "Mein Konto erstellen"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:39
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:20
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:43
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:110
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:22
 #, elixir-autogen, elixir-format
 msgid "Create your account"
 msgstr "Erstellen Sie Ihr Konto"
@@ -9365,7 +9364,7 @@ msgid_plural "The link works for %{count} minutes. Until you use it, the order h
 msgstr[0] "Der Link ist %{count} Minute gültig. Bis Sie ihn verwenden, hat die Bestellung kein Konto. Sie sehen die E-Mail nicht? Prüfen Sie Ihren Spam-Ordner."
 msgstr[1] "Der Link ist %{count} Minuten gültig. Bis Sie ihn verwenden, hat die Bestellung kein Konto. Sie sehen die E-Mail nicht? Prüfen Sie Ihren Spam-Ordner."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:70
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:214
 #, elixir-autogen, elixir-format
 msgid "This link is no longer valid. Your order is placed."
 msgstr "Dieser Link ist nicht mehr gültig. Ihre Bestellung wurde aufgegeben."
@@ -9380,12 +9379,12 @@ msgstr "Der Konto-Link konnte nicht gesendet werden"
 msgid "We've sent a link to"
 msgstr "Wir haben einen Link gesendet an"
 
-#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:55
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:80
 #, elixir-autogen, elixir-format
 msgid "Your account is ready and this order is in it."
 msgstr "Ihr Konto ist bereit, und diese Bestellung wurde ihm hinzugefügt."
 
-#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:22
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:24
 #, elixir-autogen, elixir-format
 msgid "Your order %{number} was placed without an account."
 msgstr "Ihre Bestellung %{number} wurde ohne Konto aufgegeben."
@@ -9400,7 +9399,7 @@ msgstr "Ihre Bestellung wurde ohne Konto aufgegeben."
 msgid "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link that creates it and adds this order to it."
 msgstr "Ihre Bestellung wird ohne Konto aufgegeben. Kreuzen Sie „Konto erstellen“ an, und wir senden Ihnen einen Link, der es erstellt und diese Bestellung hinzufügt."
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:452
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:455
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:104
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:169
 #, elixir-autogen, elixir-format
@@ -9412,7 +9411,7 @@ msgstr "Abholung durch den Kunden"
 msgid "Please complete your billing details"
 msgstr "Bitte vervollständigen Sie Ihre Rechnungsdaten"
 
-#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:455
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:458
 #, elixir-autogen, elixir-format
 msgid "The customer collects the order, so checkout does not ask for their address. Say where and when to collect it in the description: the order and its emails show it."
 msgstr "Der Kunde holt die Bestellung selbst ab, daher fragt der Checkout nicht nach seiner Adresse. Geben Sie in der Beschreibung an, wo und wann die Bestellung abgeholt werden kann: Die Beschreibung wird in der Bestellung und in den zugehörigen E-Mails angezeigt."
@@ -9422,7 +9421,7 @@ msgstr "Der Kunde holt die Bestellung selbst ab, daher fragt der Checkout nicht 
 msgid "This cart no longer exists."
 msgstr "Dieser Warenkorb existiert nicht mehr."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1984
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2031
 #, elixir-autogen, elixir-format
 msgid "New registrations are closed in the authentication settings, so no guest gets an account: every guest order is placed without one."
 msgstr "Die Registrierung neuer Konten ist in den Authentifizierungseinstellungen geschlossen, daher erhält kein Gast ein Konto: Jede Gastbestellung wird ohne Konto aufgegeben."
@@ -9442,35 +9441,170 @@ msgstr "Mit E-Mail-Adresse und Passwort anmelden"
 msgid "Sign in to check out with your account, or continue as a guest below."
 msgstr "Melden Sie sich an, um mit Ihrem Konto zu bestellen, oder fahren Sie unten als Gast fort."
 
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:879
+#, elixir-autogen
 msgid "No installed shipping integration can register shipments with a carrier, so no order waits here. Ship paid orders outside the shop."
 msgstr "Keine installierte Versandintegration kann Sendungen bei einem Versanddienst anmelden, daher wartet hier keine Bestellung. Versenden Sie bezahlte Bestellungen außerhalb des Shops."
 
+#: lib/phoenix_kit_ecommerce/web/shipments.ex:1437
+#, elixir-autogen
 msgid "No shipment has been delivered, returned or cancelled yet."
 msgstr "Noch keine Sendung wurde zugestellt, zurückgesandt oder storniert."
 
+#: lib/phoenix_kit_ecommerce/web/settings.ex:837
+#, elixir-autogen
 msgid "Needs the switch above."
 msgstr "Erfordert den Schalter darüber."
 
+#: lib/phoenix_kit_ecommerce/web/settings.ex:838
+#, elixir-autogen
 msgid "Not sent while the switch above is off."
 msgstr "Wird nicht gesendet, solange der Schalter darüber aus ist."
 
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1970
+#, elixir-autogen
 msgid "A guest's order never creates an account at checkout. Instead, a link is emailed to the address they typed, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs."
 msgstr "Eine Gastbestellung legt an der Kasse nie ein Konto an. Stattdessen wird ein Link an die eingegebene Adresse gesendet; das Konto wird erst erstellt und die Bestellung ihm erst hinzugefügt, wenn der Käufer diesen Link verwendet, was beweist, dass die Adresse ihm gehört."
 
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1975
+#, elixir-autogen
 msgid "Needs sign-in links (magic link) to be on in the authentication settings and new registrations to be open; otherwise guests order without an account."
 msgstr "Erfordert, dass die Anmeldung per Magic Link in den Authentifizierungseinstellungen aktiviert und die Registrierung neuer Konten offen ist; andernfalls bestellen Gäste ohne Konto."
 
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1992
+#, elixir-autogen
 msgid "Send every guest the account link (default)"
 msgstr "Jedem Gast den Konto-Link senden (Standard)"
 
+#: lib/phoenix_kit_ecommerce/web/settings.ex:1994
+#, elixir-autogen
 msgid "The buyer decides by using the link or ignoring it."
 msgstr "Der Käufer entscheidet, indem er den Link verwendet oder ignoriert."
 
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2010
+#, elixir-autogen
 msgid "Only guests who tick \"Create an account\""
 msgstr "Nur Gästen, die „Konto erstellen“ ankreuzen"
 
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2012
+#, elixir-autogen
 msgid "The checkout offers the checkbox; a guest who leaves it unticked gets no link."
 msgstr "Die Kasse bietet das Kästchen an; ein Gast, der es nicht ankreuzt, erhält keinen Link."
 
+#: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:472
+#, elixir-autogen
 msgid "This method is a pickup by the customer. A carrier-priced method cannot be one, so saving it with this carrier removes \"Pickup by the customer\" and checkout asks for an address again."
 msgstr "Diese Methode ist eine Abholung durch den Kunden. Eine vom Versanddienst berechnete Methode kann das nicht sein, daher entfernt das Speichern mit diesem Versanddienst „Abholung durch den Kunden“, und die Kasse fragt wieder nach einer Adresse."
+
+#: lib/phoenix_kit_ecommerce/notifications.ex:107
+#, elixir-autogen, elixir-format
+msgid "%{count} earlier order was added to your account"
+msgid_plural "%{count} earlier orders were added to your account"
+msgstr[0] "%{count} frühere Bestellung wurde Ihrem Konto hinzugefügt"
+msgstr[1] "%{count} frühere Bestellungen wurden Ihrem Konto hinzugefügt"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:84
+#, elixir-autogen, elixir-format
+msgid "A reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Das Zurücksetzen reicht nicht, solange das Konto einen Passkey, eine verknüpfte Social-Anmeldung oder einen API-Schlüssel hat."
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2044
+#, elixir-autogen, elixir-format
+msgid "Add earlier guest orders to the account of their email"
+msgstr "Frühere Gastbestellungen dem Konto mit derselben E-Mail-Adresse hinzufügen"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2047
+#, elixir-autogen, elixir-format
+msgid "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+msgstr "Gastbestellungen mit einer E-Mail-Adresse werden dem Konto mit dieser Adresse hinzugefügt, sobald der Inhaber die Adresse nachweist und niemand sonst sich bei dem Konto anmelden kann. Bestellungen, die nach dem Nachweis aufgegeben werden, warten auf den nächsten. Ein Konto, das noch keinen solchen Nachweis hat, braucht ein Zurücksetzen des Passworts, und das reicht nicht, solange das Konto einen Passkey, eine verknüpfte Social-Anmeldung oder einen API-Schlüssel hat."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:122
+#, elixir-autogen, elixir-format
+msgid "I understand what this removes"
+msgstr "Ich verstehe, was dabei entfernt wird"
+
+#: lib/phoenix_kit_ecommerce/web/settings.ex:2052
+#, elixir-autogen, elixir-format
+msgid "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
+msgstr "Erfordert ein neueres PhoenixKit, das festhält, wie eine E-Mail-Adresse nachgewiesen wurde. Bis dahin werden keine früheren Bestellungen hinzugefügt."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:129
+#, elixir-autogen, elixir-format
+msgid "Not now"
+msgstr "Nicht jetzt"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:116
+#, elixir-autogen, elixir-format
+msgid "Or reset everything now. This removes the account's password, signs it out on every device and removes its passkeys, linked social sign-ins, linked chat, personal API keys, connected applications and any other way to sign in. The profile, orders and addresses stay."
+msgstr "Oder setzen Sie jetzt alles zurück. Dabei wird das Passwort des Kontos entfernt, das Konto auf allen Geräten abgemeldet, und seine Passkeys, verknüpften Social-Anmeldungen, der verknüpfte Chat, persönliche API-Schlüssel, verbundene Anwendungen und alle anderen Anmeldewege werden entfernt. Profil, Bestellungen und Adressen bleiben erhalten."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:146
+#, elixir-autogen, elixir-format
+msgid "Part of this account's sign-in cannot be checked right now, so a reset here might not add the order. Try again later or ask the shop for help."
+msgstr "Ein Teil der Anmeldewege dieses Kontos kann gerade nicht geprüft werden, daher würde ein Zurücksetzen hier die Bestellung möglicherweise nicht hinzufügen. Versuchen Sie es später erneut oder wenden Sie sich an den Shop."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:125
+#, elixir-autogen, elixir-format
+msgid "Reset everything and add this order"
+msgstr "Alles zurücksetzen und diese Bestellung hinzufügen"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:97
+#, elixir-autogen, elixir-format
+msgid "Reset the password by email"
+msgstr "Passwort per E-Mail zurücksetzen"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:79
+#, elixir-autogen, elixir-format
+msgid "Reset the password by email and the order is added by itself."
+msgstr "Setzen Sie das Passwort per E-Mail zurück, dann wird die Bestellung von selbst hinzugefügt."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:81
+#, elixir-autogen, elixir-format
+msgid "Reset the password by email, then open the link from the email again while it still works."
+msgstr "Setzen Sie das Passwort per E-Mail zurück und öffnen Sie dann den Link aus der E-Mail erneut, solange er noch gilt."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:190
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:70
+#, elixir-autogen, elixir-format
+msgid "Reset the password to add this order"
+msgstr "Passwort zurücksetzen, um diese Bestellung hinzuzufügen"
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:89
+#, elixir-autogen, elixir-format
+msgid "Sign out first: the reset page is for signed-out visitors."
+msgstr "Melden Sie sich zuerst ab: Die Seite zum Zurücksetzen ist für abgemeldete Besucher."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:30
+#, elixir-autogen, elixir-format
+msgid "The order is being updated right now, so it was not added yet. Press the button again in a moment."
+msgstr "Die Bestellung wird gerade aktualisiert, daher wurde sie noch nicht hinzugefügt. Drücken Sie die Schaltfläche in einem Moment erneut."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:151
+#, elixir-autogen, elixir-format
+msgid "This account cannot be reset from here. Ask the shop for help."
+msgstr "Dieses Konto kann von hier aus nicht zurückgesetzt werden. Wenden Sie sich an den Shop."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:141
+#, elixir-autogen, elixir-format
+msgid "This account has an API key that a full reset does not end, so a reset here would not add the order. Ask the shop for help."
+msgstr "Dieses Konto hat einen API-Schlüssel, den auch ein vollständiges Zurücksetzen nicht beendet, daher würde ein Zurücksetzen hier die Bestellung nicht hinzufügen. Wenden Sie sich an den Shop."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:142
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account."
+msgstr "Diese Bestellung ist bereits in Ihrem Konto."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:146
+#, elixir-autogen, elixir-format
+msgid "This order is already in your account. If the reset removed your password, set a new one by email."
+msgstr "Diese Bestellung ist bereits in Ihrem Konto. Falls das Zurücksetzen Ihr Passwort entfernt hat, legen Sie per E-Mail ein neues fest."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_controller.ex:168
+#, elixir-autogen, elixir-format
+msgid "Your account was reset: its password and other ways to sign in were removed, but the order was not added to it. Reset the password by email to set a new one. If the order still does not appear, contact the shop."
+msgstr "Ihr Konto wurde zurückgesetzt: Das Passwort und andere Anmeldewege wurden entfernt, aber die Bestellung wurde ihm nicht hinzugefügt. Setzen Sie das Passwort per E-Mail zurück, um ein neues festzulegen. Wenn die Bestellung dann immer noch nicht erscheint, wenden Sie sich an den Shop."
+
+#: lib/phoenix_kit_ecommerce/web/order_account_html.ex:72
+#, elixir-autogen, elixir-format
+msgid "Your order %{number} is placed. It was not added to the account with this email address yet: somebody besides you may be able to sign in to that account."
+msgstr "Ihre Bestellung %{number} ist aufgegeben. Dem Konto mit dieser E-Mail-Adresse wurde sie noch nicht hinzugefügt: Außer Ihnen kann sich möglicherweise noch jemand bei diesem Konto anmelden."

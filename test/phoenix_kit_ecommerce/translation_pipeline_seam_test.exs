@@ -65,13 +65,13 @@ defmodule PhoenixKitEcommerce.TranslationPipelineSeamTest do
 
     Req.Test.stub(__MODULE__, fn conn ->
       {:ok, raw, conn} = Plug.Conn.read_body(conn)
-      send(test_pid, {:request_body, Jason.decode!(raw)})
+      send(test_pid, {:request_body, JSON.decode!(raw)})
 
       conn
       |> Plug.Conn.put_resp_content_type("application/json")
       |> Plug.Conn.send_resp(
         200,
-        Jason.encode!(%{
+        JSON.encode!(%{
           "choices" => [%{"message" => %{"content" => reply_text}}],
           "usage" => %{"prompt_tokens" => 10, "completion_tokens" => 10, "total_tokens" => 20}
         })

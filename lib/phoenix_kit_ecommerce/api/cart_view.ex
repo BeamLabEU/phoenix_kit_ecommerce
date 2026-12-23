@@ -180,7 +180,7 @@ defmodule PhoenixKitEcommerce.API.CartView do
     ]
 
     :sha256
-    |> :crypto.hash(Jason.encode!(material))
+    |> :crypto.hash(JSON.encode!(material))
     |> Base.encode16(case: :lower)
     |> binary_part(0, 16)
   end

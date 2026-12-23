@@ -122,7 +122,7 @@ defmodule PhoenixKitEcommerce.CartHandoffTest do
       snapshot = Shop.handoff_snapshot(%{user_uuid: nil, shop_session_id: cart.session_id})
 
       assert snapshot == %{"cart_uuid" => cart.uuid}
-      assert snapshot |> Jason.encode!() |> Jason.decode!() == snapshot
+      assert snapshot |> JSON.encode!() |> JSON.decode!() == snapshot
     end
 
     test "a signed-in user carries nothing, whatever their session holds", ctx do

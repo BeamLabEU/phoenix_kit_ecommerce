@@ -91,7 +91,7 @@ defmodule PhoenixKitEcommerce.API.OrderToolsExecutorTest do
     if conn.halted, do: conn, else: Executor.call(conn, :admin, tool, input)
   end
 
-  defp json(conn), do: Jason.decode!(conn.resp_body)
+  defp json(conn), do: JSON.decode!(conn.resp_body)
 
   describe "scopes" do
     test "an owner with the shop and order permissions can be given all three order scopes", %{

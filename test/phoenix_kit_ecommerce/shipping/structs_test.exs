@@ -198,7 +198,7 @@ defmodule PhoenixKitEcommerce.Shipping.StructsTest do
         module = unquote(module)
         sample = Enum.find(samples(), &match?(%{__struct__: ^module}, &1))
 
-        decoded = sample |> module.to_map() |> Jason.encode!() |> Jason.decode!()
+        decoded = sample |> module.to_map() |> JSON.encode!() |> JSON.decode!()
 
         assert module.from_map(decoded) == sample
       end
@@ -382,8 +382,8 @@ defmodule PhoenixKitEcommerce.Shipping.StructsTest do
 
       assert point
              |> PickupPoint.to_map()
-             |> Jason.encode!()
-             |> Jason.decode!()
+             |> JSON.encode!()
+             |> JSON.decode!()
              |> PickupPoint.from_map() == point
     end
   end

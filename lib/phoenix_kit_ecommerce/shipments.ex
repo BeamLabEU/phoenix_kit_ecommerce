@@ -2015,7 +2015,7 @@ defmodule PhoenixKitEcommerce.Shipments do
 
   # The last #{@max_events} of the stored events and the new one.
   defp append_event(query, event) do
-    added = Jason.encode!([event])
+    added = JSON.encode!([event])
 
     from(s in query,
       update: [
@@ -2077,10 +2077,10 @@ defmodule PhoenixKitEcommerce.Shipments do
   defp error_text(reason), do: inspect(reason, limit: 20, printable_limit: @error_max)
 
   defp detail_text(detail) do
-    case Jason.encode(detail) do
-      {:ok, json} -> json
-      {:error, _not_json} -> inspect(detail, limit: 20, printable_limit: @error_max)
-    end
+    JSON.encode!(detail)
+  rescue
+    _not_json in [ErlangError, Protocol.UndefinedError] ->
+      inspect(detail, limit: 20, printable_limit: @error_max)
   end
 
   defp filled?(value), do: is_binary(value) and String.trim(value) != ""

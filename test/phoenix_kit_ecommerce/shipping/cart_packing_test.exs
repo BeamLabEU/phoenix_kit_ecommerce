@@ -49,7 +49,7 @@ defmodule PhoenixKitEcommerce.Shipping.CartPackingTest do
     test "is JSON safe" do
       profile = CartPacking.profile(%Product{length_mm: 3, width_mm: 2, height_mm: 1}, nil)
 
-      assert profile |> Jason.encode!() |> Jason.decode!() == profile
+      assert profile |> JSON.encode!() |> JSON.decode!() == profile
     end
   end
 
