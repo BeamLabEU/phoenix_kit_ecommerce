@@ -1136,7 +1136,7 @@ defmodule PhoenixKitEcommerce.Web.CatalogProduct do
                 <button
                   id="product-add-to-cart"
                   phx-click="add_to_cart"
-                  phx-disable-with={gettext("Adding...")}
+                  phx-disable-with={gettext("Adding…")}
                   class={["btn btn-primary btn-lg w-full"]}
                   disabled={@adding_to_cart or @offer == :sold_out}
                 >
@@ -1144,7 +1144,7 @@ defmodule PhoenixKitEcommerce.Web.CatalogProduct do
                     <% @offer == :sold_out -> %>
                       {gettext("Out of stock")}
                     <% @adding_to_cart -> %>
-                      <span class="loading loading-spinner loading-sm"></span> {gettext("Adding...")}
+                      <span class="loading loading-spinner loading-sm"></span> {gettext("Adding…")}
                     <% @cart_item -> %>
                       <.icon name="hero-shopping-cart" class="w-5 h-5 mr-2" />
                       {gettext("Add More to Cart")}

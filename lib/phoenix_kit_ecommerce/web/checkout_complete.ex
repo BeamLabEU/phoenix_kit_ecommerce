@@ -379,7 +379,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
               id="pay-now-button"
               type="button"
               phx-click="pay_now"
-              phx-disable-with={gettext("Starting payment...")}
+              phx-disable-with={gettext("Starting payment…")}
               class="btn btn-primary mt-4"
             >
               <.icon name="hero-credit-card" class="w-5 h-5 mr-2" /> {gettext("Pay now")}

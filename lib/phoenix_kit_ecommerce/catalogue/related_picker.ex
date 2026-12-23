@@ -275,8 +275,8 @@ defmodule PhoenixKitEcommerce.Catalogue.RelatedPicker do
           pick_event={"#{@kind}_pick"}
           staged_event={"#{@kind}_staged"}
           phx-target={@target}
-          placeholder={gettext("Search products to add...")}
-          searching_label={gettext("Searching...")}
+          placeholder={gettext("Search products to add…")}
+          searching_label={gettext("Searching…")}
           no_matches_label={gettext("No matches")}
         />
       <% else %>

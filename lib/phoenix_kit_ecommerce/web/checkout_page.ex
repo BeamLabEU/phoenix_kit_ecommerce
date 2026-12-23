@@ -2650,7 +2650,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
            the carrier's answer aged out): it is settled on the shipping step. --%>
       <div :if={@requoting} id="checkout-review-shipping-requoting" class="alert alert-info">
         <span class="loading loading-spinner loading-sm"></span>
-        <span>{gettext("Updating the delivery price...")}</span>
+        <span>{gettext("Updating the delivery price…")}</span>
       </div>
       <div
         :if={@shipping_blocked and not @requoting}
@@ -2704,12 +2704,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
         <button
           id="checkout-confirm-order"
           phx-click="confirm_order"
-          phx-disable-with={gettext("Processing...")}
+          phx-disable-with={gettext("Processing…")}
           class={["btn btn-primary btn-lg"]}
           disabled={@processing or @shipping_blocked or @requoting}
         >
           <%= if @processing do %>
-            <span class="loading loading-spinner loading-sm"></span> {gettext("Processing...")}
+            <span class="loading loading-spinner loading-sm"></span> {gettext("Processing…")}
           <% else %>
             <.icon name="hero-check" class="w-5 h-5 mr-2" /> {gettext("Confirm Order")}
           <% end %>

@@ -1912,7 +1912,7 @@ defmodule PhoenixKitEcommerce.Web.Translations do
           <div>
             <label class="label"><span class="fieldset-legend">{gettext("Search")}</span></label>
             <form id="filter-search-form" phx-submit="search" phx-change="search">
-              <input type="text" name="search" value={@search} placeholder={gettext("Search...")} class="input w-full" phx-debounce="300" />
+              <input type="text" name="search" value={@search} placeholder={gettext("Search…")} class="input w-full" phx-debounce="300" />
             </form>
           </div>
         </div>

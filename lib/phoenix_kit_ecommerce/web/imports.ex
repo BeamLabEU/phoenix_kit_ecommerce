@@ -1606,7 +1606,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
               </p>
             </div>
           <% else %>
-            <p class="text-sm">{gettext("Preparing import...")}</p>
+            <p class="text-sm">{gettext("Preparing import…")}</p>
           <% end %>
         </div>
       </div>
