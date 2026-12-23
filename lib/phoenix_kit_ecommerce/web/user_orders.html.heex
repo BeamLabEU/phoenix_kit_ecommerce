@@ -22,23 +22,12 @@
         <div class="w-full md:w-48">
           <select name="filters[status]" class="select w-full">
             <option value="">{gettext("All Statuses")}</option>
-            <option value="pending" selected={@status_filter == "pending"}>
-              {gettext("Pending")}
-            </option>
-            <option value="processing" selected={@status_filter == "processing"}>
-              {gettext("Processing")}
-            </option>
-            <option value="shipped" selected={@status_filter == "shipped"}>
-              {gettext("Shipped")}
-            </option>
-            <option value="delivered" selected={@status_filter == "delivered"}>
-              {gettext("Delivered")}
-            </option>
-            <option value="completed" selected={@status_filter == "completed"}>
-              {gettext("Completed")}
-            </option>
-            <option value="cancelled" selected={@status_filter == "cancelled"}>
-              {gettext("Cancelled")}
+            <option
+              :for={status <- @status_options}
+              value={status}
+              selected={@status_filter == status}
+            >
+              {StatusLabels.order(status)}
             </option>
           </select>
         </div>
@@ -82,37 +71,65 @@
           </div>
         <% else %>
           <%= for order <- @orders do %>
-            <.link
-              navigate={Helpers.page_path(assigns, "/dashboard/orders/#{order.uuid}")}
-              class="block bg-base-100 rounded-lg shadow hover:shadow-md transition p-4"
-            >
-              <div class="flex items-start justify-between">
-                <div class="flex-1 min-w-0">
-                  <h3 class="font-semibold text-lg font-mono">{order.order_number}</h3>
-                  <p class="text-base-content/70 text-sm mt-1">
-                    {items_count(order.line_items)} {ngettext(
-                      "item",
-                      "items",
-                      items_count(order.line_items)
-                    )}
-                  </p>
-                </div>
-                <div class="ml-4 flex-shrink-0 text-right">
-                  <span id={"order-status-#{order.uuid}"} class={"badge #{StatusLabels.order_badge_class(display_status(@display_statuses, order))} capitalize"}>
-                    {StatusLabels.order(display_status(@display_statuses, order))}
-                  </span>
-                  <div class="text-lg font-bold mt-1">
-                    {format_price(order.total, Shop.currency_for_code(order.currency))}
+            <div id={"order-card-#{order.uuid}"} class="bg-base-100 rounded-lg shadow hover:shadow-md transition">
+              <.link
+                navigate={Helpers.page_path(assigns, "/dashboard/orders/#{order.uuid}")}
+                class="block p-4"
+              >
+                <div class="flex items-start justify-between">
+                  <div class="flex-1 min-w-0">
+                    <h3 class="font-semibold text-lg font-mono">{order.order_number}</h3>
+                    <p class="text-base-content/70 text-sm mt-1">
+                      {items_count(order.line_items)} {ngettext(
+                        "item",
+                        "items",
+                        items_count(order.line_items)
+                      )}
+                    </p>
+                  </div>
+                  <div class="ml-4 flex-shrink-0 text-right">
+                    <span id={"order-status-#{order.uuid}"} class={"badge #{StatusLabels.order_badge_class(display_status(@display_statuses, order))} capitalize"}>
+                      {StatusLabels.order(display_status(@display_statuses, order))}
+                    </span>
+                    <div class="text-lg font-bold mt-1">
+                      {format_price(order.total, Shop.currency_for_code(order.currency))}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="flex items-center gap-4 mt-3 text-sm text-base-content/60">
+                <div class="flex items-center gap-4 mt-3 text-sm text-base-content/60">
+                  <span class="flex items-center gap-1">
+                    <.icon name="hero-calendar" class="w-4 h-4" />
+                    {format_date(order.inserted_at)}
+                  </span>
+                </div>
+              </.link>
+              <%!-- Outside the card's link: a link may not sit inside another. --%>
+              <% shipment = newest_shipment(@shipments, order) %>
+              <div
+                :if={shipment}
+                id={"order-list-shipment-#{order.uuid}"}
+                class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-4 -mt-1 text-sm text-base-content/70"
+              >
                 <span class="flex items-center gap-1">
-                  <.icon name="hero-calendar" class="w-4 h-4" />
-                  {format_date(order.inserted_at)}
+                  <.icon name="hero-truck" class="w-4 h-4" />
+                  <span class="font-medium">{Shipments.carrier_name(shipment)}</span>
                 </span>
+                <span :if={tracking_number(shipment)} class="font-mono break-all">
+                  {tracking_number(shipment)}
+                </span>
+                <a
+                  :if={Shipments.web_url(shipment.tracking_url)}
+                  id={"order-list-shipment-#{order.uuid}-tracking"}
+                  href={Shipments.web_url(shipment.tracking_url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="link link-primary inline-flex items-center gap-1"
+                >
+                  {gettext("Track your parcel")}
+                  <.icon name="hero-arrow-top-right-on-square" class="w-4 h-4" />
+                </a>
               </div>
-            </.link>
+            </div>
           <% end %>
 
           <%!-- Pagination --%>

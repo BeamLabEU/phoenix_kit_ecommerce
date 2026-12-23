@@ -217,11 +217,53 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
       end
 
       # The disconnected render and the connected mount read the list once each,
-      # only the columns the labels need (not the events).
+      # only the columns the labels and the carrier line need (not the events).
       assert_received {:shipments_query, first}
       assert_received {:shipments_query, _}
       refute_received {:shipments_query, _}
       refute first.query =~ "events"
+    end
+
+    test "shows each order's carrier and tracking link, outside the order's link", %{
+      conn: conn,
+      order: order
+    } do
+      shipped = another_order!(order)
+      shipment = shipment!(shipped, %{status: "in_transit", carrier_label: "Omniva"})
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders")
+
+      assert has_element?(view, "#order-list-shipment-#{shipped.uuid}", "Omniva")
+      assert has_element?(view, "#order-list-shipment-#{shipped.uuid}", shipment.tracking_number)
+
+      assert has_element?(
+               view,
+               "#order-list-shipment-#{shipped.uuid}-tracking[href='https://track.example.com/parcel']"
+             )
+
+      # A link may not sit inside the card's own link.
+      refute has_element?(view, "a #order-list-shipment-#{shipped.uuid}-tracking")
+      refute has_element?(view, "#order-list-shipment-#{order.uuid}")
+    end
+
+    test "never renders a tracking link that is not a web address", %{conn: conn, order: order} do
+      shipment!(order, %{status: "created", tracking_url: "javascript:alert(1)"})
+
+      {:ok, view, html} = live(conn, "/dashboard/orders")
+
+      assert has_element?(view, "#order-list-shipment-#{order.uuid}")
+      refute has_element?(view, "#order-list-shipment-#{order.uuid}-tracking")
+      refute html =~ "javascript:"
+    end
+
+    test "the status filter offers the statuses an order can show", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/dashboard/orders")
+
+      for status <- ~w(pending confirmed paid shipped delivered cancelled refunded),
+          do: assert(has_element?(view, "#shop-orders-filter option[value='#{status}']"))
+
+      for status <- ~w(processing completed),
+          do: refute(has_element?(view, "#shop-orders-filter option[value='#{status}']"))
     end
   end
 end
