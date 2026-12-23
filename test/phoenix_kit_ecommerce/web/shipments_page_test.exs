@@ -868,6 +868,58 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
     end
   end
 
+  describe "History" do
+    test "lists the delivered, returned and cancelled shipments, and only those", %{conn: conn} do
+      method = method!()
+      delivered = shipment!(method, "created", set: [status: "delivered"])
+      returned = shipment!(method, "created", set: [status: "returned"])
+      cancelled = shipment!(method, "created", set: [status: "cancelled"])
+      live_one = shipment!(method, "created")
+      failed = shipment!(method, "failed")
+
+      {:ok, view, _html} = open_page(conn, "history")
+
+      assert has_element?(view, "#shipments-sections a[href*='section=history']", "History")
+      assert has_element?(view, "#shipment-#{delivered.uuid}", delivered.tracking_number)
+      assert has_element?(view, "#shipment-#{returned.uuid}")
+      assert has_element?(view, "#shipment-#{cancelled.uuid}")
+      refute has_element?(view, "#shipment-#{live_one.uuid}")
+      refute has_element?(view, "#shipment-#{failed.uuid}")
+
+      # Nothing here waits for the admin.
+      refute has_element?(view, "#shipment-cancel-#{delivered.uuid}")
+      refute has_element?(view, "#shipment-label-#{delivered.uuid}")
+
+      for status <- ~w(delivered returned cancelled),
+          do: assert(has_element?(view, "#shipments-filter-status option[value='#{status}']"))
+
+      refute has_element?(view, "#shipments-filter-status option[value='created']")
+
+      {:ok, view, _html} = live(conn, @page <> "?section=history&status=returned")
+      assert has_element?(view, "#shipment-#{returned.uuid}")
+      refute has_element?(view, "#shipment-#{delivered.uuid}")
+    end
+
+    test "says so when there is none", %{conn: conn} do
+      {:ok, view, _html} = open_page(conn, "history")
+      assert has_element?(view, "#shipments-empty", "delivered, returned or cancelled")
+    end
+  end
+
+  describe "without a carrier that registers shipments" do
+    test "the page says why nothing is to ship", %{conn: conn} do
+      Application.put_env(:phoenix_kit_ecommerce, :shipping_providers, [])
+
+      {:ok, view, _html} = live(conn, @page)
+      assert has_element?(view, "#shipments-no-provider", "Ship paid orders outside the shop")
+    end
+
+    test "is quiet when one is installed", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @page)
+      refute has_element?(view, "#shipments-no-provider")
+    end
+  end
+
   describe "the row actions" do
     test "retry sends a failed shipment again, with the admin's corrections", %{
       conn: conn,

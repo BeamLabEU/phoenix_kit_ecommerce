@@ -114,13 +114,35 @@ defmodule PhoenixKitEcommerce.ShipmentsListsTest do
            |> Enum.sort() ==
              Enum.sort([failed.uuid, unknown.uuid, refunded.uuid])
 
-    assert Shipments.count_sections() == %{to_ship: 1, open: 1, needs_attention: 3}
+    assert Shipments.count_sections() == %{to_ship: 1, open: 1, needs_attention: 3, history: 0}
 
     assert Shipments.count_sections(status: "failed") == %{
              to_ship: 1,
              open: 0,
-             needs_attention: 1
+             needs_attention: 1,
+             history: 0
            }
+  end
+
+  test "the history holds the finished shipments, newest first, and counts them" do
+    method = method!()
+    created = method |> order!() |> register!(%ShipmentResult{tracking_number: "T1"})
+    {:ok, cancelled} = Shipments.mark_cancelled_at_carrier(created)
+    delivered = method |> order!() |> register!(%ShipmentResult{tracking_number: "T2"})
+
+    Repo.update_all(from(s in Shipment, where: s.uuid == ^delivered.uuid),
+      set: [status: "delivered"]
+    )
+
+    _live = method |> order!() |> register!(%ShipmentResult{tracking_number: "T3"})
+
+    assert Enum.map(Shipments.list_history(), fn {s, _order} -> s.uuid end) ==
+             [delivered.uuid, cancelled.uuid]
+
+    assert [{%Shipment{uuid: uuid}, _order}] = Shipments.list_history(status: "cancelled")
+    assert uuid == cancelled.uuid
+    assert Shipments.count_sections().history == 2
+    assert Shipments.section_statuses(:history) == ~w(delivered returned cancelled)
   end
 
   test "an order whose shipments are all cancelled is to ship again" do
@@ -176,7 +198,8 @@ defmodule PhoenixKitEcommerce.ShipmentsListsTest do
     assert Shipments.count_sections(provider: "stub") == %{
              to_ship: 1,
              open: 0,
-             needs_attention: 0
+             needs_attention: 0,
+             history: 0
            }
   end
 

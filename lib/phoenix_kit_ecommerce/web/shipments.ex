@@ -3,7 +3,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
   The Shipments admin page (`shop.manage_shipments`, read included: the rows
   carry the recipients' contact details).
 
-  Three sections (`PhoenixKitEcommerce.Shipments`):
+  Four sections (`PhoenixKitEcommerce.Shipments`):
 
     * **To ship** - paid orders whose method's carrier can register
       shipments and that have none but cancelled ones (`list_to_ship/1`).
@@ -17,6 +17,8 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
       shipments, and live ones of a cancelled or refunded order
       (`list_needs_attention/1`), with the actions that resolve them (a
       failed one of such an order is closed locally, `close_shipment/2`).
+    * **History** - delivered, returned and cancelled shipments
+      (`list_history/1`), read only, so a finished shipment stays findable.
 
   The carrier is called from `start_async`: `register/2` (or
   `retry_shipment/2` and `submit_shipment/2`) and `cancel_shipment/2`. One such
@@ -41,7 +43,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
   alias PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor
   alias PhoenixKitEcommerce.Web.StatusLabels
 
-  @sections ~w(to_ship open needs_attention)
+  @sections ~w(to_ship open needs_attention history)
   @max_batch 50
   @max_parcels 20
   @max_dimension 10_000_000
@@ -62,7 +64,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
        provider: nil,
        status: nil,
        providers: Shipments.shipment_providers(),
-       counts: %{to_ship: 0, open: 0, needs_attention: 0},
+       counts: %{to_ship: 0, open: 0, needs_attention: 0, history: 0},
        section_count: 0,
        selected_orders: [],
        selected_shipments: [],
@@ -120,7 +122,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
     counts = Shipments.count_sections(provider: provider)
 
     section_count =
-      if status && section in ["open", "needs_attention"] do
+      if status && section in ["open", "needs_attention", "history"] do
         Shipments.count_sections(opts) |> section_count(section)
       else
         section_count(counts, section)
@@ -145,6 +147,9 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
       "needs_attention" ->
         stream(socket, :shipments, Shipments.list_needs_attention(opts), reset: true)
+
+      "history" ->
+        stream(socket, :shipments, Shipments.list_history(opts), reset: true)
     end
   end
 
@@ -868,6 +873,13 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
         <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-base-content">{gettext("Shipments")}</h1>
       </.admin_page_header>
 
+      <div :if={@providers == []} id="shipments-no-provider" role="status" class="alert alert-info mb-4">
+        <.icon name="hero-information-circle" class="w-5 h-5 shrink-0" />
+        <span>
+          {gettext("No installed shipping integration can register shipments with a carrier, so no order waits here. Ship paid orders outside the shop.")}
+        </span>
+      </div>
+
       <.nav_tabs
         id="shipments-sections"
         active_tab={@section}
@@ -891,6 +903,12 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
             patch: url(assigns, section: "needs_attention", status: nil),
             badge: badge(@counts.needs_attention),
             badge_class: "badge-warning"
+          },
+          # No badge: the history only grows, and nothing in it waits for the admin.
+          %{
+            id: "history",
+            label: gettext("History"),
+            patch: url(assigns, section: "history", status: nil)
           }
         ]}
       />
@@ -962,7 +980,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
       <.modal :if={@editor_loading} show={true} on_close="close_editor" id="shipment-editor-pending">
         <div id="shipment-editor-loading" class="flex items-center gap-3 py-6" aria-live="polite">
           <span class="loading loading-spinner loading-md"></span>
-          <span>{gettext("Loading the order's shipping details from the carrier...")}</span>
+          <span>{gettext("Loading the order's shipping details from the carrier…")}</span>
         </div>
       </.modal>
       <.editor_modal :if={@editor} editor={@editor} scope={@phoenix_kit_current_scope} />
@@ -1110,9 +1128,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
         <.table_default_body id="shipments-rows" phx-update="stream">
           <tr id="shipments-empty" class="hidden only:table-row">
             <td colspan="7" class="text-center py-10 text-base-content/50">
-              {if @section == "open",
-                do: gettext("No shipment is on its way."),
-                else: gettext("No shipment needs attention.")}
+              {empty_text(@section)}
             </td>
           </tr>
           <.table_default_row :for={{dom_id, {shipment, order}} <- @streams.shipments} id={dom_id} class="align-top">
@@ -1406,11 +1422,19 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
   defp section_statuses("open"), do: Shipments.section_statuses(:open)
   defp section_statuses("needs_attention"), do: Shipments.section_statuses(:needs_attention)
+  defp section_statuses("history"), do: Shipments.section_statuses(:history)
   defp section_statuses(_to_ship), do: []
 
   defp section_count(counts, "to_ship"), do: counts.to_ship
   defp section_count(counts, "open"), do: counts.open
   defp section_count(counts, "needs_attention"), do: counts.needs_attention
+  defp section_count(counts, "history"), do: counts.history
+
+  defp empty_text("open"), do: gettext("No shipment is on its way.")
+  defp empty_text("needs_attention"), do: gettext("No shipment needs attention.")
+
+  defp empty_text("history"),
+    do: gettext("No shipment has been delivered, returned or cancelled yet.")
 
   defp tracking_url_text(value) when is_binary(value), do: String.trim(value)
   defp tracking_url_text(_value), do: ""
@@ -1419,13 +1443,13 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
   defp badge(count), do: count
 
   defp running_text(%{kind: :register, number: number}),
-    do: gettext("Registering the shipment of order %{number} with the carrier...", number: number)
+    do: gettext("Registering the shipment of order %{number} with the carrier…", number: number)
 
   defp running_text(%{kind: :retry, number: number}),
-    do: gettext("Retrying the shipment of order %{number} with the carrier...", number: number)
+    do: gettext("Retrying the shipment of order %{number} with the carrier…", number: number)
 
   defp running_text(%{kind: :cancel, number: number}),
-    do: gettext("Cancelling the shipment of order %{number} at the carrier...", number: number)
+    do: gettext("Cancelling the shipment of order %{number} at the carrier…", number: number)
 
   defp confirm_title(%{action: "cancel"}), do: gettext("Cancel the shipment at the carrier?")
   defp confirm_title(%{action: "cancelled_at_carrier"}), do: gettext("Cancelled at the carrier?")

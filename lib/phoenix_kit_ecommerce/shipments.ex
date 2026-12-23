@@ -129,6 +129,7 @@ defmodule PhoenixKitEcommerce.Shipments do
   @closed_order_statuses ["cancelled", "refunded"]
   @open_statuses ["creating" | @cancellable_statuses]
   @attention_statuses ["unknown", "failed" | @open_statuses]
+  @history_statuses ["delivered", "returned", "cancelled"]
   @list_limit 200
   @max_labels 50
   @max_url_length 2048
@@ -342,12 +343,14 @@ defmodule PhoenixKitEcommerce.Shipments do
   # -- the admin's lists -------------------------------------------------
 
   @doc """
-  The statuses a shipment of `list_open/1` (`:open`) or
-  `list_needs_attention/1` (`:needs_attention`) can have.
+  The statuses a shipment of `list_open/1` (`:open`),
+  `list_needs_attention/1` (`:needs_attention`) or `list_history/1`
+  (`:history`) can have.
   """
-  @spec section_statuses(:open | :needs_attention) :: [String.t()]
+  @spec section_statuses(:open | :needs_attention | :history) :: [String.t()]
   def section_statuses(:open), do: @open_statuses
   def section_statuses(:needs_attention), do: @attention_statuses
+  def section_statuses(:history), do: @history_statuses
 
   @doc "How many rows each of the admin's lists returns at most."
   @spec list_limit() :: pos_integer()
@@ -401,13 +404,24 @@ defmodule PhoenixKitEcommerce.Shipments do
   def list_needs_attention(opts \\ []), do: list_shipments(attention_query(opts))
 
   @doc """
-  How many rows `list_to_ship/1`, `list_open/1` and `list_needs_attention/1`
-  have, without their limit. Takes the same options.
+  The finished shipments, the newest first (at most #{@list_limit}):
+  `delivered`, `returned` and `cancelled` ones, so a shipment that left the
+  other lists can still be found without opening its order.
+
+  `{shipment, order}` pairs. Options: `:provider`, a provider key; `:status`.
+  """
+  @spec list_history(keyword()) :: [{Shipment.t(), Order.t()}]
+  def list_history(opts \\ []), do: list_shipments(history_query(opts))
+
+  @doc """
+  How many rows `list_to_ship/1`, `list_open/1`, `list_needs_attention/1`
+  and `list_history/1` have, without their limit. Takes the same options.
   """
   @spec count_sections(keyword()) :: %{
           to_ship: non_neg_integer(),
           open: non_neg_integer(),
-          needs_attention: non_neg_integer()
+          needs_attention: non_neg_integer(),
+          history: non_neg_integer()
         }
   def count_sections(opts \\ []) do
     methods = shipment_methods(opts[:provider])
@@ -415,7 +429,8 @@ defmodule PhoenixKitEcommerce.Shipments do
     %{
       to_ship: if(methods == %{}, do: 0, else: count(to_ship_query(methods))),
       open: count(open_query(opts)),
-      needs_attention: count(attention_query(opts))
+      needs_attention: count(attention_query(opts)),
+      history: count(history_query(opts))
     }
   end
 
@@ -486,6 +501,9 @@ defmodule PhoenixKitEcommerce.Shipments do
           (s.status in ^Shipment.live_statuses() and o.status in ^@closed_order_statuses)
     )
   end
+
+  defp history_query(opts),
+    do: from([s, _o] in shipments_query(opts), where: s.status in ^@history_statuses)
 
   defp shipments_query(opts) do
     query = from(s in Shipment, join: o in Order, on: o.uuid == s.order_uuid)
