@@ -114,7 +114,7 @@ defmodule PhoenixKitEcommerce.API.ExecutorTest do
     if conn.halted, do: conn, else: Executor.call(conn, :admin, tool, input)
   end
 
-  defp json(conn), do: Jason.decode!(conn.resp_body)
+  defp json(conn), do: JSON.decode!(conn.resp_body)
 
   defp read_only_token(owner, scope) do
     {_key, token} = issue_key(owner, [scope])

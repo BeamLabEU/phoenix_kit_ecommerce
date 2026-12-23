@@ -867,7 +867,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingComparisonLiveTest do
     |> LazyHTML.from_fragment()
     |> LazyHTML.query(selector)
     |> LazyHTML.attribute("phx-click")
-    |> Enum.flat_map(&Jason.decode!/1)
+    |> Enum.flat_map(&JSON.decode!/1)
   end
 
   # The render marks of every radio (`data-choice`): they change when the

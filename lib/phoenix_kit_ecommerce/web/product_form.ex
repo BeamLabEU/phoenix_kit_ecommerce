@@ -529,7 +529,7 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
         socket
       ) do
     selected = socket.assigns.selected_option_values
-    all_values = Jason.decode!(all_values_json)
+    all_values = JSON.decode!(all_values_json)
 
     # If this key doesn't exist in selected, it means "all are selected"
     # We need to initialize it properly when user starts toggling
@@ -1482,7 +1482,7 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
                               phx-click="toggle_option_value"
                               phx-value-key={option_key}
                               phx-value-opt-value={value}
-                              phx-value-all-values={Jason.encode!(ordered_values)}
+                              phx-value-all-values={JSON.encode!(ordered_values)}
                               class={[
                                 "flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-colors flex-1",
                                 if(is_selected,

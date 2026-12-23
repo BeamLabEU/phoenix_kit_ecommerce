@@ -1076,7 +1076,7 @@ defmodule PhoenixKitEcommerce.Shipping do
     }
     |> put_country(request.country)
     |> canonical()
-    |> Jason.encode!()
+    |> JSON.encode!(&encode_canonical/2)
     |> digest()
   rescue
     # Never raises: a request nothing can encode still gets a stable hash.
@@ -1085,6 +1085,12 @@ defmodule PhoenixKitEcommerce.Shipping do
 
   defp put_country(map, country) when is_binary(country), do: Map.put(map, "country", country)
   defp put_country(map, _country), do: map
+
+  # An object as `canonical/1` leaves it, its keys written in that order.
+  defp encode_canonical({:object, pairs}, encoder),
+    do: :json.encode_key_value_list(pairs, encoder)
+
+  defp encode_canonical(value, encoder), do: JSON.protocol_encode(value, encoder)
 
   defp digest(binary) do
     :sha256
@@ -1115,7 +1121,7 @@ defmodule PhoenixKitEcommerce.Shipping do
     map
     |> Enum.map(fn {key, value} -> {key_string(key), canonical(value)} end)
     |> Enum.sort()
-    |> Jason.OrderedObject.new()
+    |> then(&{:object, &1})
   end
 
   defp canonical(list) when is_list(list), do: Enum.map(list, &canonical/1)

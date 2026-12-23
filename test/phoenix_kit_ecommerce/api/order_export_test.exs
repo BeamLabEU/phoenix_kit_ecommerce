@@ -101,12 +101,12 @@ defmodule PhoenixKitEcommerce.API.OrderExportTest do
     test "survives a JSON round trip and never carries internal data" do
       order = order!()
 
-      json = order |> OrderExport.serialize(contacts: true) |> Jason.encode!()
+      json = order |> OrderExport.serialize(contacts: true) |> JSON.encode!()
 
       refute json =~ order.internal_notes
       refute json =~ order.metadata["session_id"]
       refute json =~ "billing_snapshot"
-      assert Jason.decode!(json)["id"] == order.uuid
+      assert JSON.decode!(json)["id"] == order.uuid
     end
 
     test "reports the confirmation and payment times and status" do
@@ -545,7 +545,7 @@ defmodule PhoenixKitEcommerce.API.OrderExportTest do
 
       refute Map.has_key?(OrderExport.serialize(order), "notes")
       refute Map.has_key?(OrderExport.serialize(order, include: [:lines]), "notes")
-      refute Jason.encode!(OrderExport.serialize(order)) =~ "+380000000000"
+      refute JSON.encode!(OrderExport.serialize(order)) =~ "+380000000000"
 
       assert OrderExport.serialize(order, contacts: true)["notes"] == "call +380000000000, flat 5"
     end

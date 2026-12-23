@@ -1108,12 +1108,12 @@ defmodule PhoenixKitEcommerce.API.CartApiTest do
       # `shop.get_checkout_link` declares its `url` as a credential (`credentials: ["url"]`);
       # the cart token of the created cart is caught by core's `_token` rule alone.
       for {credential, keys} <- [{created, []}, {link, ["url"]}] do
-        body = Jason.encode!(credential)
+        body = JSON.encode!(credential)
         assert Idempotency.credential_bearing?(body, keys), body
         refute Idempotency.storable?(body, keys), body
       end
 
-      assert Idempotency.storable?(Jason.encode!(ordinary))
+      assert Idempotency.storable?(JSON.encode!(ordinary))
     end
 
     test "the response is never stored for replay (it carries a credential), an ordinary write's is",

@@ -37,7 +37,7 @@ defmodule PhoenixKitEcommerce.APICase do
   @spec call(String.t(), map(), map()) :: term()
   def call(name, input, ctx) do
     tool = tool!(name)
-    input = input |> Jason.encode!() |> Jason.decode!()
+    input = input |> JSON.encode!() |> JSON.decode!()
 
     case Executor.validate_input(tool, input) do
       {:ok, valid} ->
