@@ -265,8 +265,8 @@ msgstr "Produkt hinzufügen"
 
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1532
 #, elixir-autogen, elixir-format
-msgid "Add new value..."
-msgstr "Neuen Wert hinzufügen..."
+msgid "Add new value…"
+msgstr "Neuen Wert hinzufügen…"
 
 #: lib/phoenix_kit_ecommerce/web/categories.ex:330
 #: lib/phoenix_kit_ecommerce/web/products.ex:353
@@ -1836,8 +1836,8 @@ msgstr "Position"
 
 #: lib/phoenix_kit_ecommerce/web/imports.ex:1609
 #, elixir-autogen, elixir-format
-msgid "Preparing import..."
-msgstr "Import wird vorbereitet..."
+msgid "Preparing import…"
+msgstr "Import wird vorbereitet…"
 
 #: lib/phoenix_kit_ecommerce/web/product_detail.ex:211
 #, elixir-autogen, elixir-format
@@ -2071,18 +2071,18 @@ msgstr "Suche"
 
 #: lib/phoenix_kit_ecommerce/web/carts.ex:123
 #, elixir-autogen, elixir-format
-msgid "Search by email or session ID..."
-msgstr "Suche nach E-Mail oder Sitzungs-ID..."
+msgid "Search by email or session ID…"
+msgstr "Suche nach E-Mail oder Sitzungs-ID…"
 
 #: lib/phoenix_kit_ecommerce/web/categories.ex:305
 #, elixir-autogen, elixir-format
-msgid "Search categories..."
-msgstr "Kategorien durchsuchen..."
+msgid "Search categories…"
+msgstr "Kategorien durchsuchen…"
 
 #: lib/phoenix_kit_ecommerce/web/products.ex:316
 #, elixir-autogen, elixir-format
-msgid "Search products..."
-msgstr "Produkte durchsuchen..."
+msgid "Search products…"
+msgstr "Produkte durchsuchen…"
 
 #: lib/phoenix_kit_ecommerce/web/category_form.ex:558
 #, elixir-autogen, elixir-format
@@ -2917,8 +2917,8 @@ msgstr[1] "%{count} Methoden konfiguriert"
 
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1328
 #, elixir-autogen, elixir-format
-msgid "<p>Full translated description...</p>"
-msgstr "<p>Vollständige übersetzte Beschreibung...</p>"
+msgid "<p>Full translated description…</p>"
+msgstr "<p>Vollständige übersetzte Beschreibung…</p>"
 
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1406
 #, elixir-autogen, elixir-format
@@ -3637,8 +3637,8 @@ msgstr "Preis auf Anfrage (Betrag ausblenden)"
 #: lib/phoenix_kit_ecommerce/web/components/cross_sells.ex:64
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1627
 #, elixir-autogen, elixir-format
-msgid "Adding..."
-msgstr "Wird hinzugefügt..."
+msgid "Adding…"
+msgstr "Wird hinzugefügt…"
 
 #: lib/phoenix_kit_ecommerce/web/catalog_category.ex:439
 #: lib/phoenix_kit_ecommerce/web/shop_catalog.ex:394
@@ -4054,8 +4054,8 @@ msgstr "Zahlungsmethode"
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2707
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2712
 #, elixir-autogen, elixir-format
-msgid "Processing..."
-msgstr "Verarbeitung..."
+msgid "Processing…"
+msgstr "Verarbeitung…"
 
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:1111
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2615
@@ -5492,7 +5492,7 @@ msgstr "Umfang: %{langs} · %{fields}"
 
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1915
 #, elixir-autogen, elixir-format
-msgid "Search..."
+msgid "Search…"
 msgstr "Suche…"
 
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1989
@@ -6255,8 +6255,8 @@ msgstr "Wird für Ihre Adresse berechnet"
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1725
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:116
 #, elixir-autogen, elixir-format
-msgid "Calculating the delivery price..."
-msgstr "Lieferkosten werden berechnet ..."
+msgid "Calculating the delivery price…"
+msgstr "Lieferkosten werden berechnet …"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:57
 #, elixir-autogen, elixir-format
@@ -6421,8 +6421,8 @@ msgstr "Dienste des Versanddienstleisters werden geladen"
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:469
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1498
 #, elixir-autogen, elixir-format
-msgid "Loading the list..."
-msgstr "Liste wird geladen ..."
+msgid "Loading the list…"
+msgstr "Liste wird geladen …"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_provider_card.ex:195
 #, elixir-autogen, elixir-format
@@ -6593,8 +6593,8 @@ msgstr "Suche läuft"
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1408
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:2855
 #, elixir-autogen, elixir-format
-msgid "Searching..."
-msgstr "Suche läuft ..."
+msgid "Searching…"
+msgstr "Suche läuft …"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_provider_card.ex:72
 #, elixir-autogen, elixir-format
@@ -6794,8 +6794,8 @@ msgstr "Erneut versuchen"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2653
 #, elixir-autogen, elixir-format
-msgid "Updating the delivery price..."
-msgstr "Lieferkosten werden aktualisiert ..."
+msgid "Updating the delivery price…"
+msgstr "Lieferkosten werden aktualisiert …"
 
 #: lib/phoenix_kit_ecommerce/shipping/providers/table.ex:64
 #, elixir-autogen, elixir-format
@@ -7950,8 +7950,8 @@ msgstr "Jetzt bezahlen"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:382
 #, elixir-autogen, elixir-format
-msgid "Starting payment..."
-msgstr "Zahlung wird gestartet..."
+msgid "Starting payment…"
+msgstr "Zahlung wird gestartet…"
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:356
 #, elixir-autogen, elixir-format
@@ -8027,8 +8027,8 @@ msgstr "Verwandte Produkte aktualisiert"
 #: lib/phoenix_kit_ecommerce/catalogue/related_picker.ex:278
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:2854
 #, elixir-autogen, elixir-format
-msgid "Search products to add..."
-msgstr "Produkte zum Hinzufügen suchen..."
+msgid "Search products to add…"
+msgstr "Produkte zum Hinzufügen suchen…"
 
 #: lib/phoenix_kit_ecommerce/catalogue/related_picker.ex:193
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1242
@@ -8600,8 +8600,8 @@ msgstr "Beim Versanddienst storniert?"
 
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1428
 #, elixir-autogen, elixir-format
-msgid "Cancelling the shipment of order %{number} at the carrier..."
-msgstr "Die Sendung der Bestellung %{number} wird beim Versanddienst storniert..."
+msgid "Cancelling the shipment of order %{number} at the carrier…"
+msgstr "Die Sendung der Bestellung %{number} wird beim Versanddienst storniert…"
 
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:904
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1104
@@ -8803,8 +8803,8 @@ msgstr "Registriert, Sendungsnummer %{number}"
 
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1422
 #, elixir-autogen, elixir-format
-msgid "Registering the shipment of order %{number} with the carrier..."
-msgstr "Die Sendung der Bestellung %{number} wird beim Versanddienst registriert..."
+msgid "Registering the shipment of order %{number} with the carrier…"
+msgstr "Die Sendung der Bestellung %{number} wird beim Versanddienst registriert…"
 
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1524
 #, elixir-autogen, elixir-format
@@ -8823,8 +8823,8 @@ msgstr "Sendung der Bestellung %{number} erneut versuchen"
 
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1425
 #, elixir-autogen, elixir-format
-msgid "Retrying the shipment of order %{number} with the carrier..."
-msgstr "Die Sendung der Bestellung %{number} wird erneut beim Versanddienst versucht..."
+msgid "Retrying the shipment of order %{number} with the carrier…"
+msgstr "Die Sendung der Bestellung %{number} wird erneut beim Versanddienst versucht…"
 
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1525
 #, elixir-autogen, elixir-format
@@ -8948,8 +8948,8 @@ msgstr "Abgeschlossen, die Bestellung wurde storniert oder erstattet"
 
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:965
 #, elixir-autogen, elixir-format
-msgid "Loading the order's shipping details from the carrier..."
-msgstr "Die Versanddaten der Bestellung werden beim Versanddienst geladen..."
+msgid "Loading the order's shipping details from the carrier…"
+msgstr "Die Versanddaten der Bestellung werden beim Versanddienst geladen…"
 
 #: lib/phoenix_kit_ecommerce/errors.ex:223
 #, elixir-autogen, elixir-format
@@ -9133,7 +9133,7 @@ msgstr "Wenn aktiviert, übergibt eine Shop-Bestellung dem Lager eine Zeile je A
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:277
 #, elixir-autogen, elixir-format
-msgid "Calculating delivery prices..."
+msgid "Calculating delivery prices…"
 msgstr "Versandpreise werden berechnet …"
 
 #: lib/phoenix_kit_ecommerce/web/shipping_city.ex:170
@@ -9287,11 +9287,6 @@ msgstr "Der Wechselkurs der neuen Basiswährung muss eine positive Zahl sein. Es
 msgid "The shop's global options could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
 msgstr "Die globalen Optionen des Shops konnten nicht in die neue Basiswährung umgerechnet werden. Es wurde nichts geändert, alle Preise sind weiterhin in der aktuellen Basiswährung."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1968
-#, elixir-autogen, elixir-format
-msgid "Create a guest's account only when they ask"
-msgstr "Gastkonto nur auf Wunsch anlegen"
-
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2312
 #, elixir-autogen, elixir-format
 msgid "Create an account"
@@ -9427,11 +9422,6 @@ msgstr "Der Kunde holt die Bestellung selbst ab, daher fragt der Checkout nicht 
 msgid "This cart no longer exists."
 msgstr "Dieser Warenkorb existiert nicht mehr."
 
-#: lib/phoenix_kit_ecommerce/web/settings.ex:1956
-#, elixir-autogen, elixir-format
-msgid "A guest's order never creates an account at checkout. Instead, a link is emailed to the address they typed, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs. Off: every guest is sent the link. On: only a guest who ticks \"Create an account\" is. Needs sign-in links (magic link) to be on in the authentication settings and new registrations to be open; otherwise guests order without an account."
-msgstr "Eine Gastbestellung legt an der Kasse nie ein Konto an. Stattdessen wird ein Link an die eingegebene Adresse gesendet; das Konto wird erst erstellt und die Bestellung ihm erst hinzugefügt, wenn der Käufer diesen Link verwendet, was beweist, dass die Adresse ihm gehört. Aus: Jeder Gast erhält den Link. Ein: Nur ein Gast, der „Konto erstellen“ ankreuzt, erhält ihn. Erfordert, dass die Anmeldung per Magic Link in den Authentifizierungseinstellungen aktiviert und die Registrierung neuer Konten offen ist; andernfalls bestellen Gäste ohne Konto."
-
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1984
 #, elixir-autogen, elixir-format
 msgid "New registrations are closed in the authentication settings, so no guest gets an account: every guest order is placed without one."
@@ -9451,3 +9441,36 @@ msgstr "Mit E-Mail-Adresse und Passwort anmelden"
 #, elixir-autogen, elixir-format
 msgid "Sign in to check out with your account, or continue as a guest below."
 msgstr "Melden Sie sich an, um mit Ihrem Konto zu bestellen, oder fahren Sie unten als Gast fort."
+
+msgid "No installed shipping integration can register shipments with a carrier, so no order waits here. Ship paid orders outside the shop."
+msgstr "Keine installierte Versandintegration kann Sendungen bei einem Versanddienst anmelden, daher wartet hier keine Bestellung. Versenden Sie bezahlte Bestellungen außerhalb des Shops."
+
+msgid "No shipment has been delivered, returned or cancelled yet."
+msgstr "Noch keine Sendung wurde zugestellt, zurückgesandt oder storniert."
+
+msgid "Needs the switch above."
+msgstr "Erfordert den Schalter darüber."
+
+msgid "Not sent while the switch above is off."
+msgstr "Wird nicht gesendet, solange der Schalter darüber aus ist."
+
+msgid "A guest's order never creates an account at checkout. Instead, a link is emailed to the address they typed, and the account is created and the order added to it only when the buyer uses that link, which proves the address is theirs."
+msgstr "Eine Gastbestellung legt an der Kasse nie ein Konto an. Stattdessen wird ein Link an die eingegebene Adresse gesendet; das Konto wird erst erstellt und die Bestellung ihm erst hinzugefügt, wenn der Käufer diesen Link verwendet, was beweist, dass die Adresse ihm gehört."
+
+msgid "Needs sign-in links (magic link) to be on in the authentication settings and new registrations to be open; otherwise guests order without an account."
+msgstr "Erfordert, dass die Anmeldung per Magic Link in den Authentifizierungseinstellungen aktiviert und die Registrierung neuer Konten offen ist; andernfalls bestellen Gäste ohne Konto."
+
+msgid "Send every guest the account link (default)"
+msgstr "Jedem Gast den Konto-Link senden (Standard)"
+
+msgid "The buyer decides by using the link or ignoring it."
+msgstr "Der Käufer entscheidet, indem er den Link verwendet oder ignoriert."
+
+msgid "Only guests who tick \"Create an account\""
+msgstr "Nur Gästen, die „Konto erstellen“ ankreuzen"
+
+msgid "The checkout offers the checkbox; a guest who leaves it unticked gets no link."
+msgstr "Die Kasse bietet das Kästchen an; ein Gast, der es nicht ankreuzt, erhält keinen Link."
+
+msgid "This method is a pickup by the customer. A carrier-priced method cannot be one, so saving it with this carrier removes \"Pickup by the customer\" and checkout asks for an address again."
+msgstr "Diese Methode ist eine Abholung durch den Kunden. Eine vom Versanddienst berechnete Methode kann das nicht sein, daher entfernt das Speichern mit diesem Versanddienst „Abholung durch den Kunden“, und die Kasse fragt wieder nach einer Adresse."
