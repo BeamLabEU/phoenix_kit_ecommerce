@@ -1152,7 +1152,7 @@ defmodule PhoenixKitEcommerce do
           key: "manage_shipments",
           label: "Manage shipments",
           description:
-            "Register paid orders with the carrier, resolve and cancel shipments and print their labels (includes the recipients' contact details)"
+            "Register paid orders with the carrier, resolve and cancel shipments and print their labels (includes the recipients' contact details). Not part of Manage orders: grant it on its own"
         }
       ]
     }

@@ -656,7 +656,17 @@ active → converted (checkout)
 
 The module declares permissions via `permission_metadata/0`:
 
-- `"shop"` — access to the e-commerce admin dashboard and all sub-pages
+- `"shop"` — access to the e-commerce admin dashboard
+- sub-permissions `shop.manage_catalog`, `shop.manage_orders`,
+  `shop.manage_carts`, `shop.manage_settings`, `shop.run_imports` and
+  `shop.manage_shipments` — each opens its own pages and actions
+
+Core grants a newly added sub-permission to the Admin system role only. A
+custom role keeps what it had and gets nothing new until an operator grants it:
+holding `shop.manage_orders` does **not** give a role the Shipments page
+(`shop.manage_shipments`), whose rows carry recipients' contact details. Grant
+it to the roles that should ship orders. The full table is in
+`dev_docs/guides/engineering-reference.md#permissions`.
 
 Use `Scope.has_module_access?/2` to check permissions in your application.
 

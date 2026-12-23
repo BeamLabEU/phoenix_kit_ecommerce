@@ -516,7 +516,10 @@ once per build and read the excluded count each time.
 
 The `"shop"` key opens the admin area's dashboard and nothing else. Six
 sub-permissions carry the pages and capabilities (core enforces
-sub-implies-base); each page is refused at mount without its key:
+sub-implies-base); each page is refused at mount without its key. No
+sub-key implies another: `shop.manage_orders` gives no access to the
+Shipments page, and nothing grants `shop.manage_shipments` to a role that
+holds it.
 
 | Key | Covers |
 |-----|--------|
@@ -531,7 +534,11 @@ sub-implies-base); each page is refused at mount without its key:
 role only. A CUSTOM role holding base `"shop"` keeps the dashboard but loses
 every other page until an operator grants the sub-keys — secure by default
 and deliberate, but a breaking authorization change on upgrade. Reading
-orders through the API needs `shop.manage_orders` the same way.
+orders through the API needs `shop.manage_orders` the same way. This holds for
+`shop.manage_shipments` too: a custom "orders" role sees no Shipments page
+after the upgrade that adds it until an operator ticks the key for it, and
+no backfill copies it from `shop.manage_orders` (the Shipments rows carry
+recipients' contact details, so who sees them is the operator's call).
 
 Tests that show a capability refused inside a page open it with the key and
 then take it away (`LiveCase.live_narrowed/2`, `swap_scope/2`): mounting with
