@@ -77,6 +77,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       |> assign(:hide_zero_decimals, Helpers.hide_zero_decimals?())
       |> assign(:require_phone, Shop.require_phone_at_checkout?())
       |> assign(:guest_account_mode, Shop.guest_account_mode())
+      |> assign(:attach_guest_orders, Shop.attach_guest_orders?())
+      |> assign(:email_proof?, PhoenixKitEcommerce.CoreEmailProof.available?())
       |> assign(:magic_link_login?, PhoenixKitWeb.Users.Auth.magic_link_login_enabled?())
       |> assign(:registration_open?, PhoenixKitEcommerce.GuestAccountClaim.registration_open?())
       |> assign(:category_icon_mode, get_category_icon_mode())
@@ -407,6 +409,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
   def handle_event("toggle_guest_account_mode", params, socket) do
     Authz.authorize(socket, :manage_settings, fn ->
       gated_event("toggle_guest_account_mode", params, socket)
+    end)
+  end
+
+  @impl true
+  def handle_event("toggle_attach_guest_orders", params, socket) do
+    Authz.authorize(socket, :manage_settings, fn ->
+      gated_event("toggle_attach_guest_orders", params, socket)
     end)
   end
 
@@ -1985,6 +1994,27 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   "New registrations are closed in the authentication settings, so no guest gets an account: every guest order is placed without one."
                 )}
               </p>
+              <label class="flex items-center gap-2 cursor-pointer mt-4">
+                <input
+                  type="checkbox"
+                  class="checkbox checkbox-primary"
+                  id="toggle-shop-attach-guest-orders"
+                  checked={@attach_guest_orders}
+                  disabled={!@email_proof?}
+                  phx-click="toggle_attach_guest_orders"
+                />
+                <span>{gettext("Add earlier guest orders to the account of their email")}</span>
+              </label>
+              <p :if={@email_proof?} class="text-sm text-base-content/60 mt-1">
+                {gettext(
+                  "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
+                )}
+              </p>
+              <p :if={!@email_proof?} class="text-sm text-base-content/60 mt-1">
+                {gettext(
+                  "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
+                )}
+              </p>
             </div>
 
             <div class="divider"></div>
@@ -2555,6 +2585,37 @@ defmodule PhoenixKitEcommerce.Web.Settings do
         {:noreply,
          socket
          |> assign(:guest_account_mode, mode)
+         |> put_flash(:info, gettext("Guest account setting updated"))}
+
+      {:error, _} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Failed to update the guest account setting"))}
+    end
+  end
+
+  # The checkbox is disabled on an older core; a pushed event writes nothing.
+  defp gated_event(
+         "toggle_attach_guest_orders",
+         _params,
+         %{assigns: %{email_proof?: false}} = socket
+       ),
+       do: {:noreply, socket}
+
+  defp gated_event("toggle_attach_guest_orders", _params, socket) do
+    value = !socket.assigns.attach_guest_orders
+
+    case Settings.update_setting("shop_attach_guest_orders", to_string(value)) do
+      {:ok, _} ->
+        Activity.log("shop.guest_order_attach_changed",
+          actor_uuid: Activity.actor_uuid(socket),
+          actor_role: Activity.actor_role(socket),
+          resource_type: "setting",
+          metadata: %{"attach_guest_orders" => value}
+        )
+
+        {:noreply,
+         socket
+         |> assign(:attach_guest_orders, value)
          |> put_flash(:info, gettext("Guest account setting updated"))}
 
       {:error, _} ->

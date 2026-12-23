@@ -1,7 +1,7 @@
 # PR #139 — Give a proven account its earlier guest orders
 
 - **Author:** timujinne
-- **State:** open at review time, head `c007ec1`
+- **State:** open at review time, head `c007ec1`, merged on 2026-12-23 with the fix below
 - **Reviewer:** Claude, 2026-12-23, read as `main...c007ec1` and run merged onto `main`
   at `8faf1c4` in a scratch worktree
 
@@ -23,8 +23,7 @@ card tells them to sign out first and leaves out "Reset the password by email", 
 way on. The page has no sign-out of its own.
 
 **Fix:** ask core for the user of the token, as `signed_in_as?/2` in the same file already
-does. Tried on the merged tree; the new test fails without it. **Not applied to `main`**,
-because the code it changes is only in the PR:
+does. Tried on the merged tree; the new test fails without it. Applied with the merge:
 
 ```diff
 diff --git a/lib/phoenix_kit_ecommerce/web/order_account_controller.ex b/lib/phoenix_kit_ecommerce/web/order_account_controller.ex
@@ -130,5 +129,5 @@ Each suite ran in three partitions, before the fix. With the fix, the claim page
 attach test files pass on the second configuration (77 tests). `credo --strict`, the
 format check and dialyzer (Hex versions) are clean with it too.
 `gettext.extract --check-up-to-date` is clean on the merged tree; the fix moves one line
-reference in `default.pot`, so run `gettext.extract` and merge when applying it.
+reference in the catalogues, regenerated with the merge.
 Not tried in a running host app or a browser.

@@ -237,7 +237,7 @@ Repo-local aliases:
   and the three public cart API cron workers (`ApiCartSweepWorker`,
   `ApiCartPruneWorker`, `ApiClaimPruneWorker`), on `default`: they are
   short, scheduled through `oban_crons/0`, and must not wait behind an import;
-  `OrderEmailWorker`, also on `default`, for the same reason;
+  `OrderEmailWorker` and `GuestOrderAttachWorker` likewise;
   `ShipmentTrackingWorker`, on `default` every 30 minutes, NOT short: one
   `track/2` call per carrier group, up to 60 s each, in a row; unique
   while incomplete so two runs never overlap.

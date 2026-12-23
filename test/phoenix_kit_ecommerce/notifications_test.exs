@@ -28,7 +28,7 @@ defmodule PhoenixKitEcommerce.NotificationsTest do
       confirmations = Enum.find(subs, &(&1.key == "order_confirmations"))
 
       assert orders.actions == ["shop.order_placed"]
-      assert confirmations.actions == ["shop.order_confirmed"]
+      assert confirmations.actions == ["shop.order_confirmed", "shop.guest_orders_added"]
     end
 
     test "a stock problem can be muted apart from the order firehose" do

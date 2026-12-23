@@ -28,6 +28,8 @@ defmodule PhoenixKitEcommerce.Notifications do
   runs this after the conversion transaction commits.
   """
 
+  use Gettext, backend: PhoenixKitEcommerce.Gettext
+
   require Logger
 
   alias PhoenixKit.Modules.Languages
@@ -36,6 +38,7 @@ defmodule PhoenixKitEcommerce.Notifications do
   alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Permissions
   alias PhoenixKit.Users.Roles
+  alias PhoenixKit.Utils.RecipientLocale
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitBilling.Paths, as: BillingPaths
@@ -44,6 +47,7 @@ defmodule PhoenixKitEcommerce.Notifications do
 
   @order_action "shop.order_placed"
   @customer_order_action "shop.order_confirmed"
+  @guest_orders_action "shop.guest_orders_added"
   @stock_short_action "shop.order_stock_short"
   @refund_stock_action "shop.order_refunded_stock"
   @stock_low_action "shop.stock_low"
@@ -84,6 +88,39 @@ defmodule PhoenixKitEcommerce.Notifications do
       {:ok, _notification_or_skipped} -> :ok
       result -> result
     end
+  end
+
+  @doc """
+  Tells an account that `count` guest orders placed earlier with its address
+  are now on it (`PhoenixKitEcommerce.GuestOrderAttach`), in the person's own
+  language. Best-effort: the orders are attached whether or not this goes.
+  """
+  def guest_orders_added(user, count) do
+    safely(fn ->
+      language = buyer_language(RecipientLocale.preferred(user))
+
+      text =
+        Gettext.with_locale(
+          PhoenixKitEcommerce.Gettext,
+          DialectMapper.extract_base(language),
+          fn ->
+            ngettext(
+              "%{count} earlier order was added to your account",
+              "%{count} earlier orders were added to your account",
+              count
+            )
+          end
+        )
+
+      Notifications.create(%{
+        recipient_uuid: user.uuid,
+        action: @guest_orders_action,
+        text: text,
+        icon: "hero-shopping-bag",
+        link: Routes.path("/dashboard/orders", locale: PhoenixKitEcommerce.url_locale(language)),
+        metadata: %{"action" => @guest_orders_action}
+      })
+    end)
   end
 
   @doc """
