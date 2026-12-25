@@ -39,6 +39,8 @@ defmodule PhoenixKitEcommerce.Web.SettingsGuestAccountModeTest do
     # Choosing the mode already set changes and logs nothing.
     view |> element(@opt_in) |> render_click()
     assert Shop.guest_account_mode() == :opt_in
+    # Still the one row: the helper flunks on a second.
+    assert_activity_logged("shop.guest_account_mode_changed")
 
     view |> element(@always) |> render_click()
 

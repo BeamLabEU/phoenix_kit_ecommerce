@@ -100,6 +100,26 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodFormPickupTest do
     assert has_element?(view, "#shipping-method-pickup-dropped")
   end
 
+  test "a stored pickup unticked before a carrier is chosen gets no warning", %{
+    conn: conn,
+    method: method
+  } do
+    use_stub_carrier()
+
+    {:ok, pickup} = Shop.update_shipping_method(method, %{"pickup" => "true"})
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shipping/#{pickup.uuid}/edit")
+
+    view |> form(@form, %{"shipping_method" => %{"pickup" => "false"}}) |> render_change()
+
+    view
+    |> form(@form, %{"shipping_method" => %{"shipping_provider" => %{"provider" => "stub"}}})
+    |> render_change(%{"_target" => ["shipping_method", "shipping_provider", "provider"]})
+
+    render_async(view)
+
+    refute has_element?(view, "#shipping-method-pickup-dropped")
+  end
+
   test "a method that is no pickup gets no such warning with a carrier", %{
     conn: conn,
     method: method

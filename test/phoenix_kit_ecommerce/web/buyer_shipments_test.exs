@@ -246,6 +246,47 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
       refute has_element?(view, "#order-list-shipment-#{order.uuid}")
     end
 
+    test "shows the newest of an order's shipments, and no blank tracking number", %{
+      conn: conn,
+      order: order
+    } do
+      shipment!(order, %{
+        status: "returned",
+        carrier_label: "Omniva",
+        tracking_url: "https://track.example.com/old",
+        inserted_at: ~U[2026-01-01 10:00:00Z]
+      })
+
+      shipment!(order, %{
+        status: "in_transit",
+        carrier_label: "DPD",
+        tracking_number: "  ",
+        tracking_url: "https://track.example.com/new",
+        inserted_at: ~U[2026-01-02 10:00:00Z]
+      })
+
+      # Inserted last, and still the oldest: the order is by the date.
+      shipment!(order, %{
+        status: "returned",
+        carrier_label: "Itella",
+        tracking_url: "https://track.example.com/oldest",
+        inserted_at: ~U[2025-12-31 10:00:00Z]
+      })
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders")
+
+      assert has_element?(view, "#order-list-shipment-#{order.uuid}", "DPD")
+      refute has_element?(view, "#order-list-shipment-#{order.uuid}", "Omniva")
+      refute has_element?(view, "#order-list-shipment-#{order.uuid}", "Itella")
+
+      assert has_element?(
+               view,
+               "#order-list-shipment-#{order.uuid}-tracking[href='https://track.example.com/new']"
+             )
+
+      refute has_element?(view, "#order-list-shipment-#{order.uuid} .font-mono")
+    end
+
     test "never renders a tracking link that is not a web address", %{conn: conn, order: order} do
       shipment!(order, %{status: "created", tracking_url: "javascript:alert(1)"})
 
