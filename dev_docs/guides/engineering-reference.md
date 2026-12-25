@@ -523,8 +523,8 @@ The `"shop"` key opens the admin area's dashboard and nothing else. Six
 sub-permissions carry the pages and capabilities (core enforces
 sub-implies-base); each page is refused at mount without its key. No
 sub-key implies another: `shop.manage_orders` gives no access to the
-Shipments page, and nothing grants `shop.manage_shipments` to a role that
-holds it.
+Shipments page, and nothing grants `shop.manage_shipments` to a role
+because it holds `shop.manage_orders`.
 
 | Key | Covers |
 |-----|--------|
