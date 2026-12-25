@@ -118,8 +118,9 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
     %{section: section, provider: provider, status: status} = socket.assigns
     opts = [provider: provider, status: status]
     # Tab badges reflect the carrier filter only: a status filter belongs to
-    # the active section and must not zero out another tab's badge.
-    counts = Shipments.count_sections(provider: provider)
+    # the active section and must not zero out another tab's badge. The
+    # history has no badge: it is counted only while it is the one shown.
+    counts = Shipments.count_sections(provider: provider, history: section == "history")
 
     section_count =
       if status && section in ["open", "needs_attention", "history"] do

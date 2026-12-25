@@ -900,6 +900,35 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
       refute has_element?(view, "#shipment-#{delivered.uuid}")
     end
 
+    test "a history longer than the page shows says how many it holds, by the filter", %{
+      conn: conn
+    } do
+      method = method!()
+      delivered = shipment!(method, "created", set: [status: "delivered"])
+      _returned = shipment!(method, "created", set: [status: "returned"])
+      row = Map.take(delivered, Shipment.__schema__(:fields))
+
+      copies = for _n <- 1..Shipments.list_limit(), do: %{row | uuid: UUIDv7.generate()}
+      Repo.insert_all(Shipment, copies)
+      total = Shipments.list_limit() + 2
+
+      {:ok, view, _html} = open_page(conn, "history")
+
+      assert has_element?(
+               view,
+               "#shipments-truncated",
+               "first #{Shipments.list_limit()} of #{total}"
+             )
+
+      # The count follows the status filter, as the list does.
+      {:ok, view, _html} = live(conn, @page <> "?section=history&status=returned")
+      refute has_element?(view, "#shipments-truncated")
+
+      # Another section does not count the history, and says nothing of it.
+      {:ok, view, _html} = open_page(conn, "open")
+      refute has_element?(view, "#shipments-truncated")
+    end
+
     test "says so when there is none", %{conn: conn} do
       {:ok, view, _html} = open_page(conn, "history")
       assert has_element?(view, "#shipments-empty", "delivered, returned or cancelled")

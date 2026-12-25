@@ -416,12 +416,15 @@ defmodule PhoenixKitEcommerce.Shipments do
   @doc """
   How many rows `list_to_ship/1`, `list_open/1`, `list_needs_attention/1`
   and `list_history/1` have, without their limit. Takes the same options.
+
+  `history: false` leaves the history uncounted (`nil`): it is the one set
+  that only grows, and only its own section shows the number.
   """
   @spec count_sections(keyword()) :: %{
           to_ship: non_neg_integer(),
           open: non_neg_integer(),
           needs_attention: non_neg_integer(),
-          history: non_neg_integer()
+          history: non_neg_integer() | nil
         }
   def count_sections(opts \\ []) do
     methods = shipment_methods(opts[:provider])
@@ -430,7 +433,7 @@ defmodule PhoenixKitEcommerce.Shipments do
       to_ship: if(methods == %{}, do: 0, else: count(to_ship_query(methods))),
       open: count(open_query(opts)),
       needs_attention: count(attention_query(opts)),
-      history: count(history_query(opts))
+      history: if(Keyword.get(opts, :history, true), do: count(history_query(opts)))
     }
   end
 

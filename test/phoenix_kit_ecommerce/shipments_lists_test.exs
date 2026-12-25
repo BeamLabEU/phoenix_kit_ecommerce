@@ -142,6 +142,7 @@ defmodule PhoenixKitEcommerce.ShipmentsListsTest do
     assert [{%Shipment{uuid: uuid}, _order}] = Shipments.list_history(status: "cancelled")
     assert uuid == cancelled.uuid
     assert Shipments.count_sections().history == 2
+    assert Shipments.count_sections(history: false).history == nil
     assert Shipments.section_statuses(:history) == ~w(delivered returned cancelled)
   end
 
