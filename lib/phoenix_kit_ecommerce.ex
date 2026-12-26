@@ -6330,14 +6330,7 @@ defmodule PhoenixKitEcommerce do
         {:ok, user_cart}
 
       {guest, nil} ->
-        # Convert guest cart to user cart
-        guest
-        |> Cart.changeset(%{
-          user_uuid: user_uuid,
-          session_id: nil,
-          expires_at: nil
-        })
-        |> repo().update()
+        adopt_guest_cart(guest, session_id, user_uuid)
 
       {guest, user} ->
         # Both carts onto the CURRENT base first: a line restamped through
@@ -6347,6 +6340,37 @@ defmodule PhoenixKitEcommerce do
              {:ok, user} <- rebase_cart(user) do
           do_merge_guest_cart_items(guest, user)
         end
+    end
+  end
+
+  # The guest cart becomes the user's. Under the identity lock, and only if
+  # the user still has no active cart: a cart created for the user between
+  # the read above and this write (another browser already signed in) would
+  # otherwise leave two active carts, and every later lookup raises on them.
+  # When one appeared, the ordinary merge runs instead.
+  defp adopt_guest_cart(guest, session_id, user_uuid) do
+    result =
+      repo().transaction(fn ->
+        :ok = lock_cart_identity!(user_uuid, session_id)
+
+        case find_active_cart(user_uuid: user_uuid) do
+          nil ->
+            guest
+            |> Cart.changeset(%{user_uuid: user_uuid, session_id: nil, expires_at: nil})
+            |> repo().update()
+            |> case do
+              {:ok, cart} -> cart
+              {:error, changeset} -> repo().rollback(changeset)
+            end
+
+          %Cart{} ->
+            :user_cart_exists
+        end
+      end)
+
+    case result do
+      {:ok, :user_cart_exists} -> do_merge_guest_cart(session_id, user_uuid)
+      other -> other
     end
   end
 
@@ -6391,9 +6415,12 @@ defmodule PhoenixKitEcommerce do
   end
 
   defp merge_locked_guest_items(guest, user) do
-    Enum.each(guest.items, fn item ->
-      merge_cart_item(user, item, guest)
-    end)
+    # A line whose product was deleted (the FK nulled its product_uuid)
+    # has nothing left to buy, and its nil key cannot be looked up; carry
+    # it over and the merge raises and is lost whole.
+    guest.items
+    |> Enum.reject(&(cart_item_lookup_key(&1) == {:product_uuid, nil}))
+    |> Enum.each(&merge_cart_item(user, &1, guest))
 
     guest
     |> Cart.status_changeset("merged", %{merged_into_cart_uuid: user.uuid})

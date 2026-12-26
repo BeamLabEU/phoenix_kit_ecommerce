@@ -318,8 +318,8 @@ Repo-local aliases:
   code that creates or claims an active cart must too. Every write to an
   `api:` cart re-checks, under the cart row lock, that the cart is still
   active and still carries the token's `session_id`, because a claim moves a
-  cart without changing its status. `merge_guest_cart/2` and
-  `rekey_cart_session/2` do not take the lock and never touch `api:` sessions.
+  cart without changing its status. `merge_guest_cart/2` takes it to
+  adopt a guest cart, `rekey_cart_session/2` not; neither touches `api:`.
   The SQL sandbox runs a test in one transaction, so a race cannot happen
   inside an ordinary test; `cart_store_race_test.exs` and
   `claims_race_test.exs` reproduce them on committed data (callers on real

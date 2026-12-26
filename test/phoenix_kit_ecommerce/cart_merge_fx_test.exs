@@ -117,4 +117,29 @@ defmodule PhoenixKitEcommerce.CartMergeFxTest do
     assert Decimal.equal?(item.base_unit_price, Decimal.new("138.00"))
     assert Decimal.equal?(merged.subtotal, Decimal.new("125.45"))
   end
+
+  test "a guest line whose product was deleted is left behind, and the rest merges" do
+    # Regression: the deleted product's FK nulled the line's product_uuid,
+    # the merge looked it up with a nil parameter, Ecto raised and the whole
+    # merge rolled back.
+    {:ok, user} =
+      Auth.register_user(%{
+        email: "merge-#{System.unique_integer([:positive])}@example.com",
+        password: "ValidPassword123!"
+      })
+
+    {:ok, _user_cart} = Shop.create_cart(user_uuid: user.uuid)
+
+    session_id = "guest-#{System.unique_integer([:positive])}"
+    {:ok, guest} = Shop.create_cart(session_id: session_id)
+    {:ok, kept} = Shop.create_product(product_attrs())
+    {:ok, gone} = Shop.create_product(product_attrs())
+    {:ok, guest} = Shop.add_to_cart(guest, kept, 1)
+    {:ok, _guest} = Shop.add_to_cart(guest, gone, 1)
+    {:ok, _} = Shop.delete_product(gone)
+
+    assert {:ok, merged} = Shop.merge_guest_cart(session_id, user.uuid)
+    assert [item] = merged.items
+    assert item.product_uuid == kept.uuid
+  end
 end
