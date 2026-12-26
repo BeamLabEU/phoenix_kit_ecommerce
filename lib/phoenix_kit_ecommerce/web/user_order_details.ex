@@ -22,6 +22,7 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Helpers, as: ShopHelpers
   alias PhoenixKitEcommerce.Web.StatusLabels
+  alias PhoenixKitEcommerce.Web.UserOrders
 
   import PhoenixKitEcommerce.Web.Helpers,
     only: [format_price: 2, profile_display_name: 1, profile_address: 1, profile_email: 1]
@@ -63,7 +64,7 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
 
           # A draft (still being prepared) or trashed order is not shown to
           # the buyer, the same as on My Orders.
-          PhoenixKitEcommerce.Web.UserOrders.hidden_from_buyer?(order) ->
+          UserOrders.hidden_from_buyer?(order) ->
             {:ok,
              socket
              |> put_flash(:error, gettext("Order not found"))
