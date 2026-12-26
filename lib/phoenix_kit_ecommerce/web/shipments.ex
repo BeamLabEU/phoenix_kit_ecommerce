@@ -63,6 +63,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
        section: "to_ship",
        provider: nil,
        status: nil,
+       search: nil,
        providers: Shipments.shipment_providers(),
        counts: %{to_ship: 0, open: 0, needs_attention: 0, history: 0},
        section_count: 0,
@@ -100,7 +101,8 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
        |> assign(
          section: section,
          provider: if(params["provider"] in provider_keys, do: params["provider"]),
-         status: if(params["status"] in section_statuses(section), do: params["status"])
+         status: if(params["status"] in section_statuses(section), do: params["status"]),
+         search: search_param(params["q"])
        )
        |> load()}
     else
@@ -115,15 +117,15 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
   end
 
   defp read_lists(socket) do
-    %{section: section, provider: provider, status: status} = socket.assigns
-    opts = [provider: provider, status: status]
+    %{section: section, provider: provider, status: status, search: search} = socket.assigns
+    opts = [provider: provider, status: status, search: search]
     # Tab badges reflect the carrier filter only: a status filter belongs to
     # the active section and must not zero out another tab's badge. The
     # history has no badge: it is counted only while it is the one shown.
     counts = Shipments.count_sections(provider: provider, history: section == "history")
 
     section_count =
-      if status && section in ["open", "needs_attention", "history"] do
+      if (status && section in ["open", "needs_attention", "history"]) || search do
         Shipments.count_sections(opts) |> section_count(section)
       else
         section_count(counts, section)
@@ -141,7 +143,9 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
     case section do
       "to_ship" ->
-        stream(socket, :orders, Shipments.list_to_ship(provider: provider), reset: true)
+        stream(socket, :orders, Shipments.list_to_ship(provider: provider, search: search),
+          reset: true
+        )
 
       "open" ->
         stream(socket, :shipments, Shipments.list_open(opts), reset: true)
@@ -159,7 +163,8 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
       [
         section: Keyword.get(overrides, :section, assigns.section),
         provider: Keyword.get(overrides, :provider, assigns.provider),
-        status: Keyword.get(overrides, :status, assigns.status)
+        status: Keyword.get(overrides, :status, assigns.status),
+        q: Keyword.get(overrides, :q, assigns.search)
       ]
       |> Enum.reject(fn {_key, value} -> value in [nil, ""] end)
       |> URI.encode_query()
@@ -187,7 +192,8 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
        to:
          url(socket.assigns,
            provider: string_param(params["provider"]),
-           status: string_param(params["status"])
+           status: string_param(params["status"]),
+           q: search_param(params["q"])
          )
      )}
   end
@@ -460,6 +466,17 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
   # A filter value is a string; anything else is no filter.
   defp string_param(value) when is_binary(value), do: value
   defp string_param(_value), do: nil
+
+  # The order / tracking number search: trimmed, at most 64 characters,
+  # blank is no search.
+  defp search_param(value) when is_binary(value) do
+    case value |> String.trim() |> String.slice(0, 64) do
+      "" -> nil
+      term -> term
+    end
+  end
+
+  defp search_param(_value), do: nil
 
   # A local resolution: no carrier call.
   defp resolve(socket, uuid, action, fun) do
@@ -915,6 +932,17 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
       />
 
       <form id="shipments-filters" phx-change="filter" class="flex flex-wrap gap-4 mb-4">
+        <div class="w-full sm:w-64">
+          <.input
+            id="shipments-filter-search"
+            name="q"
+            type="search"
+            value={@search}
+            maxlength="64"
+            phx-debounce="300"
+            label={gettext("Order or tracking number")}
+          />
+        </div>
         <div class="w-full sm:w-56">
           <.select
             id="shipments-filter-provider"
@@ -1316,7 +1344,8 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
 
     ~H"""
     <p :if={@count > @limit} id="shipments-truncated" class="text-xs text-warning">
-      {gettext("Showing the first %{limit} of %{count}. Narrow the list with the filters.",
+      {gettext(
+        "Showing the first %{limit} of %{count}. Search by order or tracking number to find the others.",
         limit: @limit,
         count: @count
       )}

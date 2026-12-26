@@ -900,6 +900,27 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
       refute has_element?(view, "#shipment-#{delivered.uuid}")
     end
 
+    test "the search finds a finished shipment by tracking number and keeps it in the URL", %{
+      conn: conn
+    } do
+      method = method!()
+
+      delivered =
+        shipment!(method, "created", set: [status: "delivered", tracking_number: "ZZ-FINDME"])
+
+      other = shipment!(method, "created", set: [status: "returned"])
+
+      {:ok, view, _html} = open_page(conn, "history")
+
+      view
+      |> element("#shipments-filters")
+      |> render_change(%{"q" => " zz-findme "})
+
+      assert_patch(view, "/admin/shop/shipments?section=history&q=zz-findme")
+      assert has_element?(view, "#shipment-#{delivered.uuid}")
+      refute has_element?(view, "#shipment-#{other.uuid}")
+    end
+
     test "a history longer than the page shows says how many it holds, by the filter", %{
       conn: conn
     } do
