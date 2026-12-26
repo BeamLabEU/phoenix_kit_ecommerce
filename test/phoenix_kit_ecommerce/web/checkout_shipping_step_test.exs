@@ -349,6 +349,47 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
   # (inactive, default `requires_billing_profile`), so `code` is never
   # free to insert fresh - fetch the seeded row and flip it to what this
   # test needs instead.
+  describe "payment option on the cart" do
+    # Regression: with several options and none chosen the first is rendered
+    # checked, but only a radio click wrote it to the cart, so a buyer who
+    # accepted the default placed an order with no payment option.
+    test "continuing past the payment step writes the pre-checked option to the cart",
+         %{conn: conn} do
+      _cod = ensure_payment_option("cod", "offline", requires_billing_profile: true)
+
+      _online =
+        ensure_payment_option("stripe", "online",
+          provider: "stripe",
+          requires_billing_profile: false
+        )
+
+      {conn, cart} = conn |> setup_shippable_cart()
+      conn = put_test_scope(conn, fake_scope())
+      assert is_nil(cart.payment_option_uuid)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert is_nil(Shop.get_cart(cart.uuid).payment_option_uuid)
+
+      view |> element("button[phx-click='proceed_to_billing']") |> render_click()
+
+      refute is_nil(Shop.get_cart(cart.uuid).payment_option_uuid)
+    end
+
+    # Regression: a cart still pointing at a deactivated option kept it, so
+    # conversion refused it on every attempt and sent the buyer to the cart
+    # page, which has no payment picker.
+    test "a deactivated option on the cart is dropped at mount", %{conn: conn} do
+      cod = ensure_payment_option("cod", "offline", requires_billing_profile: true)
+      {conn, cart} = setup_shippable_cart(conn)
+      {:ok, _cart} = Shop.set_cart_payment_option(cart, cod)
+      {:ok, _cod} = Billing.update_payment_option(cod, %{"active" => false})
+
+      {:ok, _view, _html} = live(conn, "/checkout")
+
+      refute Shop.get_cart(cart.uuid).payment_option_uuid == cod.uuid
+    end
+  end
+
   defp ensure_payment_option(code, type, attrs) do
     attrs =
       attrs
@@ -389,6 +430,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
   # A guest session with one physical (shippable) item in its cart - the
   # same pattern `CartPageShippingModesTest` and `CheckoutSignalTest` use.
   defp setup_shippable_cart_session(conn) do
+    {conn, _cart} = setup_shippable_cart(conn)
+    conn
+  end
+
+  defp setup_shippable_cart(conn) do
     {:ok, product} =
       Shop.create_product(%{
         "title" => %{"en" => "Shipping Step Widget"},
@@ -403,8 +449,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
     session_id = "checkout-shipping-step-#{System.unique_integer([:positive])}"
 
     {:ok, cart} = Shop.create_cart(session_id: session_id)
-    {:ok, _cart} = Shop.add_to_cart(cart, product, 1)
+    {:ok, cart} = Shop.add_to_cart(cart, product, 1)
 
-    Plug.Test.init_test_session(conn, %{"shop_session_id" => session_id})
+    {Plug.Test.init_test_session(conn, %{"shop_session_id" => session_id}), cart}
   end
 end
