@@ -6400,23 +6400,24 @@ defmodule PhoenixKitEcommerce do
         :ok = lock_cart_identity!(user_uuid, session_id)
 
         case find_active_cart(user_uuid: user_uuid) do
-          nil ->
-            guest
-            |> Cart.changeset(%{user_uuid: user_uuid, session_id: nil, expires_at: nil})
-            |> repo().update()
-            |> case do
-              {:ok, cart} -> cart
-              {:error, changeset} -> repo().rollback(changeset)
-            end
-
-          %Cart{} ->
-            :user_cart_exists
+          nil -> assign_guest_cart_to_user!(guest, user_uuid)
+          %Cart{} -> :user_cart_exists
         end
       end)
 
     case result do
       {:ok, :user_cart_exists} -> do_merge_guest_cart(session_id, user_uuid)
       other -> other
+    end
+  end
+
+  defp assign_guest_cart_to_user!(guest, user_uuid) do
+    guest
+    |> Cart.changeset(%{user_uuid: user_uuid, session_id: nil, expires_at: nil})
+    |> repo().update()
+    |> case do
+      {:ok, cart} -> cart
+      {:error, changeset} -> repo().rollback(changeset)
     end
   end
 
