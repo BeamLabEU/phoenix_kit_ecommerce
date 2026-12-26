@@ -101,14 +101,16 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
 
   # View helpers
 
+  # Numeric, like the admin pages: `%B` and a literal "at" are English
+  # whatever the page locale.
   defp format_date(nil), do: "-"
 
   defp format_date(%DateTime{} = dt) do
-    Calendar.strftime(dt, "%B %d, %Y at %H:%M")
+    Calendar.strftime(dt, "%Y-%m-%d %H:%M")
   end
 
   defp format_date(%NaiveDateTime{} = dt) do
-    Calendar.strftime(dt, "%B %d, %Y at %H:%M")
+    Calendar.strftime(dt, "%Y-%m-%d %H:%M")
   end
 
   defp items_count(nil), do: 0

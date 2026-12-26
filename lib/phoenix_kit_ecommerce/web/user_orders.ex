@@ -203,14 +203,16 @@ defmodule PhoenixKitEcommerce.Web.UserOrders do
 
   defp tracking_number(_shipment), do: nil
 
+  # Numeric, like the admin pages: `%B` and a literal "at" are English
+  # whatever the page locale.
   defp format_date(nil), do: "-"
 
   defp format_date(%DateTime{} = dt) do
-    Calendar.strftime(dt, "%B %d, %Y")
+    Calendar.strftime(dt, "%Y-%m-%d")
   end
 
   defp format_date(%NaiveDateTime{} = dt) do
-    Calendar.strftime(dt, "%B %d, %Y")
+    Calendar.strftime(dt, "%Y-%m-%d")
   end
 
   defp format_price(amount, currency), do: Helpers.format_price(amount, currency)

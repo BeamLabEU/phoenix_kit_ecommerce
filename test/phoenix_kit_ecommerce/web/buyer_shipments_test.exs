@@ -73,6 +73,15 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
     # Regression: nothing on My Orders linked the confirmation page, the only
     # place that (re)starts an online payment, so a buyer who closed the
     # provider's tab could not pay.
+    # Regression: dates were "%B %d, %Y at %H:%M", English month names and
+    # an English "at" on every locale.
+    test "dates the order numerically, in no particular language", %{conn: conn, order: order} do
+      {:ok, _view, html} = live(conn, "/dashboard/orders/#{order.uuid}")
+
+      assert html =~ Calendar.strftime(order.inserted_at, "%Y-%m-%d %H:%M")
+      refute html =~ Calendar.strftime(order.inserted_at, "%B")
+    end
+
     test "offers Pay now for an unpaid online order, and not once it is paid", %{
       conn: conn,
       order: paid
