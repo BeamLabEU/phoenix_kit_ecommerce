@@ -137,8 +137,10 @@ defmodule PhoenixKitEcommerce.Web.UserOrders do
     # The status filter matches the label the buyer reads, which follows the
     # orders' shipments: it is applied here, not by billing's own filter.
     # A draft is an order an admin is still preparing, and a trashed one is
-    # gone from the admin side too: neither is the buyer's to see. (Billing's
-    # `list_user_orders/3` does not leave the trash out itself.)
+    # gone from the admin side too: neither is the buyer's to see. Billing's
+    # `list_user_orders/3` already leaves the trash out by default; the check
+    # stays because `hidden_from_buyer?/1` also guards the single-order page,
+    # which loads an order by its id.
     orders =
       user_uuid
       |> Billing.list_user_orders(%{})
