@@ -9,7 +9,7 @@ defmodule Mix.Tasks.PhoenixKitEcommerce.DeduplicateProducts do
   where multiple records share the same slug value in a specific language.
 
   This task:
-  1. Finds products with duplicate en-US slugs (or default language)
+  1. Finds products with duplicate slugs in one language (the shop's default)
   2. Keeps the product with the lowest ID (oldest)
   3. Merges localized fields from duplicates into the kept product
   4. Updates related cart_items and order_items references
@@ -17,14 +17,15 @@ defmodule Mix.Tasks.PhoenixKitEcommerce.DeduplicateProducts do
 
   ## Usage
 
-      mix shop.deduplicate_products
-      mix shop.deduplicate_products --dry-run
-      mix shop.deduplicate_products --language es-ES
+      mix phoenix_kit_ecommerce.deduplicate_products
+      mix phoenix_kit_ecommerce.deduplicate_products --dry-run
+      mix phoenix_kit_ecommerce.deduplicate_products --language es
 
   ## Options
 
     * `--dry-run` - Show what would be done without making changes
-    * `--language` - Language to check for duplicates (default: en-US)
+    * `--language` - Language to check for duplicates (default: the shop's
+      default content language, as its slugs are keyed)
     * `--verbose` - Show detailed progress
 
   """
@@ -55,10 +56,14 @@ defmodule Mix.Tasks.PhoenixKitEcommerce.DeduplicateProducts do
     {opts, _args} = OptionParser.parse!(args, strict: @switches)
 
     dry_run = Keyword.get(opts, :dry_run, false)
-    language = Keyword.get(opts, :language, "en-US")
     verbose = Keyword.get(opts, :verbose, false)
 
     Mix.Task.run("app.start")
+
+    # After app.start: the default is a setting. A fixed "en-US" found no
+    # duplicates on a shop whose slugs are keyed by plain codes.
+    language =
+      Keyword.get_lazy(opts, :language, &PhoenixKitEcommerce.Translations.default_language/0)
 
     repo = PhoenixKit.RepoHelper.repo()
 
