@@ -363,7 +363,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
           requires_billing_profile: false
         )
 
-      {conn, cart} = conn |> setup_shippable_cart()
+      {conn, cart} = setup_digital_cart(conn)
       conn = put_test_scope(conn, fake_scope())
       assert is_nil(cart.payment_option_uuid)
 
@@ -380,7 +380,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
     # page, which has no payment picker.
     test "a deactivated option on the cart is dropped at mount", %{conn: conn} do
       cod = ensure_payment_option("cod", "offline", requires_billing_profile: true)
-      {conn, cart} = setup_shippable_cart(conn)
+      {conn, cart} = setup_digital_cart(conn)
       {:ok, _cart} = Shop.set_cart_payment_option(cart, cod)
       {:ok, _cod} = Billing.update_payment_option(cod, %{"active" => false})
 
@@ -427,14 +427,28 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
     method
   end
 
+  # A cart with one digital line: no shipping step in the way.
+  defp setup_digital_cart(conn) do
+    {:ok, product} =
+      Shop.create_product(%{
+        "title" => %{"en" => "Payment Step Download"},
+        "price" => Decimal.new("25.00"),
+        "status" => "active",
+        "currency" => "USD",
+        "product_type" => "digital",
+        "requires_shipping" => false
+      })
+
+    session_id = "checkout-payment-step-#{System.unique_integer([:positive])}"
+    {:ok, cart} = Shop.create_cart(session_id: session_id)
+    {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+
+    {Plug.Test.init_test_session(conn, %{"shop_session_id" => session_id}), cart}
+  end
+
   # A guest session with one physical (shippable) item in its cart - the
   # same pattern `CartPageShippingModesTest` and `CheckoutSignalTest` use.
   defp setup_shippable_cart_session(conn) do
-    {conn, _cart} = setup_shippable_cart(conn)
-    conn
-  end
-
-  defp setup_shippable_cart(conn) do
     {:ok, product} =
       Shop.create_product(%{
         "title" => %{"en" => "Shipping Step Widget"},
@@ -449,8 +463,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
     session_id = "checkout-shipping-step-#{System.unique_integer([:positive])}"
 
     {:ok, cart} = Shop.create_cart(session_id: session_id)
-    {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+    {:ok, _cart} = Shop.add_to_cart(cart, product, 1)
 
-    {Plug.Test.init_test_session(conn, %{"shop_session_id" => session_id}), cart}
+    Plug.Test.init_test_session(conn, %{"shop_session_id" => session_id})
   end
 end

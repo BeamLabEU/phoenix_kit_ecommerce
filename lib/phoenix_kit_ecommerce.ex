@@ -4893,6 +4893,10 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
+  # The statuses a shipping or payment write may touch; see
+  # `lock_cart_shipping_state/1` for "converting".
+  @writable_cart_statuses ["active", "converting"]
+
   # Under the cart row lock, and only while the cart is active: a stale tab
   # must not rewrite the payment option of a cart already converted.
   defp update_active_cart_payment(cart, attrs) do
@@ -4903,7 +4907,7 @@ defmodule PhoenixKitEcommerce do
       |> select([c], c.status)
       |> repo().one()
       |> case do
-        "active" -> :ok
+        status when status in @writable_cart_statuses -> :ok
         _other -> repo().rollback(:cart_not_active)
       end
 
@@ -6275,6 +6279,9 @@ defmodule PhoenixKitEcommerce do
 
   # Also the active-cart check of every shipping write: a stale tab must not
   # rewrite the shipping, tax and total of a cart already converted.
+  # "converting" is allowed: only the conversion's own transaction, which
+  # holds the row, can see it (it writes the billing country), and another
+  # tab's lock waits until that transaction ends.
   defp lock_cart_shipping_state(cart_uuid) do
     Cart
     |> where([c], c.uuid == ^cart_uuid)
@@ -6282,9 +6289,14 @@ defmodule PhoenixKitEcommerce do
     |> select([c], {c.status, c.shipping_method_uuid, c.metadata})
     |> repo().one()
     |> case do
-      {"active", method_uuid, metadata} -> {method_uuid, metadata || %{}}
-      {_status, _method_uuid, _metadata} -> repo().rollback(:cart_not_active)
-      nil -> {nil, %{}}
+      {status, method_uuid, metadata} when status in @writable_cart_statuses ->
+        {method_uuid, metadata || %{}}
+
+      {_status, _method_uuid, _metadata} ->
+        repo().rollback(:cart_not_active)
+
+      nil ->
+        {nil, %{}}
     end
   end
 
