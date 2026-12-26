@@ -124,12 +124,25 @@ defmodule PhoenixKitEcommerce.Web.UserOrders do
     |> assign(:status_filter, status)
   end
 
+  @doc false
+  # Drafts and trashed orders stay off the buyer's pages (also used by the
+  # order details page, so a saved draft URL does not open it either).
+  def hidden_from_buyer?(%{status: "draft"}), do: true
+  def hidden_from_buyer?(%{trashed_at: %DateTime{}}), do: true
+  def hidden_from_buyer?(_order), do: false
+
   defp load_user_orders(socket) do
     user_uuid = socket.assigns.current_user.uuid
 
     # The status filter matches the label the buyer reads, which follows the
     # orders' shipments: it is applied here, not by billing's own filter.
-    orders = Billing.list_user_orders(user_uuid, %{})
+    # A draft is an order an admin is still preparing, and a trashed one is
+    # gone from the admin side too: neither is the buyer's to see. (Billing's
+    # `list_user_orders/3` does not leave the trash out itself.)
+    orders =
+      user_uuid
+      |> Billing.list_user_orders(%{})
+      |> Enum.reject(&hidden_from_buyer?/1)
 
     # What `buyer_order_status/2` reads, and the newest shipment's carrier and
     # tracking for the order's card.

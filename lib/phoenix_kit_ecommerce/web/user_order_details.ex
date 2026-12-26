@@ -54,13 +54,23 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
          |> push_navigate(to: ShopHelpers.page_path(socket.assigns, "/dashboard/orders"))}
 
       order ->
-        if order.user_uuid != current_user.uuid do
-          {:ok,
-           socket
-           |> put_flash(:error, gettext("Access denied"))
-           |> push_navigate(to: ShopHelpers.page_path(socket.assigns, "/dashboard/orders"))}
-        else
-          {:ok, setup_order_assigns(socket, order, current_user)}
+        cond do
+          order.user_uuid != current_user.uuid ->
+            {:ok,
+             socket
+             |> put_flash(:error, gettext("Access denied"))
+             |> push_navigate(to: ShopHelpers.page_path(socket.assigns, "/dashboard/orders"))}
+
+          # A draft (still being prepared) or trashed order is not shown to
+          # the buyer, the same as on My Orders.
+          PhoenixKitEcommerce.Web.UserOrders.hidden_from_buyer?(order) ->
+            {:ok,
+             socket
+             |> put_flash(:error, gettext("Order not found"))
+             |> push_navigate(to: ShopHelpers.page_path(socket.assigns, "/dashboard/orders"))}
+
+          true ->
+            {:ok, setup_order_assigns(socket, order, current_user)}
         end
     end
   end
