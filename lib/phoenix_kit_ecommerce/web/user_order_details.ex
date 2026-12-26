@@ -16,6 +16,7 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.NamePrefix
+  alias PhoenixKitEcommerce.OnlinePayment
   alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.Shipments
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
@@ -74,6 +75,7 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
     |> assign(:order, order)
     |> assign(:shipments, shipments)
     |> assign(:display_status, Shipments.buyer_order_status(order, shipments))
+    |> assign(:awaiting_payment, OnlinePayment.awaiting?(order))
     |> assign(:current_user, current_user)
     |> assign(:currency, currency)
     |> assign(:billing_profile, billing_profile)

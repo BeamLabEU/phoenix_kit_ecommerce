@@ -70,6 +70,29 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
   end
 
   describe "the account's order page" do
+    # Regression: nothing on My Orders linked the confirmation page, the only
+    # place that (re)starts an online payment, so a buyer who closed the
+    # provider's tab could not pay.
+    test "offers Pay now for an unpaid online order, and not once it is paid", %{
+      conn: conn,
+      order: paid
+    } do
+      {:ok, view, _html} = live(conn, "/dashboard/orders/#{paid.uuid}")
+      refute has_element?(view, "#order-pay-now")
+
+      {:ok, unpaid} =
+        PhoenixKitBilling.create_order(Auth.get_user(paid.user_uuid), %{
+          "status" => "pending",
+          "currency" => "EUR",
+          "total" => Decimal.new("10.00"),
+          "billing_snapshot" => %{"email" => "buyer@example.com"},
+          "metadata" => %{"source" => "shop_checkout", "payment_option_type" => "online"}
+        })
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders/#{unpaid.uuid}")
+      assert has_element?(view, "#order-pay-now[href$='/checkout/complete/#{unpaid.uuid}']")
+    end
+
     test "shows no shipment before the carrier has it", %{conn: conn, order: order} do
       for status <- ~w(creating unknown failed) do
         Repo.delete_all(Shipment)
