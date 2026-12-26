@@ -2108,7 +2108,9 @@ defmodule PhoenixKitEcommerce do
   than reporting a phantom no-op success.
   """
   def bulk_update_product_status(ids, status) when is_list(ids) and is_binary(status) do
-    if catalogue_source_active?() do
+    # update_all bypasses the changeset's inclusion check: an unknown
+    # status would take the rows off the storefront and out of every filter.
+    if catalogue_source_active?() or status not in Product.statuses() do
       0
     else
       query = Product |> where([p], p.uuid in ^ids)
@@ -2124,6 +2126,8 @@ defmodule PhoenixKitEcommerce do
       count
     end
   end
+
+  def bulk_update_product_status(_ids, _status), do: 0
 
   @doc """
   Bulk update product category.
@@ -2573,7 +2577,9 @@ defmodule PhoenixKitEcommerce do
   active — see `bulk_update_product_status/2`.
   """
   def bulk_update_category_status(ids, status) when is_list(ids) and is_binary(status) do
-    if catalogue_source_active?() do
+    # update_all bypasses the changeset's inclusion check: an unknown
+    # status would take the rows off the storefront and out of every filter.
+    if catalogue_source_active?() or status not in Category.statuses() do
       0
     else
       query = Category |> where([c], c.uuid in ^ids)
@@ -2589,6 +2595,8 @@ defmodule PhoenixKitEcommerce do
       count
     end
   end
+
+  def bulk_update_category_status(_ids, _status), do: 0
 
   @doc """
   Bulk update category parent.
