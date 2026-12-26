@@ -47,6 +47,26 @@ defmodule PhoenixKitEcommerce.Web.SettingsGuestAccountModeTest do
     assert Shop.guest_account_mode() == :always
   end
 
+  # A failed save leaves the clicked radio selected in the browser unless the
+  # input is rendered anew: every error flash bumps the click-saved inputs'
+  # ids, so they are replaced and show the stored mode again.
+  test "after a failed save the click-saved inputs are rendered under new ids", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @settings_path)
+    assert has_element?(view, @always <> "[checked]")
+
+    # Any error flash on the page (here a malformed name-prefix save).
+    render_click(view, "save_name_prefixes", %{})
+
+    refute has_element?(view, @always)
+    assert has_element?(view, @always <> "-r1[checked]")
+    refute has_element?(view, @opt_in <> "-r1[checked]")
+    assert has_element?(view, "#toggle-shop-require-phone-r1")
+
+    # A second failure moves them on again.
+    render_click(view, "save_name_prefixes", %{})
+    assert has_element?(view, @always <> "-r2[checked]")
+  end
+
   test "an unknown mode is ignored", %{conn: conn} do
     {:ok, view, _html} = live(conn, @settings_path)
     render_click(view, "set_guest_account_mode", %{"mode" => "sometimes"})

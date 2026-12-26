@@ -77,6 +77,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       |> assign(:hide_zero_decimals, Helpers.hide_zero_decimals?())
       |> assign(:require_phone, Shop.require_phone_at_checkout?())
       |> assign(:guest_account_mode, Shop.guest_account_mode())
+      |> assign(:toggle_rev, 0)
       |> assign(:attach_guest_orders, Shop.attach_guest_orders?())
       |> assign(:email_proof?, PhoenixKitEcommerce.CoreEmailProof.available?())
       |> assign(:magic_link_login?, PhoenixKitWeb.Users.Auth.magic_link_login_enabled?())
@@ -614,7 +615,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
           metadata: %{"setting" => key, "value" => value}
         )
 
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
@@ -660,7 +661,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     type="radio"
                     name="shipping_skip_mode"
                     class="radio radio-primary"
-                    id={"shipping-skip-mode-#{value}"}
+                    id={rev_id("shipping-skip-mode-#{value}", @toggle_rev)}
                     value={value}
                     checked={@shipping_skip_mode == value}
                     phx-click="update_shipping_skip_mode"
@@ -694,7 +695,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     type="radio"
                     name="shipping_selection_position"
                     class="radio radio-primary"
-                    id={"shipping-position-#{value}"}
+                    id={rev_id("shipping-position-#{value}", @toggle_rev)}
                     value={value}
                     checked={@shipping_selection_position == value}
                     phx-click="update_shipping_selection_position"
@@ -723,7 +724,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     type="radio"
                     name="shipping_label_format"
                     class="radio radio-primary"
-                    id={"shipping-label-format-#{value}"}
+                    id={rev_id("shipping-label-format-#{value}", @toggle_rev)}
                     value={value}
                     checked={@shipping_label_format == value}
                     phx-click="update_shipping_label_format"
@@ -1108,7 +1109,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   </div>
                 </span>
                 <input
-                  id="toggle-shop-translations-enabled"
+                  id={rev_id("toggle-shop-translations-enabled", @toggle_rev)}
                   type="checkbox"
                   class="toggle toggle-secondary"
                   checked={@shop_translations_enabled}
@@ -1159,7 +1160,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   <span class="font-semibold">{gettext("Enable Shopify sync")}</span>
                 </span>
                 <input
-                  id="toggle-shop-shopify-enabled"
+                  id={rev_id("toggle-shop-shopify-enabled", @toggle_rev)}
                   type="checkbox"
                   class="toggle toggle-secondary"
                   checked={@shop_shopify_enabled}
@@ -1196,7 +1197,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   <span class="font-semibold">{gettext("Stock tracking")}</span>
                 </span>
                 <input
-                  id="toggle-shop-stock-tracking"
+                  id={rev_id("toggle-shop-stock-tracking", @toggle_rev)}
                   type="checkbox"
                   class="toggle toggle-secondary"
                   checked={@stock_tracking_enabled}
@@ -1231,7 +1232,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     {gettext("Separate warehouse lines by product options")}
                   </span>
                   <input
-                    id="toggle-shop-warehouse-lines-by-options"
+                    id={rev_id("toggle-shop-warehouse-lines-by-options", @toggle_rev)}
                     type="checkbox"
                     class="toggle toggle-secondary"
                     checked={@lines_by_options}
@@ -1572,6 +1573,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                           type="checkbox"
                           class="toggle toggle-primary toggle-sm"
                           checked={filter["enabled"]}
+                          id={rev_id(nil, @toggle_rev, "toggle-storefront-filter", filter["key"])}
                           phx-click="toggle_storefront_filter"
                           phx-value-key={filter["key"]}
                         />
@@ -1734,6 +1736,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     class="radio radio-primary"
                     value="cards"
                     checked={@category_display_mode == "cards"}
+                    id={rev_id(nil, @toggle_rev, "update-category-display-mode", "cards")}
                     phx-click="update_category_display_mode"
                     phx-value-mode="cards"
                   />
@@ -1746,6 +1749,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     class="radio radio-primary"
                     value="buttons"
                     checked={@category_display_mode == "buttons"}
+                    id={rev_id(nil, @toggle_rev, "update-category-display-mode", "buttons")}
                     phx-click="update_category_display_mode"
                     phx-value-mode="buttons"
                   />
@@ -1813,6 +1817,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     class="radio radio-primary"
                     value="truncate"
                     checked={@category_name_display == "truncate"}
+                    id={rev_id(nil, @toggle_rev, "update-category-display", "truncate")}
                     phx-click="update_category_display"
                     phx-value-display="truncate"
                   />
@@ -1825,6 +1830,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     class="radio radio-primary"
                     value="wrap"
                     checked={@category_name_display == "wrap"}
+                    id={rev_id(nil, @toggle_rev, "update-category-display", "wrap")}
                     phx-click="update_category_display"
                     phx-value-display="wrap"
                   />
@@ -1935,6 +1941,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   type="checkbox"
                   class="checkbox checkbox-primary"
                   checked={@hide_zero_decimals}
+                  id={rev_id(nil, @toggle_rev, "toggle-hide-zero-decimals", "")}
                   phx-click="toggle_hide_zero_decimals"
                 />
                 <span>{gettext("Hide .00 on whole prices (40 instead of 40.00)")}</span>
@@ -1954,7 +1961,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                 <input
                   type="checkbox"
                   class="checkbox checkbox-primary"
-                  id="toggle-shop-require-phone"
+                  id={rev_id("toggle-shop-require-phone", @toggle_rev)}
                   checked={@require_phone}
                   phx-click="toggle_require_phone"
                 />
@@ -1982,7 +1989,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     type="radio"
                     name="guest_account_mode"
                     class="radio radio-primary mt-0.5"
-                    id="shop-guest-account-mode-always"
+                    id={rev_id("shop-guest-account-mode-always", @toggle_rev)}
                     value="always"
                     checked={@guest_account_mode == :always}
                     phx-click="set_guest_account_mode"
@@ -2000,7 +2007,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     type="radio"
                     name="guest_account_mode"
                     class="radio radio-primary mt-0.5"
-                    id="shop-guest-account-mode-opt-in"
+                    id={rev_id("shop-guest-account-mode-opt-in", @toggle_rev)}
                     value="opt_in"
                     checked={@guest_account_mode == :opt_in}
                     phx-click="set_guest_account_mode"
@@ -2036,7 +2043,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                 <input
                   type="checkbox"
                   class="checkbox checkbox-primary"
-                  id="toggle-shop-attach-guest-orders"
+                  id={rev_id("toggle-shop-attach-guest-orders", @toggle_rev)}
                   checked={@attach_guest_orders}
                   disabled={!@email_proof?}
                   phx-click="toggle_attach_guest_orders"
@@ -2077,6 +2084,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                       class="radio radio-primary"
                       value={value}
                       checked={@catalog_vocabulary == value}
+                      id={rev_id(nil, @toggle_rev, "update-catalog-vocabulary", value)}
                       phx-click="update_catalog_vocabulary"
                       phx-value-vocabulary={value}
                     />
@@ -2102,6 +2110,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     class="radio radio-primary"
                     value="none"
                     checked={@category_icon_mode == "none"}
+                    id={rev_id(nil, @toggle_rev, "update-category-icon", "none")}
                     phx-click="update_category_icon"
                     phx-value-mode="none"
                   />
@@ -2114,6 +2123,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     class="radio radio-primary"
                     value="folder"
                     checked={@category_icon_mode == "folder"}
+                    id={rev_id(nil, @toggle_rev, "update-category-icon", "folder")}
                     phx-click="update_category_icon"
                     phx-value-mode="folder"
                   />
@@ -2126,6 +2136,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     class="radio radio-primary"
                     value="category"
                     checked={@category_icon_mode == "category"}
+                    id={rev_id(nil, @toggle_rev, "update-category-icon", "category")}
                     phx-click="update_category_icon"
                     phx-value-mode="category"
                   />
@@ -2212,7 +2223,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       )
     else
       {:noreply,
-       put_flash(socket, :error, gettext("Enter a two-letter country code, or leave it blank."))}
+       toggle_failed(socket, gettext("Enter a two-letter country code, or leave it blank."))}
     end
   end
 
@@ -2242,13 +2253,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Storefront name prefixes updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
   # `?prefixes[]=x` / a missing field: the value must be a plain string.
   defp gated_event("save_name_prefixes", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Invalid value"))}
+    {:noreply, toggle_failed(socket, gettext("Invalid value"))}
   end
 
   defp gated_event("save_api_cart_settings", %{"settings" => %{} = raw}, socket) do
@@ -2257,13 +2268,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
         write_api_cart_settings(socket, values)
 
       :error ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Enter whole numbers within the shown ranges."))}
+        {:noreply, toggle_failed(socket, gettext("Enter whole numbers within the shown ranges."))}
     end
   end
 
   defp gated_event("save_api_cart_settings", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Invalid value"))}
+    {:noreply, toggle_failed(socket, gettext("Invalid value"))}
   end
 
   defp gated_event("save_api_confirm_price_change_pct", %{"pct" => raw}, socket)
@@ -2289,13 +2299,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
        |> put_flash(:info, gettext("Price change threshold updated"))}
     else
       _invalid ->
-        {:noreply, put_flash(socket, :error, gettext("Enter a whole number from 0 to 1000."))}
+        {:noreply, toggle_failed(socket, gettext("Enter a whole number from 0 to 1000."))}
     end
   end
 
   # `?pct[]=x` / a missing field: the value must be a plain string.
   defp gated_event("save_api_confirm_price_change_pct", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Enter a whole number from 0 to 1000."))}
+    {:noreply, toggle_failed(socket, gettext("Enter a whole number from 0 to 1000."))}
   end
 
   defp gated_event("toggle_notify_cart_first_item", _params, socket) do
@@ -2310,7 +2320,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification setting updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update notification setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update notification setting"))}
     end
   end
 
@@ -2326,7 +2336,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification setting updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update notification setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update notification setting"))}
     end
   end
 
@@ -2342,7 +2352,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification setting updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update notification setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update notification setting"))}
     end
   end
 
@@ -2368,7 +2378,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification recipients updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update recipients"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update recipients"))}
     end
   end
 
@@ -2381,7 +2391,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification setting updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update notification setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update notification setting"))}
     end
   end
 
@@ -2394,7 +2404,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification setting updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update notification setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update notification setting"))}
     end
   end
 
@@ -2407,10 +2417,10 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification recipients updated"))}
 
       {:error, :update_failed} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update recipients"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update recipients"))}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, Errors.message(reason))}
+        {:noreply, toggle_failed(socket, Errors.message(reason))}
     end
   end
 
@@ -2423,10 +2433,10 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification setting updated"))}
 
       {:error, :update_failed} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update notification setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update notification setting"))}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, Errors.message(reason))}
+        {:noreply, toggle_failed(socket, Errors.message(reason))}
     end
   end
 
@@ -2439,10 +2449,10 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Notification recipients updated"))}
 
       {:error, :update_failed} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update recipients"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update recipients"))}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, Errors.message(reason))}
+        {:noreply, toggle_failed(socket, Errors.message(reason))}
     end
   end
 
@@ -2475,12 +2485,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Shipping requirement updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update shipping requirement"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update shipping requirement"))}
     end
   end
 
   defp gated_event("update_shipping_skip_mode", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Failed to update shipping requirement"))}
+    {:noreply, toggle_failed(socket, gettext("Failed to update shipping requirement"))}
   end
 
   defp gated_event("update_shipping_selection_position", %{"position" => position}, socket)
@@ -2497,12 +2507,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Shipping selection step updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update shipping selection step"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update shipping selection step"))}
     end
   end
 
   defp gated_event("update_shipping_selection_position", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Failed to update shipping selection step"))}
+    {:noreply, toggle_failed(socket, gettext("Failed to update shipping selection step"))}
   end
 
   defp gated_event("update_shipping_label_format", %{"format" => format}, socket)
@@ -2515,12 +2525,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Label size updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update the label size"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update the label size"))}
     end
   end
 
   defp gated_event("update_shipping_label_format", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Failed to update the label size"))}
+    {:noreply, toggle_failed(socket, gettext("Failed to update the label size"))}
   end
 
   # Logged: on, every paid order's shipment is registered with its carrier
@@ -2541,8 +2551,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Shipment registration updated"))}
 
       {:error, _} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Failed to update the shipment registration"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update the shipment registration"))}
     end
   end
 
@@ -2575,12 +2584,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:error, gettext("Check the default parcel values"))}
 
       {:error, _reason} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update the default parcel"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update the default parcel"))}
     end
   end
 
   defp gated_event("save_shipping_parcel_defaults", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Failed to update the default parcel"))}
+    {:noreply, toggle_failed(socket, gettext("Failed to update the default parcel"))}
   end
 
   defp gated_event("toggle_hide_zero_decimals", _params, socket) do
@@ -2601,7 +2610,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Price format updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update price format"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update price format"))}
     end
   end
 
@@ -2642,8 +2651,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Guest account setting updated"))}
 
       {:error, _} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Failed to update the guest account setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update the guest account setting"))}
     end
   end
 
@@ -2666,7 +2674,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
       {:error, _} ->
         {:noreply,
-         put_flash(socket, :error, gettext("Failed to update the checkout phone requirement"))}
+         toggle_failed(socket, gettext("Failed to update the checkout phone requirement"))}
     end
   end
 
@@ -2763,7 +2771,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Stock setting updated"))}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, Errors.message(reason))}
+        {:noreply, toggle_failed(socket, Errors.message(reason))}
     end
   end
 
@@ -2783,7 +2791,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Stock setting updated"))}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, Errors.message(reason))}
+        {:noreply, toggle_failed(socket, Errors.message(reason))}
     end
   end
 
@@ -2843,12 +2851,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
            |> put_flash(:info, gettext("Catalogue vocabulary updated"))}
 
         {:error, _} ->
-          {:noreply, put_flash(socket, :error, gettext("Failed to update catalogue vocabulary"))}
+          {:noreply, toggle_failed(socket, gettext("Failed to update catalogue vocabulary"))}
       end
     else
       # Closed list: an unknown value would silently fall back to "products"
       # on every read, which reads as the setting being ignored.
-      {:noreply, put_flash(socket, :error, gettext("Failed to update catalogue vocabulary"))}
+      {:noreply, toggle_failed(socket, gettext("Failed to update catalogue vocabulary"))}
     end
   end
 
@@ -2866,13 +2874,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Category display setting updated"))}
 
       {:error, _} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Failed to update category display setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update category display setting"))}
     end
   end
 
   defp gated_event("update_category_display", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Invalid value"))}
+    {:noreply, toggle_failed(socket, gettext("Invalid value"))}
   end
 
   defp gated_event("toggle_related_fallback", _params, socket) do
@@ -2894,7 +2901,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Related products updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
@@ -2921,16 +2928,16 @@ defmodule PhoenixKitEcommerce.Web.Settings do
              |> put_flash(:info, gettext("Related products updated"))}
 
           {:error, _} ->
-            {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+            {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
         end
 
       _ ->
-        {:noreply, put_flash(socket, :error, gettext("Invalid value"))}
+        {:noreply, toggle_failed(socket, gettext("Invalid value"))}
     end
   end
 
   defp gated_event("update_related_limit", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Invalid value"))}
+    {:noreply, toggle_failed(socket, gettext("Invalid value"))}
   end
 
   defp gated_event("toggle_sidebar_enabled", _params, socket) do
@@ -2958,7 +2965,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          )}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
@@ -2986,12 +2993,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Category display updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
   defp gated_event("update_category_display_mode", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Invalid value"))}
+    {:noreply, toggle_failed(socket, gettext("Invalid value"))}
   end
 
   defp gated_event("toggle_sidebar_categories", _params, socket) do
@@ -3012,7 +3019,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          )}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
@@ -3041,7 +3048,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          )}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
@@ -3070,7 +3077,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          )}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
@@ -3099,7 +3106,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          )}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
@@ -3115,12 +3122,12 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Category icon setting updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update category icon setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update category icon setting"))}
     end
   end
 
   defp gated_event("update_category_icon", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Invalid value"))}
+    {:noreply, toggle_failed(socket, gettext("Invalid value"))}
   end
 
   defp gated_event("toggle_storefront_filter", %{"key" => key}, socket) do
@@ -3137,7 +3144,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Storefront filter updated"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update filter"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update filter"))}
     end
   end
 
@@ -3152,7 +3159,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
         {:noreply, assign(socket, :storefront_filters, filters)}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update filter label"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update filter label"))}
     end
   end
 
@@ -3161,7 +3168,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
     if option_key in existing_keys do
       {:noreply,
-       put_flash(socket, :error, gettext("Filter for '%{key}' already exists", key: option_key))}
+       toggle_failed(socket, gettext("Filter for '%{key}' already exists", key: option_key))}
     else
       new_filter = %{
         "key" => option_key,
@@ -3182,7 +3189,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
            |> put_flash(:info, gettext("Filter '%{key}' added", key: option_key))}
 
         {:error, _} ->
-          {:noreply, put_flash(socket, :error, gettext("Failed to add filter"))}
+          {:noreply, toggle_failed(socket, gettext("Failed to add filter"))}
       end
     end
   end
@@ -3193,11 +3200,11 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
     cond do
       set_slug == "" ->
-        {:noreply, put_flash(socket, :error, gettext("Set slug can't be blank"))}
+        {:noreply, toggle_failed(socket, gettext("Set slug can't be blank"))}
 
       set_slug in existing_keys ->
         {:noreply,
-         put_flash(socket, :error, gettext("Filter for '%{key}' already exists", key: set_slug))}
+         toggle_failed(socket, gettext("Filter for '%{key}' already exists", key: set_slug))}
 
       true ->
         new_filter = %{
@@ -3219,7 +3226,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
              |> put_flash(:info, gettext("Filter '%{key}' added", key: set_slug))}
 
           {:error, _} ->
-            {:noreply, put_flash(socket, :error, gettext("Failed to add filter"))}
+            {:noreply, toggle_failed(socket, gettext("Failed to add filter"))}
         end
     end
   end
@@ -3235,7 +3242,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Filter removed"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to remove filter"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to remove filter"))}
     end
   end
 
@@ -3250,7 +3257,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Filters reset to defaults"))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to reset filters"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to reset filters"))}
     end
   end
 
@@ -3282,7 +3289,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          )}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update shop translations"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update shop translations"))}
     end
   end
 
@@ -3403,7 +3410,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          )}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to update Shopify sync"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update Shopify sync"))}
     end
   end
 
@@ -3479,7 +3486,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
     if Enum.all?(written, &match?({_key, _number, {:ok, _}}, &1)) do
       {:noreply, put_flash(socket, :info, gettext("Assistant cart settings updated"))}
     else
-      {:noreply, put_flash(socket, :error, gettext("Failed to update setting"))}
+      {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 
@@ -3499,8 +3506,24 @@ defmodule PhoenixKitEcommerce.Web.Settings do
          |> put_flash(:info, gettext("Guest account setting updated"))}
 
       {:error, _} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Failed to update the guest account setting"))}
+        {:noreply, toggle_failed(socket, gettext("Failed to update the guest account setting"))}
     end
   end
+
+  # A click-saved toggle or radio whose save failed keeps the state the click
+  # gave it in the browser: the assign did not change, so LiveView sends no
+  # `checked` and the DOM property stays. Every error flash bumps
+  # `:toggle_rev`, and the click-saved inputs carry it in their id (from the
+  # first failure on), so they are rendered anew from the stored values.
+  defp toggle_failed(socket, message) do
+    socket
+    |> update(:toggle_rev, &(&1 + 1))
+    |> put_flash(:error, message)
+  end
+
+  @doc false
+  def rev_id(base, rev, event \\ nil, value \\ nil)
+  def rev_id(base, 0, _event, _value), do: base
+  def rev_id(nil, rev, event, value), do: "click-#{event}-#{value}-r#{rev}"
+  def rev_id(base, rev, _event, _value), do: "#{base}-r#{rev}"
 end
