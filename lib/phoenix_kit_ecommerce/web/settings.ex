@@ -76,6 +76,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       |> assign(:name_prefixes, Enum.join(NamePrefix.prefixes(), ", "))
       |> assign(:hide_zero_decimals, Helpers.hide_zero_decimals?())
       |> assign(:require_phone, Shop.require_phone_at_checkout?())
+      |> assign(:api_cart_prune_enabled, CartSettings.prune_enabled?())
       |> assign(:guest_account_mode, Shop.guest_account_mode())
       |> assign(:toggle_rev, 0)
       |> assign(:attach_guest_orders, Shop.attach_guest_orders?())
@@ -396,6 +397,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
   def handle_event("toggle_hide_zero_decimals", params, socket) do
     Authz.authorize(socket, :manage_settings, fn ->
       gated_event("toggle_hide_zero_decimals", params, socket)
+    end)
+  end
+
+  @impl true
+  def handle_event("toggle_api_cart_prune", params, socket) do
+    Authz.authorize(socket, :manage_settings, fn ->
+      gated_event("toggle_api_cart_prune", params, socket)
     end)
   end
 
@@ -1900,6 +1908,21 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   <button type="submit" class="btn btn-primary btn-sm">{gettext("Save")}</button>
                 </div>
               </.form>
+              <label class="flex items-center gap-2 cursor-pointer mt-4">
+                <input
+                  type="checkbox"
+                  class="checkbox checkbox-primary"
+                  id={rev_id("toggle-shop-api-cart-prune", @toggle_rev)}
+                  checked={@api_cart_prune_enabled}
+                  phx-click="toggle_api_cart_prune"
+                />
+                <span>{gettext("Delete abandoned assistant carts after 30 days")}</span>
+              </label>
+              <p class="text-sm text-base-content/60 mt-1">
+                {gettext(
+                  "Off by default: abandoned and merged assistant carts are kept, with their items. When ticked, a daily job deletes those not changed for 30 days. Storefront carts are never deleted."
+                )}
+              </p>
             </div>
 
             <div class="divider"></div>
@@ -2652,6 +2675,28 @@ defmodule PhoenixKitEcommerce.Web.Settings do
 
       {:error, _} ->
         {:noreply, toggle_failed(socket, gettext("Failed to update the guest account setting"))}
+    end
+  end
+
+  defp gated_event("toggle_api_cart_prune", _params, socket) do
+    value = !socket.assigns.api_cart_prune_enabled
+
+    case Settings.update_setting(CartSettings.prune_key(), to_string(value)) do
+      {:ok, _} ->
+        Activity.log("shop.api_cart_prune_changed",
+          actor_uuid: Activity.actor_uuid(socket),
+          actor_role: Activity.actor_role(socket),
+          resource_type: "setting",
+          metadata: %{"api_cart_prune_enabled" => value}
+        )
+
+        {:noreply,
+         socket
+         |> assign(:api_cart_prune_enabled, value)
+         |> put_flash(:info, gettext("Assistant cart settings updated"))}
+
+      {:error, _} ->
+        {:noreply, toggle_failed(socket, gettext("Failed to update setting"))}
     end
   end
 

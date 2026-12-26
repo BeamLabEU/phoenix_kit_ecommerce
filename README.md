@@ -361,12 +361,17 @@ on the site's own checkout.
   existing cart notification actions and toggles, capped per cart and globally per hour.
 - **Settings** (E-Commerce settings page, "Assistant carts" card): `api_cart_idle_days` (7),
   `api_checkout_claim_ttl_minutes` (30), `api_signal_per_cart_per_hour` (3),
-  `api_signal_global_per_hour` (30).
+  `api_signal_global_per_hour` (30), and the opt-in `ecommerce_api_cart_prune_enabled` (off).
 - **Cron.** `oban_crons/0` adds an hourly sweep of idle `api:` carts, a daily deletion of
   abandoned `api:` carts (with their lines) and a daily prune of used or expired claims (seven days
   after a hand-off the old token stops answering `cart_locked`: it reads as an empty open cart, or
   `cart_not_found` if the cart was merged); general cart expiry is unchanged. Run `mix phoenix_kit.update`: it applies migration V5 (`phoenix_kit_shop_cart_claims`)
   and writes the cron entries into the host's Oban crontab.
+- **Abandoned assistant carts are kept unless you opt in.** The daily deletion deletes nothing
+  until "Delete abandoned assistant carts after 30 days" is ticked in the "Assistant carts" card
+  (setting `ecommerce_api_cart_prune_enabled`, default off on every install, upgrades included).
+  Ticked, it deletes abandoned and merged `api:` carts not changed for 30 days, with their lines
+  and claims. Storefront carts are never deleted.
 
 ### CSV Import
 
