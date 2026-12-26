@@ -669,6 +669,11 @@ The module declares permissions via `permission_metadata/0`:
   `shop.manage_carts`, `shop.manage_settings`, `shop.run_imports` and
   `shop.manage_shipments` — each opens its own pages and actions
 
+New-order notifications go to holders of `shop.manage_orders` or
+`shop.manage_carts` (plus Owners and `*` holders), once each. A recipient with
+Billing access is linked to the order's Billing page, anyone else to the Carts
+page.
+
 Core grants a newly added sub-permission to the Admin system role only. A
 custom role keeps what it had and gets nothing new until an operator grants it:
 holding `shop.manage_orders` does **not** give a role the Shipments page

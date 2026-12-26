@@ -1150,12 +1150,13 @@ defmodule PhoenixKitEcommerce do
           key: "manage_orders",
           label: "Manage orders",
           description:
-            "Read orders, mark them as taken by an external system and read their buyers' contact details through the API"
+            "Read orders, mark them as taken by an external system and read their buyers' contact details through the API; notified of new orders"
         },
         %{
           key: "manage_carts",
           label: "Manage carts",
-          description: "View and act on customer carts (includes their contact details)"
+          description:
+            "View and act on customer carts (includes their contact details); notified of new orders"
         },
         %{
           key: "manage_settings",
