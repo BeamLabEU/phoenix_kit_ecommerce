@@ -596,8 +596,8 @@ unprefixed names that the code never read.)
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `shop_enabled` | boolean | `false` | Module master switch |
-| `shop_inventory_tracking` | boolean | `true` | Track product inventory |
-| `shop_allow_price_override` | boolean | `false` | Allow per-product price overrides |
+| `shop_inventory_tracking` | boolean | `true` | Legacy, no effect: stock is tracked through the Warehouse integration (`StockTracking`) |
+| `shop_allow_price_override` | boolean | `false` | Legacy, no effect: a price override is allowed per option (its `allow_override` flag) |
 | `shop_category_name_display` | string | `"truncate"` | `"truncate"` or `"wrap"` |
 | `shop_category_icon_mode` | string | `"none"` | Category icon rendering |
 | `shop_sidebar_show_categories` | boolean | `true` | Show the category sidebar |
@@ -646,15 +646,19 @@ E-Commerce settings page.
 | `active` | Cart is in use |
 | `merged` | Guest cart merged into user cart after login |
 | `converted` | Cart converted to an order via checkout |
-| `abandoned` | Cart inactive past threshold |
-| `expired` | Session-based cart past 30-day expiry |
+| `abandoned` | Assistant (`api:`) cart idle past `api_cart_idle_days` |
+| `expired` | Reserved: no scheduled job sets it |
 
 ```
 active → converted (checkout)
        → merged (login)
-       → abandoned (inactivity)
-       → expired (30 days)
+       → abandoned (api: carts only, by the scheduled sweep)
 ```
+
+Only assistant (`api:`) carts are swept, to `abandoned`, by the scheduled
+`ApiCartSweepWorker`. Storefront carts are not: they stay `active` until
+they are converted or merged, so the admin Carts page's Abandoned filter
+lists `api:` carts only and its Expired filter is empty.
 
 ### Permissions
 

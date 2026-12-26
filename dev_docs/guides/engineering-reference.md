@@ -805,7 +805,9 @@ All stored via `PhoenixKit.Settings`. Keys are **`shop_`-prefixed**, except `api
   Read through `attach_guest_orders?/0`; a change is logged as
   `shop.guest_order_attach_changed`. See [Guest orders of a proven
   address](#guest-orders-of-a-proven-address).
-- `shop_allow_price_override` — allow per-product price overrides (default: `false`)
+- `shop_allow_price_override` — legacy; read only into the unused
+  `config.allow_price_override`. A price override is allowed per option,
+  through its `allow_override` flag
 - `shop_enforce_product_currency` — refuse, rather than warn, when a product's
   currency does not match the shop's (default: `false`). Read through
   `enforce_product_currency?/0`.
