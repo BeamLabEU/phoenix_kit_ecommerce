@@ -1479,8 +1479,10 @@ defmodule PhoenixKitEcommerce do
     [
       {"40 3 * * *", PhoenixKitEcommerce.Workers.SearchRebuildWorker},
       # The hourly sweep of idle `api:` carts, the daily deletion of
-      # abandoned `api:` carts and the daily claim prune. The workers run on the
-      # `default` queue and do nothing while the shop is off.
+      # abandoned `api:` carts (opt-in: deletes nothing unless
+      # `ecommerce_api_cart_prune_enabled` is ticked) and the daily claim
+      # prune. The workers run on the `default` queue and do nothing while
+      # the shop is off.
       {"17 * * * *", PhoenixKitEcommerce.Workers.ApiCartSweepWorker},
       {"40 4 * * *", PhoenixKitEcommerce.Workers.ApiCartPruneWorker},
       {"50 4 * * *", PhoenixKitEcommerce.Workers.ApiClaimPruneWorker},
@@ -3310,7 +3312,8 @@ defmodule PhoenixKitEcommerce do
     #
     #   * `status == "active"` — a converted or abandoned cart is finished
     #     business, and matching one would keep the migration window open
-    #     forever (only abandoned `api:` carts are deleted, after 30 days;
+    #     forever (only abandoned `api:` carts are deleted, after 30 days
+    #     and only when the opt-in prune setting is ticked;
     #     browser carts stay, and `mark_abandoned_carts/1` only flips a
     #     status and is wired to no cron).
     #   * `is_nil(user_uuid)` — a cart already claimed by an account must
