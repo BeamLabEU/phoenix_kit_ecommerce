@@ -11,6 +11,7 @@ defmodule PhoenixKitEcommerce.Workers.ApiCartWorkersTest do
   import PhoenixKitEcommerce.CartApiFixtures
 
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.API.CartSettings
   alias PhoenixKitEcommerce.Cart
   alias PhoenixKitEcommerce.CartClaim
   alias PhoenixKitEcommerce.CartItem
@@ -381,7 +382,7 @@ defmodule PhoenixKitEcommerce.Workers.ApiCartWorkersTest do
       merged = cart!(api_id(), status: "merged", updated_at: days_ago(100))
       {:ok, _} = PhoenixKit.Settings.update_setting("shop_enabled", "true")
 
-      refute PhoenixKitEcommerce.API.CartSettings.prune_enabled?()
+      refute CartSettings.prune_enabled?()
       assert :ok = ApiCartPruneWorker.perform(%Oban.Job{})
       assert exists?(Cart, old.uuid)
       assert exists?(Cart, merged.uuid)
