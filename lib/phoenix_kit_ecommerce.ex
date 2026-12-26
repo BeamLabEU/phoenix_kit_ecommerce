@@ -2530,12 +2530,22 @@ defmodule PhoenixKitEcommerce do
   end
 
   @doc """
-  Lists categories that have no products assigned.
+  Lists categories that have no products assigned and no subcategories.
+
+  A parent whose products all live in its children is not empty: deleting
+  it (the post-import cleanup does) would move the children to the top
+  level.
   """
   def list_empty_categories do
-    subquery = from(p in Product, select: p.category_uuid, where: not is_nil(p.category_uuid))
+    with_products =
+      from(p in Product, select: p.category_uuid, where: not is_nil(p.category_uuid))
 
-    from(c in Category, where: c.uuid not in subquery(subquery))
+    with_children =
+      from(c in Category, select: c.parent_uuid, where: not is_nil(c.parent_uuid))
+
+    from(c in Category,
+      where: c.uuid not in subquery(with_products) and c.uuid not in subquery(with_children)
+    )
     |> repo().all()
   end
 
