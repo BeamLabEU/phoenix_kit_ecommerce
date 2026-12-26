@@ -202,8 +202,13 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
 
   # `base: editing` — the option as this page loaded it, so values added to
   # it since (a CSV import does that) survive the save.
-  defp save_option_change(editing, opt),
-    do: Options.update_global_option(editing["key"], opt, base: editing)
+  # The update merges into the stored option, so a form-owned key the form
+  # leaves out (a cleared unit, the values of an option turned into text)
+  # is sent as nil to remove it; otherwise the old value survived the save.
+  defp save_option_change(editing, opt) do
+    opt = Enum.reduce(["unit", "options"], opt, &Map.put_new(&2, &1, nil))
+    Options.update_global_option(editing["key"], opt, base: editing)
+  end
 
   # One audit row per mutation of the global options. The key is the option's
   # machine name, never customer data.
