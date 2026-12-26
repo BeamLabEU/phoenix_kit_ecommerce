@@ -18,6 +18,7 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
   referencing the "color" global option).
   """
 
+  alias PhoenixKit.Utils.Slug
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.HtmlText
   alias PhoenixKitEcommerce.Import.{Filter, OptionBuilder}
@@ -319,12 +320,13 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
   defp build_metadata_extended(%{options: options, option_slots: option_slots}) do
     result = %{}
 
+    keyed = Enum.zip(options, option_keys(Enum.map(options, & &1.name)))
+
     # Build _option_values from all options
     option_values =
-      options
-      |> Enum.filter(fn opt -> opt.values != [] end)
-      |> Enum.reduce(%{}, fn opt, acc ->
-        key = normalize_key(opt.name)
+      keyed
+      |> Enum.filter(fn {opt, _key} -> opt.values != [] end)
+      |> Enum.reduce(%{}, fn {opt, key}, acc ->
         Map.put(acc, key, opt.values)
       end)
 
@@ -337,10 +339,9 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
 
     # Build _price_modifiers from options that have modifiers
     price_modifiers =
-      options
-      |> Enum.filter(fn opt -> opt.modifiers != %{} end)
-      |> Enum.reduce(%{}, fn opt, acc ->
-        key = normalize_key(opt.name)
+      keyed
+      |> Enum.filter(fn {opt, _key} -> opt.modifiers != %{} end)
+      |> Enum.reduce(%{}, fn {opt, key}, acc ->
         Map.put(acc, key, opt.modifiers)
       end)
 
@@ -387,13 +388,14 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
   # Private helpers
 
   defp build_metadata(options) do
+    [option1_key, option2_key] = option_keys([options.option1_name, options.option2_name])
     option_values = %{}
     price_modifiers = %{}
 
     # Option1 (typically Size) - affects price
     {option_values, price_modifiers} =
       if options.option1_name && options.option1_values != [] do
-        key = normalize_key(options.option1_name)
+        key = option1_key
 
         ov = Map.put(option_values, key, options.option1_values)
 
@@ -412,8 +414,7 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
     # Option2 (typically Color) - no price impact, just values
     option_values =
       if options.option2_name && options.option2_values != [] do
-        key = normalize_key(options.option2_name)
-        Map.put(option_values, key, options.option2_values)
+        Map.put(option_values, option2_key, options.option2_values)
       else
         option_values
       end
@@ -437,12 +438,40 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
     result
   end
 
-  defp normalize_key(name) do
+  # One metadata key per option name, in order. A name that already gives a
+  # non-empty, unused key keeps it (existing imports' keys do not change); a
+  # non-Latin name, which strips to "", is romanized; one that is still
+  # empty or taken by an earlier option gets its position (`option2`).
+  # Without that, `Цвет` and `Размер` both became "" and collapsed into one.
+  @doc false
+  def option_keys(names) do
+    names
+    |> Enum.with_index(1)
+    |> Enum.map_reduce(MapSet.new(), fn {name, index}, taken ->
+      key =
+        [normalize_key(name), romanized_key(name)]
+        |> Enum.find(&(&1 != "" and not MapSet.member?(taken, &1)))
+        |> Kernel.||("option#{index}")
+
+      {key, MapSet.put(taken, key)}
+    end)
+    |> elem(0)
+  end
+
+  defp normalize_key(name) when is_binary(name) do
     name
     |> String.downcase()
     |> String.replace(~r/\s+/, "_")
     |> String.replace(~r/[^a-z0-9_]/, "")
   end
+
+  defp normalize_key(_name), do: ""
+
+  defp romanized_key(name) when is_binary(name) do
+    name |> Slug.slugify(transliterate: true) |> String.replace("-", "_")
+  end
+
+  defp romanized_key(_name), do: ""
 
   defp get_non_empty(row, key) do
     case row[key] do
