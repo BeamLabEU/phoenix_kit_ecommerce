@@ -252,6 +252,22 @@ defmodule PhoenixKitEcommerce.PriceDisplayTest do
       assert item.metadata["price_on_request"] == true
     end
 
+    test "an on-request line carries no amount into the cart total" do
+      # Regression: both add-to-cart paths overwrote from_product/3's zeroed
+      # amounts with the product's hidden price, so the cart said "Price on
+      # request" and then summed that price into its total and the order.
+      {:ok, product} = Shop.create_product(on_request_attrs())
+      assert Decimal.compare(product.price, 0) == :gt
+      {:ok, cart} = Shop.create_cart(session_id: "por-#{System.unique_integer([:positive])}")
+      {:ok, cart} = Shop.add_to_cart(cart, product, 2, language: "en")
+
+      [item] = cart.items
+      assert Decimal.equal?(item.unit_price, 0)
+      assert Decimal.equal?(item.base_unit_price, 0)
+      assert Decimal.equal?(item.line_total, 0)
+      assert Decimal.equal?(cart.total, 0)
+    end
+
     test "price_on_request rides into the order's line items" do
       # Regression: the flag was snapshotted onto the cart line and then DROPPED
       # by build_order_line_items/1, so a committed order for an on-request

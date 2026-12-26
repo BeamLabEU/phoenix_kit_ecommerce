@@ -3657,6 +3657,16 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
+  # The base amount a NEW cart line snapshots. An on-request product
+  # carries no amount on the line (see `CartItem.from_product/3`): the
+  # customer never saw its price, so it must not enter a cart, order or
+  # invoice total.
+  defp line_unit_price(product, selected_specs) do
+    if PriceDisplay.on_request?(product),
+      do: Decimal.new(0),
+      else: calculate_product_price(product, selected_specs)
+  end
+
   defp add_simple_product_to_cart(cart, product, quantity, language, skip_validation, effects) do
     result =
       repo().transaction(fn ->
@@ -3673,7 +3683,7 @@ defmodule PhoenixKitEcommerce do
 
         # Use unified price calculation path (same as add_product_with_specs_to_cart)
         # With empty specs this returns base_price, but allows future extensibility
-        calculated_price = calculate_product_price(locked_product, %{})
+        calculated_price = line_unit_price(locked_product, %{})
 
         # Check if product already in cart (without specs)
         existing =
@@ -3836,7 +3846,7 @@ defmodule PhoenixKitEcommerce do
         cart = lock_active_cart!(cart.uuid)
 
         # Calculate price with spec modifiers using locked product state
-        calculated_price = calculate_product_price(locked_product, selected_specs)
+        calculated_price = line_unit_price(locked_product, selected_specs)
 
         selection = SelectedSpecs.snapshot(locked_product, selected_specs)
 
