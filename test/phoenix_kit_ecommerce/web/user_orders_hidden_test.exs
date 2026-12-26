@@ -39,6 +39,7 @@ defmodule PhoenixKitEcommerce.Web.UserOrdersHiddenTest do
     user = PhoenixKitEcommerce.DataCase.fixture_user()
     pending = order!(user.uuid)
     draft = order!(user.uuid) |> Ecto.Changeset.change(status: "draft") |> Repo.update!()
+
     trashed =
       order!(user.uuid)
       |> Ecto.Changeset.change(trashed_at: DateTime.utc_now() |> DateTime.truncate(:second))
