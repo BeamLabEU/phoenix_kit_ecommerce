@@ -458,6 +458,22 @@ defmodule PhoenixKitEcommerce.Web.Imports do
     import_log.status == "failed" && import_log.file_path && File.exists?(import_log.file_path)
   end
 
+  # The first run's options, read back off the log (a log written before
+  # they were stored falls back to the old defaults).
+  @doc false
+  def retry_worker_args(import_log, updated_log, current_language) do
+    options = import_log.options || %{}
+
+    %{
+      import_log_uuid: updated_log.uuid,
+      path: import_log.file_path,
+      language: Map.get(options, "language") || current_language,
+      option_mappings: Map.get(options, "option_mappings") || [],
+      download_images: Map.get(options, "download_images") == true,
+      skip_empty_categories: Map.get(options, "skip_empty_categories") == true
+    }
+  end
+
   defp enqueue_retry(import_log, socket) do
     {:ok, updated_log} =
       Shop.update_import_log(import_log, %{status: "pending", error_details: []})
@@ -466,11 +482,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
       get_in(import_log.options, ["config_uuid"]) ||
         get_in(import_log.options, ["config_id"])
 
-    worker_args = %{
-      import_log_uuid: updated_log.uuid,
-      path: import_log.file_path,
-      language: socket.assigns.current_language
-    }
+    worker_args = retry_worker_args(import_log, updated_log, socket.assigns.current_language)
 
     worker_args =
       if config_uuid,
@@ -542,19 +554,25 @@ defmodule PhoenixKitEcommerce.Web.Imports do
     # Create import log with config_uuid
     config_uuid = socket.assigns.selected_config_uuid
 
+    language = socket.assigns.current_language
+    download_images = socket.assigns.download_images
+    skip_empty_categories = socket.assigns[:skip_empty_categories] || false
+
+    # Every run option is kept on the log: a retry rebuilds the job from it,
+    # and without them it reran the file with no mappings and no images.
     case Shop.create_import_log(%{
            filename: filename,
            file_path: dest_path,
            user_uuid: user.uuid,
-           options: %{"option_mappings" => worker_mappings, "config_uuid" => config_uuid}
+           options: %{
+             "option_mappings" => worker_mappings,
+             "config_uuid" => config_uuid,
+             "language" => language,
+             "download_images" => download_images,
+             "skip_empty_categories" => skip_empty_categories
+           }
          }) do
       {:ok, import_log} ->
-        # Enqueue Oban job with language, mappings, config_uuid, and download_images option
-        language = socket.assigns.current_language
-        download_images = socket.assigns.download_images
-
-        skip_empty_categories = socket.assigns[:skip_empty_categories] || false
-
         worker_args = %{
           import_log_uuid: import_log.uuid,
           path: dest_path,
