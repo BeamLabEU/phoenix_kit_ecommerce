@@ -7,7 +7,7 @@ E-commerce module for [PhoenixKit](https://github.com/BeamLabEU/phoenix_kit). Pr
 
 ## Features
 
-- **Product catalog** — physical and digital products with pricing, images, SEO fields, and draft/active/archived workflow
+- **Product catalog** — physical and digital (no-shipping) products with pricing, images, SEO fields, and draft/active/archived workflow
 - **Dynamic options & pricing** — two-level option system (global + category-specific) with fixed and percentage price modifiers
 - **Hierarchical categories** — nested categories with multi-language names, slugs, and per-category option schemas
 - **Shopping cart** — guest (session-based) and user (persistent) carts with real-time cross-tab sync via PubSub
@@ -97,6 +97,12 @@ alias PhoenixKitEcommerce, as: Shop
 # Look up by slug in any language
 product = Shop.get_product_by_any_slug("bezdrotovi-navushnyky")
 ```
+
+A `product_type: "digital"` product needs no shipping; that is all it means.
+The shop delivers no files: nothing sends a download link or counts
+downloads, so the product's `file_uuid`, `download_limit` and
+`download_expiry_days` columns are kept but not offered in the admin. Send the
+file to the buyer yourself once the order is paid.
 
 ### Related products
 

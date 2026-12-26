@@ -65,9 +65,6 @@ defmodule PhoenixKitEcommerce.Catalogue.ShopSections do
       |> assign(:made_to_order_errors, field_errors(form, :made_to_order))
       |> assign(:price_from_errors, field_errors(form, :price_from))
       |> assign(:price_on_request_errors, field_errors(form, :price_on_request))
-      |> assign(:file_uuid_errors, field_errors(form, :file_uuid))
-      |> assign(:download_limit_errors, field_errors(form, :download_limit))
-      |> assign(:download_expiry_days_errors, field_errors(form, :download_expiry_days))
       |> assign(:price_fit, get_in(ecommerce, ["shopify", "price_fit"]))
       |> assign(:shopify_linked?, ItemCommerce.shopify_linked?(ecommerce))
       |> assign(:price_fit_rule_errors, field_errors(form, :price_fit_rule))
@@ -294,37 +291,16 @@ defmodule PhoenixKitEcommerce.Catalogue.ShopSections do
             />
           </div>
 
-          <div class="w-full">
-            <.input
-              name="item[ecommerce][file_uuid]"
-              value={Map.get(@ecommerce, "file_uuid")}
-              type="text"
-              label={gettext("Digital file (Storage uuid)")}
-              errors={@file_uuid_errors}
-            />
-          </div>
-
-          <div class="w-full">
-            <.input
-              name="item[ecommerce][download_limit]"
-              value={Map.get(@ecommerce, "download_limit")}
-              type="number"
-              min="1"
-              label={gettext("Download limit")}
-              errors={@download_limit_errors}
-            />
-          </div>
-
-          <div class="w-full">
-            <.input
-              name="item[ecommerce][download_expiry_days]"
-              value={Map.get(@ecommerce, "download_expiry_days")}
-              type="number"
-              min="1"
-              label={gettext("Download expiry (days)")}
-              errors={@download_expiry_days_errors}
-            />
-          </div>
+          <%!-- The shop delivers no files and enforces no download limits,
+               so the digital file, download limit and expiry are not offered.
+               Stored values ride along in hidden inputs so a save keeps them. --%>
+          <input
+            :for={key <- ~w(file_uuid download_limit download_expiry_days)}
+            :if={Map.get(@ecommerce, key) not in [nil, ""]}
+            type="hidden"
+            name={"item[ecommerce][#{key}]"}
+            value={Map.get(@ecommerce, key)}
+          />
         </div>
 
         <.live_component
