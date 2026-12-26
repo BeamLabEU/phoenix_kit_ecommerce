@@ -63,6 +63,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodForm do
     |> assign_shop_trail(gettext("New shipping method"), [shipping_crumb()])
     |> assign(:heading, gettext("New shipping method"))
     |> assign(:method, method)
+    |> assign(:pickup_wanted, ShippingMethod.pickup?(method))
     |> assign(:countries_open, countries_set?(method))
     |> assign(:currencies, currencies)
     |> assign(:default_currency, default_currency)
@@ -81,6 +82,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodForm do
     |> assign_shop_trail(gettext("Edit"), [shipping_crumb(), crumb(method.name)])
     |> assign(:heading, gettext("Edit %{name}", name: method.name))
     |> assign(:method, method)
+    |> assign(:pickup_wanted, ShippingMethod.pickup?(method))
     |> assign(:countries_open, countries_set?(method))
     |> assign(:currencies, currencies)
     |> assign(:default_currency, default_currency)
@@ -92,6 +94,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodForm do
   @impl true
   def handle_event("validate", %{"shipping_method" => params} = posted, socket) do
     {socket, change} = sync_provider(socket, params, posted["_target"] == @provider_target)
+    socket = remember_pickup(socket, params)
     params = provider_params(socket, params)
 
     # Right after another provider is chosen its (empty) settings are not
@@ -456,6 +459,20 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodForm do
                     "The customer collects the order, so checkout does not ask for their address. Say where and when to collect it in the description: the order and its emails show it."
                   )}
                 </p>
+              </div>
+              <%!-- A pickup loses its flag when saved with a carrier: say so before the save. --%>
+              <div
+                :if={@sp.provider != ProviderState.fixed() and @pickup_wanted}
+                id="shipping-method-pickup-dropped"
+                role="alert"
+                class="alert alert-warning text-sm mt-2"
+              >
+                <.icon name="hero-exclamation-triangle" class="w-5 h-5 shrink-0" />
+                <span>
+                  {gettext(
+                    "This method is a pickup by the customer. A carrier-priced method cannot be one, so saving it with this carrier removes \"Pickup by the customer\" and checkout asks for an address again."
+                  )}
+                </span>
               </div>
             </div>
           </div>
@@ -1086,6 +1103,14 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodForm do
 
     assign_provider_errors(socket, visible)
   end
+
+  # Whether the admin last left "Pickup by the customer" ticked. The box is
+  # hidden while a carrier is chosen, so a post without it keeps the answer:
+  # the warning about the flag being dropped needs it.
+  defp remember_pickup(socket, %{"pickup" => value}),
+    do: assign(socket, :pickup_wanted, value in [true, "true", 1, "1"])
+
+  defp remember_pickup(socket, _params), do: socket
 
   defp assign_form_errors(socket, %Ecto.Changeset{} = changeset) do
     raw =

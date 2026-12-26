@@ -274,7 +274,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingMethodList do
 
   defp tab_id(id, kind), do: "#{id}-shipping-tab-#{ShippingComparison.tab_slug(kind)}"
 
-  defp status_text(:pending), do: gettext("Calculating delivery prices...")
+  defp status_text(:pending), do: gettext("Calculating delivery prices…")
   defp status_text(:ready), do: gettext("Delivery prices updated.")
   defp status_text(nil), do: nil
 

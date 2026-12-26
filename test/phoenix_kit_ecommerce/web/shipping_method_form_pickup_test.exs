@@ -6,9 +6,11 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodFormPickupTest do
 
   use PhoenixKitEcommerce.LiveCase, async: false
 
+  alias PhoenixKit.Integrations.Providers
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.ShippingMethod
   alias PhoenixKitEcommerce.Test.Repo
+  alias PhoenixKitEcommerce.Test.Shipping.StubProvider
 
   @form "#shipping-method-form"
 
@@ -57,6 +59,83 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodFormPickupTest do
     refute has_element?(view, "#shipping-method-pickup")
   end
 
+  test "choosing a carrier for a stored pickup says the flag will go", %{
+    conn: conn,
+    method: method
+  } do
+    use_stub_carrier()
+
+    {:ok, pickup} = Shop.update_shipping_method(method, %{"pickup" => "true"})
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shipping/#{pickup.uuid}/edit")
+    refute has_element?(view, "#shipping-method-pickup-dropped")
+
+    view
+    |> form(@form, %{"shipping_method" => %{"shipping_provider" => %{"provider" => "stub"}}})
+    |> render_change(%{"_target" => ["shipping_method", "shipping_provider", "provider"]})
+
+    render_async(view)
+
+    assert has_element?(view, "#shipping-method-pickup-dropped", "Pickup by the customer")
+
+    # Back to a fixed price: the box is offered again, and the warning goes.
+    view
+    |> form(@form, %{"shipping_method" => %{"shipping_provider" => %{"provider" => "fixed"}}})
+    |> render_change(%{"_target" => ["shipping_method", "shipping_provider", "provider"]})
+
+    refute has_element?(view, "#shipping-method-pickup-dropped")
+  end
+
+  test "a box ticked on a new method, then a carrier chosen, warns too", %{conn: conn} do
+    use_stub_carrier()
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shipping/new")
+
+    view |> form(@form, %{"shipping_method" => %{"pickup" => "true"}}) |> render_change()
+    refute has_element?(view, "#shipping-method-pickup-dropped")
+
+    view
+    |> form(@form, %{"shipping_method" => %{"shipping_provider" => %{"provider" => "stub"}}})
+    |> render_change(%{"_target" => ["shipping_method", "shipping_provider", "provider"]})
+
+    render_async(view)
+    assert has_element?(view, "#shipping-method-pickup-dropped")
+  end
+
+  test "a stored pickup unticked before a carrier is chosen gets no warning", %{
+    conn: conn,
+    method: method
+  } do
+    use_stub_carrier()
+
+    {:ok, pickup} = Shop.update_shipping_method(method, %{"pickup" => "true"})
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shipping/#{pickup.uuid}/edit")
+
+    view |> form(@form, %{"shipping_method" => %{"pickup" => "false"}}) |> render_change()
+
+    view
+    |> form(@form, %{"shipping_method" => %{"shipping_provider" => %{"provider" => "stub"}}})
+    |> render_change(%{"_target" => ["shipping_method", "shipping_provider", "provider"]})
+
+    render_async(view)
+
+    refute has_element?(view, "#shipping-method-pickup-dropped")
+  end
+
+  test "a method that is no pickup gets no such warning with a carrier", %{
+    conn: conn,
+    method: method
+  } do
+    carrier =
+      method
+      |> Ecto.Changeset.change(
+        metadata: Map.put(method.metadata, "shipping_provider", %{"provider" => "stub"})
+      )
+      |> Repo.update!()
+
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shipping/#{carrier.uuid}/edit")
+
+    refute has_element?(view, "#shipping-method-pickup-dropped")
+  end
+
   test "the methods list marks a pickup", %{conn: conn, method: method} do
     {:ok, flagged} = Shop.update_shipping_method(method, %{"pickup" => "true"})
 
@@ -68,5 +147,20 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodFormPickupTest do
     {:ok, view, _html} = live(conn, "/en/admin/shop/shipping")
 
     refute has_element?(view, "#shipping-method-pickup-#{flagged.uuid}")
+  end
+
+  defp use_stub_carrier do
+    previous = Application.get_env(:phoenix_kit_ecommerce, :shipping_providers)
+    Application.put_env(:phoenix_kit_ecommerce, :shipping_providers, [StubProvider])
+    Providers.clear_cache()
+    StubProvider.put(%{notify: self()})
+
+    on_exit(fn ->
+      if previous,
+        do: Application.put_env(:phoenix_kit_ecommerce, :shipping_providers, previous),
+        else: Application.delete_env(:phoenix_kit_ecommerce, :shipping_providers)
+
+      Providers.clear_cache()
+    end)
   end
 end

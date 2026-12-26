@@ -1150,12 +1150,13 @@ defmodule PhoenixKitEcommerce do
           key: "manage_orders",
           label: "Manage orders",
           description:
-            "Read orders, mark them as taken by an external system and read their buyers' contact details through the API"
+            "Read orders, mark them as taken by an external system and read their buyers' contact details through the API; notified of new orders"
         },
         %{
           key: "manage_carts",
           label: "Manage carts",
-          description: "View and act on customer carts (includes their contact details)"
+          description:
+            "View and act on customer carts (includes their contact details); notified of new orders"
         },
         %{
           key: "manage_settings",
@@ -1171,7 +1172,7 @@ defmodule PhoenixKitEcommerce do
           key: "manage_shipments",
           label: "Manage shipments",
           description:
-            "Register paid orders with the carrier, resolve and cancel shipments and print their labels (includes the recipients' contact details)"
+            "Register paid orders with the carrier, resolve and cancel shipments and print their labels (includes the recipients' contact details). Not part of Manage orders: grant it on its own"
         }
       ]
     }
@@ -1478,8 +1479,10 @@ defmodule PhoenixKitEcommerce do
     [
       {"40 3 * * *", PhoenixKitEcommerce.Workers.SearchRebuildWorker},
       # The hourly sweep of idle `api:` carts, the daily deletion of
-      # abandoned `api:` carts and the daily claim prune. The workers run on the
-      # `default` queue and do nothing while the shop is off.
+      # abandoned `api:` carts (opt-in: deletes nothing unless
+      # `ecommerce_api_cart_prune_enabled` is ticked) and the daily claim
+      # prune. The workers run on the `default` queue and do nothing while
+      # the shop is off.
       {"17 * * * *", PhoenixKitEcommerce.Workers.ApiCartSweepWorker},
       {"40 4 * * *", PhoenixKitEcommerce.Workers.ApiCartPruneWorker},
       {"50 4 * * *", PhoenixKitEcommerce.Workers.ApiClaimPruneWorker},
@@ -2108,7 +2111,9 @@ defmodule PhoenixKitEcommerce do
   than reporting a phantom no-op success.
   """
   def bulk_update_product_status(ids, status) when is_list(ids) and is_binary(status) do
-    if catalogue_source_active?() do
+    # update_all bypasses the changeset's inclusion check: an unknown
+    # status would take the rows off the storefront and out of every filter.
+    if catalogue_source_active?() or status not in Product.statuses() do
       0
     else
       query = Product |> where([p], p.uuid in ^ids)
@@ -2124,6 +2129,8 @@ defmodule PhoenixKitEcommerce do
       count
     end
   end
+
+  def bulk_update_product_status(_ids, _status), do: 0
 
   @doc """
   Bulk update product category.
@@ -2526,12 +2533,22 @@ defmodule PhoenixKitEcommerce do
   end
 
   @doc """
-  Lists categories that have no products assigned.
+  Lists categories that have no products assigned and no subcategories.
+
+  A parent whose products all live in its children is not empty: deleting
+  it (the post-import cleanup does) would move the children to the top
+  level.
   """
   def list_empty_categories do
-    subquery = from(p in Product, select: p.category_uuid, where: not is_nil(p.category_uuid))
+    with_products =
+      from(p in Product, select: p.category_uuid, where: not is_nil(p.category_uuid))
 
-    from(c in Category, where: c.uuid not in subquery(subquery))
+    with_children =
+      from(c in Category, select: c.parent_uuid, where: not is_nil(c.parent_uuid))
+
+    from(c in Category,
+      where: c.uuid not in subquery(with_products) and c.uuid not in subquery(with_children)
+    )
     |> repo().all()
   end
 
@@ -2573,7 +2590,9 @@ defmodule PhoenixKitEcommerce do
   active — see `bulk_update_product_status/2`.
   """
   def bulk_update_category_status(ids, status) when is_list(ids) and is_binary(status) do
-    if catalogue_source_active?() do
+    # update_all bypasses the changeset's inclusion check: an unknown
+    # status would take the rows off the storefront and out of every filter.
+    if catalogue_source_active?() or status not in Category.statuses() do
       0
     else
       query = Category |> where([c], c.uuid in ^ids)
@@ -2589,6 +2608,8 @@ defmodule PhoenixKitEcommerce do
       count
     end
   end
+
+  def bulk_update_category_status(_ids, _status), do: 0
 
   @doc """
   Bulk update category parent.
@@ -3291,7 +3312,8 @@ defmodule PhoenixKitEcommerce do
     #
     #   * `status == "active"` — a converted or abandoned cart is finished
     #     business, and matching one would keep the migration window open
-    #     forever (only abandoned `api:` carts are deleted, after 30 days;
+    #     forever (only abandoned `api:` carts are deleted, after 30 days
+    #     and only when the opt-in prune setting is ticked;
     #     browser carts stay, and `mark_abandoned_carts/1` only flips a
     #     status and is wired to no cron).
     #   * `is_nil(user_uuid)` — a cart already claimed by an account must
@@ -3657,6 +3679,16 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
+  # The base amount a NEW cart line snapshots. An on-request product
+  # carries no amount on the line (see `CartItem.from_product/3`): the
+  # customer never saw its price, so it must not enter a cart, order or
+  # invoice total.
+  defp line_unit_price(product, selected_specs) do
+    if PriceDisplay.on_request?(product),
+      do: Decimal.new(0),
+      else: calculate_product_price(product, selected_specs)
+  end
+
   defp add_simple_product_to_cart(cart, product, quantity, language, skip_validation, effects) do
     result =
       repo().transaction(fn ->
@@ -3673,7 +3705,7 @@ defmodule PhoenixKitEcommerce do
 
         # Use unified price calculation path (same as add_product_with_specs_to_cart)
         # With empty specs this returns base_price, but allows future extensibility
-        calculated_price = calculate_product_price(locked_product, %{})
+        calculated_price = line_unit_price(locked_product, %{})
 
         # Check if product already in cart (without specs)
         existing =
@@ -3836,7 +3868,7 @@ defmodule PhoenixKitEcommerce do
         cart = lock_active_cart!(cart.uuid)
 
         # Calculate price with spec modifiers using locked product state
-        calculated_price = calculate_product_price(locked_product, selected_specs)
+        calculated_price = line_unit_price(locked_product, selected_specs)
 
         selection = SelectedSpecs.snapshot(locked_product, selected_specs)
 
@@ -4829,12 +4861,7 @@ defmodule PhoenixKitEcommerce do
   Sets payment option for cart.
   """
   def set_cart_payment_option(%Cart{} = cart, option) when is_map(option) do
-    result =
-      cart
-      |> Cart.payment_changeset(%{
-        payment_option_uuid: option.uuid
-      })
-      |> repo().update()
+    result = update_active_cart_payment(cart, %{payment_option_uuid: option.uuid})
 
     case result do
       {:ok, updated_cart} ->
@@ -4858,10 +4885,7 @@ defmodule PhoenixKitEcommerce do
   end
 
   def set_cart_payment_option(%Cart{} = cart, nil) do
-    result =
-      cart
-      |> Cart.payment_changeset(%{payment_option_uuid: nil})
-      |> repo().update()
+    result = update_active_cart_payment(cart, %{payment_option_uuid: nil})
 
     case result do
       {:ok, updated_cart} ->
@@ -4871,6 +4895,31 @@ defmodule PhoenixKitEcommerce do
       error ->
         error
     end
+  end
+
+  # The statuses a shipping or payment write may touch; see
+  # `lock_cart_shipping_state/1` for "converting".
+  @writable_cart_statuses ["active", "converting"]
+
+  # Under the cart row lock, and only while the cart is active: a stale tab
+  # must not rewrite the payment option of a cart already converted.
+  defp update_active_cart_payment(cart, attrs) do
+    repo().transaction(fn ->
+      Cart
+      |> where([c], c.uuid == ^cart.uuid)
+      |> lock("FOR UPDATE")
+      |> select([c], c.status)
+      |> repo().one()
+      |> case do
+        status when status in @writable_cart_statuses -> :ok
+        _other -> repo().rollback(:cart_not_active)
+      end
+
+      case cart |> Cart.payment_changeset(attrs) |> repo().update() do
+        {:ok, updated_cart} -> updated_cart
+        {:error, changeset} -> repo().rollback(changeset)
+      end
+    end)
   end
 
   @doc """
@@ -6232,15 +6281,26 @@ defmodule PhoenixKitEcommerce do
     %{amount: amount, cod_fee: cod_fee, currency: currency, eta: quote.eta, source: quote.source}
   end
 
+  # Also the active-cart check of every shipping write: a stale tab must not
+  # rewrite the shipping, tax and total of a cart already converted.
+  # "converting" is allowed: only the conversion's own transaction, which
+  # holds the row, can see it (it writes the billing country), and another
+  # tab's lock waits until that transaction ends.
   defp lock_cart_shipping_state(cart_uuid) do
     Cart
     |> where([c], c.uuid == ^cart_uuid)
     |> lock("FOR UPDATE")
-    |> select([c], {c.shipping_method_uuid, c.metadata})
+    |> select([c], {c.status, c.shipping_method_uuid, c.metadata})
     |> repo().one()
     |> case do
-      {method_uuid, metadata} -> {method_uuid, metadata || %{}}
-      nil -> {nil, %{}}
+      {status, method_uuid, metadata} when status in @writable_cart_statuses ->
+        {method_uuid, metadata || %{}}
+
+      {_status, _method_uuid, _metadata} ->
+        repo().rollback(:cart_not_active)
+
+      nil ->
+        {nil, %{}}
     end
   end
 
@@ -6320,14 +6380,7 @@ defmodule PhoenixKitEcommerce do
         {:ok, user_cart}
 
       {guest, nil} ->
-        # Convert guest cart to user cart
-        guest
-        |> Cart.changeset(%{
-          user_uuid: user_uuid,
-          session_id: nil,
-          expires_at: nil
-        })
-        |> repo().update()
+        adopt_guest_cart(guest, session_id, user_uuid)
 
       {guest, user} ->
         # Both carts onto the CURRENT base first: a line restamped through
@@ -6337,6 +6390,38 @@ defmodule PhoenixKitEcommerce do
              {:ok, user} <- rebase_cart(user) do
           do_merge_guest_cart_items(guest, user)
         end
+    end
+  end
+
+  # The guest cart becomes the user's. Under the identity lock, and only if
+  # the user still has no active cart: a cart created for the user between
+  # the read above and this write (another browser already signed in) would
+  # otherwise leave two active carts, and every later lookup raises on them.
+  # When one appeared, the ordinary merge runs instead.
+  defp adopt_guest_cart(guest, session_id, user_uuid) do
+    result =
+      repo().transaction(fn ->
+        :ok = lock_cart_identity!(user_uuid, session_id)
+
+        case find_active_cart(user_uuid: user_uuid) do
+          nil -> assign_guest_cart_to_user!(guest, user_uuid)
+          %Cart{} -> :user_cart_exists
+        end
+      end)
+
+    case result do
+      {:ok, :user_cart_exists} -> do_merge_guest_cart(session_id, user_uuid)
+      other -> other
+    end
+  end
+
+  defp assign_guest_cart_to_user!(guest, user_uuid) do
+    guest
+    |> Cart.changeset(%{user_uuid: user_uuid, session_id: nil, expires_at: nil})
+    |> repo().update()
+    |> case do
+      {:ok, cart} -> cart
+      {:error, changeset} -> repo().rollback(changeset)
     end
   end
 
@@ -6381,9 +6466,12 @@ defmodule PhoenixKitEcommerce do
   end
 
   defp merge_locked_guest_items(guest, user) do
-    Enum.each(guest.items, fn item ->
-      merge_cart_item(user, item, guest)
-    end)
+    # A line whose product was deleted (the FK nulled its product_uuid)
+    # has nothing left to buy, and its nil key cannot be looked up; carry
+    # it over and the merge raises and is lost whole.
+    guest.items
+    |> Enum.reject(&(cart_item_lookup_key(&1) == {:product_uuid, nil}))
+    |> Enum.each(&merge_cart_item(user, &1, guest))
 
     guest
     |> Cart.status_changeset("merged", %{merged_into_cart_uuid: user.uuid})

@@ -336,16 +336,28 @@ defmodule PhoenixKitEcommerce.Web.Components.FilterHelpers do
   defp parse_decimal(val) when is_binary(val) do
     # The whole value or nothing: "10abc" is not ten.
     case Decimal.parse(String.trim(val)) do
-      {decimal, ""} -> decimal
+      {decimal, ""} -> price_bound(decimal)
       _ -> nil
     end
   end
 
-  defp parse_decimal(val) when is_integer(val), do: Decimal.new(val)
-  defp parse_decimal(val) when is_float(val), do: Decimal.from_float(val)
-  defp parse_decimal(%Decimal{} = val), do: val
+  defp parse_decimal(val) when is_integer(val), do: price_bound(Decimal.new(val))
+  defp parse_decimal(val) when is_float(val), do: price_bound(Decimal.from_float(val))
+  defp parse_decimal(%Decimal{} = val), do: price_bound(val)
   # `?price_min[]=1` arrives as a list, `?price_min[x]=1` as a map.
   defp parse_decimal(_), do: nil
+
+  # A price bound from a URL goes into the product query as a parameter:
+  # NaN and Infinity parse, and Ecto then raises on them (a 500 from a
+  # crafted link). Same limits as the API's `SearchParams`.
+  @max_price 1_000_000_000_000_000
+
+  defp price_bound(%Decimal{} = decimal) do
+    if Decimal.nan?(decimal) or Decimal.inf?(decimal) or Decimal.compare(decimal, 0) == :lt or
+         Decimal.compare(decimal, @max_price) == :gt,
+       do: nil,
+       else: decimal
+  end
 
   defp presence_list([]), do: nil
   defp presence_list(values), do: values

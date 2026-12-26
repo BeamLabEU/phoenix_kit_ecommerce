@@ -129,6 +129,7 @@ defmodule PhoenixKitEcommerce.Shipments do
   @closed_order_statuses ["cancelled", "refunded"]
   @open_statuses ["creating" | @cancellable_statuses]
   @attention_statuses ["unknown", "failed" | @open_statuses]
+  @history_statuses ["delivered", "returned", "cancelled"]
   @list_limit 200
   @max_labels 50
   @max_url_length 2048
@@ -342,12 +343,14 @@ defmodule PhoenixKitEcommerce.Shipments do
   # -- the admin's lists -------------------------------------------------
 
   @doc """
-  The statuses a shipment of `list_open/1` (`:open`) or
-  `list_needs_attention/1` (`:needs_attention`) can have.
+  The statuses a shipment of `list_open/1` (`:open`),
+  `list_needs_attention/1` (`:needs_attention`) or `list_history/1`
+  (`:history`) can have.
   """
-  @spec section_statuses(:open | :needs_attention) :: [String.t()]
+  @spec section_statuses(:open | :needs_attention | :history) :: [String.t()]
   def section_statuses(:open), do: @open_statuses
   def section_statuses(:needs_attention), do: @attention_statuses
+  def section_statuses(:history), do: @history_statuses
 
   @doc "How many rows each of the admin's lists returns at most."
   @spec list_limit() :: pos_integer()
@@ -360,7 +363,8 @@ defmodule PhoenixKitEcommerce.Shipments do
   ones (the admin cancels one to register the order again). An order whose
   shipment failed is in `list_needs_attention/1` instead.
 
-  `{order, method}` pairs. Options: `:provider`, a provider key.
+  `{order, method}` pairs. Options: `:provider`, a provider key; `:search`,
+  part of an order number.
   """
   @spec list_to_ship(keyword()) :: [{Order.t(), ShippingMethod.t()}]
   def list_to_ship(opts \\ []) do
@@ -369,7 +373,7 @@ defmodule PhoenixKitEcommerce.Shipments do
     if methods == %{} do
       []
     else
-      from(o in to_ship_query(methods),
+      from(o in to_ship_query(methods, opts[:search]),
         order_by: [asc: o.inserted_at, asc: o.uuid],
         limit: @list_limit
       )
@@ -384,7 +388,8 @@ defmodule PhoenixKitEcommerce.Shipments do
   `creating` for less than 10 minutes, of an order that is neither cancelled
   nor refunded.
 
-  `{shipment, order}` pairs. Options: `:provider`, a provider key; `:status`.
+  `{shipment, order}` pairs. Options: `:provider`, a provider key; `:status`;
+  `:search`, part of an order number or tracking number.
   """
   @spec list_open(keyword()) :: [{Shipment.t(), Order.t()}]
   def list_open(opts \\ []), do: list_shipments(open_query(opts))
@@ -395,27 +400,44 @@ defmodule PhoenixKitEcommerce.Shipments do
   waited 10 minutes, and live ones of an order that has been cancelled or
   refunded since.
 
-  `{shipment, order}` pairs. Options: `:provider`, a provider key; `:status`.
+  `{shipment, order}` pairs. Options: `:provider`, a provider key; `:status`;
+  `:search`, part of an order number or tracking number.
   """
   @spec list_needs_attention(keyword()) :: [{Shipment.t(), Order.t()}]
   def list_needs_attention(opts \\ []), do: list_shipments(attention_query(opts))
 
   @doc """
-  How many rows `list_to_ship/1`, `list_open/1` and `list_needs_attention/1`
-  have, without their limit. Takes the same options.
+  The finished shipments, the newest first (at most #{@list_limit}):
+  `delivered`, `returned` and `cancelled` ones, so a shipment that left the
+  other lists can still be found without opening its order.
+
+  `{shipment, order}` pairs. Options: `:provider`, a provider key; `:status`;
+  `:search`, part of an order number or tracking number.
+  """
+  @spec list_history(keyword()) :: [{Shipment.t(), Order.t()}]
+  def list_history(opts \\ []), do: list_shipments(history_query(opts))
+
+  @doc """
+  How many rows `list_to_ship/1`, `list_open/1`, `list_needs_attention/1`
+  and `list_history/1` have, without their limit. Takes the same options.
+
+  `history: false` leaves the history uncounted (`nil`): it is the one set
+  that only grows, and only its own section shows the number.
   """
   @spec count_sections(keyword()) :: %{
           to_ship: non_neg_integer(),
           open: non_neg_integer(),
-          needs_attention: non_neg_integer()
+          needs_attention: non_neg_integer(),
+          history: non_neg_integer() | nil
         }
   def count_sections(opts \\ []) do
     methods = shipment_methods(opts[:provider])
 
     %{
-      to_ship: if(methods == %{}, do: 0, else: count(to_ship_query(methods))),
+      to_ship: if(methods == %{}, do: 0, else: count(to_ship_query(methods, opts[:search]))),
       open: count(open_query(opts)),
-      needs_attention: count(attention_query(opts))
+      needs_attention: count(attention_query(opts)),
+      history: if(Keyword.get(opts, :history, true), do: count(history_query(opts)))
     }
   end
 
@@ -442,7 +464,7 @@ defmodule PhoenixKitEcommerce.Shipments do
         do: {method.uuid, method}
   end
 
-  defp to_ship_query(methods) do
+  defp to_ship_query(methods, search) do
     method_uuids = Map.keys(methods)
 
     from(o in Order,
@@ -461,7 +483,39 @@ defmodule PhoenixKitEcommerce.Shipments do
           )
         )
     )
+    |> where_order_number(search)
   end
+
+  # `:search` narrows every list by order number or tracking number (part of
+  # either, case-insensitive). The orders still to ship have no tracking
+  # number, so only their order number is matched.
+  defp where_order_number(query, search) do
+    case search_pattern(search) do
+      nil -> query
+      pattern -> from([order: o] in query, where: ilike(o.order_number, ^pattern))
+    end
+  end
+
+  defp where_search(query, search) do
+    case search_pattern(search) do
+      nil ->
+        query
+
+      pattern ->
+        from([s, o] in query,
+          where: ilike(o.order_number, ^pattern) or ilike(s.tracking_number, ^pattern)
+        )
+    end
+  end
+
+  defp search_pattern(search) when is_binary(search) do
+    case String.trim(search) do
+      "" -> nil
+      term -> "%" <> String.replace(term, ~r/[\\%_]/, "\\\\\\0") <> "%"
+    end
+  end
+
+  defp search_pattern(_search), do: nil
 
   defp order_method_uuid(order),
     do: order.metadata |> Codec.get(:shipping_method_uuid) |> Codec.string()
@@ -487,6 +541,9 @@ defmodule PhoenixKitEcommerce.Shipments do
     )
   end
 
+  defp history_query(opts),
+    do: from([s, _o] in shipments_query(opts), where: s.status in ^@history_statuses)
+
   defp shipments_query(opts) do
     query = from(s in Shipment, join: o in Order, on: o.uuid == s.order_uuid)
 
@@ -496,10 +553,13 @@ defmodule PhoenixKitEcommerce.Shipments do
         provider -> from([s, _o] in query, where: s.provider == ^provider)
       end
 
-    case opts[:status] do
-      nil -> query
-      status -> from([s, _o] in query, where: s.status == ^status)
-    end
+    query =
+      case opts[:status] do
+        nil -> query
+        status -> from([s, _o] in query, where: s.status == ^status)
+      end
+
+    where_search(query, opts[:search])
   end
 
   defp list_shipments(query) do

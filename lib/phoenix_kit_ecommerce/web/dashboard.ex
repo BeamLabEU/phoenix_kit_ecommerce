@@ -137,7 +137,7 @@ defmodule PhoenixKitEcommerce.Web.Dashboard do
                 <.icon name="hero-arrow-down-tray" class="w-6 h-6" /> {gettext("Digital Products")}
               </h2>
               <p class="text-4xl font-bold text-secondary">{@stats.digital_products}</p>
-              <p class="text-base-content/70">{gettext("Downloadable products")}</p>
+              <p class="text-base-content/70">{gettext("No shipping; files are sent by you")}</p>
             </div>
           </div>
         </div>

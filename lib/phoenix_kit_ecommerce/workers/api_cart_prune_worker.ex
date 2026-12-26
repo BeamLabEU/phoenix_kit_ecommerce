@@ -7,6 +7,11 @@ defmodule PhoenixKitEcommerce.Workers.ApiCartPruneWorker do
   they hold no address, e-mail or payment data. Lines and claims of a deleted
   cart go with it (foreign keys). Does nothing while the shop module is
   disabled.
+
+  The deletion is opt-in: `perform/1` deletes nothing unless the
+  `ecommerce_api_cart_prune_enabled` setting is ticked on the E-Commerce
+  settings page (default off, see `PhoenixKitEcommerce.API.CartSettings`).
+  Without it the abandoned carts are kept, with their lines.
   """
 
   use Oban.Worker, queue: :default, max_attempts: 1
@@ -16,6 +21,7 @@ defmodule PhoenixKitEcommerce.Workers.ApiCartPruneWorker do
 
   alias PhoenixKit.RepoHelper
   alias PhoenixKit.Utils.Date, as: UtilsDate
+  alias PhoenixKitEcommerce.API.CartSettings
   alias PhoenixKitEcommerce.Cart
 
   @retention_days 30
@@ -23,7 +29,7 @@ defmodule PhoenixKitEcommerce.Workers.ApiCartPruneWorker do
 
   @impl Oban.Worker
   def perform(_job) do
-    if PhoenixKitEcommerce.enabled?() do
+    if PhoenixKitEcommerce.enabled?() and CartSettings.prune_enabled?() do
       {:ok, count} = prune()
       if count > 0, do: Logger.info("[Shop] deleted #{count} abandoned assistant carts")
     end

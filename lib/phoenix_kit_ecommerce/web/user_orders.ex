@@ -98,8 +98,14 @@ defmodule PhoenixKitEcommerce.Web.UserOrders do
 
   # Private functions
 
+  # The statuses a buyer's order can show (`Shipments.buyer_order_status/2`):
+  # billing's own, less `draft`, with shipped and delivered after paid.
+  @status_options ~w(pending confirmed paid shipped delivered cancelled refunded)
+
   defp assign_filter_defaults(socket) do
-    assign(socket, :status_filter, nil)
+    socket
+    |> assign(:status_filter, nil)
+    |> assign(:status_options, @status_options)
   end
 
   defp assign_pagination_defaults(socket) do
@@ -118,15 +124,36 @@ defmodule PhoenixKitEcommerce.Web.UserOrders do
     |> assign(:status_filter, status)
   end
 
+  @doc false
+  # Drafts and trashed orders stay off the buyer's pages (also used by the
+  # order details page, so a saved draft URL does not open it either).
+  def hidden_from_buyer?(%{status: "draft"}), do: true
+  def hidden_from_buyer?(%{trashed_at: %DateTime{}}), do: true
+  def hidden_from_buyer?(_order), do: false
+
   defp load_user_orders(socket) do
     user_uuid = socket.assigns.current_user.uuid
 
     # The status filter matches the label the buyer reads, which follows the
     # orders' shipments: it is applied here, not by billing's own filter.
-    orders = Billing.list_user_orders(user_uuid, %{})
+    # A draft is an order an admin is still preparing, and a trashed one is
+    # gone from the admin side too: neither is the buyer's to see. Billing's
+    # `list_user_orders/3` already leaves the trash out by default; the check
+    # stays because `hidden_from_buyer?/1` also guards the single-order page,
+    # which loads an order by its id.
+    orders =
+      user_uuid
+      |> Billing.list_user_orders(%{})
+      |> Enum.reject(&hidden_from_buyer?/1)
 
+    # What `buyer_order_status/2` reads, and the newest shipment's carrier and
+    # tracking for the order's card.
     shipments =
-      orders |> Enum.map(& &1.uuid) |> Shipments.buyer_shipments(fields: [:status, :provider])
+      orders
+      |> Enum.map(& &1.uuid)
+      |> Shipments.buyer_shipments(
+        fields: [:status, :provider, :carrier_label, :tracking_number, :tracking_url]
+      )
 
     display_statuses =
       Map.new(orders, fn order ->
@@ -155,6 +182,7 @@ defmodule PhoenixKitEcommerce.Web.UserOrders do
     socket
     |> assign(:orders, orders)
     |> assign(:display_statuses, display_statuses)
+    |> assign(:shipments, shipments)
     |> assign(:total_count, total_count)
     |> assign(:total_pages, total_pages)
     |> assign(:page, page)
@@ -173,14 +201,33 @@ defmodule PhoenixKitEcommerce.Web.UserOrders do
   # The order's status as the buyer reads it, from the page's shipments.
   defp display_status(statuses, order), do: Map.get(statuses, order.uuid, order.status)
 
+  # The order's newest shipment the buyer is shown, or nil.
+  defp newest_shipment(shipments, order) do
+    case Map.get(shipments, order.uuid) do
+      [newest | _] -> newest
+      _none -> nil
+    end
+  end
+
+  defp tracking_number(%{tracking_number: number}) when is_binary(number) do
+    case String.trim(number) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp tracking_number(_shipment), do: nil
+
+  # Numeric, like the admin pages: `%B` and a literal "at" are English
+  # whatever the page locale.
   defp format_date(nil), do: "-"
 
   defp format_date(%DateTime{} = dt) do
-    Calendar.strftime(dt, "%B %d, %Y")
+    Calendar.strftime(dt, "%Y-%m-%d")
   end
 
   defp format_date(%NaiveDateTime{} = dt) do
-    Calendar.strftime(dt, "%B %d, %Y")
+    Calendar.strftime(dt, "%Y-%m-%d")
   end
 
   defp format_price(amount, currency), do: Helpers.format_price(amount, currency)

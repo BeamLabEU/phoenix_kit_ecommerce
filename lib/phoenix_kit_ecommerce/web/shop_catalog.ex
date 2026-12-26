@@ -57,7 +57,7 @@ defmodule PhoenixKitEcommerce.Web.ShopCatalog do
       Helpers.list_active_categories_cached(preload: [:parent, :featured_product])
 
     per_page = 24
-    page = Helpers.parse_page(params["page"])
+    page = Helpers.parse_storefront_page(params["page"])
 
     # Load storefront filters — `exclude_hidden_categories: true` matches
     # the listing query just below so a hidden category's items can't
@@ -82,7 +82,7 @@ defmodule PhoenixKitEcommerce.Web.ShopCatalog do
         ] ++ filter_opts
       )
 
-    total_pages = max(1, ceil(total / per_page))
+    total_pages = Helpers.storefront_total_pages(total, per_page)
     page = min(page, total_pages)
 
     currency = Shop.get_display_currency_code()
@@ -147,7 +147,7 @@ defmodule PhoenixKitEcommerce.Web.ShopCatalog do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    page = Helpers.parse_page(params["page"])
+    page = Helpers.parse_storefront_page(params["page"])
     active_filters = FilterHelpers.parse_filter_params(params, socket.assigns.enabled_filters)
     filter_opts = FilterHelpers.build_query_opts(active_filters, socket.assigns.enabled_filters)
 
@@ -168,7 +168,7 @@ defmodule PhoenixKitEcommerce.Web.ShopCatalog do
           ] ++ filter_opts
         )
 
-      total_pages = max(1, ceil(total / socket.assigns.per_page))
+      total_pages = Helpers.storefront_total_pages(total, socket.assigns.per_page)
 
       {:noreply,
        socket

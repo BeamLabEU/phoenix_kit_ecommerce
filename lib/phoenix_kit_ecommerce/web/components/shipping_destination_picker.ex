@@ -1405,7 +1405,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
       <div id={"#{@pid}-locality-results"} class="space-y-1" aria-live="polite">
         <p :if={@state == :loading} class="flex items-center gap-2 text-base-content/60">
-          <span class="loading loading-spinner loading-xs"></span> {gettext("Searching...")}
+          <span class="loading loading-spinner loading-xs"></span> {gettext("Searching…")}
         </p>
         <p :if={@error} class="text-error">{@error}</p>
         <p :if={@state == :done and @localities == []} class="text-base-content/60">
@@ -1495,7 +1495,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
       <div id={"#{@pid}-points"} class="space-y-1" aria-live="polite">
         <p :if={@state == :loading} class="flex items-center gap-2 text-base-content/60">
-          <span class="loading loading-spinner loading-xs"></span> {gettext("Loading the list...")}
+          <span class="loading loading-spinner loading-xs"></span> {gettext("Loading the list…")}
         </p>
         <div :if={@error} class="flex items-center gap-3">
           <p class="text-error">{@error}</p>
@@ -1722,7 +1722,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
         <% @quote_state == :loading -> %>
           <p id={"#{@pid}-quote-loading"} class="flex items-center gap-2 text-base-content/60">
             <span class="loading loading-spinner loading-xs"></span>
-            {gettext("Calculating the delivery price...")}
+            {gettext("Calculating the delivery price…")}
           </p>
         <% @quote_state == :error -> %>
           <div id={"#{@pid}-quote-error"} class="flex items-center gap-3">

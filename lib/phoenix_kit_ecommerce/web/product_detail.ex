@@ -561,26 +561,12 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
               <div class="card bg-base-100 shadow-xl">
                 <div class="card-body text-sm">
                   <h2 class="card-title">{gettext("Digital Product")}</h2>
-                  <div class="space-y-2 text-base-content/70">
-                    <div>
-                      <span>{gettext("File:")}</span>
-                      <span class="ml-2">
-                        {if @product.file_uuid, do: gettext("Attached"), else: "—"}
-                      </span>
-                    </div>
-                    <div>
-                      <span>{gettext("Download Limit:")}</span>
-                      <span class="ml-2">{@product.download_limit || gettext("Unlimited")}</span>
-                    </div>
-                    <div>
-                      <span>{gettext("Expiry:")}</span>
-                      <span class="ml-2">
-                        {if @product.download_expiry_days,
-                          do: ngettext("1 day", "%{count} days", @product.download_expiry_days, count: @product.download_expiry_days),
-                          else: gettext("Never")}
-                      </span>
-                    </div>
-                  </div>
+                  <%!-- The shop delivers no files: a digital product only
+                       means "no shipping". The stored file and download
+                       fields are kept but not offered. --%>
+                  <p class="text-base-content/70">
+                    {gettext("Needs no shipping. Files are not delivered automatically: send the file to the buyer yourself after payment.")}
+                  </p>
                 </div>
               </div>
             <% end %>

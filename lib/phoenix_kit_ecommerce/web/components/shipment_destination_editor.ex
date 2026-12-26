@@ -425,7 +425,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
               />
             </form>
             <p :if={@localities_state == :loading} class="text-sm text-base-content/60">
-              {gettext("Searching...")}
+              {gettext("Searching…")}
             </p>
             <p :if={@localities_state == :done and @localities == []} class="text-sm text-base-content/60">
               {gettext("Nothing found. Check the spelling and try again.")}
@@ -466,7 +466,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
             />
           </form>
           <p :if={@points_state == :loading} class="text-sm text-base-content/60">
-            {gettext("Loading the list...")}
+            {gettext("Loading the list…")}
           </p>
           <p :if={@points_state == :done and @points == []} class="text-sm text-base-content/60">
             {gettext("No delivery points found for this search.")}

@@ -145,6 +145,31 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettingsTest do
 
       assert stored("color")["options"] == ["a"]
     end
+
+    # Regression: a blank unit was left out of the change map, and the
+    # update merges into the stored option, so the old unit survived.
+    test "clearing the unit removes it", %{conn: conn} do
+      {:ok, _} = Options.update_global_option("note", %{"unit" => "cm"})
+      {:ok, view, _html} = live(conn, @page)
+      render_click(view, "show_edit_modal", %{"key" => "note"})
+
+      render_submit(view, "save_option", %{
+        "option" => %{"key" => "note", "label" => "note", "type" => "text", "unit" => ""}
+      })
+
+      refute Map.has_key?(stored("note"), "unit")
+    end
+
+    test "turning a select into text drops its values", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @page)
+      render_click(view, "show_edit_modal", %{"key" => "color"})
+
+      render_submit(view, "save_option", %{
+        "option" => %{"key" => "color", "label" => "color", "type" => "text"}
+      })
+
+      refute Map.has_key?(stored("color"), "options")
+    end
   end
 
   describe "two pages open at once" do
