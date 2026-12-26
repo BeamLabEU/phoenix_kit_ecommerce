@@ -4857,12 +4857,7 @@ defmodule PhoenixKitEcommerce do
   Sets payment option for cart.
   """
   def set_cart_payment_option(%Cart{} = cart, option) when is_map(option) do
-    result =
-      cart
-      |> Cart.payment_changeset(%{
-        payment_option_uuid: option.uuid
-      })
-      |> repo().update()
+    result = update_active_cart_payment(cart, %{payment_option_uuid: option.uuid})
 
     case result do
       {:ok, updated_cart} ->
@@ -4886,10 +4881,7 @@ defmodule PhoenixKitEcommerce do
   end
 
   def set_cart_payment_option(%Cart{} = cart, nil) do
-    result =
-      cart
-      |> Cart.payment_changeset(%{payment_option_uuid: nil})
-      |> repo().update()
+    result = update_active_cart_payment(cart, %{payment_option_uuid: nil})
 
     case result do
       {:ok, updated_cart} ->
@@ -4899,6 +4891,27 @@ defmodule PhoenixKitEcommerce do
       error ->
         error
     end
+  end
+
+  # Under the cart row lock, and only while the cart is active: a stale tab
+  # must not rewrite the payment option of a cart already converted.
+  defp update_active_cart_payment(cart, attrs) do
+    repo().transaction(fn ->
+      Cart
+      |> where([c], c.uuid == ^cart.uuid)
+      |> lock("FOR UPDATE")
+      |> select([c], c.status)
+      |> repo().one()
+      |> case do
+        "active" -> :ok
+        _other -> repo().rollback(:cart_not_active)
+      end
+
+      case cart |> Cart.payment_changeset(attrs) |> repo().update() do
+        {:ok, updated_cart} -> updated_cart
+        {:error, changeset} -> repo().rollback(changeset)
+      end
+    end)
   end
 
   @doc """
@@ -6260,14 +6273,17 @@ defmodule PhoenixKitEcommerce do
     %{amount: amount, cod_fee: cod_fee, currency: currency, eta: quote.eta, source: quote.source}
   end
 
+  # Also the active-cart check of every shipping write: a stale tab must not
+  # rewrite the shipping, tax and total of a cart already converted.
   defp lock_cart_shipping_state(cart_uuid) do
     Cart
     |> where([c], c.uuid == ^cart_uuid)
     |> lock("FOR UPDATE")
-    |> select([c], {c.shipping_method_uuid, c.metadata})
+    |> select([c], {c.status, c.shipping_method_uuid, c.metadata})
     |> repo().one()
     |> case do
-      {method_uuid, metadata} -> {method_uuid, metadata || %{}}
+      {"active", method_uuid, metadata} -> {method_uuid, metadata || %{}}
+      {_status, _method_uuid, _metadata} -> repo().rollback(:cart_not_active)
       nil -> {nil, %{}}
     end
   end
