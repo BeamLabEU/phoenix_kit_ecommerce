@@ -1,5 +1,5 @@
 defmodule PhoenixKitEcommerce.Web.SettingsGuestAccountModeTest do
-  @moduledoc "Admin Settings page: the \"Create a guest's account only when they ask\" switch."
+  @moduledoc "Admin Settings page: the guest-account mode, two radio choices."
 
   use PhoenixKitEcommerce.LiveCase, async: false
 
@@ -7,7 +7,8 @@ defmodule PhoenixKitEcommerce.Web.SettingsGuestAccountModeTest do
   alias PhoenixKitEcommerce, as: Shop
 
   @settings_path "/en/admin/shop/settings"
-  @toggle "#toggle-shop-guest-account-opt-in"
+  @always "#shop-guest-account-mode-always"
+  @opt_in "#shop-guest-account-mode-opt-in"
 
   setup %{conn: conn} do
     on_exit(fn ->
@@ -19,23 +20,59 @@ defmodule PhoenixKitEcommerce.Web.SettingsGuestAccountModeTest do
     {:ok, conn: put_test_scope(conn, fake_scope())}
   end
 
-  test "the switch flips the mode and is audited", %{conn: conn} do
+  test "each choice sets its mode and is audited", %{conn: conn} do
     {:ok, view, _html} = live(conn, @settings_path)
 
-    refute has_element?(view, @toggle <> "[checked]")
+    assert has_element?(view, @always <> "[checked]")
+    refute has_element?(view, @opt_in <> "[checked]")
     assert Shop.guest_account_mode() == :always
 
-    view |> element(@toggle) |> render_click()
+    view |> element(@opt_in) |> render_click()
 
     assert Shop.guest_account_mode() == :opt_in
-    assert has_element?(view, @toggle <> "[checked]")
+    assert has_element?(view, @opt_in <> "[checked]")
+    refute has_element?(view, @always <> "[checked]")
 
     row = assert_activity_logged("shop.guest_account_mode_changed")
     assert row.metadata["guest_account_mode"] == "opt_in"
 
-    view |> element(@toggle) |> render_click()
+    # Choosing the mode already set changes and logs nothing.
+    view |> element(@opt_in) |> render_click()
+    assert Shop.guest_account_mode() == :opt_in
+    # Still the one row: the helper flunks on a second.
+    assert_activity_logged("shop.guest_account_mode_changed")
+
+    view |> element(@always) |> render_click()
 
     assert Shop.guest_account_mode() == :always
+  end
+
+  # A failed save leaves the clicked radio selected in the browser unless the
+  # input is rendered anew: every error flash bumps the click-saved inputs'
+  # ids, so they are replaced and show the stored mode again.
+  test "after a failed save the click-saved inputs are rendered under new ids", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @settings_path)
+    assert has_element?(view, @always <> "[checked]")
+
+    # Any error flash on the page (here a malformed name-prefix save).
+    render_click(view, "save_name_prefixes", %{})
+
+    refute has_element?(view, @always)
+    assert has_element?(view, @always <> "-r1[checked]")
+    refute has_element?(view, @opt_in <> "-r1[checked]")
+    assert has_element?(view, "#toggle-shop-require-phone-r1")
+
+    # A second failure moves them on again.
+    render_click(view, "save_name_prefixes", %{})
+    assert has_element?(view, @always <> "-r2[checked]")
+  end
+
+  test "an unknown mode is ignored", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @settings_path)
+    render_click(view, "set_guest_account_mode", %{"mode" => "sometimes"})
+
+    assert Shop.guest_account_mode() == :always
+    refute_activity_logged("shop.guest_account_mode_changed")
   end
 
   test "warns that with sign-in links off no guest gets an account, in either mode", %{conn: conn} do
@@ -83,7 +120,7 @@ defmodule PhoenixKitEcommerce.Web.SettingsGuestAccountModeTest do
 
     {:ok, view, _html} = live_narrowed(conn, @settings_path)
 
-    view |> element(@toggle) |> render_click()
+    view |> element(@opt_in) |> render_click()
 
     assert Shop.guest_account_mode() == :always
     refute_activity_logged("shop.guest_account_mode_changed")
