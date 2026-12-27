@@ -7,7 +7,7 @@ E-commerce module for [PhoenixKit](https://github.com/BeamLabEU/phoenix_kit). Pr
 
 ## Features
 
-- **Product catalog** — physical and digital products with pricing, images, SEO fields, and draft/active/archived workflow
+- **Product catalog** — physical and digital (no-shipping) products with pricing, images, SEO fields, and draft/active/archived workflow
 - **Dynamic options & pricing** — two-level option system (global + category-specific) with fixed and percentage price modifiers
 - **Hierarchical categories** — nested categories with multi-language names, slugs, and per-category option schemas
 - **Shopping cart** — guest (session-based) and user (persistent) carts with real-time cross-tab sync via PubSub
@@ -97,6 +97,12 @@ alias PhoenixKitEcommerce, as: Shop
 # Look up by slug in any language
 product = Shop.get_product_by_any_slug("bezdrotovi-navushnyky")
 ```
+
+A `product_type: "digital"` product needs no shipping; that is all it means.
+The shop delivers no files: nothing sends a download link or counts
+downloads, so the product's `file_uuid`, `download_limit` and
+`download_expiry_days` columns are kept but not offered in the admin. Send the
+file to the buyer yourself once the order is paid.
 
 ### Related products
 
@@ -355,12 +361,17 @@ on the site's own checkout.
   existing cart notification actions and toggles, capped per cart and globally per hour.
 - **Settings** (E-Commerce settings page, "Assistant carts" card): `api_cart_idle_days` (7),
   `api_checkout_claim_ttl_minutes` (30), `api_signal_per_cart_per_hour` (3),
-  `api_signal_global_per_hour` (30).
+  `api_signal_global_per_hour` (30), and the opt-in `ecommerce_api_cart_prune_enabled` (off).
 - **Cron.** `oban_crons/0` adds an hourly sweep of idle `api:` carts, a daily deletion of
   abandoned `api:` carts (with their lines) and a daily prune of used or expired claims (seven days
   after a hand-off the old token stops answering `cart_locked`: it reads as an empty open cart, or
   `cart_not_found` if the cart was merged); general cart expiry is unchanged. Run `mix phoenix_kit.update`: it applies migration V5 (`phoenix_kit_shop_cart_claims`)
   and writes the cron entries into the host's Oban crontab.
+- **Abandoned assistant carts are kept unless you opt in.** The daily deletion deletes nothing
+  until "Delete abandoned assistant carts after 30 days" is ticked in the "Assistant carts" card
+  (setting `ecommerce_api_cart_prune_enabled`, default off on every install, upgrades included).
+  Ticked, it deletes abandoned and merged `api:` carts not changed for 30 days, with their lines
+  and claims. Storefront carts are never deleted.
 
 ### CSV Import
 
@@ -596,8 +607,8 @@ unprefixed names that the code never read.)
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `shop_enabled` | boolean | `false` | Module master switch |
-| `shop_inventory_tracking` | boolean | `true` | Track product inventory |
-| `shop_allow_price_override` | boolean | `false` | Allow per-product price overrides |
+| `shop_inventory_tracking` | boolean | `true` | Legacy, no effect: stock is tracked through the Warehouse integration (`StockTracking`) |
+| `shop_allow_price_override` | boolean | `false` | Legacy, no effect: a price override is allowed per option (its `allow_override` flag) |
 | `shop_category_name_display` | string | `"truncate"` | `"truncate"` or `"wrap"` |
 | `shop_category_icon_mode` | string | `"none"` | Category icon rendering |
 | `shop_sidebar_show_categories` | boolean | `true` | Show the category sidebar |
@@ -646,21 +657,40 @@ E-Commerce settings page.
 | `active` | Cart is in use |
 | `merged` | Guest cart merged into user cart after login |
 | `converted` | Cart converted to an order via checkout |
-| `abandoned` | Cart inactive past threshold |
-| `expired` | Session-based cart past 30-day expiry |
+| `abandoned` | Assistant (`api:`) cart idle past `api_cart_idle_days` |
+| `expired` | Reserved: no scheduled job sets it |
 
 ```
 active → converted (checkout)
        → merged (login)
-       → abandoned (inactivity)
-       → expired (30 days)
+       → abandoned (api: carts only, by the scheduled sweep)
 ```
+
+Only assistant (`api:`) carts are swept, to `abandoned`, by the scheduled
+`ApiCartSweepWorker`. Storefront carts are not: they stay `active` until
+they are converted or merged, so the admin Carts page's Abandoned filter
+lists `api:` carts only and its Expired filter is empty.
 
 ### Permissions
 
 The module declares permissions via `permission_metadata/0`:
 
-- `"shop"` — access to the e-commerce admin dashboard and all sub-pages
+- `"shop"` — access to the e-commerce admin dashboard
+- sub-permissions `shop.manage_catalog`, `shop.manage_orders`,
+  `shop.manage_carts`, `shop.manage_settings`, `shop.run_imports` and
+  `shop.manage_shipments` — each opens its own pages and actions
+
+New-order notifications go to holders of `shop.manage_orders` or
+`shop.manage_carts` (plus Owners and `*` holders), once each. A recipient with
+Billing access is linked to the order's Billing page, anyone else to the Carts
+page.
+
+Core grants a newly added sub-permission to the Admin system role only. A
+custom role keeps what it had and gets nothing new until an operator grants it:
+holding `shop.manage_orders` does **not** give a role the Shipments page
+(`shop.manage_shipments`), whose rows carry recipients' contact details. Grant
+it to the roles that should ship orders. The full table is in
+`dev_docs/guides/engineering-reference.md#permissions`.
 
 Use `Scope.has_module_access?/2` to check permissions in your application.
 
