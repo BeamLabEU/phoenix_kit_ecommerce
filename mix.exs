@@ -102,7 +102,7 @@ defmodule PhoenixKitEcommerce.MixProject do
 
   defp deps do
     [
-      # PhoenixKit core. Floor 3.13.0, the core this release is locked and
+      # PhoenixKit core. Floor 3.14.1, the core this release is locked and
       # tested against. The newest API called is `Languages.display_name/2`
       # (3.12), which names a language in the storefront and the admin forms;
       # and the `handoff_snapshot/1` / `handoff_apply/2` callbacks are
@@ -112,7 +112,7 @@ defmodule PhoenixKitEcommerce.MixProject do
       # `Activity.log/3`). Patch-precise floor in the compound form, so the
       # ceiling stays open through every core 3.x (see
       # test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.13.0 and < 4.0.0"),
+      pk_dep(:phoenix_kit, ">= 3.14.1 and < 4.0.0"),
 
       # Gettext for per-module i18n of sidebar tab labels.
       {:gettext, "~> 1.0"},
@@ -219,9 +219,6 @@ defmodule PhoenixKitEcommerce.MixProject do
       # `:mode`, `:protocols` and `:transport_opts` connect options), so it is
       # a requirement of its own and not left to arrive through Req and Finch.
       {:mint, "~> 1.6"},
-
-      # JSON encoding/decoding.
-      {:jason, "~> 1.4", optional: true},
 
       # Documentation generation.
       {:ex_doc, "~> 0.39", only: :dev, runtime: false},

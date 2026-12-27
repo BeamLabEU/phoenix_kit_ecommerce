@@ -747,9 +747,9 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
       order = order(user)
       Process.put(:reject_order_copy, true)
 
-      assert_raise RuntimeError, "copy delivery failed", fn ->
-        OrderEmails.deliver("buyer_placed", order)
-      end
+      capture_log(fn ->
+        assert {:error, {:not_sent, RuntimeError}} = OrderEmails.deliver("buyer_placed", order)
+      end)
 
       assert_received {:email, %{to: [{"", "jane@example.com"}]}}
       refute_received {:email, _}
@@ -928,7 +928,7 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
       job = %Oban.Job{args: %{"order_uuid" => order.uuid, "email" => "buyer_placed"}}
 
       capture_log(fn ->
-        assert_raise RuntimeError, fn -> OrderEmailWorker.perform(job) end
+        assert {:error, {:not_sent, RuntimeError}} = OrderEmailWorker.perform(job)
       end)
 
       assert Billing.get_order(order.uuid).metadata["_shop_emails"] == nil

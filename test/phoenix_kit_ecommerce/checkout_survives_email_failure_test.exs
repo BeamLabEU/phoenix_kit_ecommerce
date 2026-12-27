@@ -107,7 +107,7 @@ defmodule PhoenixKitEcommerce.CheckoutSurvivesEmailFailureTest do
     # ever finding out is this line, with the order number. Pinned at `error` —
     # a later downgrade to `warning` would otherwise pass every test here.
     assert log =~ "[error]"
-    assert log =~ ~r/\[Shop\] order [^:]+: guest account link failed/
+    assert log =~ ~r/\[Shop\] order [^:]+: guest account link not delivered/
   end
 
   test "the steps after the email still run" do

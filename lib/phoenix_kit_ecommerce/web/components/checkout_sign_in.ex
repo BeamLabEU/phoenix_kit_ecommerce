@@ -23,8 +23,8 @@ defmodule PhoenixKitEcommerce.Web.Components.CheckoutSignIn do
 
   ## Older core
 
-  `PhoenixKit.SignInOptions` first shipped after the 3.13.0 this package still
-  accepts. On a core without it only the password link is drawn (the guest
+  `PhoenixKit.SignInOptions` first shipped in 3.14.0, below this package's
+  core floor, so it is always there. The guard stays: on a core without it only the password link is drawn (the guest
   notice stays as it was) and the checkout never calls a missing function;
   `@compile {:no_warn_undefined, …}` keeps the package warning-free against
   either core, as for the other optional integrations.
