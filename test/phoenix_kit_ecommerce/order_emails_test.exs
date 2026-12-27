@@ -63,6 +63,15 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
     def deliver(_email, _config), do: {:error, :mail_server_down}
   end
 
+  defmodule StalledAdapter do
+    @moduledoc false
+    use Swoosh.Adapter
+
+    # What core's mailer answers when the mail server stops answering.
+    @impl Swoosh.Adapter
+    def deliver(_email, _config), do: {:error, {:delivery_exception, :timeout}}
+  end
+
   @snapshot %{
     "first_name" => "Jane",
     "last_name" => "Doe",
@@ -952,6 +961,24 @@ defmodule PhoenixKitEcommerce.OrderEmailsTest do
       assert :ok = OrderEmails.deliver("buyer_placed", order)
       assert_received {:email, _}
       assert marks(order) == %{"buyer_placed" => true}
+    end
+
+    test "a send that may have gone out is not sent again", %{user: user} do
+      config = Application.get_env(:phoenix_kit, PhoenixKit.Mailer)
+      Application.put_env(:phoenix_kit, PhoenixKit.Mailer, adapter: StalledAdapter)
+      on_exit(fn -> Application.put_env(:phoenix_kit, PhoenixKit.Mailer, config) end)
+
+      order = order(user)
+
+      log =
+        capture_log(fn -> assert :ok = OrderEmails.deliver("buyer_placed", order) end)
+
+      assert log =~ order.uuid
+      assert marks(order) == %{"buyer_placed" => true}
+
+      Application.put_env(:phoenix_kit, PhoenixKit.Mailer, config)
+      assert :ok = OrderEmails.deliver("buyer_placed", order)
+      refute_received {:email, _}
     end
   end
 

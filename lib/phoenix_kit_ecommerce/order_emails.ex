@@ -39,7 +39,9 @@ defmodule PhoenixKitEcommerce.OrderEmails do
   the claim before it sends. Cancelled and refunded orders send nothing. A second
   delivery that finds a claim sends nothing and answers `{:snooze, seconds}`, so
   overlapping deliveries cannot both send. A send that fails gives its claim
-  back.
+  back. A send whose outcome core cannot tell (`{:delivery_exception, _}`: the
+  mail server stopped answering) is marked as sent and logged as an error with
+  the order, because the mail may have gone out.
 
   The mail goes outside any transaction of this module, on purpose: an email
   provider writes its log on the same connection and keeps its errors to itself,
@@ -247,6 +249,17 @@ defmodule PhoenixKitEcommerce.OrderEmails do
 
     case result do
       :ok ->
+        mark_sent(order_uuid, mark)
+
+      # Core handed the mail over and lost the answer (its SMTP deadline
+      # expired, or the adapter raised mid-send): the server may have it, and
+      # a retry would send it again. At most once, so it counts as sent.
+      {:error, {:delivery_exception, _} = reason} ->
+        Logger.error(
+          "[Shop] order #{order_uuid}: the #{mark} email may not have gone out " <>
+            "(#{inspect(reason)}); it is not sent again"
+        )
+
         mark_sent(order_uuid, mark)
 
       {:error, reason} ->
