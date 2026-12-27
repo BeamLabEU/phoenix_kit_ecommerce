@@ -233,4 +233,16 @@ defmodule PhoenixKitEcommerce.SecurityRegressionsTest do
       assert Helpers.parse_page("3") == 3
     end
   end
+
+  describe "parse_storefront_page/1" do
+    # Regression: the catalog multiplies the page into its SQL LIMIT before
+    # clamping, so ?page=999999999999999999999 overflowed the parameter and
+    # ?page=1000000 loaded the whole shop into one LiveView.
+    test "caps the page the catalog turns into a LIMIT" do
+      assert Helpers.parse_storefront_page("3") == 3
+      assert Helpers.parse_storefront_page("999999999999999999999") == 100
+      assert Helpers.storefront_total_pages(1_000_000, 24) == 100
+      assert Helpers.storefront_total_pages(0, 24) == 1
+    end
+  end
 end

@@ -563,6 +563,19 @@ defmodule PhoenixKitEcommerce.Web.Helpers do
   def parse_page(page) when is_integer(page) and page > 0, do: page
   def parse_page(_), do: 1
 
+  # The public catalog pages load pages 1..N as ONE query (`per_page: page *
+  # per_page`), so a client-supplied page is the query's LIMIT. Bounded
+  # here, before the query: an unbounded `?page=` loads the whole shop into
+  # one LiveView, or overflows the LIMIT parameter and fails the mount.
+  @max_storefront_page 100
+
+  @doc "Like `parse_page/1`, capped for the accumulating public catalog pages."
+  def parse_storefront_page(page), do: min(parse_page(page), @max_storefront_page)
+
+  @doc "The catalog's page count for `total` products, under the same cap."
+  def storefront_total_pages(total, per_page),
+    do: min(max(1, ceil(total / per_page)), @max_storefront_page)
+
   @doc """
   Parse an integer from a LiveView event payload, falling back to `default`.
 

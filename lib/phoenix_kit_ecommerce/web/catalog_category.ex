@@ -72,7 +72,7 @@ defmodule PhoenixKitEcommerce.Web.CatalogCategory do
   # language's slug is shown here rather than redirected to that language.
   defp mount_category(category, params, current_language, socket) do
     per_page = 24
-    page = Helpers.parse_page(params["page"])
+    page = Helpers.parse_storefront_page(params["page"])
 
     # Load storefront filters (category-aware: applies this category's
     # `storefront_filters` overrides on top of the global config)
@@ -98,7 +98,7 @@ defmodule PhoenixKitEcommerce.Web.CatalogCategory do
         ] ++ filter_opts
       )
 
-    total_pages = max(1, ceil(total / per_page))
+    total_pages = Helpers.storefront_total_pages(total, per_page)
     page = min(page, total_pages)
 
     currency = Shop.get_display_currency_code()
@@ -174,7 +174,7 @@ defmodule PhoenixKitEcommerce.Web.CatalogCategory do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    page = Helpers.parse_page(params["page"])
+    page = Helpers.parse_storefront_page(params["page"])
     active_filters = FilterHelpers.parse_filter_params(params, socket.assigns.enabled_filters)
     filter_opts = FilterHelpers.build_query_opts(active_filters, socket.assigns.enabled_filters)
 
@@ -198,7 +198,7 @@ defmodule PhoenixKitEcommerce.Web.CatalogCategory do
           ] ++ filter_opts
         )
 
-      total_pages = max(1, ceil(total / socket.assigns.per_page))
+      total_pages = Helpers.storefront_total_pages(total, socket.assigns.per_page)
 
       {:noreply,
        socket

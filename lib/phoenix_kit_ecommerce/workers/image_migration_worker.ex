@@ -57,30 +57,48 @@ defmodule PhoenixKitEcommerce.Workers.ImageMigrationWorker do
     perform(%Oban.Job{args: %{"product_uuid" => product_uuid, "user_uuid" => user_uuid}})
   end
 
+  # The downloads run OUTSIDE any transaction: holding the product row
+  # FOR UPDATE across network downloads blocked every add-to-cart and
+  # checkout of this product (which lock the same row) for the whole
+  # download, and kept a pooled connection idle in transaction. The row is
+  # locked only for the short write, which re-checks that no other run
+  # migrated it meanwhile.
   defp migrate_product_images(product, user_uuid) do
-    # Use transaction with pessimistic lock to prevent race conditions
     repo = PhoenixKit.Config.get_repo()
 
+    if already_migrated?(product) do
+      Logger.info("Product #{product.uuid} already has image_uuids, skipping migration")
+      :ok
+    else
+      with :ok <- validate_product_for_migration(product),
+           {:ok, url_to_file_uuid} <- download_images(product, user_uuid) do
+        write_migrated_images(repo, product.uuid, url_to_file_uuid)
+      end
+    end
+  end
+
+  defp write_migrated_images(_repo, _product_uuid, :nothing_to_migrate), do: :ok
+
+  defp write_migrated_images(repo, product_uuid, url_to_file_uuid) do
     repo.transaction(fn ->
-      # Re-fetch product with lock
       locked_product =
         Ecto.Query.from(p in PhoenixKitEcommerce.Product,
-          where: p.uuid == ^product.uuid,
+          where: p.uuid == ^product_uuid,
           lock: "FOR UPDATE"
         )
         |> repo.one()
 
       cond do
         is_nil(locked_product) ->
-          Logger.warning("Product #{product.uuid} not found during migration")
+          Logger.warning("Product #{product_uuid} not found during migration")
           {:error, :product_not_found}
 
         already_migrated?(locked_product) ->
-          Logger.info("Product #{product.uuid} already has image_uuids, skipping migration")
+          Logger.info("Product #{product_uuid} already has image_uuids, skipping migration")
           :ok
 
         true ->
-          do_migrate_images(locked_product, user_uuid)
+          update_product_with_storage_uuids(locked_product, url_to_file_uuid)
       end
     end)
     |> case do
@@ -95,13 +113,6 @@ defmodule PhoenixKitEcommerce.Workers.ImageMigrationWorker do
     has_image_uuids = is_list(product.image_uuids) and product.image_uuids != []
 
     has_featured_image_uuid or has_image_uuids
-  end
-
-  defp do_migrate_images(product, user_uuid) do
-    # Validate product has required fields before migration
-    with :ok <- validate_product_for_migration(product) do
-      do_migrate_validated_images(product, user_uuid)
-    end
   end
 
   defp validate_product_for_migration(product) do
@@ -119,13 +130,14 @@ defmodule PhoenixKitEcommerce.Workers.ImageMigrationWorker do
     end
   end
 
-  defp do_migrate_validated_images(product, user_uuid) do
+  # `{:ok, url => file_uuid}`, `{:ok, :nothing_to_migrate}` or an error.
+  defp download_images(product, user_uuid) do
     # Collect all unique image URLs from product
     image_urls = collect_image_urls(product)
 
     if Enum.empty?(image_urls) do
       Logger.info("No legacy images found for product #{product.uuid}")
-      :ok
+      {:ok, :nothing_to_migrate}
     else
       # Validate URLs first to skip unavailable images
       {valid_urls, invalid_urls} = ImageDownloader.validate_urls(image_urls)
@@ -153,10 +165,7 @@ defmodule PhoenixKitEcommerce.Workers.ImageMigrationWorker do
           )
 
         # Build URL -> file_uuid mapping
-        url_to_file_uuid = build_url_mapping(results)
-
-        # Update product with new image IDs, preserving order
-        update_product_with_storage_uuids(product, url_to_file_uuid)
+        {:ok, build_url_mapping(results)}
       end
     end
   end

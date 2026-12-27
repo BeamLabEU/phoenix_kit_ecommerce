@@ -113,7 +113,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDisplay do
           </span>
         <% :loading -> %>
           <span id={"#{@id}-loading"} class="skeleton inline-block h-4 w-16 align-middle">
-            <span class="sr-only">{gettext("Calculating the delivery price...")}</span>
+            <span class="sr-only">{gettext("Calculating the delivery price…")}</span>
           </span>
         <% :unavailable -> %>
           <span

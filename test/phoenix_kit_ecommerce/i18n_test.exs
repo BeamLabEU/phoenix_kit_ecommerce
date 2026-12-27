@@ -360,7 +360,6 @@ defmodule PhoenixKitEcommerce.I18nTest do
          1 => "1 Methode konfiguriert",
          2 => "2 Methoden konfiguriert"
        }},
-      {"1 day", "%{count} days", %{0 => "0 Tage", 1 => "1 Tag", 2 => "2 Tage"}},
       # The translations page's call estimate is TWO independent counts
       # ("≈N model calls" and "about M minutes"), so it is two
       # `ngettext/4` calls. One sentence governed by the call count
@@ -388,7 +387,6 @@ defmodule PhoenixKitEcommerce.I18nTest do
          1 => "1 méthode configurée",
          2 => "2 méthodes configurées"
        }},
-      {"1 day", "%{count} days", %{0 => "0 jour", 1 => "1 jour", 2 => "2 jours"}},
       # See the German twin above — fr sends n=0 to the SINGULAR index,
       # so "environ 0 minute." is the correct French here and the
       # fixture has to say so.

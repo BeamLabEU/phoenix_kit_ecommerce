@@ -158,6 +158,8 @@ defmodule PhoenixKitEcommerce.Workers.CSVImportWorker do
 
   # The worker owns the lifecycle rows the LiveView cannot write: it is the
   # only place that knows an import actually finished.
+  # Runs after the import committed, so it must never raise: a raise here
+  # would make Oban retry a finished import and mark it failed.
   defp log_import_finished(import_log, action, metadata) do
     PhoenixKitEcommerce.Activity.log(action,
       actor_uuid: import_log.user_uuid,
@@ -166,13 +168,21 @@ defmodule PhoenixKitEcommerce.Workers.CSVImportWorker do
       mode: "worker",
       metadata: safe_import_metadata(metadata)
     )
+  rescue
+    error ->
+      Logger.warning("CSVImportWorker: audit log failed - #{inspect(error)}")
+      :ok
   end
 
-  # Stringify keys AND values: an import's stats map carries counts and an
-  # error term, and the audit trail must not take an arbitrary shape.
-  defp safe_import_metadata(map) when is_map(map) do
-    Map.new(map, fn {k, v} -> {to_string(k), to_string(v)} end)
+  # Scalars only, keys and values stringified: an import's stats map also
+  # carries the per-row error details and every product uuid, which do not
+  # belong in an audit row (and a list of maps has no string form).
+  @doc false
+  def safe_import_metadata(map) when is_map(map) do
+    for {k, v} <- map, scalar?(v), into: %{}, do: {to_string(k), to_string(v)}
   end
+
+  defp scalar?(v), do: is_binary(v) or is_number(v) or is_atom(v)
 
   # ============================================
   # PRIVATE HELPERS
@@ -323,20 +333,42 @@ defmodule PhoenixKitEcommerce.Workers.CSVImportWorker do
   end
 
   defp upsert_product(attrs) do
-    case Shop.upsert_product(attrs) do
-      {:ok, product, :inserted} ->
-        {:imported, nil, product}
+    handle = row_handle(attrs)
 
-      {:ok, product, :updated} ->
-        {:updated, nil, product}
+    try do
+      case Shop.upsert_product(attrs) do
+        {:ok, product, :inserted} ->
+          {:imported, handle, product}
 
-      {:error, changeset} ->
-        {:error, nil, changeset}
+        {:ok, product, :updated} ->
+          {:updated, handle, product}
+
+        {:error, changeset} ->
+          {:error, handle, changeset}
+      end
+    rescue
+      e ->
+        {:error, handle, e}
     end
-  rescue
-    e ->
-      {:error, nil, e}
   end
+
+  # The row's handle, for the import's error list: the slug the format
+  # produced, a plain string or a language-keyed map.
+  @doc false
+  def row_handle(attrs) when is_map(attrs) do
+    case Map.get(attrs, :slug) || Map.get(attrs, "slug") do
+      slug when is_binary(slug) ->
+        slug
+
+      %{} = slugs ->
+        slugs |> Map.values() |> Enum.find(&(is_binary(&1) and &1 != ""))
+
+      _ ->
+        nil
+    end
+  end
+
+  def row_handle(_attrs), do: nil
 
   defp update_stats(stats, result) do
     case result do

@@ -61,7 +61,7 @@ defmodule PhoenixKitEcommerce.Web.Components.CrossSells do
                 class="btn btn-primary btn-sm mt-auto"
                 phx-click="add_cross_sell"
                 phx-value-uuid={product.uuid}
-                phx-disable-with={gettext("Adding...")}
+                phx-disable-with={gettext("Adding…")}
               >
                 {gettext("Add")}
               </button>
