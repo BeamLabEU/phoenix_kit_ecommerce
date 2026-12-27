@@ -174,10 +174,10 @@ defmodule PhoenixKitEcommerce.CartItem do
       # total still summed it was incoherent: the cart said "Price on request"
       # and then printed the sum of the very numbers it had just hidden.
       unit_price: if(PriceDisplay.on_request?(product), do: Decimal.new(0), else: product.price),
-      # Default only — the two cart-context callers (`add_simple_product_to_cart/4`,
-      # `add_product_with_specs_to_cart/5`) always override this with
-      # `calculate_product_price/2`'s own result via `Map.put/3` right
-      # after calling `from_product/3`, the same as `unit_price` above.
+      # Default only — the two cart-context callers (`add_simple_product_to_cart/6`,
+      # `add_product_with_specs_to_cart`) override this and `unit_price`
+      # with their own line price via `Map.put/3`, which is likewise zero
+      # for an on-request product.
       base_unit_price:
         if(PriceDisplay.on_request?(product), do: Decimal.new(0), else: product.price),
       # Default only, same as `unit_price`/`base_unit_price` above — a base

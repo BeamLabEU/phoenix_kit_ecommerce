@@ -426,7 +426,11 @@ defmodule PhoenixKitEcommerce.Notifications do
     # confirmed" message (customer-facing copy, a customer link) does not
     # say so. `admin_recipients/1` only ever holds operators, so a buyer
     # without shop access is not in it.
-    recipients = admin_recipients("shop.manage_carts")
+    #
+    # Holders of either `shop.manage_orders` (the order permission) or
+    # `shop.manage_carts` (the audience before order holders were added, so
+    # nobody notified before stops being notified) hear about it, once each.
+    recipients = order_recipients()
 
     # `metadata["shipping_skipped"]` is stamped by
     # `PhoenixKitEcommerce.build_order_attrs/4` when the order converted
@@ -551,6 +555,15 @@ defmodule PhoenixKitEcommerce.Notifications do
         link: Routes.path("/admin/shop/imports/#{import_log.uuid}")
       })
     )
+  end
+
+  @doc """
+  Who hears about a new order: holders of `shop.manage_orders` or
+  `shop.manage_carts`, plus Owner-role holders and `"*"` superadmins, each
+  once.
+  """
+  def order_recipients do
+    Enum.uniq(admin_recipients("shop.manage_orders") ++ admin_recipients("shop.manage_carts"))
   end
 
   @doc """
