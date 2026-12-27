@@ -13,7 +13,7 @@ defmodule PhoenixKitEcommerce.API do
   | `ecommerce.detach_images` | `ecommerce.images:write` | `shop.manage_catalog` |
 
   Core holds a dangerous write (a large price cut, a detach) for
-  confirmation; every core the 3.13.0 floor admits does, so the tools are
+  confirmation; every core the 3.14.1 floor admits does, so the tools are
   always offered.
 
   Their registered handlers also require the key owner's live `catalogue`

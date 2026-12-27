@@ -290,7 +290,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
     end
   end
 
-  # Core without `PhoenixKit.SignInOptions` (the 3.13.0 floor): only the password
+  # Core without `PhoenixKit.SignInOptions` (below the 3.14.1 floor): only the password
   # link is drawn and the checkout is otherwise the same.
   unless CheckoutSignIn.available?() do
     describe "on a core without sign-in options" do
