@@ -18,6 +18,15 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
 
   The billing module is read from the `:online_payment_module` application
   env (default `PhoenixKitBilling`), the seam the tests use.
+
+  ## Providers without hosted checkout
+
+  An online option can name a provider billing cannot open a checkout page
+  for. Such an option is not offered at checkout, not accepted on a cart or
+  at conversion, and not retried on the order page (`checkout_supported?/1`).
+  A billing without `Providers.hosted_checkout?/1` supports them all. The
+  providers module is read from `:billing_providers_module` (default
+  `PhoenixKitBilling.Providers`).
   """
 
   require Logger
@@ -95,6 +104,28 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   end
 
   @doc """
+  Whether billing can open a hosted checkout for payment `option`. Offline
+  options, and `nil`, are always supported.
+  """
+  @spec checkout_supported?(map() | nil) :: boolean()
+  def checkout_supported?(%{type: "online", provider: provider}) when is_binary(provider) do
+    module = providers_module()
+
+    if Code.ensure_loaded?(module) and function_exported?(module, :hosted_checkout?, 1),
+      do: module.hosted_checkout?(provider),
+      else: true
+  end
+
+  def checkout_supported?(_option), do: true
+
+  @doc "`checkout_supported?/1` for the payment option an order points at."
+  @spec order_checkout_supported?(map()) :: boolean()
+  def order_checkout_supported?(%{payment_option_uuid: uuid}) when is_binary(uuid),
+    do: checkout_supported?(Billing.get_payment_option(uuid))
+
+  def order_checkout_supported?(_order), do: true
+
+  @doc """
   Whether the order was placed with an online payment option. Uses its
   checkout snapshot; older orders fall back to the live payment option.
   """
@@ -154,7 +185,14 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
         cancel_url: return_url(origin, assigns, order, "cancelled")
       ] ++ email_opt(order)
 
-    case billing_module().start_order_payment(order, opts) do
+    # Billing issues the order's invoice before it refuses such a provider, so
+    # it is not asked at all.
+    result =
+      if order_checkout_supported?(order),
+        do: billing_module().start_order_payment(order, opts),
+        else: {:error, :provider_not_available}
+
+    case result do
       {:ok, %{url: url}} when is_binary(url) ->
         {:ok, url}
 
@@ -197,4 +235,12 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
 
   defp billing_module,
     do: Application.get_env(:phoenix_kit_ecommerce, :online_payment_module, PhoenixKitBilling)
+
+  defp providers_module,
+    do:
+      Application.get_env(
+        :phoenix_kit_ecommerce,
+        :billing_providers_module,
+        PhoenixKitBilling.Providers
+      )
 end

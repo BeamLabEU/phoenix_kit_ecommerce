@@ -149,6 +149,19 @@ pages.
   That internal marker changes neither the business revision nor
   `updated_at`; a notification insertion error rolls both writes back so
   billing's worker can retry.
+  An online option whose provider billing cannot open a hosted checkout for
+  (`OnlinePayment.checkout_supported?/1`, which asks
+  `PhoenixKitBilling.Providers.hosted_checkout?/1`, looked up with
+  `function_exported?/3`; a billing without it supports every option) is not
+  listed at checkout, is refused by `set_cart_payment_option/2` and at
+  conversion (`:payment_option_unavailable`), and is not asked of billing by
+  `OnlinePayment.start/3`. A cart already holding one forgets it when checkout
+  opens. When that leaves no option, the review step says to contact the shop
+  and the order is placed without a payment option. An order already placed
+  with such an option stays unpaid (`awaiting?/1` is unchanged, so no
+  confirmation is sent) and its page shows the same message instead of
+  "Pay now". Tests swap the providers module through
+  `:billing_providers_module` (`FakeProviders`).
 - **No module-owned top-level layout.** The storefront is the host's
   surface and renders inside the host's configured `layouts_module`.
 - **No scope on the public context API.** `PhoenixKitEcommerce.create_product/1`

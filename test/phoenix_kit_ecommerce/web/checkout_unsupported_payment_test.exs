@@ -1,0 +1,308 @@
+defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
+  @moduledoc """
+  An online payment option whose provider billing cannot open a hosted
+  checkout for (`PhoenixKitBilling.Providers.hosted_checkout?/1`) is not
+  offered, not accepted and not retried. A billing without that function
+  behaves as before. The billing calls are `FakeProviders` and
+  `FakeOnlinePayment`.
+  """
+
+  use PhoenixKitEcommerce.LiveCase, async: false
+
+  alias PhoenixKitBilling, as: Billing
+  alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.DataCase
+  alias PhoenixKitEcommerce.OnlinePayment
+  alias PhoenixKitEcommerce.Test.FakeOnlinePayment
+  alias PhoenixKitEcommerce.Test.FakeProviders
+
+  @notice "#online-payment-unavailable"
+
+  setup %{conn: conn} do
+    on_exit(fn ->
+      FakeProviders.reset()
+      FakeOnlinePayment.reset()
+    end)
+
+    FakeProviders.use_fake()
+    FakeOnlinePayment.put_result({:ok, %{invoice: %{}, url: "https://pay.test/x"}})
+
+    for option <- Billing.list_payment_options() do
+      {:ok, _} = Billing.update_payment_option(option, %{"active" => false})
+    end
+
+    user = DataCase.fixture_user()
+    {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)
+    {:ok, cart} = Shop.add_to_cart(cart, digital_product(), 1)
+    conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
+
+    {:ok, conn: conn, user: user, cart: cart}
+  end
+
+  describe "OnlinePayment.checkout_supported?/1" do
+    test "is false only for an online option whose provider has no hosted checkout" do
+      refute OnlinePayment.checkout_supported?(%{type: "online", provider: "paypal"})
+      assert OnlinePayment.checkout_supported?(%{type: "online", provider: "stripe"})
+      assert OnlinePayment.checkout_supported?(%{type: "online", provider: nil})
+      assert OnlinePayment.checkout_supported?(%{type: "offline", provider: "paypal"})
+      assert OnlinePayment.checkout_supported?(nil)
+    end
+
+    test "is true for every option on a billing without hosted_checkout?/1" do
+      FakeProviders.use_old()
+      assert OnlinePayment.checkout_supported?(%{type: "online", provider: "paypal"})
+    end
+
+    if Code.ensure_loaded?(PhoenixKitBilling.Providers) and
+         function_exported?(PhoenixKitBilling.Providers, :hosted_checkout?, 1) do
+      test "asks the installed billing's providers" do
+        FakeProviders.reset()
+
+        refute OnlinePayment.checkout_supported?(%{type: "online", provider: "paypal"})
+        assert OnlinePayment.checkout_supported?(%{type: "online", provider: "stripe"})
+      end
+    end
+  end
+
+  describe "the context" do
+    test "refuses to put the option on a cart, by struct or uuid", %{cart: cart} do
+      paypal = option!("paypal")
+
+      assert {:error, :payment_option_unavailable} = Shop.set_cart_payment_option(cart, paypal)
+
+      assert {:error, :payment_option_unavailable} =
+               Shop.set_cart_payment_option(cart, paypal.uuid)
+
+      assert is_nil(Shop.get_cart(cart.uuid).payment_option_uuid)
+    end
+
+    test "does not auto-select it", %{cart: cart} do
+      assert {:ok, updated} = Shop.auto_select_payment_option(cart, [option!("paypal")])
+      assert is_nil(updated.payment_option_uuid)
+    end
+
+    test "refuses to convert a cart that already holds it", %{cart: cart, user: user} do
+      cart = holding!(cart, option!("paypal"))
+
+      billing_data = %{"email" => user.email, "first_name" => "Buyer", "country" => "EE"}
+
+      assert {:error, :payment_option_unavailable} =
+               Shop.convert_cart_to_order(cart, user_uuid: user.uuid, billing_data: billing_data)
+
+      assert Billing.list_user_orders(user.uuid) == []
+    end
+
+    test "accepts it on a billing without hosted_checkout?/1", %{cart: cart} do
+      FakeProviders.use_old()
+      paypal = option!("paypal")
+
+      assert {:ok, updated} = Shop.set_cart_payment_option(cart, paypal)
+      assert updated.payment_option_uuid == paypal.uuid
+    end
+
+    test "does not start a payment for an order placed with it" do
+      order = %{uuid: Ecto.UUID.generate(), order_number: "O-1", payment_option_uuid: nil}
+      paypal = option!("paypal")
+
+      assert {:error, :payment_unavailable} =
+               OnlinePayment.start(%{order | payment_option_uuid: paypal.uuid}, %{})
+
+      refute_received {:start_order_payment, _, _}
+    end
+  end
+
+  describe "the checkout page" do
+    test "does not list the option and keeps the others", %{conn: conn} do
+      paypal = option!("paypal")
+      stripe = option!("stripe")
+      cod = option!("cod", "offline")
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      refute has_element?(view, ~s([phx-value-option_uuid="#{paypal.uuid}"]))
+      assert has_element?(view, ~s([phx-value-option_uuid="#{stripe.uuid}"]))
+      assert has_element?(view, ~s([phx-value-option_uuid="#{cod.uuid}"]))
+    end
+
+    test "lists it on a billing without hosted_checkout?/1", %{conn: conn} do
+      FakeProviders.use_old()
+      paypal = option!("paypal")
+      option!("cod", "offline")
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      assert has_element?(view, ~s([phx-value-option_uuid="#{paypal.uuid}"]))
+    end
+
+    test "forgets the option a cart already holds", %{conn: conn, cart: cart} do
+      paypal = option!("paypal")
+      stripe = option!("stripe")
+      cart = holding!(cart, paypal)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      assert Shop.get_cart(cart.uuid).payment_option_uuid == stripe.uuid
+
+      view |> element("#checkout-confirm-order") |> render_click()
+      assert_redirect(view, "https://pay.test/x")
+    end
+
+    test "pre-checks a remaining option after forgetting the held one", ctx do
+      %{conn: conn, cart: cart} = ctx
+      paypal = option!("paypal")
+      option!("stripe")
+      option!("cod", "offline")
+      {:ok, cart_view, _html} = live(conn, "/cart")
+      holding!(cart, paypal)
+
+      # A live navigation mounts connected only, so the page is already
+      # subscribed to the cart when it clears it and hears that itself.
+      {:ok, view, _html} = live_redirect(cart_view, to: "/checkout")
+      render(view)
+
+      assert has_element?(view, ~s(input[name="payment_option"][checked]))
+    end
+
+    test "with no option left places the order without one and says why", ctx do
+      %{conn: conn, user: user, cart: cart} = ctx
+      cart = holding!(cart, option!("paypal"))
+      billing_profile!(user)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      assert is_nil(Shop.get_cart(cart.uuid).payment_option_uuid)
+      assert has_element?(view, @notice)
+
+      view |> element("#checkout-confirm-order") |> render_click()
+      {path, _flash} = assert_redirect(view)
+
+      assert [order] = Billing.list_user_orders(user.uuid)
+      assert path =~ "/checkout/complete/#{order.uuid}"
+      assert is_nil(order.payment_option_uuid)
+      refute_received {:start_order_payment, _, _}
+    end
+
+    test "says nothing when there were no options to begin with", %{conn: conn, user: user} do
+      billing_profile!(user)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      assert has_element?(view, "#checkout-confirm-order")
+      refute has_element?(view, @notice)
+    end
+  end
+
+  describe "the order page" do
+    test "offers no Pay now and asks to contact the shop", %{conn: conn, user: user} do
+      order = order!(user, option!("paypal"))
+
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}?payment=failed")
+
+      assert has_element?(view, "#awaiting-payment")
+      assert has_element?(view, @notice)
+      refute has_element?(view, "#pay-now-button")
+      refute has_element?(view, "#payment-start-failed")
+
+      render_click(view, "pay_now", %{})
+      refute_received {:start_order_payment, _, _}
+    end
+
+    test "offers Pay now for an option that can be paid", %{conn: conn, user: user} do
+      order = order!(user, option!("stripe"))
+
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      assert has_element?(view, "#pay-now-button")
+      refute has_element?(view, @notice)
+    end
+
+    test "offers Pay now on a billing without hosted_checkout?/1", %{conn: conn, user: user} do
+      FakeProviders.use_old()
+      order = order!(user, option!("paypal"))
+
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      assert has_element?(view, "#pay-now-button")
+    end
+  end
+
+  # ── fixtures ───────────────────────────────────────────────────────────
+
+  defp option!(code, type \\ "online") do
+    attrs = %{
+      "name" => code,
+      "code" => code,
+      "type" => type,
+      "active" => true,
+      "requires_billing_profile" => false,
+      "provider" => if(type == "online", do: code)
+    }
+
+    case Billing.get_payment_option_by_code(code) do
+      nil ->
+        {:ok, option} = Billing.create_payment_option(attrs)
+        option
+
+      option ->
+        {:ok, option} = Billing.update_payment_option(option, attrs)
+        option
+    end
+  end
+
+  # A cart that picked the option before billing stopped supporting it.
+  defp holding!(cart, option) do
+    FakeProviders.use_old()
+    {:ok, cart} = Shop.set_cart_payment_option(cart, option)
+    FakeProviders.use_fake()
+    cart
+  end
+
+  defp billing_profile!(user) do
+    {:ok, profile} =
+      Billing.create_billing_profile(user, %{
+        "type" => "individual",
+        "first_name" => "Unsupported",
+        "last_name" => "Payment",
+        "email" => user.email,
+        "address_line1" => "1 Test St",
+        "city" => "Tallinn",
+        "postal_code" => "10111",
+        "country" => "EE",
+        "is_default" => true
+      })
+
+    profile
+  end
+
+  defp order!(user, option) do
+    {:ok, order} =
+      Billing.create_order(user, %{
+        "total" => Decimal.new("10.00"),
+        "currency" => "USD",
+        "status" => "pending",
+        "payment_option_uuid" => option.uuid,
+        "billing_snapshot" => %{"email" => user.email},
+        "line_items" => [
+          %{"name" => "Thing", "quantity" => 1, "unit_price" => "10.00", "total" => "10.00"}
+        ],
+        "metadata" => %{"source" => "shop_checkout"}
+      })
+
+    order
+  end
+
+  defp digital_product do
+    {:ok, product} =
+      Shop.create_product(%{
+        "title" => %{"en" => "Unsupported Pay #{System.unique_integer([:positive])}"},
+        "price" => Decimal.new("10.00"),
+        "status" => "active",
+        "currency" => "USD",
+        "product_type" => "digital",
+        "requires_shipping" => false,
+        "weight_grams" => 0
+      })
+
+    product
+  end
+end

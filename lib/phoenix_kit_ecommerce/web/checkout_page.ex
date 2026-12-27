@@ -9,6 +9,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   use PhoenixKitEcommerce.Web, :live_view
 
+  import PhoenixKitWeb.Components.Core.EmptyState, only: [empty_state: 1]
+
   alias PhoenixKit.Utils.CountryData
   alias PhoenixKit.Utils.IpAddress
   alias PhoenixKitBilling, as: Billing
@@ -192,7 +194,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
 
     # Load and auto-select payment option
-    payment_options = Billing.list_active_payment_options()
+    {cart, payment_options, online_payment_unavailable?} =
+      offered_payment_options(cart, Billing.list_active_payment_options())
 
     {cart, selected_payment_option, needs_payment_selection} =
       prepare_payment_options(cart, payment_options)
@@ -219,6 +222,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       is_guest: is_guest,
       authenticated: authenticated,
       payment_options: payment_options,
+      online_payment_unavailable?: online_payment_unavailable?,
       selected_payment_option: selected_payment_option,
       needs_payment_selection: needs_payment_selection,
       billing_profiles: billing_profiles,
@@ -283,6 +287,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:buyer_emails?, OrderEmails.buyer_emails_enabled?())
     |> assign(:authenticated, assigns.authenticated)
     |> assign(:payment_options, assigns.payment_options)
+    |> assign(:online_payment_unavailable?, assigns.online_payment_unavailable?)
     |> assign(:selected_payment_option, assigns.selected_payment_option)
     |> assign(:needs_payment_selection, assigns.needs_payment_selection)
     |> assign(:billing_profiles, assigns.billing_profiles)
@@ -385,6 +390,28 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
        do: presented
 
   defp presented_for(cart, _snapshot, method), do: Shop.present_shipping_method(cart, method)
+
+  # Only the options billing can take a payment with. A cart still holding
+  # another one forgets it, or conversion would refuse it every time while the
+  # page showed a different option. The third element says nothing is left
+  # because of that.
+  defp offered_payment_options(cart, active_options) do
+    {offered, hidden} = Enum.split_with(active_options, &OnlinePayment.checkout_supported?/1)
+
+    cart =
+      if Enum.any?(hidden, &(&1.uuid == cart.payment_option_uuid)),
+        do: forget_payment_option(cart),
+        else: cart
+
+    {cart, offered, offered == [] and hidden != []}
+  end
+
+  defp forget_payment_option(cart) do
+    case Shop.set_cart_payment_option(cart, nil) do
+      {:ok, updated_cart} -> updated_cart
+      _ -> cart
+    end
+  end
 
   # Select payment option with smart defaults
   defp select_payment_option([], _cart), do: {nil, false}
@@ -1773,8 +1800,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   @impl true
   def handle_info({:payment_selected, cart}, socket) do
-    # Also update selected_payment_option if it changed
-    selected = Enum.find(socket.assigns.payment_options, &(&1.uuid == cart.payment_option_uuid))
+    # Also update selected_payment_option if it changed. A cart holding none
+    # (this page dropping an option billing cannot take) keeps the shown one.
+    selected =
+      if cart.payment_option_uuid,
+        do: Enum.find(socket.assigns.payment_options, &(&1.uuid == cart.payment_option_uuid)),
+        else: socket.assigns.selected_payment_option
 
     {:noreply,
      socket
@@ -2028,6 +2059,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   selected_payment_option={@selected_payment_option}
                   needs_billing={@needs_billing}
                   payment_options={@payment_options}
+                  online_payment_unavailable?={@online_payment_unavailable?}
                   shipping_blocked={@shipping_blocked}
                   snapshot={@shipping_snapshot}
                   requoting={@requoting}
@@ -2459,6 +2491,14 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
               </div>
             </div>
           <% end %>
+
+          <div :if={@online_payment_unavailable?} id="online-payment-unavailable">
+            <.empty_state
+              class="py-2"
+              icon="hero-exclamation-triangle"
+              title={gettext("Online payment is not available. Please contact the shop to arrange payment.")}
+            />
+          </div>
         </div>
       </div>
 
