@@ -142,6 +142,9 @@ defmodule PhoenixKitEcommerce.Product do
     timestamps(type: :utc_datetime)
   end
 
+  @doc "Returns list of valid product statuses"
+  def statuses, do: @statuses
+
   @doc """
   Changeset for product creation and updates.
   """

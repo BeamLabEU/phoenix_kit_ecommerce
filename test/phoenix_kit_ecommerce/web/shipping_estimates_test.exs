@@ -103,7 +103,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       assert has_element?(
                view,
                "#checkout-shipping-status[role='status'][aria-live='polite']",
-               "Calculating delivery prices..."
+               "Calculating delivery prices…"
              )
 
       refute has_element?(view, "#checkout-shipping-method-list[aria-live]")
@@ -112,7 +112,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       release_all(2)
       settle(view)
 
-      refute has_element?(view, "#checkout-shipping-status", "Calculating delivery prices...")
+      refute has_element?(view, "#checkout-shipping-status", "Calculating delivery prices…")
 
       for method <- [a, b] do
         refute has_element?(view, "#{cell(method)}-loading")

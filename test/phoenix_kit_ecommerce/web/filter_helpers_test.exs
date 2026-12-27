@@ -61,6 +61,24 @@ defmodule PhoenixKitEcommerce.Web.Components.FilterHelpersTest do
     end
   end
 
+  describe "parse_filter_params/2 with a price range" do
+    # Regression: NaN and Infinity parse as decimals and reached the product
+    # query, where Ecto raised, so a crafted URL was a 500.
+    test "ignores NaN, Infinity, negative and huge bounds" do
+      for bad <- ["NaN", "Infinity", "-Infinity", "-5", "1e30"] do
+        assert FilterHelpers.parse_filter_params(%{"price_min" => bad}, [@price_filter]) == %{},
+               bad
+      end
+    end
+
+    test "keeps an ordinary bound" do
+      assert %{"price" => %{min: min, max: nil}} =
+               FilterHelpers.parse_filter_params(%{"price_min" => "10.5"}, [@price_filter])
+
+      assert Decimal.equal?(min, Decimal.new("10.5"))
+    end
+  end
+
   describe "build_query_opts/2 with search filter" do
     test "maps an active search to the :search opt" do
       opts = FilterHelpers.build_query_opts(%{"search" => "mask"}, [@search_filter])

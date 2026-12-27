@@ -302,7 +302,7 @@ defmodule PhoenixKitEcommerce.Web.Categories do
                   type="text"
                   name="search"
                   value={@search}
-                  placeholder={gettext("Search categories...")}
+                  placeholder={gettext("Search categories…")}
                   class="input w-full focus:input-primary"
                   phx-debounce="300"
                 />

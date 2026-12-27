@@ -17,6 +17,11 @@ defmodule PhoenixKitEcommerce.API.CartSettings do
   Every reader returns its default for a missing, malformed or out-of-range
   value and when the settings layer fails; none raises. A cap of `0` is valid
   and switches assistant notifications off.
+
+  `ecommerce_api_cart_prune_enabled` (default off) lets the daily
+  `ApiCartPruneWorker` delete abandoned and merged `api:` carts 30 days after
+  their last change. It is opt-in: only the stored value `"true"` turns it on,
+  so an install keeps every such cart until an admin ticks the box.
   """
 
   alias PhoenixKit.Settings
@@ -72,6 +77,28 @@ defmodule PhoenixKitEcommerce.API.CartSettings do
   @doc "Assistant notifications allowed per hour for the whole install (0 = none)."
   @spec signal_global_per_hour() :: non_neg_integer()
   def signal_global_per_hour, do: get(:signal_global_per_hour)
+
+  @prune_key "ecommerce_api_cart_prune_enabled"
+
+  @doc "The setting key of the opt-in deletion of abandoned `api:` carts."
+  @spec prune_key() :: String.t()
+  def prune_key, do: @prune_key
+
+  @doc """
+  Whether the daily prune may delete abandoned `api:` carts. Off unless the
+  setting holds `"true"`; off too when the settings layer fails.
+  """
+  @spec prune_enabled?() :: boolean()
+  def prune_enabled? do
+    case Settings.get_setting_cached(@prune_key, nil) do
+      value when is_binary(value) -> String.trim(value) == "true"
+      _ -> false
+    end
+  rescue
+    _ -> false
+  catch
+    :exit, _ -> false
+  end
 
   @doc "The value of a setting by name."
   @spec get(name()) :: non_neg_integer()

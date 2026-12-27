@@ -426,7 +426,11 @@ defmodule PhoenixKitEcommerce.Notifications do
     # confirmed" message (customer-facing copy, a customer link) does not
     # say so. `admin_recipients/1` only ever holds operators, so a buyer
     # without shop access is not in it.
-    recipients = admin_recipients("shop.manage_carts")
+    #
+    # Holders of either `shop.manage_orders` (the order permission) or
+    # `shop.manage_carts` (the audience before order holders were added, so
+    # nobody notified before stops being notified) hear about it, once each.
+    recipients = order_recipients()
 
     # `metadata["shipping_skipped"]` is stamped by
     # `PhoenixKitEcommerce.build_order_attrs/4` when the order converted
@@ -442,16 +446,21 @@ defmodule PhoenixKitEcommerce.Notifications do
       icon: "hero-shopping-bag"
     }
 
-    billing_recipients =
-      if(Billing.enabled?(), do: admin_recipients("billing"), else: [])
-      |> MapSet.new()
+    billing = if(Billing.enabled?(), do: admin_recipients("billing"), else: []) |> MapSet.new()
+    carts = "shop.manage_carts" |> admin_recipients() |> MapSet.new()
 
     recipients
-    |> Enum.group_by(&MapSet.member?(billing_recipients, &1))
-    |> Enum.each(fn {billing_access?, recipients} ->
+    |> Enum.group_by(fn uuid ->
+      cond do
+        MapSet.member?(billing, uuid) -> :billing
+        MapSet.member?(carts, uuid) -> :carts
+        true -> :dashboard
+      end
+    end)
+    |> Enum.each(fn {page, recipients} ->
       Notifications.create_many(
         recipients,
-        Map.put(attrs, :link, order_admin_link(order, billing_access?))
+        Map.put(attrs, :link, order_admin_link(order, page))
       )
     end)
   end
@@ -459,8 +468,12 @@ defmodule PhoenixKitEcommerce.Notifications do
   # An order is confirmed on its Billing page, so that is where the operator
   # is sent when they can open it. The same recipient resolver includes
   # Owner and wildcard grants, which have no explicit Billing grant.
-  defp order_admin_link(order, true), do: BillingPaths.order_detail(order.uuid)
-  defp order_admin_link(_order, false), do: Routes.path("/admin/shop/carts")
+  # Somebody with neither Billing nor the Carts page (`shop.manage_orders`
+  # opens no page of its own) is sent to the dashboard: the Carts page would
+  # refuse them.
+  defp order_admin_link(order, :billing), do: BillingPaths.order_detail(order.uuid)
+  defp order_admin_link(_order, :carts), do: Routes.path("/admin/shop/carts")
+  defp order_admin_link(_order, :dashboard), do: Routes.path("/admin/shop")
 
   # Only a real, confirmed account gets an in-app notification: a guest's
   # order has no user (an account made by an earlier release may still be
@@ -551,6 +564,15 @@ defmodule PhoenixKitEcommerce.Notifications do
         link: Routes.path("/admin/shop/imports/#{import_log.uuid}")
       })
     )
+  end
+
+  @doc """
+  Who hears about a new order: holders of `shop.manage_orders` or
+  `shop.manage_carts`, plus Owner-role holders and `"*"` superadmins, each
+  once.
+  """
+  def order_recipients do
+    Enum.uniq(admin_recipients("shop.manage_orders") ++ admin_recipients("shop.manage_carts"))
   end
 
   @doc """

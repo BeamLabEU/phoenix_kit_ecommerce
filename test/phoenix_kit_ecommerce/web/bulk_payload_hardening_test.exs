@@ -42,6 +42,25 @@ defmodule PhoenixKitEcommerce.Web.BulkPayloadHardeningTest do
     end
   end
 
+  # Regression: update_all wrote whatever status the event carried, taking
+  # the products off the storefront and out of every admin status filter.
+  test "a bulk status change refuses a status the schema does not have", %{conn: conn} do
+    keep = product()
+    {:ok, category} = Shop.create_category(%{"name" => %{"en" => "Bulk Cat"}})
+
+    assert Shop.bulk_update_product_status([keep.uuid], "banana") == 0
+    assert Shop.bulk_update_product_status([keep.uuid], 5) == 0
+    assert Shop.bulk_update_category_status([category.uuid], "actve") == 0
+    assert Shop.get_product!(keep.uuid).status == "active"
+    assert Shop.get_category!(category.uuid).status == "active"
+
+    {:ok, view, _html} = live(conn, "/en/admin/shop/products")
+    render_hook(view, "open_status_modal", %{"uuids" => [keep.uuid]})
+    render_click(view, "bulk_change_status", %{"status" => %{"x" => "1"}})
+    assert Process.alive?(view.pid)
+    assert Shop.get_product!(keep.uuid).status == "active"
+  end
+
   test "the products page survives a junk selection and a junk category", %{conn: conn} do
     keep = product()
     {:ok, view, _html} = live(conn, "/en/admin/shop/products")

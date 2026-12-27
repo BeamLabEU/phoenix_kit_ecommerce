@@ -120,7 +120,7 @@ defmodule PhoenixKitEcommerce.Web.Carts do
                   type="text"
                   name="search"
                   value={@search}
-                  placeholder={gettext("Search by email or session ID...")}
+                  placeholder={gettext("Search by email or session ID…")}
                   class="input w-full focus:input-primary"
                   phx-debounce="300"
                 />

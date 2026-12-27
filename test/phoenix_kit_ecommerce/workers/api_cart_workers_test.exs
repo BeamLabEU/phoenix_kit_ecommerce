@@ -11,6 +11,7 @@ defmodule PhoenixKitEcommerce.Workers.ApiCartWorkersTest do
   import PhoenixKitEcommerce.CartApiFixtures
 
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.API.CartSettings
   alias PhoenixKitEcommerce.Cart
   alias PhoenixKitEcommerce.CartClaim
   alias PhoenixKitEcommerce.CartItem
@@ -374,8 +375,31 @@ defmodule PhoenixKitEcommerce.Workers.ApiCartWorkersTest do
       assert Repo.aggregate(from(c in Cart, where: c.uuid in ^active), :count) == 300
     end
 
+    # Max's rule: no deletion runs unless an admin opted in. An install that
+    # never ticked the box (every upgrade) keeps its abandoned carts.
+    test "perform/1 deletes nothing while the opt-in setting is unset or off" do
+      old = cart!(api_id(), status: "abandoned", updated_at: days_ago(31))
+      merged = cart!(api_id(), status: "merged", updated_at: days_ago(100))
+      {:ok, _} = PhoenixKit.Settings.update_setting("shop_enabled", "true")
+
+      refute CartSettings.prune_enabled?()
+      assert :ok = ApiCartPruneWorker.perform(%Oban.Job{})
+      assert exists?(Cart, old.uuid)
+      assert exists?(Cart, merged.uuid)
+
+      {:ok, _} = PhoenixKit.Settings.update_setting("ecommerce_api_cart_prune_enabled", "false")
+      assert :ok = ApiCartPruneWorker.perform(%Oban.Job{})
+      assert exists?(Cart, old.uuid)
+
+      {:ok, _} = PhoenixKit.Settings.update_setting("ecommerce_api_cart_prune_enabled", "true")
+      assert :ok = ApiCartPruneWorker.perform(%Oban.Job{})
+      refute exists?(Cart, old.uuid)
+      refute exists?(Cart, merged.uuid)
+    end
+
     test "perform/1 does nothing while the shop is off" do
       old = cart!(api_id(), status: "abandoned", updated_at: days_ago(31))
+      {:ok, _} = PhoenixKit.Settings.update_setting("ecommerce_api_cart_prune_enabled", "true")
 
       {:ok, _} = PhoenixKit.Settings.update_setting("shop_enabled", "false")
       assert :ok = ApiCartPruneWorker.perform(%Oban.Job{})

@@ -1,15 +1,12 @@
 # PR #140 — Shipments history and search, tracking and Pay now on My Orders, and module-wide fixes
 
 - **Author:** Max Don (mdon)
-- **State:** open at review time, head `e242f26`
+- **State:** open at review time, head `e242f26`, merged on 2026-12-27 with the fixes below
 - **Reviewer:** Claude, 2026-12-27, read as `73d7ff7...e242f26` and run merged onto `main`
   at `ae00c89` (core 3.14.1) in a scratch worktree
 
-**Verdict:** safe to merge, with [`fixes.patch`](fixes.patch). It merges without conflict.
-No critical or high finding. The patch applies to the merge of the PR with `main` and is
-**not applied yet**: the code it changes is in the PR only. After applying it, run
-`mix gettext.extract && mix gettext.merge priv/gettext --no-fuzzy` (only line references
-move).
+**Verdict:** safe to merge, with the fixes below (applied with the merge). No critical or
+high finding.
 
 ## Findings
 
@@ -89,12 +86,12 @@ which runs when a search or status filter is set. **Fix:** the same option there
 - Extreme exponents in `?price_min=`: decimal 3.2.1 refuses to parse them.
 - The search pattern escapes `%`, `_` and `\`.
 
-## Validation, with the patch applied
+## Validation, with the fixes applied
 
 - `mix precommit` passes.
 - Full suite in three partitions on private databases: 6524 tests, 3 failures, all
   `assert_receive {:ready, _}` timeouts in the cart race tests, which need more connections
   than the `PGPOOL=5` used. Both files pass alone with `PGPOOL=10`.
-- The five new or extended tests fail on the PR without the patch and pass with it. The
+- The five new or extended tests fail on the PR without the fixes and pass with them. The
   History count has no test of its own.
 - Not checked in a browser: that the new ids reset a toggle visually.

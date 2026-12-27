@@ -1325,7 +1325,7 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
                         key: :body_html,
                         label: gettext("Full Description"),
                         type: :html,
-                        placeholder: gettext("<p>Full translated description...</p>")
+                        placeholder: gettext("<p>Full translated description…</p>")
                       },
                       %{
                         key: :seo_title,
@@ -1529,7 +1529,7 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
                             id={"new_option_value_#{option_key}"}
                             name={"_new_option_value_#{option_key}"}
                             value={input_value}
-                            placeholder={gettext("Add new value...")}
+                            placeholder={gettext("Add new value…")}
                             class="input input-sm flex-1 max-w-xs"
                             autocomplete="off"
                             phx-keydown="add_option_value_keydown"
@@ -2851,8 +2851,8 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
             results_event={"#{@kind}_results"}
             pick_event={"#{@kind}_pick"}
             staged_event={"#{@kind}_staged"}
-            placeholder={gettext("Search products to add...")}
-            searching_label={gettext("Searching...")}
+            placeholder={gettext("Search products to add…")}
+            searching_label={gettext("Searching…")}
             no_matches_label={gettext("No matches")}
           />
         <% else %>
