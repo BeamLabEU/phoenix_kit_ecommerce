@@ -13,14 +13,18 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
   """
   use PhoenixKitEcommerce.Web, :live_view
 
+  import PhoenixKitWeb.Components.Core.EmptyState, only: [empty_state: 1]
+
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.NamePrefix
+  alias PhoenixKitEcommerce.OnlinePayment
   alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.Shipments
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Helpers, as: ShopHelpers
   alias PhoenixKitEcommerce.Web.StatusLabels
+  alias PhoenixKitEcommerce.Web.UserOrders
 
   import PhoenixKitEcommerce.Web.Helpers,
     only: [format_price: 2, profile_display_name: 1, profile_address: 1, profile_email: 1]
@@ -53,13 +57,23 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
          |> push_navigate(to: ShopHelpers.page_path(socket.assigns, "/dashboard/orders"))}
 
       order ->
-        if order.user_uuid != current_user.uuid do
-          {:ok,
-           socket
-           |> put_flash(:error, gettext("Access denied"))
-           |> push_navigate(to: ShopHelpers.page_path(socket.assigns, "/dashboard/orders"))}
-        else
-          {:ok, setup_order_assigns(socket, order, current_user)}
+        cond do
+          order.user_uuid != current_user.uuid ->
+            {:ok,
+             socket
+             |> put_flash(:error, gettext("Access denied"))
+             |> push_navigate(to: ShopHelpers.page_path(socket.assigns, "/dashboard/orders"))}
+
+          # A draft (still being prepared) or trashed order is not shown to
+          # the buyer, the same as on My Orders.
+          UserOrders.hidden_from_buyer?(order) ->
+            {:ok,
+             socket
+             |> put_flash(:error, gettext("Order not found"))
+             |> push_navigate(to: ShopHelpers.page_path(socket.assigns, "/dashboard/orders"))}
+
+          true ->
+            {:ok, setup_order_assigns(socket, order, current_user)}
         end
     end
   end
@@ -68,12 +82,16 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
     currency = Shop.currency_for_code(order.currency)
     billing_profile = get_billing_profile(order)
     shipments = Map.get(Shipments.buyer_shipments([order.uuid]), order.uuid, [])
+    awaiting? = OnlinePayment.awaiting?(order)
+    payable? = awaiting? and OnlinePayment.order_checkout_supported?(order)
 
     socket
     |> assign(:page_title, gettext("Order %{number}", number: order.order_number))
     |> assign(:order, order)
     |> assign(:shipments, shipments)
     |> assign(:display_status, Shipments.buyer_order_status(order, shipments))
+    |> assign(:pay_now?, payable?)
+    |> assign(:online_payment_unavailable?, awaiting? and not payable?)
     |> assign(:current_user, current_user)
     |> assign(:currency, currency)
     |> assign(:billing_profile, billing_profile)
@@ -99,14 +117,16 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
 
   # View helpers
 
+  # Numeric, like the admin pages: `%B` and a literal "at" are English
+  # whatever the page locale.
   defp format_date(nil), do: "-"
 
   defp format_date(%DateTime{} = dt) do
-    Calendar.strftime(dt, "%B %d, %Y at %H:%M")
+    Calendar.strftime(dt, "%Y-%m-%d %H:%M")
   end
 
   defp format_date(%NaiveDateTime{} = dt) do
-    Calendar.strftime(dt, "%B %d, %Y at %H:%M")
+    Calendar.strftime(dt, "%Y-%m-%d %H:%M")
   end
 
   defp items_count(nil), do: 0

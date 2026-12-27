@@ -194,8 +194,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
 
     # Load and auto-select payment option
-    {cart, payment_options, online_payment_unavailable?} =
-      offered_payment_options(cart, Billing.list_active_payment_options())
+    {payment_options, online_payment_unavailable?} =
+      offered_payment_options(Billing.list_active_payment_options())
 
     {cart, selected_payment_option, needs_payment_selection} =
       prepare_payment_options(cart, payment_options)
@@ -235,9 +235,27 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   end
 
   defp prepare_payment_options(cart, payment_options) do
+    cart = drop_stale_payment_option(cart, payment_options)
     {selected, needs_selection} = select_payment_option(payment_options, cart)
     cart = maybe_auto_select_payment(cart, payment_options)
     {cart, selected, needs_selection}
+  end
+
+  # A cart still pointing at an option that is not offered (deactivated by the
+  # admin, or one billing cannot take a payment with) would be refused at
+  # conversion on every attempt, while the page shows another option as
+  # selected. Forget it so the normal selection runs.
+  defp drop_stale_payment_option(%{payment_option_uuid: nil} = cart, _options), do: cart
+
+  defp drop_stale_payment_option(cart, payment_options) do
+    if Enum.any?(payment_options, &(&1.uuid == cart.payment_option_uuid)) do
+      cart
+    else
+      case Shop.set_cart_payment_option(cart, nil) do
+        {:ok, updated_cart} -> updated_cart
+        _ -> cart
+      end
+    end
   end
 
   defp maybe_auto_select_payment(cart, payment_options) do
@@ -391,26 +409,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   defp presented_for(cart, _snapshot, method), do: Shop.present_shipping_method(cart, method)
 
-  # Only the options billing can take a payment with. A cart still holding
-  # another one forgets it, or conversion would refuse it every time while the
-  # page showed a different option. The third element says nothing is left
-  # because of that.
-  defp offered_payment_options(cart, active_options) do
-    {offered, hidden} = Enum.split_with(active_options, &OnlinePayment.checkout_supported?/1)
-
-    cart =
-      if Enum.any?(hidden, &(&1.uuid == cart.payment_option_uuid)),
-        do: forget_payment_option(cart),
-        else: cart
-
-    {cart, offered, offered == [] and hidden != []}
-  end
-
-  defp forget_payment_option(cart) do
-    case Shop.set_cart_payment_option(cart, nil) do
-      {:ok, updated_cart} -> updated_cart
-      _ -> cart
-    end
+  # Only the options billing can take a payment with. The second element says
+  # nothing is left because of that.
+  defp offered_payment_options(active_options) do
+    offered = Enum.filter(active_options, &OnlinePayment.checkout_supported?/1)
+    {offered, offered == [] and active_options != []}
   end
 
   # Select payment option with smart defaults
@@ -746,6 +749,45 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     push_navigate(socket, to: Helpers.page_path(socket.assigns, "/cart"))
   end
 
+  defp proceed_from_payment(socket) do
+    if socket.assigns.needs_billing do
+      {:noreply, assign(socket, :step, :billing)}
+    else
+      # advance_after_billing/1, not a bare step assign: it is the single
+      # decision point for "billing is settled, what's next" - a shippable
+      # cart with position=checkout still needs the :shipping step (or its
+      # fallback notice) before review, and it is also the only path that
+      # prices the cart with the billing country, so a review that skips it
+      # shows a tax-free total the conversion then charges tax on.
+      {:noreply, advance_after_billing(socket)}
+    end
+  end
+
+  # The cart page has no payment picker, so sending the buyer there is a
+  # loop. Forget the refused option and remount checkout, which reloads the
+  # active options and opens the payment step when a choice is needed.
+  defp reselect_payment(socket) do
+    _ = Shop.set_cart_payment_option(socket.assigns.cart, nil)
+    push_navigate(socket, to: Helpers.page_path(socket.assigns, "/checkout"))
+  end
+
+  # The payment step pre-checks an option the cart may not hold yet (several
+  # options, none picked): a buyer who accepts it must get that option on
+  # the order, so leaving the step writes it to the cart.
+  defp persist_shown_payment_option(socket) do
+    cart = socket.assigns.cart
+    option = socket.assigns[:selected_payment_option]
+
+    if is_nil(cart.payment_option_uuid) and not is_nil(option) do
+      case Shop.set_cart_payment_option(cart, option) do
+        {:ok, updated_cart} -> {:ok, put_cart(socket, updated_cart)}
+        _ -> :error
+      end
+    else
+      {:ok, socket}
+    end
+  end
+
   @impl true
   def handle_event("select_payment_option", %{"option_uuid" => option_uuid}, socket) do
     option = Enum.find(socket.assigns.payment_options, &(&1.uuid == option_uuid))
@@ -777,16 +819,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   @impl true
   def handle_event("proceed_to_billing", _params, socket) do
-    if socket.assigns.needs_billing do
-      {:noreply, assign(socket, :step, :billing)}
-    else
-      # advance_after_billing/1, not a bare step assign: it is the single
-      # decision point for "billing is settled, what's next" - a shippable
-      # cart with position=checkout still needs the :shipping step (or its
-      # fallback notice) before review, and it is also the only path that
-      # prices the cart with the billing country, so a review that skips it
-      # shows a tax-free total the conversion then charges tax on.
-      {:noreply, advance_after_billing(socket)}
+    case persist_shown_payment_option(socket) do
+      {:ok, socket} -> proceed_from_payment(socket)
+      :error -> {:noreply, put_flash(socket, :error, gettext("Failed to set payment option"))}
     end
   end
 
@@ -1695,7 +1730,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       :error,
       gettext("The selected payment method is no longer available - please pick another")
     )
-    |> navigate_to_cart()
+    |> reselect_payment()
   end
 
   defp handle_order_result({:error, :shop_disabled}, socket) do
@@ -1801,7 +1836,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   @impl true
   def handle_info({:payment_selected, cart}, socket) do
     # Also update selected_payment_option if it changed. A cart holding none
-    # (this page dropping an option billing cannot take) keeps the shown one.
+    # (this page dropping an option it does not offer) keeps the shown one.
     selected =
       if cart.payment_option_uuid,
         do: Enum.find(socket.assigns.payment_options, &(&1.uuid == cart.payment_option_uuid)),
@@ -2690,7 +2725,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
            the carrier's answer aged out): it is settled on the shipping step. --%>
       <div :if={@requoting} id="checkout-review-shipping-requoting" class="alert alert-info">
         <span class="loading loading-spinner loading-sm"></span>
-        <span>{gettext("Updating the delivery price...")}</span>
+        <span>{gettext("Updating the delivery price…")}</span>
       </div>
       <div
         :if={@shipping_blocked and not @requoting}
@@ -2744,12 +2779,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
         <button
           id="checkout-confirm-order"
           phx-click="confirm_order"
-          phx-disable-with={gettext("Processing...")}
+          phx-disable-with={gettext("Processing…")}
           class={["btn btn-primary btn-lg"]}
           disabled={@processing or @shipping_blocked or @requoting}
         >
           <%= if @processing do %>
-            <span class="loading loading-spinner loading-sm"></span> {gettext("Processing...")}
+            <span class="loading loading-spinner loading-sm"></span> {gettext("Processing…")}
           <% else %>
             <.icon name="hero-check" class="w-5 h-5 mr-2" /> {gettext("Confirm Order")}
           <% end %>

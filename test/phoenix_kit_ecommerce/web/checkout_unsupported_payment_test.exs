@@ -9,6 +9,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
 
   use PhoenixKitEcommerce.LiveCase, async: false
 
+  alias PhoenixKit.Settings
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.DataCase
@@ -223,6 +224,31 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
       {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
 
       assert has_element?(view, "#pay-now-button")
+    end
+  end
+
+  describe "the buyer's order details" do
+    setup do
+      Settings.update_boolean_setting_with_module("billing_enabled", true, "billing")
+      :ok
+    end
+
+    test "link no Pay now and ask to contact the shop", %{conn: conn, user: user} do
+      order = order!(user, option!("paypal"))
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders/#{order.uuid}")
+
+      refute has_element?(view, "#order-pay-now")
+      assert has_element?(view, @notice)
+    end
+
+    test "link Pay now for an option that can be paid", %{conn: conn, user: user} do
+      order = order!(user, option!("stripe"))
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders/#{order.uuid}")
+
+      assert has_element?(view, "#order-pay-now")
+      refute has_element?(view, @notice)
     end
   end
 

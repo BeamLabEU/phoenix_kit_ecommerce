@@ -70,6 +70,38 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
   end
 
   describe "the account's order page" do
+    # Regression: nothing on My Orders linked the confirmation page, the only
+    # place that (re)starts an online payment, so a buyer who closed the
+    # provider's tab could not pay.
+    # Regression: dates were "%B %d, %Y at %H:%M", English month names and
+    # an English "at" on every locale.
+    test "dates the order numerically, in no particular language", %{conn: conn, order: order} do
+      {:ok, _view, html} = live(conn, "/dashboard/orders/#{order.uuid}")
+
+      assert html =~ Calendar.strftime(order.inserted_at, "%Y-%m-%d %H:%M")
+      refute html =~ Calendar.strftime(order.inserted_at, "%B")
+    end
+
+    test "offers Pay now for an unpaid online order, and not once it is paid", %{
+      conn: conn,
+      order: paid
+    } do
+      {:ok, view, _html} = live(conn, "/dashboard/orders/#{paid.uuid}")
+      refute has_element?(view, "#order-pay-now")
+
+      {:ok, unpaid} =
+        PhoenixKitBilling.create_order(Auth.get_user(paid.user_uuid), %{
+          "status" => "pending",
+          "currency" => "EUR",
+          "total" => Decimal.new("10.00"),
+          "billing_snapshot" => %{"email" => "buyer@example.com"},
+          "metadata" => %{"source" => "shop_checkout", "payment_option_type" => "online"}
+        })
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders/#{unpaid.uuid}")
+      assert has_element?(view, "#order-pay-now[href$='/checkout/complete/#{unpaid.uuid}']")
+    end
+
     test "shows no shipment before the carrier has it", %{conn: conn, order: order} do
       for status <- ~w(creating unknown failed) do
         Repo.delete_all(Shipment)
@@ -217,11 +249,94 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
       end
 
       # The disconnected render and the connected mount read the list once each,
-      # only the columns the labels need (not the events).
+      # only the columns the labels and the carrier line need (not the events).
       assert_received {:shipments_query, first}
       assert_received {:shipments_query, _}
       refute_received {:shipments_query, _}
       refute first.query =~ "events"
+    end
+
+    test "shows each order's carrier and tracking link, outside the order's link", %{
+      conn: conn,
+      order: order
+    } do
+      shipped = another_order!(order)
+      shipment = shipment!(shipped, %{status: "in_transit", carrier_label: "Omniva"})
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders")
+
+      assert has_element?(view, "#order-list-shipment-#{shipped.uuid}", "Omniva")
+      assert has_element?(view, "#order-list-shipment-#{shipped.uuid}", shipment.tracking_number)
+
+      assert has_element?(
+               view,
+               "#order-list-shipment-#{shipped.uuid}-tracking[href='https://track.example.com/parcel']"
+             )
+
+      # A link may not sit inside the card's own link.
+      refute has_element?(view, "a #order-list-shipment-#{shipped.uuid}-tracking")
+      refute has_element?(view, "#order-list-shipment-#{order.uuid}")
+    end
+
+    test "shows the newest of an order's shipments, and no blank tracking number", %{
+      conn: conn,
+      order: order
+    } do
+      shipment!(order, %{
+        status: "returned",
+        carrier_label: "Omniva",
+        tracking_url: "https://track.example.com/old",
+        inserted_at: ~U[2026-01-01 10:00:00Z]
+      })
+
+      shipment!(order, %{
+        status: "in_transit",
+        carrier_label: "DPD",
+        tracking_number: "  ",
+        tracking_url: "https://track.example.com/new",
+        inserted_at: ~U[2026-01-02 10:00:00Z]
+      })
+
+      # Inserted last, and still the oldest: the order is by the date.
+      shipment!(order, %{
+        status: "returned",
+        carrier_label: "Itella",
+        tracking_url: "https://track.example.com/oldest",
+        inserted_at: ~U[2025-12-31 10:00:00Z]
+      })
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders")
+
+      assert has_element?(view, "#order-list-shipment-#{order.uuid}", "DPD")
+      refute has_element?(view, "#order-list-shipment-#{order.uuid}", "Omniva")
+      refute has_element?(view, "#order-list-shipment-#{order.uuid}", "Itella")
+
+      assert has_element?(
+               view,
+               "#order-list-shipment-#{order.uuid}-tracking[href='https://track.example.com/new']"
+             )
+
+      refute has_element?(view, "#order-list-shipment-#{order.uuid} .font-mono")
+    end
+
+    test "never renders a tracking link that is not a web address", %{conn: conn, order: order} do
+      shipment!(order, %{status: "created", tracking_url: "javascript:alert(1)"})
+
+      {:ok, view, html} = live(conn, "/dashboard/orders")
+
+      assert has_element?(view, "#order-list-shipment-#{order.uuid}")
+      refute has_element?(view, "#order-list-shipment-#{order.uuid}-tracking")
+      refute html =~ "javascript:"
+    end
+
+    test "the status filter offers the statuses an order can show", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/dashboard/orders")
+
+      for status <- ~w(pending confirmed paid shipped delivered cancelled refunded),
+          do: assert(has_element?(view, "#shop-orders-filter option[value='#{status}']"))
+
+      for status <- ~w(processing completed),
+          do: refute(has_element?(view, "#shop-orders-filter option[value='#{status}']"))
     end
   end
 end

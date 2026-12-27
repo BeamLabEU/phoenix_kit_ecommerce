@@ -133,6 +133,30 @@ defmodule PhoenixKitEcommerce.NotificationsTest do
     end
   end
 
+  describe "order_placed/2 audience" do
+    test "holders of shop.manage_orders are notified as well as cart holders, once each" do
+      Settings.update_boolean_setting_with_module("billing_enabled", true, "billing")
+      # The first account registered becomes Owner (notified anyway).
+      _owner = fixture_user()
+      orders_only = operator_with_permissions(["shop", "shop.manage_orders", "billing"])
+      carts_only = operator_with_permissions(["shop", "shop.manage_carts"])
+      both = operator_with_permissions(["shop", "shop.manage_orders", "shop.manage_carts"])
+      # Neither Billing nor Carts opens for this one: not linked to either.
+      no_page = operator_with_permissions(["shop", "shop.manage_orders"])
+
+      order = placed_order("ORD-LINK-PERMS")
+
+      assert :ok = ShopNotifications.order_placed(order)
+
+      assert order_notification_links_for(orders_only.uuid) ==
+               [PhoenixKitBilling.Paths.order_detail(order.uuid)]
+
+      assert order_notification_links_for(carts_only.uuid) == [Routes.path("/admin/shop/carts")]
+      assert length(order_notification_links_for(both.uuid)) == 1
+      assert order_notification_links_for(no_page.uuid) == [Routes.path("/admin/shop")]
+    end
+  end
+
   describe "order_placed/2 when the buyer is a shop operator" do
     test "the operator who placed the order gets both the admin and the customer message" do
       buyer = create_admin_user()

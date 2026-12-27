@@ -114,13 +114,70 @@ defmodule PhoenixKitEcommerce.ShipmentsListsTest do
            |> Enum.sort() ==
              Enum.sort([failed.uuid, unknown.uuid, refunded.uuid])
 
-    assert Shipments.count_sections() == %{to_ship: 1, open: 1, needs_attention: 3}
+    assert Shipments.count_sections() == %{to_ship: 1, open: 1, needs_attention: 3, history: 0}
 
     assert Shipments.count_sections(status: "failed") == %{
              to_ship: 1,
              open: 0,
-             needs_attention: 1
+             needs_attention: 1,
+             history: 0
            }
+  end
+
+  test "the history holds the finished shipments, newest first, and counts them" do
+    method = method!()
+    created = method |> order!() |> register!(%ShipmentResult{tracking_number: "T1"})
+    {:ok, cancelled} = Shipments.mark_cancelled_at_carrier(created)
+    delivered = method |> order!() |> register!(%ShipmentResult{tracking_number: "T2"})
+
+    Repo.update_all(from(s in Shipment, where: s.uuid == ^delivered.uuid),
+      set: [status: "delivered"]
+    )
+
+    _live = method |> order!() |> register!(%ShipmentResult{tracking_number: "T3"})
+
+    assert Enum.map(Shipments.list_history(), fn {s, _order} -> s.uuid end) ==
+             [delivered.uuid, cancelled.uuid]
+
+    assert [{%Shipment{uuid: uuid}, _order}] = Shipments.list_history(status: "cancelled")
+    assert uuid == cancelled.uuid
+    assert Shipments.count_sections().history == 2
+    assert Shipments.count_sections(history: false).history == nil
+    assert Shipments.section_statuses(:history) == ~w(delivered returned cancelled)
+  end
+
+  test ":search narrows every list by order number or tracking number" do
+    method = method!()
+    waiting = order!(method)
+    _other_waiting = order!(method)
+    found = method |> order!() |> register!(%ShipmentResult{tracking_number: "TRK_FIND-1"})
+    _other = method |> order!() |> register!(%ShipmentResult{tracking_number: "TRK-OTHER"})
+
+    Repo.update_all(from(s in Shipment, where: s.uuid == ^found.uuid), set: [status: "delivered"])
+
+    found_order = Repo.get!(Order, found.order_uuid)
+
+    # Tracking number, any case; `_` is a literal, not a LIKE wildcard.
+    assert [{%Shipment{uuid: uuid}, _}] = Shipments.list_history(search: "trk_find")
+    assert uuid == found.uuid
+    assert Shipments.list_history(search: "trk%find") == []
+    assert Shipments.list_history(search: "TRKXFIND") == []
+
+    # Order number.
+    assert [{%Shipment{uuid: ^uuid}, _}] =
+             Shipments.list_history(search: found_order.order_number)
+
+    assert Shipments.count_sections(search: "trk_find").history == 1
+
+    # The orders still to ship match on their order number.
+    assert [{%Order{uuid: waiting_uuid}, _}] =
+             Shipments.list_to_ship(search: waiting.order_number)
+
+    assert waiting_uuid == waiting.uuid
+    assert Shipments.count_sections(search: waiting.order_number).to_ship == 1
+
+    # Blank is no search.
+    assert length(Shipments.list_to_ship(search: "  ")) == 2
   end
 
   test "an order whose shipments are all cancelled is to ship again" do
@@ -176,7 +233,8 @@ defmodule PhoenixKitEcommerce.ShipmentsListsTest do
     assert Shipments.count_sections(provider: "stub") == %{
              to_ship: 1,
              open: 0,
-             needs_attention: 0
+             needs_attention: 0,
+             history: 0
            }
   end
 

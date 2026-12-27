@@ -107,9 +107,13 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
         # Get available shipping methods
         shipping_methods = Shop.get_available_shipping_methods(cart)
 
-        # Auto-select cheapest shipping method if none selected
-        {:ok, cart} = Shop.auto_select_shipping_method(cart, shipping_methods)
-        cart
+        # Auto-select cheapest shipping method if none selected. A cart
+        # converted meanwhile (another tab) refuses the write; the page
+        # shows it as read.
+        case Shop.auto_select_shipping_method(cart, shipping_methods) do
+          {:ok, cart} -> cart
+          _refused -> cart
+        end
       else
         cart
       end

@@ -167,12 +167,19 @@ defmodule PhoenixKitEcommerce.Options do
       option gained since then (an import adding one, another admin) are
       kept, with their price modifiers, instead of being dropped by a form
       that never saw them.
+
+  A key whose value in `changes` is `nil` is removed from the option (a
+  cleared unit, the value list of an option no longer a select).
   """
   def update_global_option(key, changes, opts \\ []) when is_binary(key) and is_map(changes) do
     base = Keyword.get(opts, :base)
+    removed = for {k, nil} <- changes, do: k
 
     change_global_option(key, fn stored ->
-      stored |> Map.merge(changes) |> keep_values_added_since(stored, base)
+      stored
+      |> Map.merge(changes)
+      |> Map.drop(removed)
+      |> keep_values_added_since(stored, base)
     end)
   end
 

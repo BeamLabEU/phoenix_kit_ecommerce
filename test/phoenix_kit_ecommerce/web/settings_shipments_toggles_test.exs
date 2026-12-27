@@ -35,6 +35,23 @@ defmodule PhoenixKitEcommerce.Web.SettingsShipmentsTogglesTest do
     refute Shop.shipping_auto_create?()
   end
 
+  test "the shipped email says it needs the buyer's emails switch", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/en/admin/shop/settings")
+    assert has_element?(view, "#shop-order-emails-card", "Needs the switch above.")
+
+    view |> element("#toggle-order-emails-to-buyer") |> render_click()
+
+    assert has_element?(
+             view,
+             "#shop-order-emails-card",
+             "Not sent while the switch above is off."
+           )
+
+    refute has_element?(view, "#shop-order-emails-card", "Needs the switch above.")
+
+    view |> element("#toggle-order-emails-to-buyer") |> render_click()
+  end
+
   test "the shipped email is on until switched off", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/en/admin/shop/settings")
     assert has_element?(view, "#toggle-order-email-shipped[checked]")
