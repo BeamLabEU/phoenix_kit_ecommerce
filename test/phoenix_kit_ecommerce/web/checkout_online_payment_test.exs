@@ -60,6 +60,23 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
       assert opts[:customer_email]
     end
 
+    # Billing takes no payment for an order that does not point at its option.
+    # The check answers no when the database could not be asked, so an earlier
+    # no must not stand.
+    test "records the option on the order after a check that found no column", %{conn: conn} do
+      key = {PhoenixKitEcommerce, :payment_option_column?}
+      :persistent_term.put(key, false)
+      on_exit(fn -> :persistent_term.erase(key) end)
+      FakeOnlinePayment.put_result({:ok, %{invoice: %{}, url: @provider_url}})
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      view |> element("#checkout-confirm-order") |> render_click()
+
+      assert_received {:start_order_payment, order, _opts}
+      assert order.payment_option_uuid
+      assert order.payment_option_uuid == order.metadata["payment_option_uuid"]
+    end
+
     test "return urls use the host the shopper is on when the endpoint serves it", %{conn: conn} do
       FakeOnlinePayment.put_result({:ok, %{invoice: %{}, url: @provider_url}})
 

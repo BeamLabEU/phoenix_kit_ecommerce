@@ -8044,9 +8044,10 @@ defmodule PhoenixKitEcommerce do
     end
   end
 
-  # V162 added the column. Cached in :persistent_term because this runs on
-  # every checkout and the answer only changes when an operator migrates -
-  # at which point a restart (or a cache clear) picks it up.
+  # V162 added the column. Only a yes is cached in :persistent_term (this runs
+  # on every checkout, and the column does not go away): core also answers 0
+  # when it could not ask, and a kept no would leave every later online order
+  # without its option, which billing then refuses to take a payment for.
   #
   # This constant is the ONLY thing standing between a host below that
   # version and a crash on a missing column, so it has to track the core
@@ -8056,22 +8057,25 @@ defmodule PhoenixKitEcommerce do
   @payment_option_cache_key {__MODULE__, :payment_option_column?}
 
   defp payment_option_column_available? do
-    case :persistent_term.get(@payment_option_cache_key, :unknown) do
-      :unknown ->
+    case :persistent_term.get(@payment_option_cache_key, false) do
+      true ->
+        true
+
+      _unknown ->
         # `Migration.migrated_version/0` only works INSIDE a migration
         # runner - at runtime it raises "could not find migration runner
         # process", which the rescue below turned into a permanent false.
         # `migrated_version_runtime/1` is core's runtime accessor (the same
-        # one `phoenix_kit.status` and the module coordinator use).
+        # one `phoenix_kit.status` and the module coordinator use). It reads
+        # "public" unless told the schema the orders table is in.
+        prefix = Billing.Order.__schema__(:prefix) || "public"
+
         available? =
-          PostgresMigrations.migrated_version_runtime([]) >=
+          PostgresMigrations.migrated_version_runtime(prefix: prefix) >=
             @payment_option_version
 
-        :persistent_term.put(@payment_option_cache_key, available?)
+        if available?, do: :persistent_term.put(@payment_option_cache_key, true)
         available?
-
-      cached ->
-        cached
     end
   rescue
     # Cannot tell -> do not write the column. An order that records the
