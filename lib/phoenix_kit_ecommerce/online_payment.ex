@@ -18,6 +18,15 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
 
   The billing module is read from the `:online_payment_module` application
   env (default `PhoenixKitBilling`), the seam the tests use.
+
+  ## Providers without hosted checkout
+
+  An online option can name a provider billing cannot open a checkout page
+  for. Such an option is not offered at checkout, not accepted on a cart or
+  at conversion, and not retried on the order page (`checkout_supported?/1`).
+  A billing without `Providers.hosted_checkout?/1` supports them all. The
+  providers module is read from `:billing_providers_module` (default
+  `PhoenixKitBilling.Providers`).
   """
 
   require Logger
@@ -95,6 +104,43 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   end
 
   @doc """
+  Whether billing can open a hosted checkout for payment `option`. Offline
+  options, and `nil`, are always supported.
+  """
+  @spec checkout_supported?(map() | nil) :: boolean()
+  def checkout_supported?(%{type: "online", provider: provider}) when is_binary(provider) do
+    module = providers_module()
+
+    if Code.ensure_loaded?(module) and function_exported?(module, :hosted_checkout?, 1),
+      do: module.hosted_checkout?(provider),
+      else: true
+  end
+
+  def checkout_supported?(_option), do: true
+
+  @doc """
+  Whether the shop has active payment options and billing can take a payment
+  with none of them. A shop with no options at all answers `false`.
+  """
+  @spec none_supported?([map()]) :: boolean()
+  def none_supported?(active_options),
+    do: active_options != [] and not Enum.any?(active_options, &checkout_supported?/1)
+
+  @doc """
+  `checkout_supported?/1` for the payment option an order points at. An order
+  placed with an online option that has since been deleted cannot be paid
+  online: billing has no provider to ask. A switched-off option still names one.
+  """
+  @spec order_checkout_supported?(map()) :: boolean()
+  def order_checkout_supported?(%{payment_option_uuid: uuid}) when is_binary(uuid),
+    do: checkout_supported?(Billing.get_payment_option(uuid))
+
+  # Deleting the option nils the order's reference; the checkout snapshot stays.
+  def order_checkout_supported?(%{metadata: %{"payment_option_type" => "online"}}), do: false
+
+  def order_checkout_supported?(_order), do: true
+
+  @doc """
   Whether the order was placed with an online payment option. Uses its
   checkout snapshot; older orders fall back to the live payment option.
   """
@@ -113,8 +159,16 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   @doc "Whether this checkout requires a supported online payment, regardless of its status."
   @spec required?(map()) :: boolean()
   def required?(order) do
-    payable_total?(order) and not quoted?(order) and supported?() and online?(order)
+    payment_due?(Map.get(order, :total), Map.get(order, :line_items)) and supported?() and
+      online?(order)
   end
+
+  @doc """
+  Whether `total` with these `lines` (of an order or a cart) is to be paid at
+  checkout at all.
+  """
+  @spec payment_due?(Decimal.t() | nil, list() | nil) :: boolean()
+  def payment_due?(total, lines), do: payable_total?(total) and not quoted?(lines)
 
   @doc "Whether the order is an online order that has not been paid yet."
   @spec awaiting?(map()) :: boolean()
@@ -126,12 +180,12 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   # the priced lines only and make the order `paid`, which billing no longer lets
   # anyone edit: the quoted amount could never be added. Such an order is placed
   # unpaid, and the shop agrees the price and collects the whole amount itself.
-  defp quoted?(order), do: PriceDisplay.any_line_on_request?(Map.get(order, :line_items))
+  defp quoted?(lines), do: PriceDisplay.any_line_on_request?(lines)
 
   # A free order (a full discount) has nothing to pay: a provider refuses a
   # zero session, which would strand the order on "Awaiting payment".
-  defp payable_total?(%{total: %Decimal{} = total}), do: Decimal.compare(total, 0) == :gt
-  defp payable_total?(_order), do: true
+  defp payable_total?(%Decimal{} = total), do: Decimal.compare(total, 0) == :gt
+  defp payable_total?(_total), do: true
 
   @doc """
   Starts the payment of `order` and returns where to send the shopper.
@@ -154,7 +208,14 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
         cancel_url: return_url(origin, assigns, order, "cancelled")
       ] ++ email_opt(order)
 
-    case billing_module().start_order_payment(order, opts) do
+    # What the pages refuse is not asked of billing. A billing with
+    # `hosted_checkout?/1` would refuse it too, before issuing an invoice.
+    result =
+      if order_checkout_supported?(order),
+        do: billing_module().start_order_payment(order, opts),
+        else: {:error, :provider_not_available}
+
+    case result do
       {:ok, %{url: url}} when is_binary(url) ->
         {:ok, url}
 
@@ -197,4 +258,12 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
 
   defp billing_module,
     do: Application.get_env(:phoenix_kit_ecommerce, :online_payment_module, PhoenixKitBilling)
+
+  defp providers_module,
+    do:
+      Application.get_env(
+        :phoenix_kit_ecommerce,
+        :billing_providers_module,
+        PhoenixKitBilling.Providers
+      )
 end

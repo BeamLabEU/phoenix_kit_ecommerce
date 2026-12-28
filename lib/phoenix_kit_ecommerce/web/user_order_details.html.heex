@@ -35,7 +35,7 @@
 
             <%!-- An online order not paid yet: the confirmation page is the one
                  place that (re)starts the payment, and nothing else links it. --%>
-            <div :if={@awaiting_payment} class="mt-4">
+            <div :if={@pay_now?} class="mt-4">
               <.link
                 id="order-pay-now"
                 navigate={ShopHelpers.page_path(assigns, "/checkout/complete/#{@order.uuid}")}
@@ -43,6 +43,18 @@
               >
                 <.icon name="hero-credit-card" class="w-4 h-4 mr-1" /> {gettext("Pay now")}
               </.link>
+            </div>
+
+            <div
+              :if={@online_payment_unavailable?}
+              id="online-payment-unavailable"
+              class="alert alert-warning mt-4"
+              role="alert"
+            >
+              <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+              <span>
+                {gettext("Online payment is not available. Please contact the shop to arrange payment.")}
+              </span>
             </div>
 
             <div class="divider"></div>

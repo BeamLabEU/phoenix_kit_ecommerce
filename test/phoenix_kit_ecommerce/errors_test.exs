@@ -379,6 +379,14 @@ defmodule PhoenixKitEcommerce.ErrorsTest do
                "We could not start the payment. Please try again."
     end
 
+    test "a payment option that can no longer be used" do
+      assert Errors.message(:payment_option_unavailable) ==
+               "The selected payment method is no longer available"
+
+      assert Errors.message(:payment_not_possible) ==
+               "Payment is not possible right now. Please contact the shop."
+    end
+
     test "stock that does not cover a quantity" do
       assert Errors.message({:insufficient_stock, [%{requested: 1, available: 0}]}) ==
                "This item is out of stock.\nPlease try again later or choose another one."

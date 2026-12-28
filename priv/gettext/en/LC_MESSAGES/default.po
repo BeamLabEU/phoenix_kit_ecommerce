@@ -49,12 +49,12 @@ msgid "Categories"
 msgstr "Categories"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:827
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1938
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2377
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2825
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1984
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2427
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2887
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:31
 #: lib/phoenix_kit_ecommerce/web/trail.ex:47
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:157
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:169
 #, elixir-autogen
 msgid "Shipping"
 msgstr "Shipping"
@@ -391,11 +391,11 @@ msgstr "Base price:"
 msgid "Basic Information"
 msgstr "Basic Information"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:486
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:499
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2170
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2519
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:165
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:506
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:519
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2220
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2581
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:177
 #, elixir-autogen, elixir-format
 msgid "Billing Information"
 msgstr "Billing Information"
@@ -660,8 +660,8 @@ msgstr "Confirm Import"
 msgid "Constraints"
 msgstr "Constraints"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:645
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:284
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:665
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:296
 #, elixir-autogen, elixir-format
 msgid "Continue Shopping"
 msgstr "Continue Shopping"
@@ -902,9 +902,9 @@ msgstr "Digital Products"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:325
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:850
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:591
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2855
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:125
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:611
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2917
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:137
 #, elixir-autogen, elixir-format
 msgid "Discount"
 msgstr "Discount"
@@ -1236,7 +1236,7 @@ msgstr "Hidden — Category and products hidden"
 msgid "How category names should be displayed in the sidebar"
 msgstr "How category names should be displayed in the sidebar"
 
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:277
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:289
 #, elixir-autogen, elixir-format
 msgid "If you have questions about your order, please contact our support team."
 msgstr "If you have questions about your order, please contact our support team."
@@ -1371,8 +1371,8 @@ msgstr "Invalid import ID"
 
 #: lib/phoenix_kit_ecommerce/web/carts.ex:153
 #: lib/phoenix_kit_ecommerce/web/carts.ex:176
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:524
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:238
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:544
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:250
 #, elixir-autogen, elixir-format
 msgid "Items"
 msgstr "Items"
@@ -1473,7 +1473,7 @@ msgstr "Move %{count} selected products to a category"
 msgid "Move to Category"
 msgstr "Move to Category"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:649
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:669
 #: lib/phoenix_kit_ecommerce/web/user_orders.ex:30
 #: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:6
 #, elixir-autogen, elixir-format
@@ -1492,7 +1492,7 @@ msgstr "My Orders"
 msgid "Name"
 msgstr "Name"
 
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:275
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:287
 #, elixir-autogen, elixir-format
 msgid "Need help?"
 msgstr "Need help?"
@@ -1513,7 +1513,7 @@ msgstr "No"
 msgid "No Category"
 msgstr "No Category"
 
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:199
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:211
 #, elixir-autogen, elixir-format
 msgid "No billing information available"
 msgstr "No billing information available"
@@ -1660,7 +1660,7 @@ msgstr "Option Prices"
 msgid "Option added"
 msgstr "Option added"
 
-#: lib/phoenix_kit_ecommerce/errors.ex:408
+#: lib/phoenix_kit_ecommerce/errors.ex:410
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:785
 #, elixir-autogen, elixir-format
 msgid "Option key and value are required"
@@ -1690,31 +1690,31 @@ msgstr "Option value"
 msgid "Options"
 msgstr "Options"
 
-#: lib/phoenix_kit_ecommerce/web/user_order_details.ex:85
+#: lib/phoenix_kit_ecommerce/web/user_order_details.ex:87
 #, elixir-autogen, elixir-format
 msgid "Order %{number}"
 msgstr "Order %{number}"
 
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:232
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:244
 #, elixir-autogen, elixir-format
 msgid "Order Date"
 msgstr "Order Date"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2619
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:51
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2681
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:63
 #, elixir-autogen, elixir-format
 msgid "Order Items"
 msgstr "Order Items"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:464
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:226
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:484
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:238
 #, elixir-autogen, elixir-format
 msgid "Order Number"
 msgstr "Order Number"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:813
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2809
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:212
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2871
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:224
 #, elixir-autogen, elixir-format
 msgid "Order Summary"
 msgstr "Order Summary"
@@ -2241,7 +2241,7 @@ msgstr "Started migration for %{count} products"
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:134
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1811
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2842
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:216
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:228
 #, elixir-autogen, elixir-format
 msgid "Status"
 msgstr "Status"
@@ -2262,9 +2262,9 @@ msgid "Storefront filter updated"
 msgstr "Storefront filter updated"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:322
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:578
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:598
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:81
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:112
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:124
 #, elixir-autogen, elixir-format
 msgid "Subtotal"
 msgstr "Subtotal"
@@ -2281,9 +2281,9 @@ msgstr "Tags:"
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:323
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:857
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:584
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2848
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:118
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:604
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2910
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:130
 #, elixir-autogen, elixir-format
 msgid "Tax"
 msgstr "Tax"
@@ -2308,7 +2308,7 @@ msgstr "Text fields will be imported to this language"
 msgid "These option keys were found in product metadata. Click to add as a filter."
 msgstr "These option keys were found in product metadata. Click to add as a filter."
 
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:266
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:278
 #, elixir-autogen, elixir-format
 msgid "This order has been cancelled."
 msgstr "This order has been cancelled."
@@ -2342,10 +2342,10 @@ msgstr "Title:"
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:865
 #: lib/phoenix_kit_ecommerce/web/carts.ex:158
 #: lib/phoenix_kit_ecommerce/web/carts.ex:177
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:597
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2863
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:131
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:244
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:617
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2925
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:143
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:256
 #, elixir-autogen, elixir-format
 msgid "Total"
 msgstr "Total"
@@ -2584,12 +2584,12 @@ msgstr "Yes"
 msgid "Your cost for profit calculation"
 msgstr "Your cost for profit calculation"
 
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:252
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:264
 #, elixir-autogen, elixir-format
 msgid "Your order has been delivered."
 msgstr "Your order has been delivered."
 
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:259
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:271
 #, elixir-autogen, elixir-format
 msgid "Your order is on its way!"
 msgstr "Your order is on its way!"
@@ -2667,12 +2667,12 @@ msgstr "with images"
 msgid "— Standalone (no mapping) —"
 msgstr "— Standalone (no mapping) —"
 
-#: lib/phoenix_kit_ecommerce/errors.ex:199
+#: lib/phoenix_kit_ecommerce/errors.ex:201
 #, elixir-autogen, elixir-format
 msgid "A slug is required."
 msgstr "A slug is required."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:200
+#: lib/phoenix_kit_ecommerce/errors.ex:202
 #, elixir-autogen, elixir-format
 msgid "A title is required."
 msgstr "A title is required."
@@ -2682,22 +2682,22 @@ msgstr "A title is required."
 msgid "Configure product filters shown on the storefront sidebar. Customers can search by name, SKU, or tags, and filter by price, vendor, and product options."
 msgstr "Configure product filters shown on the storefront sidebar. Customers can search by name, SKU, or tags, and filter by price, vendor, and product options."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:141
+#: lib/phoenix_kit_ecommerce/errors.ex:143
 #, elixir-autogen, elixir-format
 msgid "Every image download failed."
 msgstr "Every image download failed."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:202
+#: lib/phoenix_kit_ecommerce/errors.ex:204
 #, elixir-autogen, elixir-format
 msgid "No images could be downloaded."
 msgstr "No images could be downloaded."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:203
+#: lib/phoenix_kit_ecommerce/errors.ex:205
 #, elixir-autogen, elixir-format
 msgid "No shipping method is available."
 msgstr "No shipping method is available."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:142
+#: lib/phoenix_kit_ecommerce/errors.ex:144
 #, elixir-autogen, elixir-format
 msgid "None of the image URLs are valid."
 msgstr "None of the image URLs are valid."
@@ -2712,117 +2712,117 @@ msgstr "Select all categories"
 msgid "Select all products"
 msgstr "Select all products"
 
-#: lib/phoenix_kit_ecommerce/errors.ex:168
+#: lib/phoenix_kit_ecommerce/errors.ex:170
 #, elixir-autogen, elixir-format
 msgid "The CSV file format is invalid."
 msgstr "The CSV file format is invalid."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:170
+#: lib/phoenix_kit_ecommerce/errors.ex:172
 #, elixir-autogen, elixir-format
 msgid "The URL host is not allowed."
 msgstr "The URL host is not allowed."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:209
+#: lib/phoenix_kit_ecommerce/errors.ex:211
 #, elixir-autogen, elixir-format
 msgid "The URL redirected too many times."
 msgstr "The URL redirected too many times."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:189
+#: lib/phoenix_kit_ecommerce/errors.ex:191
 #, elixir-autogen, elixir-format
 msgid "The URL scheme is not allowed."
 msgstr "The URL scheme is not allowed."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:154
+#: lib/phoenix_kit_ecommerce/errors.ex:156
 #, elixir-autogen, elixir-format
 msgid "The cart is empty."
 msgstr "The cart is empty."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:165
+#: lib/phoenix_kit_ecommerce/errors.ex:167
 #, elixir-autogen, elixir-format
 msgid "The file could not be found."
 msgstr "The file could not be found."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:217
+#: lib/phoenix_kit_ecommerce/errors.ex:219
 #, elixir-autogen, elixir-format
 msgid "The file format is not recognized."
 msgstr "The file format is not recognized."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:164
+#: lib/phoenix_kit_ecommerce/errors.ex:166
 #, elixir-autogen, elixir-format
 msgid "The file is empty."
 msgstr "The file is empty."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:167
+#: lib/phoenix_kit_ecommerce/errors.ex:169
 #, elixir-autogen, elixir-format
 msgid "The import log could not be found."
 msgstr "The import log could not be found."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:216
+#: lib/phoenix_kit_ecommerce/errors.ex:218
 #, elixir-autogen, elixir-format
 msgid "The operation timed out."
 msgstr "The operation timed out."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:206
+#: lib/phoenix_kit_ecommerce/errors.ex:208
 #, elixir-autogen, elixir-format
 msgid "The payment option could not be found."
 msgstr "The payment option could not be found."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:207
+#: lib/phoenix_kit_ecommerce/errors.ex:209
 #, elixir-autogen, elixir-format
 msgid "The product could not be found."
 msgstr "The product could not be found."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:204
+#: lib/phoenix_kit_ecommerce/errors.ex:206
 #, elixir-autogen, elixir-format
 msgid "The requested record was not found."
 msgstr "The requested record was not found."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:198
+#: lib/phoenix_kit_ecommerce/errors.ex:200
 #, elixir-autogen, elixir-format
 msgid "The response is missing a content type."
 msgstr "The response is missing a content type."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:210
+#: lib/phoenix_kit_ecommerce/errors.ex:212
 #, elixir-autogen, elixir-format
 msgid "The server returned an error."
 msgstr "The server returned an error."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:215
+#: lib/phoenix_kit_ecommerce/errors.ex:217
 #, elixir-autogen, elixir-format
 msgid "The temporary file is missing."
 msgstr "The temporary file is missing."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:201
+#: lib/phoenix_kit_ecommerce/errors.ex:203
 #, elixir-autogen, elixir-format
 msgid "There are no images to process."
 msgstr "There are no images to process."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:146
+#: lib/phoenix_kit_ecommerce/errors.ex:148
 #, elixir-autogen, elixir-format
 msgid "This cart is already being converted to an order."
 msgstr "This cart is already being converted to an order."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:155
+#: lib/phoenix_kit_ecommerce/errors.ex:157
 #, elixir-autogen, elixir-format
 msgid "This cart is no longer active."
 msgstr "This cart is no longer active."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:143
+#: lib/phoenix_kit_ecommerce/errors.ex:145
 #, elixir-autogen, elixir-format
 msgid "This has already been migrated."
 msgstr "This has already been migrated."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:208
+#: lib/phoenix_kit_ecommerce/errors.ex:210
 #, elixir-autogen, elixir-format
 msgid "Too many requests. Please try again later."
 msgstr "Too many requests. Please try again later."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:503
+#: lib/phoenix_kit_ecommerce/errors.ex:511
 #, elixir-autogen, elixir-format
 msgid "Unexpected error: %{reason}"
 msgstr "Unexpected error: %{reason}"
 
-#: lib/phoenix_kit_ecommerce/errors.ex:166
+#: lib/phoenix_kit_ecommerce/errors.ex:168
 #, elixir-autogen, elixir-format
 msgid "You do not have permission to perform this action."
 msgstr "You do not have permission to perform this action."
@@ -3111,9 +3111,9 @@ msgstr ""
 msgid "Tax fallback country updated"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:840
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1115
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1684
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:851
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1143
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1712
 #, elixir-autogen, elixir-format
 msgid "That billing profile is not available."
 msgstr ""
@@ -3128,13 +3128,13 @@ msgstr ""
 msgid "e.g. EE"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1621
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1628
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1649
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1656
 #, elixir-autogen, elixir-format
 msgid "An item in your cart is no longer available"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:716
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:727
 #, elixir-autogen, elixir-format
 msgid "Please complete the billing address - a physical order needs one"
 msgstr ""
@@ -3161,12 +3161,12 @@ msgstr ""
 msgid "Shown after the price (%{lang}). Leave empty for none."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1718
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1748
 #, elixir-autogen, elixir-format
 msgid "The selected payment method is no longer available - please pick another"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1395
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1423
 #, elixir-autogen, elixir-format
 msgid "The selected shipping method is not available for your address - please pick another"
 msgstr ""
@@ -3178,7 +3178,7 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:518
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:569
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:68
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1726
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1768
 #: lib/phoenix_kit_ecommerce/web/claim_controller.ex:180
 #: lib/phoenix_kit_ecommerce/web/shop_catalog.ex:38
 #, elixir-autogen, elixir-format
@@ -3326,7 +3326,7 @@ msgstr ""
 msgid "Check back soon or browse other categories"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:440
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:460
 #, elixir-autogen, elixir-format
 msgid "Check your inbox"
 msgstr ""
@@ -3349,8 +3349,8 @@ msgid "Clear filters"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:841
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2577
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2839
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2639
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2901
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1751
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:109
 #: lib/phoenix_kit_ecommerce/web/components/shipping_method_list.ex:289
@@ -3364,7 +3364,7 @@ msgid "Failed to remove item"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:352
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:959
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:970
 #, elixir-autogen, elixir-format
 msgid "Failed to set shipping method"
 msgstr ""
@@ -3415,7 +3415,7 @@ msgid "No shipping methods available for your selection"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:829
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2827
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2889
 #, elixir-autogen, elixir-format
 msgid "Not needed"
 msgstr ""
@@ -3426,30 +3426,30 @@ msgid "On sale!"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:186
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:259
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:263
 #, elixir-autogen, elixir-format
 msgid "Order Confirmed"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:401
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:421
 #, elixir-autogen, elixir-format
 msgid "Order Confirmed!"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:257
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:481
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:261
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:501
 #, elixir-autogen, elixir-format
 msgid "Order Details"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:625
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:645
 #, elixir-autogen, elixir-format
 msgid "Order Status"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:216
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:145
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1589
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1617
 #, elixir-autogen, elixir-format
 msgid "Please select a shipping method"
 msgstr ""
@@ -3486,13 +3486,13 @@ msgid "Secure checkout powered by PhoenixKit"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:833
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2831
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2893
 #, elixir-autogen, elixir-format
 msgid "Select method"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:766
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2558
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2620
 #, elixir-autogen, elixir-format
 msgid "Shipping Method"
 msgstr ""
@@ -3503,7 +3503,7 @@ msgstr ""
 msgid "Shopping Cart"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:403
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:423
 #, elixir-autogen, elixir-format
 msgid "Thank you for your order. We've received your order and will process it shortly."
 msgstr ""
@@ -3534,7 +3534,7 @@ msgstr ""
 msgid "Welcome to Our Shop"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:472
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:492
 #, elixir-autogen, elixir-format
 msgid "You can follow this order from your account at any time."
 msgstr ""
@@ -3543,13 +3543,13 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:597
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:119
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:142
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1794
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1838
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1836
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1884
 #, elixir-autogen, elixir-format
 msgid "Your cart is empty"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:630
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:650
 #, elixir-autogen, elixir-format
 msgid "Your order is being processed"
 msgstr ""
@@ -3777,52 +3777,52 @@ msgstr ""
 msgid "What the storefront calls what you sell. Each option is separately translated, not a swapped word, so it reads correctly in every language."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1987
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2033
 #, elixir-autogen, elixir-format
 msgid "Checking out as a guest"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1927
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1973
 #, elixir-autogen, elixir-format
 msgid "Payment"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2172
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2222
 #, elixir-autogen, elixir-format
 msgid "Select Billing Profile"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:289
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1917
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:292
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1963
 #, elixir-autogen, elixir-format
 msgid "Checkout"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1734
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1776
 #, elixir-autogen, elixir-format
 msgid "Failed to create order"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:800
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:811
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:822
 #, elixir-autogen, elixir-format
 msgid "Failed to set payment option"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:508
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:937
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:519
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:948
 #, elixir-autogen, elixir-format
 msgid "Please fill in all required fields"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:902
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:913
 #, elixir-autogen, elixir-format
 msgid "Please select a billing profile"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:724
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:560
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:93
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:580
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:105
 #, elixir-autogen, elixir-format
 msgid "%{price} each"
 msgstr ""
@@ -3890,14 +3890,14 @@ msgstr[1] "%{count} services found"
 msgid "Access denied"
 msgstr "Access denied"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1932
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1978
 #, elixir-autogen, elixir-format
 msgid "Billing"
 msgstr "Billing"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2490
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2525
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2560
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2540
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2587
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2622
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:387
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1368
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2708
@@ -3918,23 +3918,23 @@ msgstr "Clear"
 msgid "Completed"
 msgstr "Completed"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2763
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2825
 #, elixir-autogen, elixir-format
 msgid "Confirm Order"
 msgstr "Confirm Order"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2151
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2201
 #, elixir-autogen, elixir-format
 msgid "Continue to Billing"
 msgstr "Continue to Billing"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2154
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2231
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2204
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2281
 #, elixir-autogen, elixir-format
 msgid "Continue to Review"
 msgstr "Continue to Review"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2278
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2328
 #: lib/phoenix_kit_ecommerce/web/components/translation_tabs.ex:208
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:225
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:304
@@ -3943,7 +3943,7 @@ msgstr "Continue to Review"
 msgid "Default"
 msgstr "Default"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2621
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2683
 #, elixir-autogen, elixir-format
 msgid "Edit Cart"
 msgstr "Edit Cart"
@@ -3959,22 +3959,22 @@ msgstr "Edit Category"
 msgid "Edit Product"
 msgstr "Edit Product"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1733
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1775
 #, elixir-autogen, elixir-format
 msgid "Failed to create order. Please try again."
 msgstr "Failed to create order. Please try again."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:422
+#: lib/phoenix_kit_ecommerce/errors.ex:424
 #, elixir-autogen, elixir-format
 msgid "Insufficient stock (only %{count} available).\nPlease reduce quantity."
 msgstr "Insufficient stock (only %{count} available).\nPlease reduce quantity."
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:375
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:889
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:605
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2884
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:625
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2946
 #: lib/phoenix_kit_ecommerce/web/claim_html.ex:90
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:139
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:151
 #, elixir-autogen, elixir-format
 msgid "Items priced on request are not included in this total."
 msgstr "Items priced on request are not included in this total."
@@ -4000,34 +4000,34 @@ msgstr "Option \"%{option}\" does not exist.\nProduct was updated - please reloa
 msgid "Option \"%{option}: %{value}\" is no longer available.\nPlease refresh the page for current options."
 msgstr "Option \"%{option}: %{value}\" is no longer available.\nPlease refresh the page for current options."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2487
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2537
 #, elixir-autogen, elixir-format
 msgid "Payment Method"
 msgstr "Payment Method"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2756
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2761
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2818
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2823
 #, elixir-autogen, elixir-format
 msgid "Processing…"
 msgstr "Processing…"
 
 #: lib/phoenix_kit_ecommerce/web/catalog_product.ex:1111
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2664
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2726
 #, elixir-autogen, elixir-format
 msgid "Qty: %{count}"
 msgstr "Qty: %{count}"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2666
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2728
 #, elixir-autogen, elixir-format
 msgid "Qty: %{count} × %{price}"
 msgstr "Qty: %{count} × %{price}"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1941
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1987
 #, elixir-autogen, elixir-format
 msgid "Review & Confirm"
 msgstr "Review & Confirm"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2117
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2167
 #, elixir-autogen, elixir-format
 msgid "Select Payment Method"
 msgstr "Select Payment Method"
@@ -4052,7 +4052,7 @@ msgstr[0] "Showing %{shown} of %{total} service"
 msgstr[1] "Showing %{shown} of %{total} services"
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:818
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2816
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2878
 #, elixir-autogen, elixir-format
 msgid "Subtotal (%{count} item)"
 msgid_plural "Subtotal (%{count} items)"
@@ -4064,7 +4064,7 @@ msgstr[1] "Subtotal (%{count} items)"
 msgid "The price has changed.\nPlease refresh to see the current price."
 msgstr "The price has changed.\nPlease refresh to see the current price."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:419
+#: lib/phoenix_kit_ecommerce/errors.ex:421
 #, elixir-autogen, elixir-format
 msgid "This item is out of stock.\nPlease try again later or choose another one."
 msgstr "This item is out of stock.\nPlease try again later or choose another one."
@@ -4074,7 +4074,7 @@ msgstr "This item is out of stock.\nPlease try again later or choose another one
 msgid "Unable to add to cart.\nPlease try again or contact support."
 msgstr "Unable to add to cart.\nPlease try again or contact support."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2248
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2298
 #, elixir-autogen, elixir-format
 msgid "You have multiple billing profiles. Please select one or"
 msgstr "You have multiple billing profiles. Please select one or"
@@ -4084,7 +4084,7 @@ msgstr "You have multiple billing profiles. Please select one or"
 msgid "required option"
 msgstr "required option"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2250
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2300
 #, elixir-autogen, elixir-format
 msgid "set a default in your account settings"
 msgstr "set a default in your account settings"
@@ -4094,8 +4094,8 @@ msgstr "set a default in your account settings"
 msgid "Buyer proceeded to checkout"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2414
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2429
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2464
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2479
 #, elixir-autogen, elixir-format
 msgid "Continue"
 msgstr ""
@@ -4127,7 +4127,7 @@ msgstr ""
 msgid "First item added to a cart"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2436
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2486
 #, elixir-autogen, elixir-format
 msgid "No shipping methods are available for your country."
 msgstr ""
@@ -4164,7 +4164,7 @@ msgstr ""
 msgid "Save recipients"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2422
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2472
 #, elixir-autogen, elixir-format
 msgid "Shipping to your country will be arranged individually - we will contact you to confirm delivery and details after you place the order."
 msgstr ""
@@ -4184,7 +4184,7 @@ msgstr ""
 msgid "Use \"Translate with AI\" to fill the missing languages automatically."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:407
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:427
 #, elixir-autogen, elixir-format
 msgid "We will contact you to arrange shipping and confirm your order details."
 msgstr ""
@@ -4204,7 +4204,7 @@ msgstr ""
 msgid "Allow the order through when nothing covers the country - contact the buyer afterwards"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2460
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2510
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr ""
@@ -4694,32 +4694,32 @@ msgstr ""
 msgid "No default currency configured"
 msgstr "No default currency configured"
 
-#: lib/phoenix_kit_ecommerce/errors.ex:159
+#: lib/phoenix_kit_ecommerce/errors.ex:161
 #, elixir-autogen, elixir-format
 msgid "This item is priced in a different currency and cannot be added right now."
 msgstr "This item is priced in a different currency and cannot be added right now."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1970
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2016
 #, elixir-autogen, elixir-format
 msgid "Reprice at the current rate"
 msgstr "Reprice at the current rate"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1035
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1046
 #, elixir-autogen, elixir-format
 msgid "The cart could not be repriced — please try again"
 msgstr "The cart could not be repriced — please try again"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1952
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1998
 #, elixir-autogen, elixir-format
 msgid "The exchange rate has changed since you started this cart"
 msgstr "The exchange rate has changed since you started this cart"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1031
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1042
 #, elixir-autogen, elixir-format
 msgid "Your cart has been repriced at the current exchange rate"
 msgstr "Your cart has been repriced at the current exchange rate"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1955
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2001
 #, elixir-autogen, elixir-format
 msgid "Your cart is priced at rate %{frozen}; the current rate is %{current} (%{pct}% apart). Your prices stay as shown unless you reprice."
 msgstr "Your cart is priced at rate %{frozen}; the current rate is %{current} (%{pct}% apart). Your prices stay as shown unless you reprice."
@@ -4953,12 +4953,12 @@ msgstr ""
 msgid "No items with images in this category. Add item images to enable this option."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:150
+#: lib/phoenix_kit_ecommerce/errors.ex:152
 #, elixir-autogen, elixir-format
 msgid "The shop's base currency changed and this cart cannot be updated right now. Please try again later."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:162
+#: lib/phoenix_kit_ecommerce/errors.ex:164
 #, elixir-autogen, elixir-format
 msgid "This cart's currency is not available right now."
 msgstr ""
@@ -6074,14 +6074,14 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:311
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:839
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:551
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2575
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2837
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:571
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2637
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2899
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1749
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:106
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:82
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:174
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:82
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:94
 #, elixir-autogen, elixir-format
 msgid "Paid on delivery"
 msgstr ""
@@ -6093,9 +6093,9 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/order_email_defaults.ex:377
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:897
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:611
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2890
-#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:145
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:631
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2952
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:157
 #, elixir-autogen, elixir-format
 msgid "Shipping is not included in this total: you pay the carrier at their rates on delivery."
 msgstr ""
@@ -6105,27 +6105,27 @@ msgstr ""
 msgid "The customer pays the carrier at their rates on delivery. The shop charges nothing for shipping: the price is saved as 0 and the free-shipping threshold is cleared."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2185
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2235
 #, elixir-autogen, elixir-format
 msgid "Back to saved profiles"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2346
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2396
 #, elixir-autogen, elixir-format
 msgid "Save as a billing profile"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1709
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1737
 #, elixir-autogen, elixir-format
 msgid "The billing details could not be saved - please check the highlighted fields"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2314
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2364
 #, elixir-autogen, elixir-format
 msgid "Use new details"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2353
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2403
 #, elixir-autogen, elixir-format
 msgid "This profile could not be saved. Untick \"Save as a billing profile\" to place the order without saving it."
 msgstr ""
@@ -6198,13 +6198,13 @@ msgstr ""
 msgid "Change city"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2218
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2608
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2268
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2670
 #, elixir-autogen, elixir-format
 msgid "Change delivery details"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2734
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2796
 #, elixir-autogen, elixir-format
 msgid "Check delivery details"
 msgstr ""
@@ -6272,7 +6272,7 @@ msgid_plural "Delivery in %{min}–%{max} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2712
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2774
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1330
 #, elixir-autogen, elixir-format
 msgid "Delivery options are temporarily unavailable. Please try again in a moment."
@@ -6401,7 +6401,7 @@ msgid "No. %{number}"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:835
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2833
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2895
 #: lib/phoenix_kit_ecommerce/web/components/shipping_display.ex:123
 #, elixir-autogen, elixir-format
 msgid "Not available"
@@ -6592,12 +6592,12 @@ msgid "The chosen point can't take this parcel (weight/size/value). Please choos
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:880
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2877
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2939
 #, elixir-autogen, elixir-format
 msgid "The delivery cost is still to be calculated: the total will change."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:169
+#: lib/phoenix_kit_ecommerce/errors.ex:171
 #, elixir-autogen, elixir-format
 msgid "The delivery details are not valid."
 msgstr ""
@@ -6612,13 +6612,13 @@ msgstr ""
 msgid "The delivery price could not be calculated. Please try again."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:213
+#: lib/phoenix_kit_ecommerce/errors.ex:215
 #, elixir-autogen, elixir-format
 msgid "The delivery price has to be calculated before the order can be placed."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1614
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2724
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1642
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2786
 #, elixir-autogen, elixir-format
 msgid "The delivery price needs to be confirmed - please check your delivery details"
 msgstr ""
@@ -6709,19 +6709,19 @@ msgid "This provider is no longer installed. Choose another one; until then the 
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/cart_page.ex:837
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2835
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2897
 #, elixir-autogen, elixir-format
 msgid "To be calculated"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2720
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2782
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1339
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1509
 #, elixir-autogen, elixir-format
 msgid "Try again"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2702
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2764
 #, elixir-autogen, elixir-format
 msgid "Updating the delivery price…"
 msgstr ""
@@ -6760,12 +6760,12 @@ msgstr ""
 msgid "Width (mm)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce.ex:512
+#: lib/phoenix_kit_ecommerce.ex:513
 #, elixir-autogen, elixir-format
 msgid "is required when the other sides are set"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce.ex:507
+#: lib/phoenix_kit_ecommerce.ex:508
 #, elixir-autogen, elixir-format
 msgid "must be a whole number from 0 to %{max}"
 msgstr ""
@@ -6835,7 +6835,7 @@ msgstr ""
 msgid "Option deleted"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:723
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:734
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details - this payment method needs them"
 msgstr ""
@@ -6863,12 +6863,12 @@ msgstr ""
 msgid "Starting…"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:205
+#: lib/phoenix_kit_ecommerce/errors.ex:207
 #, elixir-autogen, elixir-format
 msgid "That option no longer exists."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:178
+#: lib/phoenix_kit_ecommerce/errors.ex:180
 #, elixir-autogen, elixir-format
 msgid "That quantity is not available."
 msgstr ""
@@ -6883,7 +6883,7 @@ msgstr ""
 msgid "The connection's shop domain must be the store's own address, like my-store.myshopify.com — no https://, path or custom domain."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:500
+#: lib/phoenix_kit_ecommerce/errors.ex:508
 #, elixir-autogen, elixir-format
 msgid "The data could not be saved. Check the values and try again."
 msgstr ""
@@ -6914,7 +6914,7 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/categories.ex:582
 #: lib/phoenix_kit_ecommerce/web/categories.ex:608
 #: lib/phoenix_kit_ecommerce/web/categories.ex:618
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1968
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2014
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:246
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:254
 #: lib/phoenix_kit_ecommerce/web/import_configs.ex:353
@@ -6940,7 +6940,7 @@ msgstr ""
 msgid "\"%{name}\" set as default"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:348
+#: lib/phoenix_kit_ecommerce/errors.ex:350
 #, elixir-autogen, elixir-format
 msgid "\"Allow multiple slots\" must be on or off."
 msgstr ""
@@ -6976,17 +6976,17 @@ msgid_plural "%{count} rules"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:361
+#: lib/phoenix_kit_ecommerce/errors.ex:363
 #, elixir-autogen, elixir-format
 msgid "A %{type} option needs at least one value."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:364
+#: lib/phoenix_kit_ecommerce/errors.ex:366
 #, elixir-autogen, elixir-format
 msgid "A %{type} option needs its values."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:342
+#: lib/phoenix_kit_ecommerce/errors.ex:344
 #, elixir-autogen, elixir-format
 msgid "A localized label must map language codes to text."
 msgstr ""
@@ -7042,17 +7042,17 @@ msgstr ""
 msgid "Allow Override Per-Product"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:327
+#: lib/phoenix_kit_ecommerce/errors.ex:329
 #, elixir-autogen, elixir-format
 msgid "An option must be a map."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:398
+#: lib/phoenix_kit_ecommerce/errors.ex:400
 #, elixir-autogen, elixir-format
 msgid "An option with the key \"%{key}\" already exists in this category."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:394
+#: lib/phoenix_kit_ecommerce/errors.ex:396
 #, elixir-autogen, elixir-format
 msgid "An option with the key \"%{key}\" already exists."
 msgstr ""
@@ -7288,7 +7288,7 @@ msgstr ""
 msgid "Input Types"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:352
+#: lib/phoenix_kit_ecommerce/errors.ex:354
 #, elixir-autogen, elixir-format
 msgid "Invalid type \"%{type}\". Must be one of: %{types}"
 msgstr ""
@@ -7314,12 +7314,12 @@ msgstr ""
 msgid "Lowercase with underscores, auto-generated from label"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:380
+#: lib/phoenix_kit_ecommerce/errors.ex:382
 #, elixir-autogen, elixir-format
 msgid "Missing price modifiers for options: %{values}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:331
+#: lib/phoenix_kit_ecommerce/errors.ex:333
 #, elixir-autogen, elixir-format
 msgid "Missing required keys: %{keys}"
 msgstr ""
@@ -7344,12 +7344,12 @@ msgstr ""
 msgid "Option Types Reference"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:367
+#: lib/phoenix_kit_ecommerce/errors.ex:369
 #, elixir-autogen, elixir-format
 msgid "Option values must be text, or maps with a \"value\" key."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:328
+#: lib/phoenix_kit_ecommerce/errors.ex:330
 #, elixir-autogen, elixir-format
 msgid "Options must be a list."
 msgstr ""
@@ -7379,22 +7379,22 @@ msgstr ""
 msgid "Price Modifiers (Default Values)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:376
+#: lib/phoenix_kit_ecommerce/errors.ex:378
 #, elixir-autogen, elixir-format
 msgid "Price modifiers are only supported for select and multiselect types."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:391
+#: lib/phoenix_kit_ecommerce/errors.ex:393
 #, elixir-autogen, elixir-format
 msgid "Price modifiers are required when the option affects the price."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:388
+#: lib/phoenix_kit_ecommerce/errors.ex:390
 #, elixir-autogen, elixir-format
 msgid "Price modifiers must be a map."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:385
+#: lib/phoenix_kit_ecommerce/errors.ex:387
 #, elixir-autogen, elixir-format
 msgid "Price modifiers must be valid decimal numbers (e.g., \"5.00\")."
 msgstr ""
@@ -7425,7 +7425,7 @@ msgstr ""
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce.ex:7748
+#: lib/phoenix_kit_ecommerce.ex:7786
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr ""
@@ -7442,37 +7442,37 @@ msgstr ""
 msgid "Success"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:335
+#: lib/phoenix_kit_ecommerce/errors.ex:337
 #, elixir-autogen, elixir-format
 msgid "The key must be lowercase letters, digits and underscores, starting with a letter."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:339
+#: lib/phoenix_kit_ecommerce/errors.ex:341
 #, elixir-autogen, elixir-format
 msgid "The key must be text."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:345
+#: lib/phoenix_kit_ecommerce/errors.ex:347
 #, elixir-autogen, elixir-format
 msgid "The label must be text or a localized map."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:371
+#: lib/phoenix_kit_ecommerce/errors.ex:373
 #, elixir-autogen, elixir-format
 msgid "The modifier type must be one of: %{types}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:405
+#: lib/phoenix_kit_ecommerce/errors.ex:407
 #, elixir-autogen, elixir-format
 msgid "The value \"%{value}\" already exists."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:402
+#: lib/phoenix_kit_ecommerce/errors.ex:404
 #, elixir-autogen, elixir-format
 msgid "The value cannot be empty."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:358
+#: lib/phoenix_kit_ecommerce/errors.ex:360
 #, elixir-autogen, elixir-format
 msgid "The values of a %{type} option must be a list."
 msgstr ""
@@ -7537,12 +7537,12 @@ msgstr ""
 msgid "Shopify's storefront redirected too many times — the sync was stopped."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:442
+#: lib/phoenix_kit_ecommerce/errors.ex:450
 #, elixir-autogen, elixir-format
 msgid "The shop's catalogue could not be found, so its prices cannot be changed. Nothing was changed and every price is still in the current base currency."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:448
+#: lib/phoenix_kit_ecommerce/errors.ex:456
 #, elixir-autogen, elixir-format
 msgid "The search index rebuild could not be queued. The base currency change was rolled back."
 msgstr ""
@@ -7552,7 +7552,7 @@ msgstr ""
 msgid "Set a base currency in the currency settings."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:194
+#: lib/phoenix_kit_ecommerce/errors.ex:196
 #, elixir-autogen, elixir-format
 msgid "This shop has no base currency yet, so prices from Shopify cannot be written. Set a base currency first."
 msgstr ""
@@ -7847,12 +7847,12 @@ msgstr ""
 msgid "Failed to update the checkout phone requirement"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:708
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:719
 #, elixir-autogen, elixir-format
 msgid "Please add a phone number - this shop needs one to place an order"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:711
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:722
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details and add a phone number - this shop needs one to place an order"
 msgstr ""
@@ -7862,49 +7862,49 @@ msgstr ""
 msgid "Require a phone number at checkout"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:254
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:350
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:258
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:358
 #, elixir-autogen, elixir-format
 msgid "Awaiting payment"
 msgstr "Awaiting payment"
 
-#: lib/phoenix_kit_ecommerce/errors.ex:435
+#: lib/phoenix_kit_ecommerce/errors.ex:437
 #, elixir-autogen, elixir-format
 msgid "Online payment is not available right now. Please try again later."
 msgstr "Online payment is not available right now. Please try again later."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:385
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:405
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Pay now"
 msgstr "Pay now"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:382
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:402
 #, elixir-autogen, elixir-format
 msgid "Starting payment…"
 msgstr "Starting payment…"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:356
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:364
 #, elixir-autogen, elixir-format
 msgid "Thank you! Your payment is being processed. This page updates as soon as it is confirmed."
 msgstr "Thank you! Your payment is being processed. This page updates as soon as it is confirmed."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:376
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:384
 #, elixir-autogen, elixir-format
 msgid "The payment was not completed. You can pay now or come back to this page later."
 msgstr "The payment was not completed. You can pay now or come back to this page later."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:628
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:648
 #, elixir-autogen, elixir-format
 msgid "Waiting for payment"
 msgstr "Waiting for payment"
 
-#: lib/phoenix_kit_ecommerce/errors.ex:438
+#: lib/phoenix_kit_ecommerce/errors.ex:446
 #, elixir-autogen, elixir-format
 msgid "We could not start the payment. Please try again."
 msgstr "We could not start the payment. Please try again."
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:370
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:378
 #, elixir-autogen, elixir-format
 msgid "Your order is saved and will be processed as soon as it is paid."
 msgstr "Your order is saved and will be processed as soon as it is paid."
@@ -8016,7 +8016,7 @@ msgstr "Offered in the cart when this product is in it (\"Add to your order\"), 
 msgid "How many products each block shows at most: related products on the product page, cross-sells in the cart."
 msgstr "How many products each block shows at most: related products on the product page, cross-sells in the cart."
 
-#: lib/phoenix_kit_ecommerce/errors.ex:413
+#: lib/phoenix_kit_ecommerce/errors.ex:415
 #, elixir-autogen, elixir-format
 msgid "Not enough stock for: %{items}.\nPlease change your cart."
 msgstr ""
@@ -8099,7 +8099,7 @@ msgstr ""
 msgid "New order {{order_number}}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:428
+#: lib/phoenix_kit_ecommerce/errors.ex:430
 #, elixir-autogen, elixir-format
 msgid "Not an email address: %{addresses}"
 msgstr ""
@@ -8235,7 +8235,7 @@ msgstr ""
 msgid "The buyer's emails are in the language they checked out in. The shop's email is in this one."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:432
+#: lib/phoenix_kit_ecommerce/errors.ex:434
 #, elixir-autogen, elixir-format
 msgid "This language is not enabled on the site."
 msgstr ""
@@ -8245,7 +8245,7 @@ msgstr ""
 msgid "A refund does not say whether the goods came back. Telling the keeper leaves the stock as it is; putting the goods back posts a goods receipt for what the order took out."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:187
+#: lib/phoenix_kit_ecommerce/errors.ex:189
 #, elixir-autogen, elixir-format
 msgid "Choose what a refund does to the stock."
 msgstr ""
@@ -8288,7 +8288,7 @@ msgstr ""
 msgid "The product page reads \"Only 3 left\" when this many or fewer are in stock. 0 never shows it."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:190
+#: lib/phoenix_kit_ecommerce/errors.ex:192
 #, elixir-autogen, elixir-format
 msgid "The stock setting could not be saved."
 msgstr ""
@@ -8298,7 +8298,7 @@ msgstr ""
 msgid "When a paid order is refunded"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:174
+#: lib/phoenix_kit_ecommerce/errors.ex:176
 #, elixir-autogen, elixir-format
 msgid "Enter a whole number from 0 to %{max}."
 msgstr ""
@@ -8375,92 +8375,92 @@ msgstr ""
 msgid "Returned"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:220
+#: lib/phoenix_kit_ecommerce/errors.ex:222
 #, elixir-autogen, elixir-format
 msgid "The order is not paid."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:226
+#: lib/phoenix_kit_ecommerce/errors.ex:228
 #, elixir-autogen, elixir-format
 msgid "This order already has a shipment in progress."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:229
+#: lib/phoenix_kit_ecommerce/errors.ex:231
 #, elixir-autogen, elixir-format
 msgid "This carrier cannot register shipments from the shop."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:232
+#: lib/phoenix_kit_ecommerce/errors.ex:234
 #, elixir-autogen, elixir-format
 msgid "This carrier cannot cancel shipments from the shop."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:257
+#: lib/phoenix_kit_ecommerce/errors.ex:259
 #, elixir-autogen, elixir-format
 msgid "The chosen pickup point is no longer available. Choose another one."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:260
+#: lib/phoenix_kit_ecommerce/errors.ex:262
 #, elixir-autogen, elixir-format
 msgid "The carrier does not accept this destination: %{reason}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:263
+#: lib/phoenix_kit_ecommerce/errors.ex:265
 #, elixir-autogen, elixir-format
 msgid "The destination could not be checked with the carrier. Please try again."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:266
+#: lib/phoenix_kit_ecommerce/errors.ex:268
 #, elixir-autogen, elixir-format
 msgid "The shipment was changed in the meantime. Reload it and try again."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:270
+#: lib/phoenix_kit_ecommerce/errors.ex:272
 #, elixir-autogen, elixir-format
 msgid "The carrier connection this shipment was created through is no longer available."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:274
+#: lib/phoenix_kit_ecommerce/errors.ex:276
 #, elixir-autogen, elixir-format
 msgid "The carrier connection now points to another environment (test or live) than the one this shipment was created in."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:280
+#: lib/phoenix_kit_ecommerce/errors.ex:282
 #, elixir-autogen, elixir-format
 msgid "The shipping method now uses another carrier than the one the order was placed with."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:290
+#: lib/phoenix_kit_ecommerce/errors.ex:292
 #, elixir-autogen, elixir-format
 msgid "Enter the tracking number."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:296
+#: lib/phoenix_kit_ecommerce/errors.ex:298
 #, elixir-autogen, elixir-format
 msgid "This carrier is not configured any more."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:299
+#: lib/phoenix_kit_ecommerce/errors.ex:301
 #, elixir-autogen, elixir-format
 msgid "The carrier no longer offers the delivery service of this order."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:286
+#: lib/phoenix_kit_ecommerce/errors.ex:288
 #, elixir-autogen, elixir-format
 msgid "The registration of the shipment was interrupted, and the carrier may already have it. Check the carrier's portal: after 10 minutes you can enter its tracking number or mark it failed."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:235
+#: lib/phoenix_kit_ecommerce/errors.ex:237
 #, elixir-autogen, elixir-format
 msgid "The carrier refused the cancellation: %{reason}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:239
+#: lib/phoenix_kit_ecommerce/errors.ex:241
 #, elixir-autogen, elixir-format
 msgid "The carrier did not confirm the cancellation (%{reason}), and it may have cancelled the shipment. Check the carrier's portal."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:295
+#: lib/phoenix_kit_ecommerce/errors.ex:297
 #, elixir-autogen, elixir-format
 msgid "The recipient details are not valid."
 msgstr ""
@@ -8484,7 +8484,7 @@ msgid_plural "%{count} shipments"
 msgstr[0] "1 shipment"
 msgstr[1] "%{count} shipments"
 
-#: lib/phoenix_kit_ecommerce/errors.ex:319
+#: lib/phoenix_kit_ecommerce/errors.ex:321
 #, elixir-autogen, elixir-format
 msgid "A chosen shipment has no label at the carrier: it is not registered, or it is already delivered, returned or cancelled."
 msgstr ""
@@ -8504,7 +8504,7 @@ msgstr ""
 msgid "All statuses"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:309
+#: lib/phoenix_kit_ecommerce/errors.ex:311
 #, elixir-autogen, elixir-format
 msgid "At most 50 labels can be printed at once."
 msgstr ""
@@ -8608,7 +8608,7 @@ msgstr ""
 msgid "Label size updated"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:312
+#: lib/phoenix_kit_ecommerce/errors.ex:314
 #, elixir-autogen, elixir-format
 msgid "Labels can be printed together only for shipments of one carrier connection."
 msgstr ""
@@ -8785,7 +8785,7 @@ msgstr ""
 msgid "The carrier did not answer. Please try again."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:324
+#: lib/phoenix_kit_ecommerce/errors.ex:326
 #, elixir-autogen, elixir-format
 msgid "The carrier did not return the labels. Try again later."
 msgstr ""
@@ -8805,7 +8805,7 @@ msgstr ""
 msgid "The carrier's services could not be loaded, so the destination cannot be changed now."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:301
+#: lib/phoenix_kit_ecommerce/errors.ex:303
 #, elixir-autogen, elixir-format
 msgid "The list of shipments is not valid."
 msgstr ""
@@ -8820,7 +8820,7 @@ msgstr ""
 msgid "The tracking number is recorded."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:315
+#: lib/phoenix_kit_ecommerce/errors.ex:317
 #, elixir-autogen, elixir-format
 msgid "This carrier cannot print labels from the shop."
 msgstr ""
@@ -8883,7 +8883,7 @@ msgstr ""
 msgid "Loading the order's shipping details from the carrier…"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:223
+#: lib/phoenix_kit_ecommerce/errors.ex:225
 #, elixir-autogen, elixir-format
 msgid "Only a shipment of a cancelled or refunded order can be closed."
 msgstr ""
@@ -8893,7 +8893,7 @@ msgstr ""
 msgid "The shop is switched off."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:305
+#: lib/phoenix_kit_ecommerce/errors.ex:307
 #, elixir-autogen, elixir-format
 msgid "The tracking link must be a web address starting with http:// or https://, of at most 2048 characters."
 msgstr ""
@@ -9014,22 +9014,22 @@ msgstr ""
 msgid "Your order {{order_number}} has been delivered by {{carrier}}."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:246
+#: lib/phoenix_kit_ecommerce/errors.ex:248
 #, elixir-autogen, elixir-format
 msgid "The cancellation was interrupted, and the carrier may have cancelled the shipment. Check the carrier's portal."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:252
+#: lib/phoenix_kit_ecommerce/errors.ex:254
 #, elixir-autogen, elixir-format
 msgid "The carrier cancelled the shipment, but it changed here in the meantime and is not marked cancelled. Do not cancel it again: reload it, and record it as cancelled at the carrier if it still shows otherwise."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:293
+#: lib/phoenix_kit_ecommerce/errors.ex:295
 #, elixir-autogen, elixir-format
 msgid "The tracking number can be at most 255 characters long."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:182
+#: lib/phoenix_kit_ecommerce/errors.ex:184
 #, elixir-autogen, elixir-format
 msgid "Not turned on: the installed Warehouse module cannot keep product options on its lines."
 msgstr ""
@@ -9188,34 +9188,34 @@ msgctxt "shipping choice: show its group"
 msgid "Show"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:491
+#: lib/phoenix_kit_ecommerce/errors.ex:499
 #, elixir-autogen, elixir-format
 msgid "A record (%{uuid}) could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:470
+#: lib/phoenix_kit_ecommerce/errors.ex:478
 #, elixir-autogen, elixir-format
 msgid "One option price override has a price type that differs from its option's, so its amount cannot be converted safely. Fix it and try again. Nothing was changed and every price is still in the current base currency."
 msgid_plural "%{count} option price overrides have a price type that differs from their option's, so their amounts cannot be converted safely. Fix them and try again. Nothing was changed and every price is still in the current base currency."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:463
+#: lib/phoenix_kit_ecommerce/errors.ex:471
 #, elixir-autogen, elixir-format
 msgid "The currency %{code} is not known. Nothing was changed and every price is still in the current base currency."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:457
+#: lib/phoenix_kit_ecommerce/errors.ex:465
 #, elixir-autogen, elixir-format
 msgid "The exchange rate of the new base currency must be a positive number. Nothing was changed and every price is still in the current base currency."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:478
+#: lib/phoenix_kit_ecommerce/errors.ex:486
 #, elixir-autogen, elixir-format
 msgid "The shop's global options could not be converted to the new base currency. Nothing was changed and every price is still in the current base currency."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2361
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2411
 #, elixir-autogen, elixir-format
 msgid "Create an account"
 msgstr ""
@@ -9242,32 +9242,32 @@ msgstr ""
 msgid "Sign-in links are off in the authentication settings, so no guest gets an account: every guest order is placed without one."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:365
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:373
 #, elixir-autogen, elixir-format
 msgid "Thank you! Your payment is still being processed. Reload this page to see whether it has been confirmed."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2014
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2060
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2010
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2056
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. We'll email you the order details once it is paid."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2006
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2052
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. We'll email you the order details."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:1995
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2041
 #, elixir-autogen, elixir-format
 msgid "After placing your order, we'll email you a link. Using it creates your account, adds this order to it and signs you in."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:446
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:466
 #, elixir-autogen, elixir-format
 msgid "Click it to create your account, add this order to it and sign in."
 msgstr ""
@@ -9289,7 +9289,7 @@ msgstr ""
 msgid "Create your account"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:449
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:469
 #, elixir-autogen, elixir-format
 msgid "The link works for %{count} minute. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder."
 msgid_plural "The link works for %{count} minutes. Until you use it, the order has no account. Don't see the email? Check your spam or junk folder."
@@ -9301,12 +9301,12 @@ msgstr[1] ""
 msgid "This link is no longer valid. Your order is placed."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:422
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:442
 #, elixir-autogen, elixir-format
 msgid "We couldn't send the account link"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:442
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:462
 #, elixir-autogen, elixir-format
 msgid "We've sent a link to"
 msgstr ""
@@ -9321,12 +9321,12 @@ msgstr ""
 msgid "Your order %{number} was placed without an account."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:425
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:445
 #, elixir-autogen, elixir-format
 msgid "Your order is placed, without an account."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2000
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2046
 #, elixir-autogen, elixir-format
 msgid "Your order will be placed without an account. Tick \"Create an account\" and we'll email you a link that creates it and adds this order to it."
 msgstr ""
@@ -9338,7 +9338,7 @@ msgstr ""
 msgid "Pickup by the customer"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:720
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:731
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details"
 msgstr ""
@@ -9348,7 +9348,7 @@ msgstr ""
 msgid "The customer collects the order, so checkout does not ask for their address. Say where and when to collect it in the description: the order and its emails show it."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/errors.ex:156
+#: lib/phoenix_kit_ecommerce/errors.ex:158
 #, elixir-autogen, elixir-format
 msgid "This cart no longer exists."
 msgstr ""
@@ -9566,6 +9566,28 @@ msgstr ""
 msgid "Off by default: abandoned and merged assistant carts are kept, with their items. When ticked, a daily job deletes those not changed for 30 days. Storefront carts are never deleted."
 msgstr ""
 
+#: lib/phoenix_kit_ecommerce/web/checkout_complete.ex:394
+#: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:56
+#, elixir-autogen, elixir-format
+msgid "Online payment is not available. Please contact the shop to arrange payment."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/errors.ex:443
+#, elixir-autogen, elixir-format
+msgid "The selected payment method is no longer available"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/errors.ex:440
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2570
+#, elixir-autogen, elixir-format
+msgid "Payment is not possible right now. Please contact the shop."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1559
+#, elixir-autogen, elixir-format
+msgid "%{detail} — see the server log"
+msgstr ""
+
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2082
 #, elixir-autogen, elixir-format
 msgid "A secure connection to Shopify could not be established."
@@ -9616,16 +9638,6 @@ msgstr ""
 msgid "The storefront is not available (HTTP %{status}) — the online store may be unpublished or password-protected."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2154
-#, elixir-autogen, elixir-format
-msgid "the Admin API request was rejected"
-msgstr ""
-
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1559
-#, elixir-autogen, elixir-format
-msgid "%{detail} — see the server log"
-msgstr ""
-
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1518
 #, elixir-autogen, elixir-format
 msgid "image %{image}: %{cause}"
@@ -9634,6 +9646,11 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1526
 #, elixir-autogen, elixir-format
 msgid "not all variants could be read: %{cause}"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2154
+#, elixir-autogen, elixir-format
+msgid "the Admin API request was rejected"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1513

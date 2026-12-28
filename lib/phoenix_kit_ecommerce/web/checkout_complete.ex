@@ -245,9 +245,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
 
   defp assign_awaiting(socket, order) do
     awaiting? = OnlinePayment.awaiting?(order)
+    unpayable? = awaiting? and not OnlinePayment.order_checkout_supported?(order)
 
     socket
     |> assign(:awaiting_payment, awaiting?)
+    |> assign(:online_payment_unavailable?, unpayable?)
+    # No hint about a payment that cannot be started or retried here.
+    |> then(&if(unpayable?, do: assign(&1, :payment_hint, nil), else: &1))
     |> assign(:page_title, page_title(order, awaiting?))
   end
 
@@ -261,7 +265,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
   # "Pay now": the order exists, only the payment is (re)started. Open to
   # whoever may see this page, which is who placed the order.
   @impl true
-  def handle_event("pay_now", _params, %{assigns: %{awaiting_payment: true}} = socket) do
+  def handle_event(
+        "pay_now",
+        _params,
+        %{assigns: %{awaiting_payment: true, online_payment_unavailable?: false}} = socket
+      ) do
     case OnlinePayment.start(socket.assigns.order, socket.assigns,
            origin: OnlinePayment.origin(socket)
          ) do
@@ -375,7 +383,19 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
             <div :if={@payment_hint == "cancelled"} id="payment-cancelled" class="alert alert-warning mt-4">
               {gettext("The payment was not completed. You can pay now or come back to this page later.")}
             </div>
+            <div
+              :if={@online_payment_unavailable?}
+              id="online-payment-unavailable"
+              class="alert alert-warning mt-4"
+              role="alert"
+            >
+              <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+              <span>
+                {gettext("Online payment is not available. Please contact the shop to arrange payment.")}
+              </span>
+            </div>
             <button
+              :if={not @online_payment_unavailable?}
               id="pay-now-button"
               type="button"
               phx-click="pay_now"

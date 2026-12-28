@@ -80,13 +80,16 @@ defmodule PhoenixKitEcommerce.Web.UserOrderDetails do
     currency = Shop.currency_for_code(order.currency)
     billing_profile = get_billing_profile(order)
     shipments = Map.get(Shipments.buyer_shipments([order.uuid]), order.uuid, [])
+    awaiting? = OnlinePayment.awaiting?(order)
+    payable? = awaiting? and OnlinePayment.order_checkout_supported?(order)
 
     socket
     |> assign(:page_title, gettext("Order %{number}", number: order.order_number))
     |> assign(:order, order)
     |> assign(:shipments, shipments)
     |> assign(:display_status, Shipments.buyer_order_status(order, shipments))
-    |> assign(:awaiting_payment, OnlinePayment.awaiting?(order))
+    |> assign(:pay_now?, payable?)
+    |> assign(:online_payment_unavailable?, awaiting? and not payable?)
     |> assign(:current_user, current_user)
     |> assign(:currency, currency)
     |> assign(:billing_profile, billing_profile)
