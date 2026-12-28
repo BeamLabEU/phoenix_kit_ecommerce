@@ -465,10 +465,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
       {:error, reason} ->
         error = product_error(product, reason)
 
-        Logger.warning(
-          "Shopify media sync (#{kind}): product #{error["product"]} " <>
-            "(item #{item.uuid}) failed — #{error["reason"]}"
-        )
+        log_product_error(kind, item, error, reason)
 
         %{acc | errors: [error | acc.errors]}
     end
@@ -477,6 +474,18 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
       cause = ErrorDetail.failure(failed, value, __STACKTRACE__)
       log_product_crash(kind, product, cause, __STACKTRACE__)
       %{acc | errors: [product_error(product, cause) | acc.errors]}
+  end
+
+  # A currency refusal is the whole run's, and `currency_verdict_for/2` has
+  # logged it once; a line per product would repeat it hundreds of times.
+  defp log_product_error(_kind, _item, _error, {:currency_mismatch, _shop, _base}), do: :ok
+  defp log_product_error(_kind, _item, _error, :missing_base_currency), do: :ok
+
+  defp log_product_error(kind, item, error, _reason) do
+    Logger.warning(
+      "Shopify media sync (#{kind}): product #{error["product"]} " <>
+        "(item #{item.uuid}) failed — #{error["reason"]}"
+    )
   end
 
   # Sums each kind's own writer counts across the run — see the

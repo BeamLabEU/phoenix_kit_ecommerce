@@ -61,7 +61,8 @@ defmodule PhoenixKitEcommerce.Shopify.ErrorDetail do
 
   defp class(%Ecto.Changeset{errors: errors}) do
     fields = errors |> Keyword.keys() |> Enum.uniq() |> Enum.sort()
-    "Ecto.Changeset (" <> Enum.map_join(fields, ", ", &Atom.to_string/1) <> ")"
+    named = Enum.map_join(fields, ", ", &field_class(&1, Keyword.get_values(errors, &1)))
+    "Ecto.Changeset (" <> named <> ")"
   end
 
   # The two currencies are what the operator has to act on.
@@ -84,6 +85,24 @@ defmodule PhoenixKitEcommerce.Shopify.ErrorDetail do
     do: "{" <> Enum.map_join(Tuple.to_list(reason), ", ", &class/1) <> "}"
 
   defp class(_value), do: "…"
+
+  # A field and the checks it failed: atoms from the code, never a value or a
+  # message.
+  defp field_class(field, errors) do
+    case errors |> Enum.flat_map(&failed_checks/1) |> Enum.uniq() do
+      [] -> Atom.to_string(field)
+      checks -> Atom.to_string(field) <> ": " <> Enum.join(checks, "/")
+    end
+  end
+
+  defp failed_checks({_message, opts}) when is_list(opts) do
+    for key <- [:validation, :constraint],
+        check <- [Keyword.get(opts, key)],
+        is_atom(check) and not is_nil(check),
+        do: Atom.to_string(check)
+  end
+
+  defp failed_checks(_error), do: []
 
   defp currency(code) when is_binary(code) do
     if code =~ ~r/\A[A-Z]{3}\z/, do: inspect(code), else: "…"
