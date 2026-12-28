@@ -180,6 +180,42 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
       refute_received {:start_order_payment, _, _}
     end
 
+    test "refuses the order from a tab whose option another tab has dropped", ctx do
+      %{conn: conn, user: user, cart: cart} = ctx
+      stripe = option!("stripe")
+      # Two options stay, so the second tab picks none of them itself.
+      option!("cod", "offline")
+      option!("bank_transfer", "offline")
+      billing_profile!(user)
+      {:ok, _} = Shop.set_cart_payment_option(cart, stripe)
+      {:ok, first_tab, _html} = live(conn, "/checkout")
+
+      {:ok, _} = Billing.update_payment_option(stripe, %{"active" => false})
+      {:ok, _second_tab, _html} = live(conn, "/checkout")
+      assert is_nil(Shop.get_cart(cart.uuid).payment_option_uuid)
+
+      first_tab |> element("#checkout-confirm-order") |> render_click()
+      {path, flash} = assert_redirect(first_tab)
+
+      assert path =~ "/checkout"
+      assert flash["error"] =~ "please pick another"
+      assert Billing.list_user_orders(user.uuid) == []
+    end
+
+    test "asks to pick another only when there is another to pick", ctx do
+      %{conn: conn, user: user} = ctx
+      paypal = option!("paypal")
+      billing_profile!(user)
+      FakeProviders.use_old()
+      {:ok, view, _html} = live(conn, "/checkout")
+      {:ok, _} = Billing.update_payment_option(paypal, %{"active" => false})
+
+      view |> element("#checkout-confirm-order") |> render_click()
+      {_path, flash} = assert_redirect(view)
+
+      assert flash["error"] == "The selected payment method is no longer available"
+    end
+
     test "with no option left places the order without one and says why", ctx do
       %{conn: conn, user: user, cart: cart} = ctx
       cart = holding!(cart, option!("paypal"))
@@ -224,6 +260,27 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
       refute_received {:start_order_payment, _, _}
     end
 
+    test "ignores a pushed pay_now for an option that cannot be paid", ctx do
+      %{conn: conn, user: user} = ctx
+      order = order!(user, option!("paypal"))
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      render_click(view, "pay_now", %{})
+
+      refute has_element?(view, "#payment-start-failed")
+      refute_received {:start_order_payment, _, _}
+    end
+
+    test "offers no Pay now once the order's online option is deleted", ctx do
+      %{conn: conn, user: user, cart: cart} = ctx
+      order = placed_and_deleted!(user, cart)
+
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      refute has_element?(view, "#pay-now-button")
+      assert has_element?(view, @notice)
+    end
+
     test "offers Pay now for an option that can be paid", %{conn: conn, user: user} do
       order = order!(user, option!("stripe"))
 
@@ -251,6 +308,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
 
     test "link no Pay now and ask to contact the shop", %{conn: conn, user: user} do
       order = order!(user, option!("paypal"))
+
+      {:ok, view, _html} = live(conn, "/dashboard/orders/#{order.uuid}")
+
+      refute has_element?(view, "#order-pay-now")
+      assert has_element?(view, @notice)
+    end
+
+    test "link no Pay now once the order's online option is deleted", ctx do
+      %{conn: conn, user: user, cart: cart} = ctx
+      Settings.update_boolean_setting_with_module("billing_enabled", true, "billing")
+      order = placed_and_deleted!(user, cart)
 
       {:ok, view, _html} = live(conn, "/dashboard/orders/#{order.uuid}")
 
@@ -347,6 +415,22 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
         "metadata" => %{"source" => "shop_checkout"}
       })
 
+    order
+  end
+
+  # An order placed with an online option that the shop then deleted: the
+  # row is gone and the order's reference to it is nilled.
+  defp placed_and_deleted!(user, cart) do
+    stripe = option!("stripe")
+    billing_profile = billing_profile!(user)
+    {:ok, cart} = Shop.set_cart_payment_option(cart, stripe)
+
+    {:ok, order} =
+      Shop.convert_cart_to_order(cart, billing_profile_uuid: billing_profile.uuid)
+
+    {:ok, _} = Billing.delete_payment_option(stripe)
+    order = Billing.get_order(order.uuid)
+    assert is_nil(order.payment_option_uuid)
     order
   end
 

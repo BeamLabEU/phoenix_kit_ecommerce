@@ -45,12 +45,16 @@
               </.link>
             </div>
 
-            <div :if={@online_payment_unavailable?} id="online-payment-unavailable">
-              <.empty_state
-                class="py-4"
-                icon="hero-exclamation-triangle"
-                title={gettext("Online payment is not available. Please contact the shop to arrange payment.")}
-              />
+            <div
+              :if={@online_payment_unavailable?}
+              id="online-payment-unavailable"
+              class="alert alert-warning mt-4"
+              role="alert"
+            >
+              <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+              <span>
+                {gettext("Online payment is not available. Please contact the shop to arrange payment.")}
+              </span>
             </div>
 
             <div class="divider"></div>

@@ -118,10 +118,17 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
 
   def checkout_supported?(_option), do: true
 
-  @doc "`checkout_supported?/1` for the payment option an order points at."
+  @doc """
+  `checkout_supported?/1` for the payment option an order points at. An order
+  placed with an online option that has since been deleted cannot be paid
+  online: billing has no provider to ask. A switched-off option still names one.
+  """
   @spec order_checkout_supported?(map()) :: boolean()
   def order_checkout_supported?(%{payment_option_uuid: uuid}) when is_binary(uuid),
     do: checkout_supported?(Billing.get_payment_option(uuid))
+
+  # Deleting the option nils the order's reference; the checkout snapshot stays.
+  def order_checkout_supported?(%{metadata: %{"payment_option_type" => "online"}}), do: false
 
   def order_checkout_supported?(_order), do: true
 
@@ -185,8 +192,8 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
         cancel_url: return_url(origin, assigns, order, "cancelled")
       ] ++ email_opt(order)
 
-    # Billing issues the order's invoice before it refuses such a provider, so
-    # it is not asked at all.
+    # What the pages refuse is not asked of billing. A billing with
+    # `hosted_checkout?/1` would refuse it too, before issuing an invoice.
     result =
       if order_checkout_supported?(order),
         do: billing_module().start_order_payment(order, opts),

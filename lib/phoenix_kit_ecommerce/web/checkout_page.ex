@@ -9,8 +9,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   use PhoenixKitEcommerce.Web, :live_view
 
-  import PhoenixKitWeb.Components.Core.EmptyState, only: [empty_state: 1]
-
   alias PhoenixKit.Utils.CountryData
   alias PhoenixKit.Utils.IpAddress
   alias PhoenixKitBilling, as: Billing
@@ -1063,16 +1061,33 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     # off meanwhile); the order is placed on the next click.
     socket = refresh_shipping(socket)
 
-    if socket.assigns.shipping_snapshot.blocks? do
-      {:noreply, settle_shipping(socket)}
-    else
-      {:noreply, place_order(socket)}
+    cond do
+      socket.assigns.shipping_snapshot.blocks? ->
+        {:noreply, settle_shipping(socket)}
+
+      shown_payment_option_dropped?(socket) ->
+        {:noreply, handle_order_result({:error, :payment_option_unavailable}, socket)}
+
+      true ->
+        {:noreply, place_order(socket)}
     end
   end
 
   # Last, so it shadows nothing: an event this page does not know, or a
   # known one whose payload is not the shape its clause takes.
   def handle_event(event, _params, socket), do: Helpers.ignore_event(event, socket)
+
+  # Another tab can drop the option this one still shows (switched off, or one
+  # billing cannot take). The conversion reads the cart, which then holds none,
+  # and would place the order without the method the buyer sees.
+  defp shown_payment_option_dropped?(%{assigns: %{selected_payment_option: nil}}), do: false
+
+  defp shown_payment_option_dropped?(socket) do
+    match?(
+      %{status: "active", payment_option_uuid: nil},
+      Shop.get_cart(socket.assigns.cart.uuid)
+    )
+  end
 
   # Billing may have let the address wait while a pickup was still on offer
   # (`assign_billing_address_requirement/1`); a delivered method chosen here
@@ -1724,12 +1739,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   end
 
   defp handle_order_result({:error, :payment_option_unavailable}, socket) do
+    # Asked afresh: this tab's list may be older than the refusal.
+    {offered, _} = offered_payment_options(Billing.list_active_payment_options())
+
+    message =
+      if offered == [],
+        do: Errors.message(:payment_option_unavailable),
+        else: gettext("The selected payment method is no longer available - please pick another")
+
     socket
     |> assign(:processing, false)
-    |> put_flash(
-      :error,
-      gettext("The selected payment method is no longer available - please pick another")
-    )
+    |> put_flash(:error, message)
     |> reselect_payment()
   end
 
@@ -2527,12 +2547,16 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
             </div>
           <% end %>
 
-          <div :if={@online_payment_unavailable?} id="online-payment-unavailable">
-            <.empty_state
-              class="py-2"
-              icon="hero-exclamation-triangle"
-              title={gettext("Online payment is not available. Please contact the shop to arrange payment.")}
-            />
+          <div
+            :if={@online_payment_unavailable?}
+            id="online-payment-unavailable"
+            class="alert alert-warning"
+            role="alert"
+          >
+            <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+            <span>
+              {gettext("Online payment is not available. Please contact the shop to arrange payment.")}
+            </span>
           </div>
         </div>
       </div>

@@ -8,8 +8,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
 
   use PhoenixKitEcommerce.Web, :live_view
 
-  import PhoenixKitWeb.Components.Core.EmptyState, only: [empty_state: 1]
-
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Errors
@@ -385,12 +383,16 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
             <div :if={@payment_hint == "cancelled"} id="payment-cancelled" class="alert alert-warning mt-4">
               {gettext("The payment was not completed. You can pay now or come back to this page later.")}
             </div>
-            <div :if={@online_payment_unavailable?} id="online-payment-unavailable">
-              <.empty_state
-                class="py-4"
-                icon="hero-exclamation-triangle"
-                title={gettext("Online payment is not available. Please contact the shop to arrange payment.")}
-              />
+            <div
+              :if={@online_payment_unavailable?}
+              id="online-payment-unavailable"
+              class="alert alert-warning mt-4"
+              role="alert"
+            >
+              <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+              <span>
+                {gettext("Online payment is not available. Please contact the shop to arrange payment.")}
+              </span>
             </div>
             <button
               :if={not @online_payment_unavailable?}

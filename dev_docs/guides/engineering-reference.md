@@ -156,11 +156,13 @@ pages.
   listed at checkout, is refused by `set_cart_payment_option/2` and at
   conversion (`:payment_option_unavailable`), and is not asked of billing by
   `OnlinePayment.start/3`. A cart already holding one forgets it when checkout
-  opens. When that leaves no option, the review step says to contact the shop
+  opens, and a tab still showing an option another tab dropped is refused at
+  "Confirm order". When that leaves no option, the review step says to contact the shop
   and the order is placed without a payment option. An order already placed
   with such an option stays unpaid (`awaiting?/1` is unchanged, so no
   confirmation is sent); its confirmation page and its page under My Orders
-  show the same message instead of "Pay now". Tests swap the providers module through
+  show the same message instead of "Pay now", as do those of an order whose
+  online option has been deleted. Tests swap the providers module through
   `:billing_providers_module` (`FakeProviders`).
 - **No module-owned top-level layout.** The storefront is the host's
   surface and renders inside the host's configured `layouts_module`.
