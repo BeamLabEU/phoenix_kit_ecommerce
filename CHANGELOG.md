@@ -4,6 +4,46 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.21.0 - 2026-12-28
+
+Checkout no longer takes an order that billing has no way to collect the money for (PR #141),
+and the review fixes for it. No migration. Locked against core 3.14.1, billing 0.32.0,
+catalogue 0.54.0, entities 0.11.0, AI 0.34.0, Warehouse 0.8.0.
+
+**Upgrading**
+
+- **Update billing to 0.32.0 for this to take effect.** The requirement stays `~> 0.25`, and
+  with an older billing checkout offers every active option as before. Read billing's own
+  upgrade notes first: PayPal has no pay button there.
+- **A shop whose only payment option is PayPal takes no paid orders after that**: "Confirm
+  order" is off and the page asks the buyer to contact the shop. Add an option billing can
+  take, or an offline one. The same goes for EveryPay alone when its account currency
+  (`billing_everypay_account_currency`) is not the cart's. Free carts, carts with a "price on
+  request" line and shops with no payment options are placed as before.
+- `set_cart_payment_option/2` and `convert_cart_to_order/2` can answer
+  `{:error, :payment_option_unavailable}` for such an option, and `convert_cart_to_order/2`
+  the new `{:error, :payment_not_possible}` when no active option can take the payment.
+  `Errors.message/1` has a text for both.
+
+### Changed
+
+- **An online payment option billing cannot take is not offered at checkout** (#141): one whose
+  provider has no hosted checkout, or does not take the cart's currency. A cart that already
+  holds one forgets it when checkout opens.
+- An unpaid order placed with such an option, or whose online option was deleted or made an
+  offline one, asks the buyer to contact the shop in place of a "Pay now" that could only fail.
+- **"Pay now" on an order whose earlier payment billing is holding for review** asks the buyer
+  not to pay again. It said the payment could not be started and to try again.
+
+### Fixed
+
+- **An online order could be placed without the link to its payment option**, and then not be
+  paid. It happened on every order of an install in a named database schema, and on an install
+  in `public` after one failed look at the database, until the next restart. Orders already
+  placed without the link are not repaired.
+- "Confirm order" in a tab still showing a payment option that another tab dropped no longer
+  places the order without a payment method; the buyer is asked to pick again.
+
 ## 0.20.0 - 2026-12-28
 
 No checkout makes an account before the buyer has proven the address (PR #137), sign-in

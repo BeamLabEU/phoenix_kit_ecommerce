@@ -243,6 +243,30 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
       assert has_element?(view, "#pay-now-button")
     end
 
+    # Billing holds a payment it could not book: paying again could charge twice.
+    test "Pay now on an order whose payment is under review asks not to pay again", ctx do
+      order = online_order!(ctx)
+      FakeOnlinePayment.put_result({:error, :payment_under_review})
+
+      {:ok, view, _html} = live(ctx.conn, "/checkout/complete/#{order.uuid}?payment=cancelled")
+      view |> element("#pay-now-button") |> render_click()
+
+      assert has_element?(view, "#payment-under-review", "please do not pay again")
+      refute has_element?(view, "#pay-now-button")
+      refute has_element?(view, "#payment-start-failed")
+      refute has_element?(view, "#payment-cancelled")
+    end
+
+    test "Pay now in a currency the provider refuses says to contact the shop", ctx do
+      order = online_order!(ctx)
+      FakeOnlinePayment.put_result({:error, :currency_not_supported})
+
+      {:ok, view, _html} = live(ctx.conn, "/checkout/complete/#{order.uuid}")
+      view |> element("#pay-now-button") |> render_click()
+
+      assert has_element?(view, "#payment-start-failed", "Please contact the shop")
+    end
+
     test "the page turns into the confirmation when billing records the payment", ctx do
       order = online_order!(ctx)
 

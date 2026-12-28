@@ -46,8 +46,9 @@ end
 
 defmodule PhoenixKitEcommerce.Test.FakeProviders do
   @moduledoc """
-  Stand-in for `PhoenixKitBilling.Providers.hosted_checkout?/1`, which PayPal
-  answers `false`, so the tests run the same on a billing that lacks it.
+  Stand-in for `PhoenixKitBilling.Providers`, so the tests run the same on a
+  billing that lacks these functions: PayPal has no hosted checkout, and
+  EveryPay takes SEK only (no test cart is in it).
   `use_fake/0` points `PhoenixKitEcommerce.OnlinePayment` at it, `use_old/0` at
   a module without the function (an older billing), `reset/0` at the real one.
   """
@@ -67,6 +68,9 @@ defmodule PhoenixKitEcommerce.Test.FakeProviders do
   def reset, do: Application.delete_env(:phoenix_kit_ecommerce, @env_key)
 
   def hosted_checkout?(provider), do: to_string(provider) != "paypal"
+
+  def supports_currency?(provider, currency),
+    do: to_string(provider) != "everypay" or currency == "SEK"
 end
 
 defmodule PhoenixKitEcommerce.Test.OldProviders do

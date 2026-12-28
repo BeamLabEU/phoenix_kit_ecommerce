@@ -4858,10 +4858,11 @@ defmodule PhoenixKitEcommerce do
 
   @doc """
   Sets payment option for cart. An online option whose provider has no hosted
-  checkout is refused with `{:error, :payment_option_unavailable}`.
+  checkout, or does not take the cart's currency, is refused with
+  `{:error, :payment_option_unavailable}`.
   """
   def set_cart_payment_option(%Cart{} = cart, option) when is_map(option) do
-    if OnlinePayment.checkout_supported?(option),
+    if OnlinePayment.checkout_supported?(option, cart.currency),
       do: put_cart_payment_option(cart, option),
       else: {:error, :payment_option_unavailable}
   end
@@ -4935,7 +4936,8 @@ defmodule PhoenixKitEcommerce do
   If only one option is available, selects it.
   """
   def auto_select_payment_option(%Cart{} = cart, payment_options) do
-    payment_options = Enum.filter(payment_options, &OnlinePayment.checkout_supported?/1)
+    payment_options =
+      Enum.filter(payment_options, &OnlinePayment.checkout_supported?(&1, cart.currency))
 
     cond do
       # Already has payment option selected
@@ -7471,18 +7473,17 @@ defmodule PhoenixKitEcommerce do
     if active_count == length(distinct), do: :ok, else: {:error, :product_not_available}
   end
 
-  # The selected payment option must still exist, be active, be one billing can
-  # take a payment with, and have its
-  # billing-profile requirement satisfied. Until now the selection was
-  # simply DISCARDED at conversion — never revalidated, never recorded on
-  # the order (`build_order_attrs/4` re-reads it into order metadata).
+  # The selected payment option must still exist, be active, and be one billing
+  # can take a payment with in the cart's currency. (Its billing-profile
+  # requirement is `validate_billing_completeness/2`'s.) `build_order_attrs/4`
+  # re-reads it into the order's metadata.
   # A cart without a selection converts as before.
   defp validate_payment_option(%Cart{payment_option_uuid: nil}), do: :ok
 
-  defp validate_payment_option(%Cart{payment_option_uuid: uuid}) do
+  defp validate_payment_option(%Cart{payment_option_uuid: uuid, currency: currency}) do
     case PhoenixKitBilling.get_payment_option(uuid) do
       %{active: true} = option ->
-        if OnlinePayment.checkout_supported?(option),
+        if OnlinePayment.checkout_supported?(option, currency),
           do: :ok,
           else: {:error, :payment_option_unavailable}
 
@@ -7499,7 +7500,10 @@ defmodule PhoenixKitEcommerce do
   defp validate_payment_possible(%Cart{payment_option_uuid: nil, items: items} = cart)
        when is_list(items) do
     if OnlinePayment.payment_due?(cart.total, items) and
-         OnlinePayment.none_supported?(PhoenixKitBilling.list_active_payment_options()),
+         OnlinePayment.none_supported?(
+           PhoenixKitBilling.list_active_payment_options(),
+           cart.currency
+         ),
        do: {:error, :payment_not_possible},
        else: :ok
   end
