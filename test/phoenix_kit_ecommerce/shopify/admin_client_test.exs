@@ -3,6 +3,7 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClientTest do
 
   alias PhoenixKit.Integrations
   alias PhoenixKitEcommerce.Shopify.AdminClient
+  alias PhoenixKitEcommerce.Test.ReqAdapter
 
   @stub __MODULE__
 
@@ -481,7 +482,7 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClientTest do
     test "flags and logs the product with the class of the error only" do
       uuid = connect_shopify()
 
-      PhoenixKitEcommerce.Test.ReqAdapter.answer_with(fn request ->
+      ReqAdapter.answer_with(fn request ->
         if String.ends_with?(request.url.path, "/products.json") do
           Req.Response.new(
             status: 200,
@@ -495,7 +496,7 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClientTest do
       {result, log} =
         ExUnit.CaptureLog.with_log(fn ->
           AdminClient.fetch_products(uuid,
-            req_options: [adapter: PhoenixKitEcommerce.Test.ReqAdapter]
+            req_options: [adapter: ReqAdapter]
           )
         end)
 
