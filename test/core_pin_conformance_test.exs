@@ -13,8 +13,9 @@ defmodule PhoenixKitEcommerce.CorePinConformanceTest do
   would notice, which is why the check is a test rather than a convention.
 
   The requirement is `>= 3.14.1 and < 4.0.0`. The floor is the core this
-  module is locked and tested against; every API it calls is in it
-  (`Languages.display_name/2`, from 3.12, is the newest). Raising the floor is
+  module is locked and tested against; every API it calls is in it (the
+  newest are from 3.14: `Auth.email_proven?/2` and `PhoenixKit.SignInOptions`).
+  Raising the floor is
   fine: raise it here alongside `mix.exs` whenever a newly-adopted core API
   needs it, keeping the compound form — patch-precise at the bottom, open
   through every core 3.x at the top.
