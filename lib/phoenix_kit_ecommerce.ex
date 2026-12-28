@@ -6962,6 +6962,9 @@ defmodule PhoenixKitEcommerce do
     was requested and the entered details do not make a valid billing profile
   - `{:error, changeset}` - Validation errors
   """
+  @spec convert_cart_to_order(Cart.t(), keyword()) ::
+          {:ok, Billing.Order.t()}
+          | {:error, :payment_not_possible | :payment_option_unavailable | term()}
   def convert_cart_to_order(%Cart{} = cart, opts) when is_list(opts) do
     # Onto the current base BEFORE the conversion transaction (its own
     # transaction, committed first): the order's `base_currency`,
