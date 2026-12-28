@@ -852,6 +852,12 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
           }}},
         socket
       ) do
+    if reason do
+      Logger.warning(
+        "[Shop] Shopify Admin API refused, using the storefront: #{describe_reason(reason)}"
+      )
+    end
+
     {:noreply,
      socket
      |> assign(
@@ -868,6 +874,8 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   end
 
   def handle_async(:check_diff, {:ok, {:error, reason}}, socket) do
+    Logger.warning("[Shop] Shopify check failed: #{describe_reason(reason)}")
+
     {:noreply,
      assign(socket,
        checking: false,
@@ -1875,11 +1883,10 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     gettext("Shop domain not found — check the connection's shop domain.")
   end
 
-  # `AdminClient` maps a 403 here. Without this clause `:forbidden` — the
-  # one error atom the unified-sync work introduced — fell through to the
-  # generic `inspect/1` clause below and printed "Could not reach Shopify:
-  # :forbidden", including as the leading half of `{:fallback_failed, ...}`
-  # which exists precisely to put the actionable credential failure first.
+  # `AdminClient` maps a 403 here. Without this clause `:forbidden` falls
+  # through to the generic sentence below, including as the leading half of
+  # `{:fallback_failed, ...}`, which exists precisely to put the actionable
+  # credential failure first.
   # `format_fallback_reason/1` has carried the right wording for this atom
   # all along; the two lists just drifted.
   defp format_error(:forbidden) do
@@ -1896,19 +1903,52 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     gettext("The Shopify connection is missing its shop domain or access token.")
   end
 
+  defp format_error(:not_configured) do
+    gettext("The Shopify connection is not set up — check its shop domain and access token.")
+  end
+
+  defp format_error(:deleted) do
+    gettext("The Shopify connection was removed — connect Shopify again.")
+  end
+
   # `Source.fetch/2` reaches this when the Admin API failed on a
   # credential error AND the storefront fallback it tried in response
   # also failed (`Source`'s own moduledoc: token expired, shop not
   # published — an ordinary pairing). Leads with the credential
   # failure — the actionable half an operator needs to fix — rather than
-  # letting `storefront_reason` alone reach `format_error/1`'s generic
-  # clause below and read as "we could not reach Shopify" with no hint
+  # letting `storefront_reason` alone say what went wrong, with no hint
   # the real problem is the connection's own access token.
   defp format_error({:fallback_failed, reason, storefront_reason}) do
     gettext("%{credential_error} The storefront fallback also failed: %{storefront_error}",
       credential_error: format_error(reason),
-      storefront_error: inspect(storefront_reason)
+      storefront_error: format_storefront_error(storefront_reason)
     )
+  end
+
+  defp format_error({:unexpected_status, status}) when status >= 500 do
+    gettext("Shopify has a temporary problem (HTTP %{status}) — try again shortly.",
+      status: status
+    )
+  end
+
+  defp format_error({:unexpected_status, status}) do
+    gettext("Shopify sent an unexpected answer (HTTP %{status}).", status: status)
+  end
+
+  defp format_error(%Req.TransportError{reason: :timeout}), do: format_error(:deadline_exceeded)
+
+  defp format_error(%Req.TransportError{reason: :nxdomain}) do
+    gettext(
+      "Shopify's address could not be found — check the shop domain and the server's network."
+    )
+  end
+
+  defp format_error(%Req.TransportError{reason: {:tls_alert, _alert}}) do
+    gettext("A secure connection to Shopify could not be established.")
+  end
+
+  defp format_error(%Req.TransportError{}) do
+    gettext("The connection to Shopify failed — check the server's network and try again.")
   end
 
   defp format_error(:too_many_pages) do
@@ -1939,9 +1979,40 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     gettext("The check stopped unexpectedly — try again.")
   end
 
-  defp format_error(reason) do
-    gettext("Could not reach Shopify: %{reason}", reason: inspect(reason))
+  # Never the term itself: see `describe_reason/1`.
+  defp format_error(_reason) do
+    gettext("The Shopify check failed — see the server log for the cause.")
   end
+
+  # The public storefront takes no token, so what its refusals mean differs.
+  defp format_storefront_error({:unexpected_status, status}) when status < 500 do
+    gettext(
+      "The storefront is not available (HTTP %{status}) — the online store may be unpublished or password-protected.",
+      status: status
+    )
+  end
+
+  defp format_storefront_error({:unexpected_body, _shape}) do
+    gettext(
+      "The storefront did not return a product list — the online store may be password-protected."
+    )
+  end
+
+  defp format_storefront_error(reason), do: format_error(reason)
+
+  # The cause as the server log gets it. An error term can carry credentials,
+  # so only names and numbers are written, never a string, a list or a map.
+  defp describe_reason(%module{reason: reason}),
+    do: "#{inspect(module)} #{describe_reason(reason)}"
+
+  defp describe_reason(%module{}), do: inspect(module)
+
+  defp describe_reason(reason) when is_atom(reason) or is_integer(reason), do: inspect(reason)
+
+  defp describe_reason(reason) when is_tuple(reason),
+    do: "{" <> Enum.map_join(Tuple.to_list(reason), ", ", &describe_reason/1) <> "}"
+
+  defp describe_reason(_value), do: "…"
 
   defp format_fallback_reason(:unauthorized) do
     gettext("the access token was rejected")
@@ -1958,8 +2029,8 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     gettext("the connection is missing its access token")
   end
 
-  defp format_fallback_reason(reason) do
-    gettext("the Admin API request was rejected (%{reason})", reason: inspect(reason))
+  defp format_fallback_reason(_reason) do
+    gettext("the Admin API request was rejected")
   end
 
   defp storefront_empty_title(true), do: gettext("All price changes have been applied.")
@@ -2337,7 +2408,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   def changes_tab(assigns) do
     ~H"""
     <div class="space-y-6">
-      <div :if={@error} class="alert alert-error">
+      <div :if={@error} id="shopify-check-error" class="alert alert-error">
         <span>{@error}</span>
       </div>
 

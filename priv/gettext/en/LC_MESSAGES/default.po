@@ -126,8 +126,8 @@ msgstr "%{count} products updated to %{status}"
 
 #: lib/phoenix_kit_ecommerce/web/products.ex:394
 #: lib/phoenix_kit_ecommerce/web/products.ex:395
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2038
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2488
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2111
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2561
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1967
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1968
 #, elixir-autogen, elixir-format
@@ -216,8 +216,8 @@ msgstr "Active — Category and products visible"
 #: lib/phoenix_kit_ecommerce/web/options_settings.ex:494
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1545
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1656
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2671
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2690
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2744
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2763
 #, elixir-autogen, elixir-format
 msgid "Add"
 msgstr "Add"
@@ -872,7 +872,7 @@ msgstr "Delivery in 3-5 business days"
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1054
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1320
 #: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:367
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1669
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1677
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1464
 #, elixir-autogen, elixir-format
 msgid "Description"
@@ -1214,7 +1214,7 @@ msgid "Guest"
 msgstr "Guest"
 
 #: lib/phoenix_kit_ecommerce/web/import_show.ex:239
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2648
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2721
 #, elixir-autogen, elixir-format
 msgid "Handle"
 msgstr "Handle"
@@ -1823,7 +1823,7 @@ msgstr "Previous"
 #: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:386
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:79
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:131
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1673
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1681
 #, elixir-autogen, elixir-format
 msgid "Price"
 msgstr "Price"
@@ -1858,7 +1858,7 @@ msgstr "Processing"
 
 #: lib/phoenix_kit_ecommerce/vocabulary.ex:97
 #: lib/phoenix_kit_ecommerce/web/products.ex:502
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2515
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2588
 #, elixir-autogen, elixir-format
 msgid "Product"
 msgstr "Product"
@@ -1882,7 +1882,7 @@ msgstr "Product Options"
 
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:99
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1037
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2649
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2722
 #, elixir-autogen, elixir-format
 msgid "Product type"
 msgstr "Product type"
@@ -2087,7 +2087,7 @@ msgstr "Set prices for each option value. Enter the final price (base price + mo
 
 #: lib/phoenix_kit_ecommerce/web/dashboard.ex:182
 #: lib/phoenix_kit_ecommerce/web/settings.ex:71
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2183
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2256
 #: lib/phoenix_kit_ecommerce/web/trail.ex:49
 #, elixir-autogen, elixir-format
 msgid "Settings"
@@ -2239,8 +2239,8 @@ msgstr "Started migration for %{count} products"
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1155
 #: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:616
 #: lib/phoenix_kit_ecommerce/web/shipping_methods.ex:134
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1672
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2650
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1680
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2723
 #: lib/phoenix_kit_ecommerce/web/user_order_details.html.heex:216
 #, elixir-autogen, elixir-format
 msgid "Status"
@@ -2326,8 +2326,8 @@ msgstr "Timestamps"
 #: lib/phoenix_kit_ecommerce/web/import_show.ex:173
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:966
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1307
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1667
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2647
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1675
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2720
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1463
 #, elixir-autogen, elixir-format
 msgid "Title"
@@ -2535,7 +2535,7 @@ msgstr "Variant Images"
 
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:110
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1028
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1670
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1678
 #, elixir-autogen, elixir-format
 msgid "Vendor"
 msgstr "Vendor"
@@ -2610,7 +2610,7 @@ msgid "e.g., cm"
 msgstr "e.g., cm"
 
 #: lib/phoenix_kit_ecommerce/web/imports.ex:985
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2831
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2904
 #, elixir-autogen, elixir-format
 msgid "errors"
 msgstr "errors"
@@ -3091,7 +3091,7 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1913
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1954
 #: lib/phoenix_kit_ecommerce/web/shipments.ex:1447
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2934
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:3007
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
@@ -3289,7 +3289,7 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/components/catalog_sidebar.ex:326
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1608
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1701
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2135
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2208
 #, elixir-autogen, elixir-format
 msgid "Apply"
 msgstr ""
@@ -3900,13 +3900,13 @@ msgstr "Billing"
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2560
 #: lib/phoenix_kit_ecommerce/web/components/shipment_destination_editor.ex:387
 #: lib/phoenix_kit_ecommerce/web/components/shipping_destination_picker.ex:1368
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2516
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2589
 #, elixir-autogen, elixir-format
 msgid "Change"
 msgstr "Change"
 
 #: lib/phoenix_kit_ecommerce/web/components/shipping_provider_card.ex:332
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2500
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2573
 #: lib/phoenix_kit_ecommerce/web/user_orders.html.heex:37
 #, elixir-autogen, elixir-format
 msgid "Clear"
@@ -4271,26 +4271,26 @@ msgstr ""
 msgid "Where the buyer picks a shipping method"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1843
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1851
 #, elixir-autogen, elixir-format
 msgid "%{count} changed region (%{delta})"
 msgid_plural "%{count} changed regions (%{delta})"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1737
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1745
 #, elixir-autogen, elixir-format
 msgid "%{count} extreme price change is excluded and must be applied individually."
 msgid_plural "%{count} extreme price changes are excluded and must be applied individually."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1908
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1922
 #, elixir-autogen, elixir-format
 msgid "%{credential_error} The storefront fallback also failed: %{storefront_error}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2031
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2104
 #, elixir-autogen, elixir-format
 msgid "%{percent}% of the Shopify catalogue"
 msgstr ""
@@ -4300,80 +4300,80 @@ msgstr ""
 msgid "Admin API access token"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1965
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2038
 #, elixir-autogen, elixir-format
 msgid "All price changes have been applied."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1135
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1143
 #, elixir-autogen, elixir-format
 msgid "Applied %{count} change from Shopify."
 msgid_plural "Applied %{count} changes from Shopify."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1699
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1707
 #, elixir-autogen, elixir-format
 msgid "Apply %{count} %{field} change from Shopify?"
 msgid_plural "Apply %{count} %{field} changes from Shopify?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1764
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1772
 #, elixir-autogen, elixir-format
 msgid "Apply change?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2419
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2492
 #, elixir-autogen, elixir-format
 msgid "Apply everything"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1803
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1811
 #, elixir-autogen, elixir-format
 msgid "Apply everything?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1719
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1727
 #, elixir-autogen, elixir-format
 msgid "Apply pending changes for %{count} product across all sections?"
 msgid_plural "Apply pending changes for %{count} products across all sections?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2456
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2529
 #, elixir-autogen, elixir-format
 msgid "Apply section"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1781
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1789
 #, elixir-autogen, elixir-format
 msgid "Apply section?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2497
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2570
 #, elixir-autogen, elixir-format
 msgid "Apply selection"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1792
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1800
 #, elixir-autogen, elixir-format
 msgid "Apply selection?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1709
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1717
 #, elixir-autogen, elixir-format
 msgid "Apply the selected %{field} change from Shopify?"
 msgid_plural "Apply %{count} selected %{field} changes from Shopify?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2386
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2459
 #, elixir-autogen, elixir-format
 msgid "Catalogue coverage"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2202
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2275
 #, elixir-autogen, elixir-format
 msgid "Check for changes"
 msgstr ""
@@ -4403,12 +4403,12 @@ msgstr ""
 msgid "Connect a Shopify Admin API token in Integrations settings, then review and apply catalog changes from the Shopify Sync page."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2216
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2289
 #, elixir-autogen, elixir-format
 msgid "Connect it in Integrations settings."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2241
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2314
 #, elixir-autogen, elixir-format
 msgid "Connected: %{name}"
 msgstr ""
@@ -4418,26 +4418,21 @@ msgstr ""
 msgid "Copy the **Admin API access token** (shown once) and paste it into the form above, along with your shop's `*.myshopify.com` domain"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1150
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1158
 #, elixir-autogen, elixir-format
 msgid "Could not apply %{count} change — try again or apply individually."
 msgid_plural "Could not apply %{count} changes — try again or apply individually."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1943
-#, elixir-autogen, elixir-format
-msgid "Could not reach Shopify: %{reason}"
-msgstr ""
-
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1116
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1124
 #, elixir-autogen, elixir-format
 msgid "Could not update %{count} product's %{field} — try again or apply individually."
 msgid_plural "Could not update %{count} products' %{field} — try again or apply individually."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:949
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:957
 #, elixir-autogen, elixir-format
 msgid "Could not update %{title}'s %{field}."
 msgstr ""
@@ -4447,7 +4442,7 @@ msgstr ""
 msgid "Create a Custom App in Shopify"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2052
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2125
 #, elixir-autogen, elixir-format
 msgid "Current"
 msgstr ""
@@ -4472,7 +4467,7 @@ msgstr ""
 msgid "Go to **API credentials** and click **Install app**"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2123
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2196
 #, elixir-autogen, elixir-format
 msgid "Hide diff"
 msgstr ""
@@ -4482,7 +4477,7 @@ msgstr ""
 msgid "In your Shopify admin, go to **Settings → Apps and sales channels → Develop apps**"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2063
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2136
 #, elixir-autogen, elixir-format
 msgid "Incoming"
 msgstr ""
@@ -4492,12 +4487,12 @@ msgstr ""
 msgid "Install the app and copy the token"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2399
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2472
 #, elixir-autogen, elixir-format
 msgid "No changes — the shop matches Shopify."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1968
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2041
 #, elixir-autogen, elixir-format
 msgid "No price differences found. Other fields were not compared — see the notice above."
 msgstr ""
@@ -4517,27 +4512,27 @@ msgstr ""
 msgid "Open the app, go to **Configuration**, and click **Configure** under Admin API scopes"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2361
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2434
 #, elixir-autogen, elixir-format
 msgid "Pending changes"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2372
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2445
 #, elixir-autogen, elixir-format
 msgid "Price changes"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2373
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2446
 #, elixir-autogen, elixir-format
 msgid "Products whose price differs from Shopify"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2362
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2435
 #, elixir-autogen, elixir-format
 msgid "Products with at least one field to review"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2513
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2586
 #, elixir-autogen, elixir-format
 msgid "Select all on this page"
 msgstr ""
@@ -4547,7 +4542,7 @@ msgstr ""
 msgid "Shop domain"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1875
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1883
 #, elixir-autogen, elixir-format
 msgid "Shop domain not found — check the connection's shop domain."
 msgstr ""
@@ -4560,32 +4555,32 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1161
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1509
 #: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:162
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2191
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2264
 #, elixir-autogen, elixir-format
 msgid "Shopify Sync"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2210
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2283
 #, elixir-autogen, elixir-format
 msgid "Shopify isn't connected yet."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1890
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1897
 #, elixir-autogen, elixir-format
 msgid "Shopify rate-limited this request — try again shortly."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1871
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1879
 #, elixir-autogen, elixir-format
 msgid "Shopify rejected the access token — check the connection's credentials."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2123
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2196
 #, elixir-autogen, elixir-format
 msgid "Show diff"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2350
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2423
 #, elixir-autogen, elixir-format
 msgid "Showing price-only changes — %{reason}. Connect a valid Admin API token to see the full diff."
 msgstr ""
@@ -4595,7 +4590,7 @@ msgstr ""
 msgid "Sync product data from a Shopify store (read-only)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1896
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1903
 #, elixir-autogen, elixir-format
 msgid "The Shopify connection is missing its shop domain or access token."
 msgstr ""
@@ -4605,24 +4600,24 @@ msgstr ""
 msgid "This is a static token, not OAuth — Shopify's own recommended path for a single-store custom app. \"Test Connection\" on this page is a no-op for Shopify (no validation strategy is registered); use the sync feature's own connectivity check instead."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1684
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1692
 #, elixir-autogen, elixir-format
 msgid "Update %{title}'s %{field} from Shopify?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1691
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1699
 #, elixir-autogen, elixir-format
 msgid "Update %{title}: %{field} → %{value}?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1100
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1108
 #, elixir-autogen, elixir-format
 msgid "Updated %{count} product's %{field}."
 msgid_plural "Updated %{count} products' %{field}."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:914
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:922
 #, elixir-autogen, elixir-format
 msgid "Updated %{title}'s %{field}."
 msgstr ""
@@ -4632,69 +4627,64 @@ msgstr ""
 msgid "Your Shopify store's *.myshopify.com domain"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2094
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2167
 #, elixir-autogen, elixir-format
 msgid "large change"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1854
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1862
 #, elixir-autogen, elixir-format
 msgid "no length change"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1962
-#, elixir-autogen, elixir-format
-msgid "the Admin API request was rejected (%{reason})"
-msgstr ""
-
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1951
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2024
 #, elixir-autogen, elixir-format
 msgid "the access token is missing the required scope"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1947
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2020
 #, elixir-autogen, elixir-format
 msgid "the access token was rejected"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1958
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2031
 #, elixir-autogen, elixir-format
 msgid "the connection is missing its access token"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1641
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1649
 #, elixir-autogen, elixir-format
 msgid "Descriptions"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1639
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1647
 #, elixir-autogen, elixir-format
 msgid "Prices"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1886
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1893
 #, elixir-autogen, elixir-format
 msgid "Shopify rejected the access token's scope — the app needs read_products."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1644
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1652
 #, elixir-autogen, elixir-format
 msgid "Statuses"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/catalogue/shop_sections.ex:121
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1643
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1671
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1651
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1679
 #, elixir-autogen, elixir-format
 msgid "Tags"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1640
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1648
 #, elixir-autogen, elixir-format
 msgid "Titles"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1645
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1653
 #, elixir-autogen, elixir-format
 msgid "Vendors"
 msgstr ""
@@ -4807,61 +4797,61 @@ msgstr ""
 msgid "Set slug, e.g. size"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1459
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1506
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1508
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1467
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1514
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1516
 #, elixir-autogen, elixir-format
 msgid "(any)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1460
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1468
 #, elixir-autogen, elixir-format
 msgid "(none)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1456
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1469
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1464
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1477
 #, elixir-autogen, elixir-format
 msgid "Collections filter: none — every Shopify collection becomes a category."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1458
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1466
 #, elixir-autogen, elixir-format
 msgid "Collections filter: prefix %{prefix}, excluding %{exclude}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1346
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1354
 #, elixir-autogen, elixir-format
 msgid "Could not queue the sync — try again."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2178
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2736
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2251
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2809
 #, elixir-autogen, elixir-format
 msgid "Media & collections"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2738
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2811
 #, elixir-autogen, elixir-format
 msgid "Runs in the background: product images into Storage, options into attribute sets and price modifiers, and Shopify collections into catalogue categories."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1269
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1277
 #, elixir-autogen, elixir-format
 msgid "Sync collections"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1268
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1276
 #, elixir-autogen, elixir-format
 msgid "Sync images"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1328
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1336
 #, elixir-autogen, elixir-format
 msgid "Sync queued — running in the background."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1267
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1275
 #, elixir-autogen, elixir-format
 msgid "Sync variants & prices"
 msgstr ""
@@ -4872,12 +4862,12 @@ msgid "Manage Shop"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/product_form.ex:1326
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1668
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1676
 #, elixir-autogen, elixir-format
 msgid "Full Description"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1642
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1650
 #, elixir-autogen, elixir-format
 msgid "Full Descriptions"
 msgstr ""
@@ -4887,7 +4877,7 @@ msgstr ""
 msgid "by %{vendor}"
 msgstr "by %{vendor}"
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:935
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:943
 #, elixir-autogen, elixir-format
 msgid "Could not update %{title}'s %{field}: the store is now in %{shop_currency} while this shop's base currency is %{base_currency}."
 msgstr ""
@@ -4936,7 +4926,7 @@ msgstr ""
 msgid "Storefront name prefixes updated"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2577
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2650
 #, elixir-autogen, elixir-format
 msgid "changes"
 msgstr ""
@@ -5712,53 +5702,53 @@ msgstr ""
 msgid "— Category not set —"
 msgstr "— Category not set —"
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2820
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2893
 #, elixir-autogen, elixir-format
 msgid "%{count} error"
 msgid_plural "%{count} errors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2630
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2703
 #, elixir-autogen, elixir-format
 msgid "%{count} product is outside the sync scope and hidden."
 msgid_plural "%{count} products are outside the sync scope and hidden."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2775
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2848
 #, elixir-autogen, elixir-format
 msgid "%{done} / %{total}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1426
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1434
 #, elixir-autogen, elixir-format
 msgid "%{matched} synced, %{skipped} skipped, %{errors} errors."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1831
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1839
 #, elixir-autogen, elixir-format
 msgid "Add %{count} new product from Shopify?"
 msgid_plural "Add %{count} new products from Shopify?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1818
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1826
 #, elixir-autogen, elixir-format
 msgid "Add %{title} from Shopify?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2625
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2698
 #, elixir-autogen, elixir-format
 msgid "Add all (%{count})"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1829
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1837
 #, elixir-autogen, elixir-format
 msgid "Add all new products?"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1817
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1825
 #, elixir-autogen, elixir-format
 msgid "Add product?"
 msgstr ""
@@ -5782,73 +5772,73 @@ msgstr[1] ""
 msgid "Could not save the sync scope."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1434
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1442
 #, elixir-autogen, elixir-format
 msgid "Downloaded %{downloaded}, reused %{reused}."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2783
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2856
 #, elixir-autogen, elixir-format
 msgid "Failed: %{reason}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2787
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2860
 #, elixir-autogen, elixir-format
 msgid "Finished at %{time} (UTC)."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2902
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2975
 #, elixir-autogen, elixir-format
 msgid "Mode"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2615
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2688
 #, elixir-autogen, elixir-format
 msgid "New in Shopify (%{count})"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2641
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2714
 #, elixir-autogen, elixir-format
 msgid "No new products in scope."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2771
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2844
 #, elixir-autogen, elixir-format
 msgid "Not run yet"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2807
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2880
 #, elixir-autogen, elixir-format
 msgid "Nothing new — all images already present."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2906
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2979
 #, elixir-autogen, elixir-format
 msgid "Only matching products"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2923
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2996
 #, elixir-autogen, elixir-format
 msgid "Product types (comma-separated)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2890
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2963
 #, elixir-autogen, elixir-format
 msgid "Scope decides which Shopify products count for adding and skipping; items already in the catalogue always sync."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1505
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1513
 #, elixir-autogen, elixir-format
 msgid "Scope: tags %{tags}, product types %{product_types}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1497
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1501
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1505
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1509
 #, elixir-autogen, elixir-format
 msgid "Scope: whole store — every unmatched Shopify product counts."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2888
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2961
 #, elixir-autogen, elixir-format
 msgid "Sync scope"
 msgstr ""
@@ -5858,17 +5848,17 @@ msgstr ""
 msgid "Sync scope saved."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2912
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2985
 #, elixir-autogen, elixir-format
 msgid "Tags (comma-separated)"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2904
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2977
 #, elixir-autogen, elixir-format
 msgid "Whole store"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2799
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2872
 #, elixir-autogen, elixir-format
 msgid "%{count} error."
 msgid_plural "%{count} errors."
@@ -5882,42 +5872,42 @@ msgid_plural "Could not add %{count} products: the store is now in %{shop_curren
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2800
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2873
 #, elixir-autogen, elixir-format
 msgid "Counts not recorded by this run."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2167
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2240
 #, elixir-autogen, elixir-format
 msgid "Changes"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2172
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2245
 #, elixir-autogen, elixir-format
 msgid "New in Shopify"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2600
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2673
 #, elixir-autogen, elixir-format
 msgid "Run \"Check for changes\" to see new Shopify products."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2701
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2774
 #, elixir-autogen, elixir-format
 msgid "products"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2967
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:3040
 #, elixir-autogen, elixir-format
 msgid "Open integration settings"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2955
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:3028
 #, elixir-autogen, elixir-format
 msgid "Shopify connection"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2957
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:3030
 #, elixir-autogen, elixir-format
 msgid "The shop domain and the Admin API token are stored on the integration itself."
 msgstr ""
@@ -5972,21 +5962,21 @@ msgstr ""
 msgid "%{under} below Shopify, up to -%{max}."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2791
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2864
 #, elixir-autogen, elixir-format
 msgid "%{count} with approximated prices."
 msgid_plural "%{count} with approximated prices."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2843
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2916
 #, elixir-autogen, elixir-format
 msgid "%{count} price warning"
 msgid_plural "%{count} price warnings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2859
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2932
 #, elixir-autogen, elixir-format
 msgid "warnings"
 msgstr ""
@@ -6028,7 +6018,7 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1349
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1954
 #: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:650
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2933
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:3006
 #: lib/phoenix_kit_ecommerce/web/translations.ex:1808
 #, elixir-autogen, elixir-format
 msgid "Saving…"
@@ -6796,7 +6786,7 @@ msgstr ""
 msgid "Cancelling…"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2197
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2270
 #, elixir-autogen, elixir-format
 msgid "Checking…"
 msgstr ""
@@ -6820,7 +6810,7 @@ msgstr ""
 msgid "Free above %{amount}"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2779
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2852
 #, elixir-autogen, elixir-format
 msgid "Interrupted before it finished — run it again."
 msgstr ""
@@ -6850,17 +6840,17 @@ msgstr ""
 msgid "Please complete your billing details - this payment method needs them"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1915
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1955
 #, elixir-autogen, elixir-format
 msgid "Shopify kept returning more pages than any store has — the sync was stopped."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1919
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1959
 #, elixir-autogen, elixir-format
 msgid "Shopify took too long to answer — try again shortly."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1933
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1973
 #, elixir-autogen, elixir-format
 msgid "Shopify's answer pointed at another host — the sync was stopped."
 msgstr ""
@@ -6868,7 +6858,7 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/imports.ex:1024
 #: lib/phoenix_kit_ecommerce/web/imports.ex:1435
 #: lib/phoenix_kit_ecommerce/web/imports.ex:1598
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2756
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2829
 #, elixir-autogen, elixir-format
 msgid "Starting…"
 msgstr ""
@@ -6883,12 +6873,12 @@ msgstr ""
 msgid "That quantity is not available."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1939
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1979
 #, elixir-autogen, elixir-format
 msgid "The check stopped unexpectedly — try again."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1209
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1217
 #, elixir-autogen, elixir-format
 msgid "The connection's shop domain must be the store's own address, like my-store.myshopify.com — no https://, path or custom domain."
 msgstr ""
@@ -7537,12 +7527,12 @@ msgstr ""
 msgid "gift card, free sample"
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1923
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1963
 #, elixir-autogen, elixir-format
 msgid "Shopify's storefront redirected to an address that is not allowed — the sync was stopped."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1929
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1969
 #, elixir-autogen, elixir-format
 msgid "Shopify's storefront redirected too many times — the sync was stopped."
 msgstr ""
@@ -7557,7 +7547,7 @@ msgstr ""
 msgid "The search index rebuild could not be queued. The base currency change was rolled back."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2235
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2308
 #, elixir-autogen, elixir-format
 msgid "Set a base currency in the currency settings."
 msgstr ""
@@ -7567,17 +7557,17 @@ msgstr ""
 msgid "This shop has no base currency yet, so prices from Shopify cannot be written. Set a base currency first."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2227
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2300
 #, elixir-autogen, elixir-format
 msgid "This shop has no base currency, so prices from Shopify cannot be written and new products cannot be added. Other fields still sync."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1339
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1347
 #, elixir-autogen, elixir-format
 msgid "“%{sync}” is already queued or running — one sync runs at a time."
 msgstr ""
 
-#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2744
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2817
 #, elixir-autogen, elixir-format
 msgid "“%{sync}” is running. One sync runs at a time — the others can start when it has finished."
 msgstr ""
@@ -9574,4 +9564,59 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1927
 #, elixir-autogen, elixir-format
 msgid "Off by default: abandoned and merged assistant carts are kept, with their items. When ticked, a daily job deletes those not changed for 30 days. Storefront carts are never deleted."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1947
+#, elixir-autogen, elixir-format
+msgid "A secure connection to Shopify could not be established."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1929
+#, elixir-autogen, elixir-format
+msgid "Shopify has a temporary problem (HTTP %{status}) — try again shortly."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1935
+#, elixir-autogen, elixir-format
+msgid "Shopify sent an unexpected answer (HTTP %{status})."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1941
+#, elixir-autogen, elixir-format
+msgid "Shopify's address could not be found — check the shop domain and the server's network."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1984
+#, elixir-autogen, elixir-format
+msgid "The Shopify check failed — see the server log for the cause."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1907
+#, elixir-autogen, elixir-format
+msgid "The Shopify connection is not set up — check its shop domain and access token."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1911
+#, elixir-autogen, elixir-format
+msgid "The Shopify connection was removed — connect Shopify again."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1951
+#, elixir-autogen, elixir-format
+msgid "The connection to Shopify failed — check the server's network and try again."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1996
+#, elixir-autogen, elixir-format
+msgid "The storefront did not return a product list — the online store may be password-protected."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:1989
+#, elixir-autogen, elixir-format
+msgid "The storefront is not available (HTTP %{status}) — the online store may be unpublished or password-protected."
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/shopify_sync.ex:2035
+#, elixir-autogen, elixir-format
+msgid "the Admin API request was rejected"
 msgstr ""
