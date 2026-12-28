@@ -10,6 +10,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
   use PhoenixKitEcommerce.LiveCase, async: false
 
   alias PhoenixKit.Settings
+  alias PhoenixKit.Users.Auth
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.DataCase
@@ -526,7 +527,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
     %{conn: conn, user: user, cart: cart}
   end
 
-  defp profile_of!(cart), do: billing_profile!(PhoenixKit.Users.Auth.get_user!(cart.user_uuid))
+  defp profile_of!(cart), do: billing_profile!(Auth.get_user!(cart.user_uuid))
 
   defp digital_product(overrides \\ %{}) do
     {:ok, product} =
