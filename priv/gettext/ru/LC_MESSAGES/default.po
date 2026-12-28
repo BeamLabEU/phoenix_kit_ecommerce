@@ -7493,7 +7493,7 @@ msgstr "Задайте процентную надбавку для каждог
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Задайте надбавку к цене для каждого значения (0 — без изменений)"
 
-#: lib/phoenix_kit_ecommerce.ex:7790
+#: lib/phoenix_kit_ecommerce.ex:7793
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Доставка: %{method}"
@@ -9656,7 +9656,6 @@ msgid "The selected payment method is no longer available"
 msgstr "Выбранный способ оплаты больше недоступен"
 
 #: lib/phoenix_kit_ecommerce/errors.ex:441
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2571
 #, elixir-autogen, elixir-format
 msgid "Payment is not possible right now. Please contact the shop."
 msgstr "Сейчас оплатить нельзя. Свяжитесь с магазином."

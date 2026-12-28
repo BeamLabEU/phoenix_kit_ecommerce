@@ -4934,6 +4934,9 @@ defmodule PhoenixKitEcommerce do
 
   If cart already has a payment option selected, does nothing.
   If only one option is available, selects it.
+
+  Options billing cannot take a payment of this cart with
+  (`OnlinePayment.checkout_supported?/2`) are not counted as available.
   """
   def auto_select_payment_option(%Cart{} = cart, payment_options) do
     payment_options =

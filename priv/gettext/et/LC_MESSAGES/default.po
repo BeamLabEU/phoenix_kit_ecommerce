@@ -7434,7 +7434,7 @@ msgstr "Määra igale väärtusele protsendimuutus (0 tähendab muutuseta)"
 msgid "Set price adjustment for each option (use 0 for no change)"
 msgstr "Määra igale väärtusele hinnamuutus (0 tähendab muutuseta)"
 
-#: lib/phoenix_kit_ecommerce.ex:7790
+#: lib/phoenix_kit_ecommerce.ex:7793
 #, elixir-autogen, elixir-format
 msgid "Shipping: %{method}"
 msgstr "Tarne: %{method}"
@@ -9587,7 +9587,6 @@ msgid "The selected payment method is no longer available"
 msgstr "Valitud makseviis pole enam saadaval"
 
 #: lib/phoenix_kit_ecommerce/errors.ex:441
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:2571
 #, elixir-autogen, elixir-format
 msgid "Payment is not possible right now. Please contact the shop."
 msgstr "Praegu ei ole võimalik maksta. Palun võtke ühendust poega."

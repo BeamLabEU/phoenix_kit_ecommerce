@@ -213,7 +213,9 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   `Errors.message/1` knows:
 
   - `:payment_unavailable` - the provider is not configured
-  - `:payment_not_possible` - the provider does not take the order's currency
+  - `:payment_not_possible` - the order's option cannot be paid online (gone,
+    made an offline one, or a provider that cannot take it), or the provider
+    does not take the order's currency
   - `:payment_under_review` - billing holds an earlier payment of this order
     for an admin to check; paying again could charge the buyer twice
   - `:payment_start_failed` - anything else, worth another try
@@ -230,10 +232,13 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
 
     # What the pages refuse is not asked of billing. A billing with
     # `hosted_checkout?/1` would refuse it too, before issuing an invoice.
+    # The refusal is `:payment_not_possible`, not `:payment_unavailable`: no
+    # wait makes the option payable, and the message says to contact the shop
+    # rather than to try again.
     result =
       if order_checkout_supported?(order),
         do: billing_module().start_order_payment(order, opts),
-        else: {:error, :provider_not_available}
+        else: {:error, :payment_not_possible}
 
     start_result(result, order)
   rescue
@@ -247,8 +252,9 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
        when reason in [:provider_not_available, :not_configured],
        do: {:error, :payment_unavailable}
 
-  defp start_result({:error, :currency_not_supported}, _order),
-    do: {:error, :payment_not_possible}
+  defp start_result({:error, reason}, _order)
+       when reason in [:currency_not_supported, :payment_not_possible],
+       do: {:error, :payment_not_possible}
 
   defp start_result({:error, :payment_under_review}, _order),
     do: {:error, :payment_under_review}
