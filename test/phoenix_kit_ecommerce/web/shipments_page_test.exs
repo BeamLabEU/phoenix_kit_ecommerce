@@ -383,7 +383,8 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
     } do
       near = %{StubProvider.point("P1") | distance_m: 999}
       far = %{StubProvider.point("P2") | distance_m: 1_500}
-      stub(%{points: [near, far]})
+      odd = %{StubProvider.point("P3") | distance_m: -1}
+      stub(%{points: [near, far, odd]})
       order = order!(method!())
 
       {:ok, view, _html} = live(conn, @page)
@@ -395,6 +396,9 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
       point = &"#shipment-editor-destination-point-#{dom(&1)}"
       assert has_element?(view, point.("P1") <> "-distance", "less than 1 km")
       assert has_element?(view, point.("P2") <> "-distance", "~2 km")
+      # A value that says nothing leaves no empty element behind.
+      assert has_element?(view, point.("P3"))
+      refute has_element?(view, point.("P3") <> "-distance")
 
       view |> element(point.("P2")) |> render_click()
       view |> form("#shipment-editor-form") |> render_submit()
