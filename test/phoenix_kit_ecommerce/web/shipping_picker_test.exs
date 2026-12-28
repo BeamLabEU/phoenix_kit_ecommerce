@@ -131,6 +131,30 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert %PickupPoint{id: "P2"} = Shop.cart_shipping_destination(cart).pickup_point
     end
 
+    test "a point listed with a distance shows it, and the cart does not keep it", %{conn: conn} do
+      stub!(%{points: fn _locality, _service, _query -> {:ok, far_points()} end})
+
+      {conn, cart, _method} =
+        cart_session(conn, destination: %Destination{locality: @springfield})
+
+      {:ok, view, _html} = live(conn, "/cart")
+      settle(view)
+
+      assert has_element?(view, ps("point-P1-distance"), "less than 1 km")
+      assert has_element?(view, ps("point-P2-distance"), "~7 km")
+      refute has_element?(view, ps("point-P3-distance"))
+
+      view |> element(ps("point-P2")) |> render_click()
+      settle(view)
+
+      cart = reload(cart)
+      stored = cart.metadata["shipping_destination"]["pickup_point"]
+      assert stored["id"] == "P2"
+      refute Map.has_key?(stored, "distance_m")
+      refute Shop.cart_shipping_destination(cart).pickup_point.distance_m
+      refute has_element?(view, ps("destination-summary"), "km")
+    end
+
     test "points that cannot take the parcel of the cart are not offered", %{conn: conn} do
       {conn, cart, _method} = cart_session(conn)
       {:ok, view, _html} = live(conn, "/cart")
@@ -2709,6 +2733,15 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
            String.downcase(query)
          )
      end)}
+  end
+
+  # Points around a locality that has none of its own: each says how far it is.
+  defp far_points do
+    [
+      %PickupPoint{id: "P1", name: "Branch 1", address: "Soborna 1", distance_m: 400},
+      %PickupPoint{id: "P2", name: "Locker 2", address: "Soborna 2", distance_m: 6_700},
+      %PickupPoint{id: "P3", name: "Branch 3", address: "Soborna 3"}
+    ]
   end
 
   defp quote_of(_request, ctx) do

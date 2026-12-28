@@ -12,6 +12,12 @@ defmodule PhoenixKitEcommerce.Shipping.PickupPoint do
   `extra` is provider-private; its values are strings once the point has been
   through JSON (a cart or an order).
 
+  `distance_m` is for a list only: the metres in a straight line from the
+  searched locality, set by a provider that lists the points around a
+  locality with none of its own. The lists show it; it describes a search, not
+  the point, so `to_map/1` leaves it out and a cart, an order and a shipment
+  never hold it.
+
   For a service with `lookup: :manual` the customer types a code instead of
   choosing from a list, and the UI builds the point with `manual/1`; adapters
   read `pickup_point.id` (the code).
@@ -30,7 +36,8 @@ defmodule PhoenixKitEcommerce.Shipping.PickupPoint do
             lat: nil,
             lng: nil,
             limits: %{max_weight_g: nil, max_dims_mm: nil, max_declared: nil},
-            extra: %{}
+            extra: %{},
+            distance_m: nil
 
   @type kind :: :branch | :locker | :cargo | :other
 
@@ -50,7 +57,8 @@ defmodule PhoenixKitEcommerce.Shipping.PickupPoint do
           lat: float() | nil,
           lng: float() | nil,
           limits: limits(),
-          extra: map()
+          extra: map(),
+          distance_m: non_neg_integer() | nil
         }
 
   @doc """
@@ -80,9 +88,9 @@ defmodule PhoenixKitEcommerce.Shipping.PickupPoint do
 
   def manual(_other), do: nil
 
-  @doc "Serialises the point into a JSON-safe map."
+  @doc "Serialises the point into a JSON-safe map, without `distance_m`."
   @spec to_map(t()) :: map()
-  def to_map(%__MODULE__{} = point), do: Codec.encode(point)
+  def to_map(%__MODULE__{} = point), do: point |> Codec.encode() |> Map.delete("distance_m")
 
   @doc "Builds a point from a map with string or atom keys; garbage becomes `nil`."
   @spec from_map(term()) :: t() | nil

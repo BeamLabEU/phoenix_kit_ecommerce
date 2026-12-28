@@ -14,6 +14,8 @@ defmodule PhoenixKitEcommerce.Web.Helpers do
   # don't declare the optional dependency.
   @compile {:no_warn_undefined, PhoenixKitCatalogue.Paths}
 
+  use Gettext, backend: PhoenixKitEcommerce.Gettext
+
   require Logger
 
   alias PhoenixKit.Modules.Languages
@@ -28,6 +30,24 @@ defmodule PhoenixKitEcommerce.Web.Helpers do
   alias PhoenixKitEcommerce.ProductSource
   alias PhoenixKitEcommerce.StorefrontCache
   alias PhoenixKitEcommerce.Translations
+
+  # ---------------------------------------------------------------------------
+  # Distance formatting
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  A pickup point's `distance_m` for a person: "less than 1 km" or "~7 km",
+  `nil` for no distance. A straight-line figure, so never more precise than a
+  kilometre.
+  """
+  @spec format_distance(term()) :: String.t() | nil
+  def format_distance(metres) when is_number(metres) and metres >= 0 and metres < 1_000,
+    do: gettext("less than 1 km")
+
+  def format_distance(metres) when is_number(metres) and metres >= 1_000,
+    do: gettext("~%{distance} km", distance: round(metres / 1_000))
+
+  def format_distance(_none), do: nil
 
   # ---------------------------------------------------------------------------
   # Price formatting
