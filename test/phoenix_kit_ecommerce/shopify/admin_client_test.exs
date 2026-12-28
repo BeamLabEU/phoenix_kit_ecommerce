@@ -477,6 +477,35 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClientTest do
     end
   end
 
+  describe "a failed variants re-read" do
+    test "flags and logs the product with the class of the error only" do
+      uuid = connect_shopify()
+
+      PhoenixKitEcommerce.Test.ReqAdapter.answer_with(fn request ->
+        if String.ends_with?(request.url.path, "/products.json") do
+          Req.Response.new(
+            status: 200,
+            body: %{"products" => [%{"id" => 1, "variants" => variant_list(100)}]}
+          )
+        else
+          %Req.HTTPError{protocol: :http1, reason: {:rejected, "shpat_test_token"}}
+        end
+      end)
+
+      {result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          AdminClient.fetch_products(uuid,
+            req_options: [adapter: PhoenixKitEcommerce.Test.ReqAdapter]
+          )
+        end)
+
+      assert {:ok, [product]} = result
+      assert product["_variants_incomplete"] == "Req.HTTPError {:rejected, …}"
+      refute log =~ "shpat_test_token"
+      assert log =~ "Req.HTTPError {:rejected, …}"
+    end
+  end
+
   describe "fetch_products/2 — :complete_variants" do
     defp capped_stub(test_pid) do
       fn conn ->

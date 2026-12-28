@@ -123,6 +123,71 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncMediaPanelTest do
     |> Repo.insert!()
   end
 
+  # A record with no `"described"` marker was written by an earlier version,
+  # which kept whole error terms.
+  test "an older record shows the product and none of the stored error text", %{conn: conn} do
+    seed_kind_progress("variants", %{
+      "errors" => [
+        %{"product" => "old-mug", "reason" => ~s(%Req.HTTPError{reason: "shpat_old_secret"})},
+        %{"product" => "stray", "reason" => "no_matching_item"}
+      ]
+    })
+
+    seed_kind_progress("images", %{
+      "total" => 0,
+      "done" => 0,
+      "errors" => [%{"product" => "_run", "reason" => ~s({:boom, "shpat_old_secret"})}]
+    })
+
+    {:ok, view, html} = live(conn, "/en/admin/shop/shopify-sync?tab=media")
+
+    refute html =~ "shpat_old_secret"
+    details = view |> element("#media-sync-errors-variants") |> render()
+    assert details =~ "old-mug — the details are not shown — run this sync again"
+    assert details =~ "stray — no_matching_item"
+    assert html =~ "Failed: the details are not shown"
+  end
+
+  test "a recorded cause reads as a sentence", %{conn: conn} do
+    errors =
+      for {product, reason} <- [
+            {"limited", ":rate_limited"},
+            {"slow", "Req.TransportError :timeout"},
+            {"broken", "image 5: {:unexpected_status, 503}"},
+            {"partial", "variants incomplete: :rate_limited"},
+            {"crashed", "{:crashed, KeyError}"},
+            {"money", ~s({:currency_mismatch, "EUR", "USD"})},
+            {"invalid", "Ecto.Changeset (data)"}
+          ],
+          do: %{"product" => product, "reason" => reason}
+
+    seed_kind_progress("variants", %{"errors" => errors, "described" => true})
+
+    seed_kind_progress("images", %{
+      "total" => 0,
+      "done" => 0,
+      "described" => true,
+      "errors" => [%{"product" => "_run", "reason" => ":unauthorized"}]
+    })
+
+    {:ok, view, html} = live(conn, "/en/admin/shop/shopify-sync?tab=media")
+    details = view |> element("#media-sync-errors-variants") |> render()
+
+    for text <- [
+          "limited — Shopify rate-limited this request",
+          "slow — Shopify took too long to answer",
+          "broken — image 5: Shopify has a temporary problem (HTTP 503)",
+          "partial — not all variants could be read: Shopify rate-limited",
+          "crashed — the sync stopped unexpectedly (KeyError)",
+          "money — the store is in EUR while this shop&#39;s base currency is USD",
+          "invalid — Ecto.Changeset (data) — see the server log"
+        ] do
+      assert details =~ text
+    end
+
+    assert html =~ "Failed: Shopify rejected the access token"
+  end
+
   defp count_li(html), do: Regex.scan(~r/<li>/, html) |> length()
 
   test "the panel is absent under the legacy source", %{conn: conn} do

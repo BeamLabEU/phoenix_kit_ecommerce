@@ -12,6 +12,7 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
   require Logger
 
   alias PhoenixKit.Integrations
+  alias PhoenixKitEcommerce.Shopify.ErrorDetail
   alias PhoenixKitEcommerce.Shopify.ShopDomain
 
   # Shopify deprecates REST Admin API versions roughly a year after release
@@ -383,11 +384,11 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
       {:error, reason} ->
         Logger.warning(
           "Shopify: could not read all variants of product #{inspect(product["id"])} " <>
-            "(#{inspect(reason)}); its prices are left as they are until a later sync " <>
+            "(#{ErrorDetail.describe(reason)}); its prices are left as they are until a later sync " <>
             "reads it in full"
         )
 
-        Map.put(product, @variants_incomplete_key, inspect(reason))
+        Map.put(product, @variants_incomplete_key, ErrorDetail.describe(reason))
     end
   end
 
@@ -404,11 +405,12 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
         reason = if reason == :shop_not_found, do: :product_not_found, else: reason
 
         Logger.warning(
-          "Shopify: could not read all variants of product #{product_id} (#{inspect(reason)}); " <>
+          "Shopify: could not read all variants of product #{product_id} " <>
+            "(#{ErrorDetail.describe(reason)}); " <>
             "its prices are left as they are until a later sync reads it in full"
         )
 
-        Map.put(product, @variants_incomplete_key, inspect(reason))
+        Map.put(product, @variants_incomplete_key, ErrorDetail.describe(reason))
     end
   end
 

@@ -48,40 +48,11 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncTest do
   alias PhoenixKit.Integrations.Providers
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.Shopify.Sync
   alias PhoenixKitEcommerce.Test.Repo
+  alias PhoenixKitEcommerce.Test.ReqAdapter
 
   @stub __MODULE__
-
-  # A Req adapter: unlike `Req.Test`, it can answer with any exception.
-  defmodule Answers do
-    def run(request) do
-      {admin, storefront} = Application.fetch_env!(:phoenix_kit_ecommerce, __MODULE__)
-
-      answer =
-        cond do
-          String.ends_with?(request.url.path, "/shop.json") -> {:status, 404}
-          String.starts_with?(request.url.path, "/admin/") -> admin
-          true -> storefront
-        end
-
-      {request, response(answer)}
-    end
-
-    defp response({:status, status}), do: Req.Response.new(status: status, body: %{})
-
-    defp response(:password_page) do
-      Req.Response.new(
-        status: 200,
-        headers: %{"content-type" => ["text/html; charset=utf-8"]},
-        body: "<html>password</html>"
-      )
-    end
-
-    defp response(:empty_storefront),
-      do: Req.Response.new(status: 200, body: %{"products" => []})
-
-    defp response(%{__exception__: true} = exception), do: exception
-  end
 
   defp integrations_permissions, do: ["integrations_system" | shop_permissions()]
 
@@ -2429,10 +2400,32 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncTest do
 
     # Each side answers with an exception, an HTTP status or a page.
     defp answer_with(admin, storefront \\ {:status, 500}) do
-      Application.put_env(:phoenix_kit_ecommerce, Answers, {admin, storefront})
-      on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, Answers) end)
-      Req.default_options(adapter: Answers)
+      ReqAdapter.answer_with(fn request ->
+        cond do
+          String.ends_with?(request.url.path, "/shop.json") -> response({:status, 404})
+          String.starts_with?(request.url.path, "/admin/") -> response(admin)
+          true -> response(storefront)
+        end
+      end)
+
+      Req.default_options(adapter: ReqAdapter)
     end
+
+    defp response({:status, status}), do: Req.Response.new(status: status, body: %{})
+    defp response({:raise, message}), do: raise(message)
+
+    defp response(:password_page) do
+      Req.Response.new(
+        status: 200,
+        headers: %{"content-type" => ["text/html; charset=utf-8"]},
+        body: "<html>password</html>"
+      )
+    end
+
+    defp response(:empty_storefront),
+      do: Req.Response.new(status: 200, body: %{"products" => []})
+
+    defp response(%{__exception__: true} = exception), do: exception
 
     # The page's error banner and what was logged while the check ran.
     defp failed_check(conn) do
@@ -2491,6 +2484,45 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncTest do
       refute log =~ "x-shopify-access-token"
       assert banner =~ "see the server log for the cause"
       assert log =~ "Req.HTTPError {:rejected, …, …}"
+    end
+
+    test "a crash of the check is logged by its class only", %{conn: conn} do
+      answer_with({:raise, "cannot send shpat_test_token"})
+
+      {banner, log} = failed_check(conn)
+
+      assert banner =~ "The check stopped unexpectedly"
+      refute banner =~ "shpat_test_token"
+      # Nor in a crash report of the task.
+      refute log =~ "shpat_test_token"
+      assert log =~ "RuntimeError"
+    end
+
+    test "a failed currency lookup is logged by its class only", %{conn: _conn} do
+      PhoenixKit.Cache.clear(:billing_currencies)
+      Repo.delete_all(PhoenixKitBilling.Currency)
+
+      {:ok, _} =
+        PhoenixKitBilling.create_currency(%{
+          code: "USD",
+          name: "USD",
+          symbol: "USD",
+          is_default: true,
+          exchange_rate: "1.0"
+        })
+
+      ReqAdapter.answer_with(fn _request ->
+        %Req.HTTPError{protocol: :http1, reason: {:rejected, "shpat_test_token"}}
+      end)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          Sync.currency_verdict(admin_options: [req_options: [adapter: ReqAdapter]])
+        end)
+
+      PhoenixKit.Cache.clear(:billing_currencies)
+      refute log =~ "shpat_test_token"
+      assert log =~ "Req.HTTPError {:rejected, …}"
     end
 
     test "a connection with no token says it is not set up", %{conn: conn} do

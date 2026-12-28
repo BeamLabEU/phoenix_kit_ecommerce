@@ -208,6 +208,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
   alias PhoenixKitEcommerce.ShopConfig
   alias PhoenixKitEcommerce.Shopify.AdminClient
   alias PhoenixKitEcommerce.Shopify.CollectionSync
+  alias PhoenixKitEcommerce.Shopify.ErrorDetail
   alias PhoenixKitEcommerce.Shopify.Sync
   alias PhoenixKitEcommerce.Shopify.SyncScope
 
@@ -289,7 +290,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
     if earlier_run_executing?(job) do
       {:snooze, @busy_snooze_seconds}
     else
-      run(kind, Map.get(args, "actor_uuid"))
+      perform_run(kind, Map.get(args, "actor_uuid"))
     end
   end
 
@@ -407,7 +408,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
         {:ok, %{total: total, done: done, errors: errors, warnings: warnings}}
       rescue
         exception ->
-          fail_progress(kind, Exception.message(exception))
+          fail_progress(kind, {:crashed, exception.__struct__})
           reraise exception, __STACKTRACE__
       end
     else
@@ -439,7 +440,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
 
       :error ->
         if SyncScope.in_scope?(product, scope) do
-          %{acc | errors: [product_error(product, "no_matching_item") | acc.errors]}
+          %{acc | errors: [product_error(product, :no_matching_item) | acc.errors]}
         else
           %{acc | skipped: acc.skipped + 1}
         end
@@ -460,15 +461,11 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
       {:error, reason} ->
         %{acc | errors: [product_error(product, reason) | acc.errors]}
     end
-  rescue
-    exception ->
-      log_product_crash(kind, product, Exception.message(exception), __STACKTRACE__)
-      %{acc | errors: [product_error(product, Exception.message(exception)) | acc.errors]}
   catch
-    :exit, reason ->
-      message = "exit: " <> inspect(reason)
-      log_product_crash(kind, product, message, __STACKTRACE__)
-      %{acc | errors: [product_error(product, message) | acc.errors]}
+    failed, value when failed in [:error, :exit] ->
+      cause = ErrorDetail.failure(failed, value, __STACKTRACE__)
+      log_product_crash(kind, product, cause, __STACKTRACE__)
+      %{acc | errors: [product_error(product, cause) | acc.errors]}
   end
 
   # Sums each kind's own writer counts across the run — see the
@@ -496,12 +493,12 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
 
   defp merge_stats(stats, _kind, _result), do: stats
 
-  defp log_product_crash(kind, product, message, stacktrace) do
+  defp log_product_crash(kind, product, cause, stacktrace) do
     key = product["handle"] || product_id_string(product) || "unknown"
 
     Logger.error(
-      "Shopify media sync (#{kind}): product #{key} crashed — #{message}\n" <>
-        Exception.format_stacktrace(stacktrace)
+      "Shopify media sync (#{kind}): product #{key} crashed — #{ErrorDetail.describe(cause)}\n" <>
+        ErrorDetail.format_stacktrace(stacktrace)
     )
   end
 
@@ -523,7 +520,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
 
     Enum.reduce(Map.get(result, :errors, []), errors, fn {image_id, reason}, acc ->
       [
-        %{"product" => key, "reason" => "image #{image_id}: #{error_reason_string(reason)}"}
+        %{"product" => key, "reason" => "image #{image_id}: #{ErrorDetail.describe(reason)}"}
         | acc
       ]
     end)
@@ -569,7 +566,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
         "Shopify media sync (variants): #{product["handle"] || product_id_string(product) || "unknown"} — variant list incomplete, prices left as they are"
       )
 
-      {:error, "variants incomplete: #{product["_variants_incomplete"]}"}
+      {:error, {:variants_incomplete, product["_variants_incomplete"]}}
     else
       case Keyword.fetch!(opts, :currency_verdict) do
         :match ->
@@ -630,8 +627,32 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
     %{"product" => key, "reason" => error_reason_string(reason)}
   end
 
-  defp error_reason_string(reason) when is_binary(reason), do: reason
-  defp error_reason_string(reason), do: inspect(reason)
+  # Stored and shown: the worker's own notes, else the class of the error.
+  # `AdminClient` has already described what it flags a product with.
+  defp error_reason_string(:no_matching_item), do: "no_matching_item"
+
+  defp error_reason_string({:variants_incomplete, detail}), do: "variants incomplete: #{detail}"
+
+  defp error_reason_string(reason), do: ErrorDetail.describe(reason)
+
+  # Oban keeps a job's error with the job, so it gets the class only, and so
+  # does a crash, which Oban would store with its message.
+  defp perform_run(kind, actor_uuid) do
+    case run(kind, actor_uuid) do
+      {:error, reason} when not is_atom(reason) -> {:error, ErrorDetail.describe(reason)}
+      result -> result
+    end
+  catch
+    failed, value ->
+      cause = ErrorDetail.describe(ErrorDetail.failure(failed, value, __STACKTRACE__))
+
+      Logger.error(
+        "Shopify media sync (#{kind}) crashed — #{cause}\n" <>
+          ErrorDetail.format_stacktrace(__STACKTRACE__)
+      )
+
+      {:error, cause}
+  end
 
   # ============================================================
   # "collections": one atomic pass, delegated to CollectionSync
@@ -664,7 +685,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
           end
         rescue
           exception ->
-            fail_progress("collections", Exception.message(exception))
+            fail_progress("collections", {:crashed, exception.__struct__})
             reraise exception, __STACKTRACE__
         end
 
@@ -799,6 +820,9 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
       "matched" => counts.matched,
       "stats" => counts.stats,
       "errors" => errors,
+      # Says the errors hold classes and notes, not whole terms: the page
+      # shows nothing else of a record without it.
+      "described" => true,
       "warnings" => counts |> Map.get(:warnings, []) |> Enum.reverse(),
       "started_at" => started_at,
       "finished_at" => finished_at,
