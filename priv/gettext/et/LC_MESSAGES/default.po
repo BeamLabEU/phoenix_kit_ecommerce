@@ -9596,3 +9596,13 @@ msgstr "Praegu ei ole võimalik maksta. Palun võtke ühendust poega."
 #, elixir-autogen, elixir-format
 msgid "A payment for this order is being checked. The shop will contact you; please do not pay again."
 msgstr "Selle tellimuse makset kontrollitakse. Pood võtab teiega ühendust; palun ärge makske uuesti."
+
+#: lib/phoenix_kit_ecommerce/web/helpers.ex:45
+#, elixir-autogen, elixir-format
+msgid "less than 1 km"
+msgstr "alla 1 km kaugusel"
+
+#: lib/phoenix_kit_ecommerce/web/helpers.ex:48
+#, elixir-autogen, elixir-format
+msgid "~%{distance} km"
+msgstr "~%{distance} km kaugusel"

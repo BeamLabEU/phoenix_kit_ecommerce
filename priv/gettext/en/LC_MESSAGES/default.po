@@ -9597,3 +9597,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "A payment for this order is being checked. The shop will contact you; please do not pay again."
 msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/helpers.ex:45
+#, elixir-autogen, elixir-format
+msgid "less than 1 km"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/helpers.ex:48
+#, elixir-autogen, elixir-format
+msgid "~%{distance} km"
+msgstr ""

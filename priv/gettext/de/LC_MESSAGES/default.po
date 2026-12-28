@@ -9598,3 +9598,13 @@ msgstr "Eine Zahlung ist derzeit nicht möglich. Bitte wenden Sie sich an den Sh
 #, elixir-autogen, elixir-format
 msgid "A payment for this order is being checked. The shop will contact you; please do not pay again."
 msgstr "Eine Zahlung für diese Bestellung wird geprüft. Der Shop wird sich bei Ihnen melden; bitte zahlen Sie nicht erneut."
+
+#: lib/phoenix_kit_ecommerce/web/helpers.ex:45
+#, elixir-autogen, elixir-format
+msgid "less than 1 km"
+msgstr "weniger als 1 km entfernt"
+
+#: lib/phoenix_kit_ecommerce/web/helpers.ex:48
+#, elixir-autogen, elixir-format
+msgid "~%{distance} km"
+msgstr "~%{distance} km entfernt"
