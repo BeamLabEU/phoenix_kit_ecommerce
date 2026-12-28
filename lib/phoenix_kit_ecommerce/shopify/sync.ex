@@ -112,6 +112,7 @@ defmodule PhoenixKitEcommerce.Shopify.Sync do
   alias PhoenixKitEcommerce.ProductSource
   alias PhoenixKitEcommerce.ProductSource.Catalogue.View, as: CatalogueView
   alias PhoenixKitEcommerce.Shopify.AdminClient
+  alias PhoenixKitEcommerce.Shopify.ErrorDetail
   alias PhoenixKitEcommerce.Shopify.ProductDiff
   alias PhoenixKitEcommerce.Shopify.ProductDiff.Change
   alias PhoenixKitEcommerce.Shopify.Source
@@ -726,7 +727,7 @@ defmodule PhoenixKitEcommerce.Shopify.Sync do
   defp log_lookup_failure(reason) do
     Logger.error(
       "Shopify sync: could not reach the shop to verify its currency " <>
-        "(#{inspect(reason)}) — proceeding without the currency guard, and " <>
+        "(#{ErrorDetail.describe(reason)}) — proceeding without the currency guard, and " <>
         "every price this sync writes is unchecked until this is fixed"
     )
 

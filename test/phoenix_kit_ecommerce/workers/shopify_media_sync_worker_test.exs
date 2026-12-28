@@ -38,6 +38,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorkerTest do
   alias PhoenixKitCatalogue.Catalogue.AttributeSets
   alias PhoenixKitEcommerce.ShopConfig
   alias PhoenixKitEcommerce.Test.Repo
+  alias PhoenixKitEcommerce.Test.ReqAdapter
   alias PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker, as: Worker
 
   @stub __MODULE__
@@ -587,9 +588,10 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorkerTest do
 
       assert {:ok, %{total: 3, done: 3, errors: [error]}} = result
       assert error["product"] == "crashes"
-      assert error["reason"] =~ "downloader exploded"
+      assert error["reason"] == "{:crashed, RuntimeError}"
       assert log =~ "crashes"
-      assert log =~ "downloader exploded"
+      assert log =~ "{:crashed, RuntimeError}"
+      refute log =~ "downloader exploded"
 
       assert [_uuid] = reload(before).data["media_order"]
       assert [_uuid] = reload(after_crash).data["media_order"]
@@ -959,6 +961,226 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorkerTest do
       refreshed = Worker.get_progress("collections")
       assert refreshed["result"]["categories_created"] == 1
       assert Repo.get(ShopConfig, "shopify_media_sync").value == legacy_value
+    end
+  end
+
+  describe "what a failure writes down" do
+    @secret "shpat_test_token"
+
+    defmodule FailingClient do
+      @moduledoc false
+      def fetch_products(_integration_uuid, _opts) do
+        {:error,
+         %Req.HTTPError{
+           protocol: :http1,
+           reason: {:rejected, "x-shopify-access-token", "shpat_test_token"}
+         }}
+      end
+    end
+
+    setup do
+      set_product_source("catalogue")
+      Manager.subscribe(Worker.topic())
+      :ok
+    end
+
+    test "a failed run stores, broadcasts and logs the class only" do
+      {result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Worker.run("images", nil, client: FailingClient, integration_uuid: "test-integration")
+        end)
+
+      assert {:error, %Req.HTTPError{}} = result
+
+      progress = Worker.get_progress("images")
+      assert progress["described"]
+      assert [%{"reason" => "Req.HTTPError {:rejected, …, …}"}] = progress["errors"]
+      refute inspect(progress) =~ @secret
+
+      assert_received {:media_sync_progress, broadcast}
+      refute inspect(broadcast) =~ @secret
+      refute log =~ @secret
+    end
+
+    test "a product that exits is recorded without the values it exited with",
+         %{catalogue: catalogue} do
+      user = fixture_user()
+      create_item(catalogue.uuid, "Crashes", %{"product_id" => "222"})
+
+      downloader = fn _url, _user_uuid, _opts -> exit({:boom, "shpat_test_token"}) end
+
+      {result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Worker.run("images", user.uuid,
+            client: CrashingImagesStub,
+            downloader: downloader,
+            integration_uuid: "test-integration"
+          )
+        end)
+
+      assert {:ok, %{errors: errors}} = result
+      assert Enum.any?(errors, &(&1["reason"] == "{:exit, {:boom, …}}"))
+      refute inspect(errors) =~ @secret
+      refute log =~ @secret
+    end
+
+    test "a failed run is in the log" do
+      defmodule ForbiddenClient do
+        @moduledoc false
+        def fetch_products(_integration_uuid, _opts), do: {:error, :forbidden}
+      end
+
+      {_result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Worker.run("images", nil, client: ForbiddenClient, integration_uuid: "test-integration")
+        end)
+
+      assert log =~ "Shopify media sync (images) failed — :forbidden"
+    end
+
+    test "a failed image is in the log, with its item and the size of a file too large",
+         %{catalogue: catalogue} do
+      user = fixture_user()
+      item = create_item(catalogue.uuid, "Too big", %{"product_id" => "222"})
+
+      downloader = fn _url, _user_uuid, _opts ->
+        {:error, {:file_too_large, "12.5 MB exceeds limit of 10.0 MB"}}
+      end
+
+      {_result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Worker.run("images", user.uuid,
+            client: CrashingImagesStub,
+            downloader: downloader,
+            integration_uuid: "test-integration"
+          )
+        end)
+
+      assert log =~ item.uuid
+      assert log =~ "image 601"
+      assert log =~ "12.5 MB exceeds limit of 10.0 MB"
+    end
+
+    test "a product the writer refuses is in the log, with its item", %{catalogue: catalogue} do
+      defmodule IncompleteClient do
+        @moduledoc false
+        def fetch_products(_integration_uuid, _opts) do
+          {:ok,
+           [
+             %{
+               "id" => 222,
+               "handle" => "partial",
+               "variants" => [],
+               "_variants_incomplete" => ":rate_limited"
+             }
+           ]}
+        end
+      end
+
+      item = create_item(catalogue.uuid, "Partial", %{"product_id" => "222"})
+
+      {_result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Worker.run("variants", nil,
+            client: IncompleteClient,
+            currency_verdict: :match,
+            integration_uuid: "test-integration"
+          )
+        end)
+
+      assert log =~ item.uuid
+      assert log =~ "variants incomplete: :rate_limited"
+    end
+
+    defmodule TwoProductsClient do
+      @moduledoc false
+      def fetch_products(_integration_uuid, _opts) do
+        {:ok,
+         for id <- [222, 333] do
+           %{"id" => id, "handle" => "p#{id}", "variants" => []}
+         end}
+      end
+    end
+
+    # A refusal of the whole run is one line in the log, not one per product.
+    for {name, base, reason} <- [
+          {"a shop currency that does not match", "USD", "currency_mismatch"},
+          {"a shop with no base currency", nil, "missing_base_currency"}
+        ] do
+      test "#{name} is logged once for the run", %{catalogue: catalogue} do
+        case unquote(base) do
+          nil ->
+            PhoenixKit.Cache.clear(:billing_currencies)
+            Repo.delete_all(PhoenixKitBilling.Currency)
+
+          code ->
+            set_base_currency(code)
+        end
+
+        integration_uuid = connect_shopify()
+
+        Req.Test.stub(@stub, fn conn ->
+          json_response(conn, 200, %{"shop" => %{"currency" => "EUR"}})
+        end)
+
+        items =
+          for id <- ["222", "333"],
+              do: create_item(catalogue.uuid, "Item #{id}", %{"product_id" => id})
+
+        {result, log} =
+          ExUnit.CaptureLog.with_log(fn ->
+            Worker.run("variants", nil,
+              client: TwoProductsClient,
+              integration_uuid: integration_uuid,
+              req_options: [plug: {Req.Test, @stub}]
+            )
+          end)
+
+        assert {:ok, %{errors: [first, _second]}} = result
+        assert first["reason"] =~ unquote(reason)
+        assert length(String.split(log, "skipping variants/price sync")) == 2
+        for item <- items, do: refute(log =~ "(item #{item.uuid})")
+      end
+    end
+
+    test "a run that crashes before its first product replaces the last record" do
+      Worker.run("images", nil, client: FailingClient, integration_uuid: "test-integration")
+      connect_shopify()
+
+      ReqAdapter.answer_with(fn _ -> raise "cannot send shpat_test_token" end)
+      Req.default_options(adapter: ReqAdapter)
+      on_exit(fn -> Req.default_options([]) end)
+
+      ExUnit.CaptureLog.with_log(fn ->
+        Worker.perform(%Oban.Job{args: %{"kind" => "images"}})
+      end)
+
+      progress = Worker.get_progress("images")
+      assert [%{"product" => "_run", "reason" => "{:crashed, RuntimeError}"}] = progress["errors"]
+      assert progress["finished_at"]
+    end
+
+    # Oban keeps what `perform/1` returns or raises with the job.
+    test "the job's error carries the class only" do
+      connect_shopify()
+
+      for {answer, expected} <- [
+            {fn _ -> %Req.HTTPError{protocol: :http1, reason: {:rejected, @secret}} end,
+             "Req.HTTPError {:rejected, …}"},
+            {fn _ -> raise "cannot send shpat_test_token" end, "{:crashed, RuntimeError}"}
+          ] do
+        ReqAdapter.answer_with(answer)
+        Req.default_options(adapter: ReqAdapter)
+        on_exit(fn -> Req.default_options([]) end)
+
+        {result, log} =
+          ExUnit.CaptureLog.with_log(fn ->
+            Worker.perform(%Oban.Job{args: %{"kind" => "images"}})
+          end)
+
+        assert result == {:error, expected}
+        refute log =~ @secret
+      end
     end
   end
 end

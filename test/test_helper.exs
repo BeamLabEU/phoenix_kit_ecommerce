@@ -38,7 +38,8 @@ support_dir = Path.expand("support", __DIR__)
   {PhoenixKitEcommerce.APICase, "api_case.ex"},
   {PhoenixKitEcommerce.OrderFixtures, "order_fixtures.ex"},
   {PhoenixKitEcommerce.Test.FakeOnlinePayment, "fake_online_payment.ex"},
-  {PhoenixKitEcommerce.StockFixtures, "stock_fixtures.ex"}
+  {PhoenixKitEcommerce.StockFixtures, "stock_fixtures.ex"},
+  {PhoenixKitEcommerce.Test.ReqAdapter, "req_adapter.ex"}
 ]
 |> Enum.each(fn {module, file} ->
   unless Code.ensure_loaded?(module), do: Code.require_file(file, support_dir)

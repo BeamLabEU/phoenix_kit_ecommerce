@@ -3,6 +3,7 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClientTest do
 
   alias PhoenixKit.Integrations
   alias PhoenixKitEcommerce.Shopify.AdminClient
+  alias PhoenixKitEcommerce.Test.ReqAdapter
 
   @stub __MODULE__
 
@@ -474,6 +475,70 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClientTest do
       assert {:ok, [product]} = AdminClient.fetch_products(uuid, req_options())
       assert product["_variants_incomplete"] =~ "product_not_found"
       refute product["_variants_incomplete"] =~ "shop_not_found"
+    end
+  end
+
+  describe "a failed variants re-read" do
+    test "flags and logs the product with the class of the error only" do
+      uuid = connect_shopify()
+
+      ReqAdapter.answer_with(fn request ->
+        if String.ends_with?(request.url.path, "/products.json") do
+          Req.Response.new(
+            status: 200,
+            body: %{"products" => [%{"id" => 1, "variants" => variant_list(100)}]}
+          )
+        else
+          %Req.HTTPError{protocol: :http1, reason: {:rejected, "shpat_test_token"}}
+        end
+      end)
+
+      {result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          AdminClient.fetch_products(uuid,
+            req_options: [adapter: ReqAdapter]
+          )
+        end)
+
+      assert {:ok, [product]} = result
+      assert product["_variants_incomplete"] == "Req.HTTPError {:rejected, …}"
+      refute log =~ "shpat_test_token"
+      assert log =~ "Req.HTTPError {:rejected, …}"
+    end
+  end
+
+  describe "a variants re-read that raises" do
+    test "flags that product and leaves the caller running" do
+      uuid = connect_shopify()
+
+      ReqAdapter.answer_with(fn request ->
+        if String.ends_with?(request.url.path, "/products.json") do
+          Req.Response.new(
+            status: 200,
+            body: %{"products" => [%{"id" => 1, "variants" => variant_list(100)}]}
+          )
+        else
+          raise "cannot send shpat_test_token"
+        end
+      end)
+
+      {result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          # A process of its own: an exit signal from a linked task ends it.
+          {_pid, ref} =
+            spawn_monitor(fn ->
+              exit({:done, AdminClient.fetch_products(uuid, req_options: [adapter: ReqAdapter])})
+            end)
+
+          receive do
+            {:DOWN, ^ref, :process, _pid, reason} -> reason
+          end
+        end)
+
+      assert {:done, {:ok, [product]}} = result
+      assert product["_variants_incomplete"] == "{:crashed, RuntimeError}"
+      assert log =~ "{:crashed, RuntimeError}"
+      refute log =~ "shpat_test_token"
     end
   end
 
