@@ -1,9 +1,9 @@
 # PR #142: Explain Shopify sync failures and keep error details out of logs and records
 
 - **Author:** timujinne
-- **State at review:** open, head `992d9b8d`
+- **State at review:** open, head `992d9b8d`; merged into `main` on 2026-12-28 with the fix below
 - **Reviewer:** Claude (Opus 5.6), 2026-12-28
-- **Verdict:** ready to merge. One finding, with a tested fix that can go in with the merge.
+- **Verdict:** merged. One finding fixed right after the merge, two left on record.
 
 ## What was checked
 
@@ -36,9 +36,8 @@ The gap is older than this PR, but the PR moves crash handling to
 `perform_run/2`, which is the place to close it. Reproduced with a test: the
 record still held the earlier failure after the crash.
 
-**Fix (not applied, the PR is open):** [record-every-crash.patch](record-every-crash.patch)
-records every crash in `perform_run/2`, drops the two inner `rescue` blocks it
-replaces, and adds the test. It applies to the PR's head. `run/3` called
+**Fixed:** `perform_run/2` records every crash (`record_crash/2`), the two
+inner `rescue` blocks it replaces are gone, and a test covers it. `run/3` called
 directly no longer records a crash; only tests call it that way.
 
 ### IMPROVEMENT - MEDIUM: a refused product update still has no reason anywhere
@@ -68,7 +67,9 @@ On the PR's head merged with `main` (`d8419c4`):
   description lists as pending.
 - `mix format --check-formatted`, `mix compile --warnings-as-errors`,
   `mix credo --strict`, `mix dialyzer`: clean.
-- With the patch: the same checks clean, and the Shopify tests pass (515 tests,
-  0 failures). The full suite was not repeated with the patch.
+- After the merge, with the fix: the same checks clean, and the full suite in 8
+  parallel partitions, 6613 tests. One test of `shopify_sync_scope_test.exs`
+  failed there on `render_async`'s 100 ms limit under that load; the file then
+  passed 9 of 9 runs and its whole partition passed on a rerun.
 
 Not checked: a browser, a live store.
