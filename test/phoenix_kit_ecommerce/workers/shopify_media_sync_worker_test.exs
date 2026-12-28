@@ -1092,6 +1092,57 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorkerTest do
       assert log =~ "variants incomplete: :rate_limited"
     end
 
+    defmodule TwoProductsClient do
+      @moduledoc false
+      def fetch_products(_integration_uuid, _opts) do
+        {:ok,
+         for id <- [222, 333] do
+           %{"id" => id, "handle" => "p#{id}", "variants" => []}
+         end}
+      end
+    end
+
+    # A refusal of the whole run is one line in the log, not one per product.
+    for {name, base, reason} <- [
+          {"a shop currency that does not match", "USD", "currency_mismatch"},
+          {"a shop with no base currency", nil, "missing_base_currency"}
+        ] do
+      test "#{name} is logged once for the run", %{catalogue: catalogue} do
+        case unquote(base) do
+          nil ->
+            PhoenixKit.Cache.clear(:billing_currencies)
+            Repo.delete_all(PhoenixKitBilling.Currency)
+
+          code ->
+            set_base_currency(code)
+        end
+
+        integration_uuid = connect_shopify()
+
+        Req.Test.stub(@stub, fn conn ->
+          json_response(conn, 200, %{"shop" => %{"currency" => "EUR"}})
+        end)
+
+        items =
+          for id <- ["222", "333"],
+              do: create_item(catalogue.uuid, "Item #{id}", %{"product_id" => id})
+
+        {result, log} =
+          ExUnit.CaptureLog.with_log(fn ->
+            Worker.run("variants", nil,
+              client: TwoProductsClient,
+              integration_uuid: integration_uuid,
+              req_options: [plug: {Req.Test, @stub}]
+            )
+          end)
+
+        assert {:ok, %{errors: [first, _second]}} = result
+        assert first["reason"] =~ unquote(reason)
+        assert length(String.split(log, "skipping variants/price sync")) == 2
+        for item <- items, do: refute(log =~ "(item #{item.uuid})")
+      end
+    end
+
     # Oban keeps what `perform/1` returns or raises with the job.
     test "the job's error carries the class only" do
       connect_shopify()

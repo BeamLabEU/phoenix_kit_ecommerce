@@ -67,7 +67,18 @@ defmodule PhoenixKitEcommerce.Shopify.ErrorDetailTest do
       {%{}, %{title: :string, price: :integer}}
       |> Ecto.Changeset.cast(%{title: 1, price: @secret}, [:title, :price])
 
-    assert ErrorDetail.describe(changeset) == "Ecto.Changeset (price, title)"
+    assert ErrorDetail.describe(changeset) == "Ecto.Changeset (price: cast, title: cast)"
+
+    constrained =
+      {%{}, %{slug: :string}}
+      |> Ecto.Changeset.cast(%{}, [:slug])
+      |> Ecto.Changeset.add_error(:slug, "taken: #{@secret}",
+        constraint: :unique,
+        constraint_name: @secret
+      )
+      |> Ecto.Changeset.add_error(:slug, @secret)
+
+    assert ErrorDetail.describe(constrained) == "Ecto.Changeset (slug: unique)"
   end
 
   test "names what was raised, thrown or exited, without its message" do
