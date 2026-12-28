@@ -68,3 +68,25 @@ runs of the file. It accepts either now; 12 runs of the file pass.
   none excluded.
 - Every locale is fully translated, no fuzzy entries.
 - Lock refreshed: catalogue 0.54.0. Everything else was at its latest release.
+
+## Follow-up, 2026-12-28: after the second review
+
+`VIBE_REVIEW.md` and its fix `f67e44b` were read and checked. The bug it found is real, and its
+fix is right for options that all have a mapping. One case was left:
+
+### BUG - MEDIUM — an unmapped option could take a mapped option's slot key (fixed)
+
+The importer used the mapping's slot key for a mapped option and its own derived key for the
+rest, without comparing the two.
+
+**Scenario:** a CSV with `颜色` and `尺寸`, where the mapping step gave `颜色` the key `option2` and
+only `颜色` is mapped. `尺寸`, second in the product, derived `option2` as well. The size option was
+lost and its price modifiers were stored under the colour. Reproduced before the fix.
+
+**Fix:** derived keys skip the slot keys in use. Options without a mapping, and mapped ones, keep
+their keys when nothing collides. Test in `imports_slot_keys_test.exs`.
+
+The findings the second review lists as older than this release (Shopify API sync slugs, duplicate
+slot keys typed by an admin, automatic keys for non-Latin labels) stay open for a later one.
+
+Validation: `mix precommit` passes; full suite in six partitions, 6523 tests, 0 failures, 6 excluded.

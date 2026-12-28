@@ -328,15 +328,21 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
     # mis-keys the modifiers whenever the two derivations disagree, which they
     # can — `option_keys/1` falls back to a position-based key, and the mapping
     # step derives over the file's names sorted by name while this list is in
-    # column order.
+    # column order. For the same reason an option without a mapping must not
+    # derive a key that a mapping already uses.
     slot_key_by_position = Map.new(option_slots, fn slot -> {slot.position, slot.slot} end)
 
+    {mapped, unmapped} =
+      Enum.split_with(options, &Map.has_key?(slot_key_by_position, &1.position))
+
+    derived_keys =
+      unmapped
+      |> Enum.map(&{&1.name, &1.position})
+      |> derive_option_keys(Map.values(slot_key_by_position))
+
     keyed =
-      options
-      |> Enum.zip(option_keys(Enum.map(options, & &1.name)))
-      |> Enum.map(fn {option, derived_key} ->
-        {option, Map.get(slot_key_by_position, option.position, derived_key)}
-      end)
+      Enum.map(mapped, &{&1, slot_key_by_position[&1.position]}) ++
+        Enum.zip(unmapped, derived_keys)
 
     # Build _option_values from all options
     option_values =
@@ -461,9 +467,13 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
   # Without that, `Цвет` and `Размер` both became "" and collapsed into one.
   @doc false
   def option_keys(names) do
-    names
-    |> Enum.with_index(1)
-    |> Enum.map_reduce(MapSet.new(), fn {name, index}, taken ->
+    names |> Enum.with_index(1) |> derive_option_keys([])
+  end
+
+  # `option_keys/1` over `{name, position}` pairs, with keys already in use.
+  defp derive_option_keys(named_positions, taken_keys) do
+    named_positions
+    |> Enum.map_reduce(MapSet.new(taken_keys), fn {name, index}, taken ->
       key =
         [normalize_key(name), romanized_key(name)]
         |> Enum.find(&(&1 != "" and not MapSet.member?(taken, &1)))

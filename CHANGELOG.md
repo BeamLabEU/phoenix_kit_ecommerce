@@ -97,6 +97,7 @@ Warehouse 0.8.0.
   Cyrillic and other scripts no longer collapse into one option, in the import and in the
   option mapping step, and an option's price modifiers are stored under the slot key its
   mapping gives it, so they can no longer attach to the wrong option.
+  An option left without a mapping gets a key of its own.
 - Image migration no longer holds the product row locked while it downloads, which blocked
   adding that product to a cart, and starts again when the images changed meanwhile.
 - `?page=` and `?price_min=`/`?price_max=` with extreme values no longer fail or load the whole

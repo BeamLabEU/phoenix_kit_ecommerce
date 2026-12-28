@@ -110,4 +110,34 @@ defmodule PhoenixKitEcommerce.Web.ImportsSlotKeysTest do
     assert Map.keys(modifiers[slot_key_of["颜色"]]) |> Enum.sort() == ["红色", "蓝色"]
     assert Map.keys(modifiers[slot_key_of["尺寸"]]) |> Enum.sort() == ["大", "小"]
   end
+
+  test "an option without a mapping does not take the slot key of a mapped one" do
+    # A two-option file whose mapping step gave 颜色 the key "option2", and only
+    # 颜色 mapped: 尺寸, second in the product, would derive "option2" too.
+    mappings = [
+      %{"csv_name" => "颜色", "slot_key" => "option2", "source_key" => "x", "label" => "颜色"}
+    ]
+
+    rows =
+      for {color, size, price} <- [{"红色", "大", "10.00"}, {"蓝色", "小", "15.00"}] do
+        %{
+          "Title" => "Vase",
+          "Variant Price" => price,
+          "Option1 Name" => "颜色",
+          "Option1 Value" => color,
+          "Option2 Name" => "尺寸",
+          "Option2 Value" => size
+        }
+      end
+
+    %{metadata: metadata} =
+      ProductTransformer.transform_extended("vase", rows, %{"other" => "category-uuid"}, nil,
+        option_mappings: mappings
+      )
+
+    assert %{"option2" => ["红色", "蓝色"], "option3" => ["大", "小"]} = metadata["_option_values"]
+    assert %{"option2" => colors, "option3" => sizes} = metadata["_price_modifiers"]
+    assert colors |> Map.keys() |> Enum.sort() == ["红色", "蓝色"]
+    assert sizes |> Map.keys() |> Enum.sort() == ["大", "小"]
+  end
 end
