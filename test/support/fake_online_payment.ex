@@ -48,12 +48,14 @@ defmodule PhoenixKitEcommerce.Test.FakeProviders do
   @moduledoc """
   Stand-in for `PhoenixKitBilling.Providers`, so the tests run the same on a
   billing that lacks these functions: PayPal has no hosted checkout, and
-  EveryPay takes SEK only (no test cart is in it).
+  EveryPay takes SEK only (no test cart is in it). Every provider is switched
+  on and configured until `disable/1` says otherwise.
   `use_fake/0` points `PhoenixKitEcommerce.OnlinePayment` at it, `use_old/0` at
   a module without the function (an older billing), `reset/0` at the real one.
   """
 
   @env_key :billing_providers_module
+  @off_key :fake_providers_off
 
   def use_fake, do: Application.put_env(:phoenix_kit_ecommerce, @env_key, __MODULE__)
 
@@ -65,7 +67,20 @@ defmodule PhoenixKitEcommerce.Test.FakeProviders do
         PhoenixKitEcommerce.Test.OldProviders
       )
 
-  def reset, do: Application.delete_env(:phoenix_kit_ecommerce, @env_key)
+  def reset do
+    Application.delete_env(:phoenix_kit_ecommerce, @env_key)
+    Application.delete_env(:phoenix_kit_ecommerce, @off_key)
+  end
+
+  @doc "Switches `provider` off, as an admin does in billing's settings."
+  def disable(provider),
+    do: Application.put_env(:phoenix_kit_ecommerce, @off_key, [provider | off()])
+
+  defp off, do: Application.get_env(:phoenix_kit_ecommerce, @off_key, [])
+
+  def all_providers, do: [:stripe, :paypal, :razorpay, :everypay]
+
+  def provider_enabled?(provider) when is_atom(provider), do: to_string(provider) not in off()
 
   def hosted_checkout?(provider), do: to_string(provider) != "paypal"
 

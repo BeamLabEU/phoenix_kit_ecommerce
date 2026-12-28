@@ -12,6 +12,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   require Logger
 
   alias PhoenixKit.Utils.Routes
+  alias PhoenixKitBilling, as: Billing
 
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.CartItem
@@ -19,6 +20,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   alias PhoenixKitEcommerce.Events
   alias PhoenixKitEcommerce.ItemImage
   alias PhoenixKitEcommerce.NamePrefix
+  alias PhoenixKitEcommerce.OnlinePayment
   alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.ProductSource
   alias PhoenixKitEcommerce.RelatedProducts
@@ -27,6 +29,7 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
   alias PhoenixKitEcommerce.Translations
   alias PhoenixKitEcommerce.Vocabulary
   alias PhoenixKitEcommerce.Web.Components.CrossSells
+  alias PhoenixKitEcommerce.Web.Components.PaymentBlockedNotice
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
   alias PhoenixKitEcommerce.Web.Components.ShippingMethodList
   alias PhoenixKitEcommerce.Web.Components.ShopLayouts
@@ -365,6 +368,10 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
     socket
     |> assign(:cart, cart)
     |> assign(:currency, Shop.currency_for_code(cart.currency))
+    |> assign(
+      :payment_blocked?,
+      OnlinePayment.blocked?(cart, Billing.list_active_payment_options())
+    )
   end
 
   # The shipping of the cart is worked out HERE, when the cart changes, and
@@ -900,6 +907,8 @@ defmodule PhoenixKitEcommerce.Web.CartPage do
                     </p>
                   <% end %>
                 </div>
+
+                <PaymentBlockedNotice.payment_blocked_notice :if={@payment_blocked?} class="mt-4" />
 
                 <button
                   id="proceed-to-checkout"

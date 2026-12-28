@@ -7502,13 +7502,9 @@ defmodule PhoenixKitEcommerce do
   # option is `validate_payment_option/1`'s.
   defp validate_payment_possible(%Cart{payment_option_uuid: nil, items: items} = cart)
        when is_list(items) do
-    if OnlinePayment.payment_due?(cart.total, items) and
-         OnlinePayment.none_supported?(
-           PhoenixKitBilling.list_active_payment_options(),
-           cart.currency
-         ),
-       do: {:error, :payment_not_possible},
-       else: :ok
+    if OnlinePayment.blocked?(cart, PhoenixKitBilling.list_active_payment_options()),
+      do: {:error, :payment_not_possible},
+      else: :ok
   end
 
   defp validate_payment_possible(%Cart{payment_option_uuid: uuid}) when is_binary(uuid), do: :ok
