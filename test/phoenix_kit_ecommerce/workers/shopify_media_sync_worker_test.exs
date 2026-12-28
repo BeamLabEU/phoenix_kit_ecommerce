@@ -1143,6 +1143,23 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorkerTest do
       end
     end
 
+    test "a run that crashes before its first product replaces the last record" do
+      Worker.run("images", nil, client: FailingClient, integration_uuid: "test-integration")
+      connect_shopify()
+
+      ReqAdapter.answer_with(fn _ -> raise "cannot send shpat_test_token" end)
+      Req.default_options(adapter: ReqAdapter)
+      on_exit(fn -> Req.default_options([]) end)
+
+      ExUnit.CaptureLog.with_log(fn ->
+        Worker.perform(%Oban.Job{args: %{"kind" => "images"}})
+      end)
+
+      progress = Worker.get_progress("images")
+      assert [%{"product" => "_run", "reason" => "{:crashed, RuntimeError}"}] = progress["errors"]
+      assert progress["finished_at"]
+    end
+
     # Oban keeps what `perform/1` returns or raises with the job.
     test "the job's error carries the class only" do
       connect_shopify()

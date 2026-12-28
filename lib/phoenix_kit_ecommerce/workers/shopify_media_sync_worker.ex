@@ -391,30 +391,24 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
         stats: %{}
       }
 
-      try do
-        # `errors` stays newest-first (plain prepend) for the whole
-        # loop — reversing it into display order happens exactly once,
-        # in `maybe_save_progress/5`/at the end, never on a value that
-        # was already reversed on a previous iteration (that would
-        # scramble the order past the second error).
-        {done, acc} =
-          products
-          |> Enum.with_index(1)
-          |> Enum.reduce({0, acc0}, fn {product, position}, {_done, acc} ->
-            acc = process_product(kind, product, index, scope, actor_uuid, opts, acc)
-            maybe_save_progress(kind, total, position, acc, started_at)
-            {position, acc}
-          end)
+      # `errors` stays newest-first (plain prepend) for the whole
+      # loop — reversing it into display order happens exactly once,
+      # in `maybe_save_progress/5`/at the end, never on a value that
+      # was already reversed on a previous iteration (that would
+      # scramble the order past the second error).
+      {done, acc} =
+        products
+        |> Enum.with_index(1)
+        |> Enum.reduce({0, acc0}, fn {product, position}, {_done, acc} ->
+          acc = process_product(kind, product, index, scope, actor_uuid, opts, acc)
+          maybe_save_progress(kind, total, position, acc, started_at)
+          {position, acc}
+        end)
 
-        errors = Enum.reverse(acc.errors)
-        warnings = Enum.reverse(acc.warnings)
-        finish_progress(kind, total, done, acc, errors, started_at, nil)
-        {:ok, %{total: total, done: done, errors: errors, warnings: warnings}}
-      rescue
-        exception ->
-          fail_progress(kind, {:crashed, exception.__struct__})
-          reraise exception, __STACKTRACE__
-      end
+      errors = Enum.reverse(acc.errors)
+      warnings = Enum.reverse(acc.warnings)
+      finish_progress(kind, total, done, acc, errors, started_at, nil)
+      {:ok, %{total: total, done: done, errors: errors, warnings: warnings}}
     else
       {:error, reason} = error ->
         fail_progress(kind, reason)
@@ -668,14 +662,27 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
     end
   catch
     failed, value ->
-      cause = ErrorDetail.describe(ErrorDetail.failure(failed, value, __STACKTRACE__))
+      failure = ErrorDetail.failure(failed, value, __STACKTRACE__)
+      cause = ErrorDetail.describe(failure)
 
       Logger.error(
         "Shopify media sync (#{kind}) crashed — #{cause}\n" <>
           ErrorDetail.format_stacktrace(__STACKTRACE__)
       )
 
+      record_crash(kind, failure)
       {:error, cause}
+  end
+
+  # Every crash is recorded here, whichever step it came from: without it the
+  # page would keep the previous run's result, or a run that never ends. The
+  # record is a database write, and the database may be what failed.
+  defp record_crash(kind, failure) do
+    fail_progress(kind, failure)
+  catch
+    failed, value ->
+      cause = ErrorDetail.describe(ErrorDetail.failure(failed, value, __STACKTRACE__))
+      Logger.error("Shopify media sync (#{kind}): could not record the crash — #{cause}")
   end
 
   # ============================================================
@@ -688,29 +695,23 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
         started_at = start_progress("collections", 1)
         run_opts = Keyword.put(opts, :catalogue_uuid, catalogue_uuid)
 
-        try do
-          case CollectionSync.run(run_opts) do
-            {:ok, result} ->
-              finish_progress(
-                "collections",
-                1,
-                1,
-                collections_counts(result),
-                [],
-                started_at,
-                result
-              )
+        case CollectionSync.run(run_opts) do
+          {:ok, result} ->
+            finish_progress(
+              "collections",
+              1,
+              1,
+              collections_counts(result),
+              [],
+              started_at,
+              result
+            )
 
-              {:ok, result}
+            {:ok, result}
 
-            {:error, reason} = error ->
-              fail_progress("collections", reason)
-              error
-          end
-        rescue
-          exception ->
-            fail_progress("collections", {:crashed, exception.__struct__})
-            reraise exception, __STACKTRACE__
+          {:error, reason} = error ->
+            fail_progress("collections", reason)
+            error
         end
 
       {:error, reason} = error ->
