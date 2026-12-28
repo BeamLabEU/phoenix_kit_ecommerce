@@ -119,6 +119,14 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   def checkout_supported?(_option), do: true
 
   @doc """
+  Whether the shop has active payment options and billing can take a payment
+  with none of them. A shop with no options at all answers `false`.
+  """
+  @spec none_supported?([map()]) :: boolean()
+  def none_supported?(active_options),
+    do: active_options != [] and not Enum.any?(active_options, &checkout_supported?/1)
+
+  @doc """
   `checkout_supported?/1` for the payment option an order points at. An order
   placed with an online option that has since been deleted cannot be paid
   online: billing has no provider to ask. A switched-off option still names one.
@@ -151,8 +159,16 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   @doc "Whether this checkout requires a supported online payment, regardless of its status."
   @spec required?(map()) :: boolean()
   def required?(order) do
-    payable_total?(order) and not quoted?(order) and supported?() and online?(order)
+    payment_due?(Map.get(order, :total), Map.get(order, :line_items)) and supported?() and
+      online?(order)
   end
+
+  @doc """
+  Whether `total` with these `lines` (of an order or a cart) is to be paid at
+  checkout at all.
+  """
+  @spec payment_due?(Decimal.t() | nil, list() | nil) :: boolean()
+  def payment_due?(total, lines), do: payable_total?(total) and not quoted?(lines)
 
   @doc "Whether the order is an online order that has not been paid yet."
   @spec awaiting?(map()) :: boolean()
@@ -164,12 +180,12 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   # the priced lines only and make the order `paid`, which billing no longer lets
   # anyone edit: the quoted amount could never be added. Such an order is placed
   # unpaid, and the shop agrees the price and collects the whole amount itself.
-  defp quoted?(order), do: PriceDisplay.any_line_on_request?(Map.get(order, :line_items))
+  defp quoted?(lines), do: PriceDisplay.any_line_on_request?(lines)
 
   # A free order (a full discount) has nothing to pay: a provider refuses a
   # zero session, which would strand the order on "Awaiting payment".
-  defp payable_total?(%{total: %Decimal{} = total}), do: Decimal.compare(total, 0) == :gt
-  defp payable_total?(_order), do: true
+  defp payable_total?(%Decimal{} = total), do: Decimal.compare(total, 0) == :gt
+  defp payable_total?(_total), do: true
 
   @doc """
   Starts the payment of `order` and returns where to send the shopper.

@@ -14,6 +14,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.DataCase
   alias PhoenixKitEcommerce.OnlinePayment
+  alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.Test.FakeOnlinePayment
   alias PhoenixKitEcommerce.Test.FakeProviders
 
@@ -109,6 +110,57 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
                OnlinePayment.start(%{order | payment_option_uuid: paypal.uuid}, %{})
 
       refute_received {:start_order_payment, _, _}
+    end
+  end
+
+  describe "a cart when no active option can take its payment" do
+    setup %{user: user} do
+      %{profile: billing_profile!(user)}
+    end
+
+    test "is refused when it has something to pay", %{user: user, cart: cart, profile: profile} do
+      option!("paypal")
+
+      assert {:error, :payment_not_possible} = convert(cart, profile)
+      assert Billing.list_user_orders(user.uuid) == []
+      assert Shop.get_cart(cart.uuid).status == "active"
+    end
+
+    test "converts when it is free", ctx do
+      option!("paypal")
+      %{cart: cart} = buyer_of!(ctx.conn, digital_product(%{"price" => Decimal.new("0")}))
+
+      assert Decimal.equal?(cart.total, 0)
+      assert {:ok, _order} = convert(cart, profile_of!(cart))
+    end
+
+    test "converts when a price is still on request", ctx do
+      option!("paypal")
+
+      on_request = %{PriceDisplay.metadata_key() => PriceDisplay.build(%{}, false, true)}
+      %{cart: cart} = buyer_of!(ctx.conn, digital_product(%{"metadata" => on_request}))
+      {:ok, cart} = Shop.add_to_cart(cart, digital_product(), 1)
+
+      assert Decimal.compare(cart.total, 0) == :gt
+      assert {:ok, _order} = convert(cart, profile_of!(cart))
+    end
+
+    test "converts in a shop with no payment options", %{cart: cart, profile: profile} do
+      assert {:ok, _order} = convert(cart, profile)
+    end
+
+    test "converts while one option can still be used", %{cart: cart, profile: profile} do
+      option!("paypal")
+      option!("cod", "offline")
+
+      assert {:ok, _order} = convert(cart, profile)
+    end
+
+    test "converts on a billing without hosted_checkout?/1", %{cart: cart, profile: profile} do
+      FakeProviders.use_old()
+      option!("paypal")
+
+      assert {:ok, _order} = convert(cart, profile)
     end
   end
 
@@ -216,7 +268,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
       assert flash["error"] == "The selected payment method is no longer available"
     end
 
-    test "with no option left places the order without one and says why", ctx do
+    test "with no option left places no order and says why", ctx do
       %{conn: conn, user: user, cart: cart} = ctx
       cart = holding!(cart, option!("paypal"))
       billing_profile!(user)
@@ -224,15 +276,43 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
       {:ok, view, _html} = live(conn, "/checkout")
 
       assert is_nil(Shop.get_cart(cart.uuid).payment_option_uuid)
-      assert has_element?(view, @notice)
+      assert has_element?(view, @notice, "Payment is not possible right now")
+      assert has_element?(view, "#checkout-confirm-order[disabled]")
+
+      # A disabled button guards nothing: the event is refused as well.
+      render_click(view, "confirm_order", %{})
+
+      assert Billing.list_user_orders(user.uuid) == []
+      assert Shop.get_cart(cart.uuid).status == "active"
+    end
+
+    test "stays on review when the only option stops being usable unseen", ctx do
+      %{conn: conn, user: user} = ctx
+      billing_profile!(user)
+      {:ok, view, _html} = live(conn, "/checkout")
+      option!("paypal")
 
       view |> element("#checkout-confirm-order") |> render_click()
-      {path, _flash} = assert_redirect(view)
 
-      assert [order] = Billing.list_user_orders(user.uuid)
-      assert path =~ "/checkout/complete/#{order.uuid}"
-      assert is_nil(order.payment_option_uuid)
-      refute_received {:start_order_payment, _, _}
+      assert has_element?(view, @notice)
+      assert has_element?(view, "#checkout-confirm-order[disabled]")
+      assert Billing.list_user_orders(user.uuid) == []
+    end
+
+    test "lets a free cart through with no option left", ctx do
+      option!("paypal")
+
+      %{conn: conn, user: user, cart: cart} =
+        buyer_of!(ctx.conn, digital_product(%{"price" => Decimal.new("0")}))
+
+      profile_of!(cart)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      refute has_element?(view, @notice)
+      refute has_element?(view, "#checkout-confirm-order[disabled]")
+      view |> element("#checkout-confirm-order") |> render_click()
+      assert [_order] = Billing.list_user_orders(user.uuid)
     end
 
     test "says nothing when there were no options to begin with", %{conn: conn, user: user} do
@@ -434,17 +514,34 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
     order
   end
 
-  defp digital_product do
+  defp convert(cart, profile),
+    do: Shop.convert_cart_to_order(cart, billing_profile_uuid: profile.uuid)
+
+  # Another logged-in buyer, holding one `product`.
+  defp buyer_of!(conn, product) do
+    user = DataCase.fixture_user()
+    {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)
+    {:ok, cart} = Shop.add_to_cart(cart, product, 1)
+    conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
+    %{conn: conn, user: user, cart: cart}
+  end
+
+  defp profile_of!(cart), do: billing_profile!(PhoenixKit.Users.Auth.get_user!(cart.user_uuid))
+
+  defp digital_product(overrides \\ %{}) do
     {:ok, product} =
-      Shop.create_product(%{
-        "title" => %{"en" => "Unsupported Pay #{System.unique_integer([:positive])}"},
-        "price" => Decimal.new("10.00"),
-        "status" => "active",
-        "currency" => "USD",
-        "product_type" => "digital",
-        "requires_shipping" => false,
-        "weight_grams" => 0
-      })
+      Shop.create_product(
+        %{
+          "title" => %{"en" => "Unsupported Pay #{System.unique_integer([:positive])}"},
+          "price" => Decimal.new("10.00"),
+          "status" => "active",
+          "currency" => "USD",
+          "product_type" => "digital",
+          "requires_shipping" => false,
+          "weight_grams" => 0
+        }
+        |> Map.merge(overrides)
+      )
 
     product
   end

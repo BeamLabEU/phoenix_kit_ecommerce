@@ -410,8 +410,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # Only the options billing can take a payment with. The second element says
   # nothing is left because of that.
   defp offered_payment_options(active_options) do
-    offered = Enum.filter(active_options, &OnlinePayment.checkout_supported?/1)
-    {offered, offered == [] and active_options != []}
+    {Enum.filter(active_options, &OnlinePayment.checkout_supported?/1),
+     OnlinePayment.none_supported?(active_options)}
   end
 
   # Select payment option with smart defaults
@@ -1753,6 +1753,15 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> reselect_payment()
   end
 
+  # The options stopped being usable while this tab was open. Nothing to pick,
+  # so the buyer stays on review, which now says so.
+  defp handle_order_result({:error, :payment_not_possible}, socket) do
+    socket
+    |> assign(:processing, false)
+    |> assign(:online_payment_unavailable?, true)
+    |> put_flash(:error, Errors.message(:payment_not_possible))
+  end
+
   defp handle_order_result({:error, :shop_disabled}, socket) do
     socket
     |> assign(:processing, false)
@@ -2114,7 +2123,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   selected_payment_option={@selected_payment_option}
                   needs_billing={@needs_billing}
                   payment_options={@payment_options}
-                  online_payment_unavailable?={@online_payment_unavailable?}
+                  payment_blocked?={
+                    @online_payment_unavailable? and
+                      OnlinePayment.payment_due?(@cart.total, @cart.items)
+                  }
                   shipping_blocked={@shipping_blocked}
                   snapshot={@shipping_snapshot}
                   requoting={@requoting}
@@ -2548,14 +2560,14 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
           <% end %>
 
           <div
-            :if={@online_payment_unavailable?}
+            :if={@payment_blocked?}
             id="online-payment-unavailable"
             class="alert alert-warning"
             role="alert"
           >
             <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
             <span>
-              {gettext("Online payment is not available. Please contact the shop to arrange payment.")}
+              {gettext("Payment is not possible right now. Please contact the shop.")}
             </span>
           </div>
         </div>
@@ -2805,7 +2817,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
           phx-click="confirm_order"
           phx-disable-with={gettext("Processing…")}
           class={["btn btn-primary btn-lg"]}
-          disabled={@processing or @shipping_blocked or @requoting}
+          disabled={@processing or @shipping_blocked or @requoting or @payment_blocked?}
         >
           <%= if @processing do %>
             <span class="loading loading-spinner loading-sm"></span> {gettext("Processing…")}

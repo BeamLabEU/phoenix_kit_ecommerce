@@ -6954,6 +6954,10 @@ defmodule PhoenixKitEcommerce do
   - `{:error, {:billing_incomplete, missing}}` - The billing details lack what
     the order needs; `missing` lists the fields (`"name"`, the address fields,
     `"country"`, and `"phone"` while `shop_require_phone_at_checkout` is on)
+  - `{:error, :payment_option_unavailable}` - The cart's payment option is off,
+    gone, or one billing cannot take a payment with
+  - `{:error, :payment_not_possible}` - There is something to pay and billing
+    can take a payment with none of the shop's active options
   - `{:error, {:billing_profile_invalid, changeset}}` - `save_billing_profile: true`
     was requested and the entered details do not make a valid billing profile
   - `{:error, changeset}` - Validation errors
@@ -7033,6 +7037,8 @@ defmodule PhoenixKitEcommerce do
            {:ok, cart} <- apply_checkout_shipping_country(cart, opts),
            {:ok, cart} <- validate_shipping_method_available(cart),
            :ok <- validate_shipping_quote(cart),
+           # On the repriced cart, so it judges the total the order will carry.
+           :ok <- validate_payment_possible(cart),
            line_items <- build_order_line_items(cart),
            order_attrs <-
              build_order_attrs(cart, line_items, opts, placing_session_id)
@@ -7483,6 +7489,19 @@ defmodule PhoenixKitEcommerce do
   rescue
     _ -> {:error, :payment_option_unavailable}
   end
+
+  # A cart with something to pay and no option chosen, in a shop whose options
+  # billing can take none of, would become an order nobody can pay. A chosen
+  # option is `validate_payment_option/1`'s.
+  defp validate_payment_possible(%Cart{payment_option_uuid: nil, items: items} = cart)
+       when is_list(items) do
+    if OnlinePayment.payment_due?(cart.total, items) and
+         OnlinePayment.none_supported?(PhoenixKitBilling.list_active_payment_options()),
+       do: {:error, :payment_not_possible},
+       else: :ok
+  end
+
+  defp validate_payment_possible(%Cart{payment_option_uuid: uuid}) when is_binary(uuid), do: :ok
 
   @doc """
   The billing check `convert_cart_to_order/2` applies, asked ahead of it:
