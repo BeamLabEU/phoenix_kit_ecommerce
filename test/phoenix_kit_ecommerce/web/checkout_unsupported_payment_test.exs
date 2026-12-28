@@ -169,7 +169,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
       order = %{uuid: Ecto.UUID.generate(), order_number: "O-1", payment_option_uuid: nil}
       paypal = option!("paypal")
 
-      assert {:error, :payment_unavailable} =
+      assert {:error, :payment_not_possible} =
                OnlinePayment.start(%{order | payment_option_uuid: paypal.uuid}, %{})
 
       refute_received {:start_order_payment, _, _}

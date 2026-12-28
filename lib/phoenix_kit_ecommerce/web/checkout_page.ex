@@ -2568,7 +2568,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
           >
             <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
             <span>
-              {gettext("Payment is not possible right now. Please contact the shop.")}
+              {Errors.message(:payment_not_possible)}
             </span>
           </div>
         </div>
