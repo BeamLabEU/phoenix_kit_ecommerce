@@ -25,12 +25,6 @@ defmodule PhoenixKitEcommerce.GuestOrderAttachTest do
   alias PhoenixKitEcommerce.SearchFixtures
   alias PhoenixKitEcommerce.Workers.GuestOrderAttachWorker
 
-  @moduletag :needs_email_proof
-
-  # The proof functions are missing from an older core, where these tests are
-  # excluded but still compiled.
-  @compile {:no_warn_undefined, PhoenixKit.Users.Auth}
-
   @action "shop.guest_orders_added"
 
   setup do

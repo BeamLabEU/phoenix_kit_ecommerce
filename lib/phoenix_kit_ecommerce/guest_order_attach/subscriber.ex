@@ -6,10 +6,9 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach.Subscriber do
   `PhoenixKitEcommerce.children/0`.
 
   It listens for `{:email_proven, user, …}` on the users topic of
-  `PhoenixKit.Admin.Events`, which a core that records proofs sends on every
-  new one. Only the uuid and the proof's time are taken from the event: the job
-  reads the account again, and waits until that proof can be read. An older
-  core never sends it.
+  `PhoenixKit.Admin.Events`, which core sends on every new proof. Only the uuid
+  and the proof's time are taken from the event: the job reads the account
+  again, and waits until that proof can be read.
 
   It runs beside the sign-in, never inside it, so nothing here can slow or
   fail one. A broadcast is not stored: one missed while this process restarts

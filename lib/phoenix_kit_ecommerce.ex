@@ -799,14 +799,12 @@ defmodule PhoenixKitEcommerce do
   @doc """
   Whether an account whose holder proves its email address is given the guest
   orders placed with it before (`shop_attach_guest_orders`,
-  `PhoenixKitEcommerce.GuestOrderAttach`). On by default on a core that
-  records such proofs; always off on one that does not, whatever is stored. A
-  settings-layer error or an unknown value reads as off.
+  `PhoenixKitEcommerce.GuestOrderAttach`). On by default; a settings-layer
+  error or an unknown value reads as off.
   """
   @spec attach_guest_orders?() :: boolean()
   def attach_guest_orders? do
-    PhoenixKitEcommerce.CoreEmailProof.available?() and
-      Settings.get_setting_cached("shop_attach_guest_orders", "true") == "true"
+    Settings.get_setting_cached("shop_attach_guest_orders", "true") == "true"
   rescue
     _ -> false
   catch

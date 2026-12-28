@@ -971,7 +971,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingEstimatesTest do
       _ = :sys.get_state(view.pid)
       flush_quote_calls()
 
-      assert has_element?(view, "#{cell(a)}-loading")
+      # Loading, unless the picker's fresh quote is in already.
+      assert has_element?(view, "#{cell(a)}-loading") or has_element?(view, cell(a), "2.50")
       fire_wave(view)
       # At most once: the picker asks its own quote for the stale one too, and
       # when that is stored before the wave fires, the row has its price and

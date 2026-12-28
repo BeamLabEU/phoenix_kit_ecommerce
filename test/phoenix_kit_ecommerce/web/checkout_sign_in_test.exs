@@ -99,208 +99,191 @@ defmodule PhoenixKitEcommerce.Web.CheckoutSignInTest do
   end
 
   # The block comes from core's `PhoenixKit.SignInOptions`.
-  if CheckoutSignIn.available?() do
-    describe "which methods are offered" do
-      test "only the built-in methods that are on", %{guest: conn} do
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-        {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, @grid)
+  describe "which methods are offered" do
+    test "only the built-in methods that are on", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, @grid)
 
-        Settings.update_boolean_setting("magic_link_login_enabled", true)
-        {:ok, view, _html} = live(conn, "/checkout")
-        assert has_element?(view, "#{@block} #login-magic-link")
-        refute has_element?(view, @qr)
+      Settings.update_boolean_setting("magic_link_login_enabled", true)
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, "#{@block} #login-magic-link")
+      refute has_element?(view, @qr)
 
-        Settings.update_boolean_setting("qr_login_enabled", true)
-        {:ok, view, _html} = live(conn, "/checkout")
-        assert has_element?(view, "#{@block} #login-magic-link")
-        assert has_element?(view, @qr)
+      Settings.update_boolean_setting("qr_login_enabled", true)
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, "#{@block} #login-magic-link")
+      assert has_element?(view, @qr)
 
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-        {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, "#{@block} #login-magic-link")
-        assert has_element?(view, @qr)
-      end
-
-      test "an OAuth provider is offered only while it is on and configured", %{guest: conn} do
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-        {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, "#{@block} a[href*='/users/auth/google']")
-
-        configure_google!()
-        {:ok, view, _html} = live(conn, "/checkout")
-        assert has_element?(view, "#{@block} a[href*='/users/auth/google']")
-        refute has_element?(view, "#{@block} a[href*='/users/auth/github']")
-
-        Settings.update_boolean_setting("oauth_google_enabled", false)
-        {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, @grid)
-      end
-
-      test "a module's method is picked up while the module is enabled", %{guest: conn} do
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-
-        {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, "#sign-in-method-stub_eid")
-
-        :persistent_term.put(@enabled_key, true)
-        {:ok, view, _html} = live(conn, "/checkout")
-
-        assert has_element?(view, "#{@block} #sign-in-method-stub_eid", "Stub eID")
-        assert render(view) =~ ~s(href="/users/stub-eid/start?return_to=%2Fcheckout")
-        # Not for this page, or hidden by its own `visible` check.
-        refute has_element?(view, "#sign-in-method-stub_register_only")
-        refute has_element?(view, "#sign-in-method-stub_hidden")
-
-        :persistent_term.put(@enabled_key, false)
-        {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, @grid)
-      end
-
-      test "the passkey is offered while it is on, on the site's own host", %{guest: conn} do
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-        own_host!()
-
-        {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, "#checkout-sign-in-methods-passkey")
-
-        Settings.update_boolean_setting("passkey_login_enabled", true)
-        {:ok, view, _html} = live(conn, "/checkout")
-
-        assert has_element?(
-                 view,
-                 "#{@block} #checkout-sign-in-methods-passkey [data-passkey-sign-in]"
-               )
-      end
-
-      test "no passkey on a host the passkeys do not belong to", %{guest: conn} do
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-        Settings.update_boolean_setting("passkey_login_enabled", true)
-        site_url!("https://shop.example.org")
-
-        {:ok, view, _html} = live(conn, "/checkout")
-        refute has_element?(view, "#checkout-sign-in-methods-passkey")
-        refute has_element?(view, @grid)
-      end
-
-      test "the passkey is limited by the visitor's address", %{guest: conn} do
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-        Settings.update_boolean_setting("passkey_login_enabled", true)
-        own_host!()
-
-        Enum.find_value(1..500, fn _ ->
-          match?(
-            {:error, :rate_limit_exceeded},
-            RateLimiter.check_passkey_login_rate_limit("198.51.100.77")
-          )
-        end) || flunk("core's per-IP passkey limit was never reached")
-
-        peer = %{address: {198, 51, 100, 77}, port: 443, ssl_cert: nil}
-        {:ok, view, _html} = live(Plug.Test.put_peer_data(conn, peer), "/checkout")
-
-        # The address `for_page/2` read at mount reaches core's component.
-        view
-        |> element("#checkout-sign-in-methods-passkey")
-        |> render_hook("passkey_sign_in", %{})
-
-        assert render(view) =~ "Too many attempts"
-
-        {:ok, other, _html} = live(conn, "/checkout")
-
-        other
-        |> element("#checkout-sign-in-methods-passkey")
-        |> render_hook("passkey_sign_in", %{})
-
-        refute render(other) =~ "Too many attempts"
-      end
-
-      test "the passkey component is handed the checkout as its return_to", %{guest: conn} do
-        Settings.update_boolean_setting("magic_link_login_enabled", false)
-        Settings.update_boolean_setting("passkey_login_enabled", true)
-        own_host!()
-
-        {:ok, view, _html} = live(conn, "/checkout")
-        assert component_assigns(view, PasskeySignIn).return_to == "/checkout"
-
-        in_two_languages!()
-        {:ok, view, _html} = live(put_test_locale(conn, "et"), "/checkout")
-        assert component_assigns(view, PasskeySignIn).return_to == "/et/checkout"
-      end
-
-      test "a signed-in buyer is offered nothing", %{conn: conn} do
-        user = DataCase.fixture_user()
-        {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)
-        {:ok, _cart} = Shop.add_to_cart(cart, digital_product(), 1)
-        :persistent_term.put(@enabled_key, true)
-
-        conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
-        {:ok, view, _html} = live(conn, "/checkout")
-
-        refute has_element?(view, @block)
-        refute has_element?(view, "#checkout-guest-notice")
-      end
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#{@block} #login-magic-link")
+      assert has_element?(view, @qr)
     end
 
-    describe "return_to" do
-      test "every button brings the buyer back to the checkout", %{guest: conn} do
-        Settings.update_boolean_setting("qr_login_enabled", true)
-        configure_google!()
-        :persistent_term.put(@enabled_key, true)
+    test "an OAuth provider is offered only while it is on and configured", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#{@block} a[href*='/users/auth/google']")
 
-        {:ok, view, _html} = live(conn, "/checkout")
+      configure_google!()
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, "#{@block} a[href*='/users/auth/google']")
+      refute has_element?(view, "#{@block} a[href*='/users/auth/github']")
 
-        for selector <- [
-              "#{@block} #login-magic-link",
-              @qr,
-              "#checkout-sign-in-password",
-              "#{@block} a[href*='/users/auth/google']",
-              "#sign-in-method-stub_eid"
-            ] do
-          [href] = view |> element(selector) |> render() |> hrefs()
-          assert href =~ "return_to=%2Fcheckout", "#{selector}: #{href}"
-
-          %URI{query: query} = URI.parse(href)
-          assert Routes.local_path?(URI.decode_query(query)["return_to"])
-        end
-      end
+      Settings.update_boolean_setting("oauth_google_enabled", false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, @grid)
     end
 
-    describe "translations" do
-      @options struct!(PhoenixKit.SignInOptions, page: :login, magic_link?: true, qr_code?: true)
+    test "a module's method is picked up while the module is enabled", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
 
-      test "every locale of the module translates the block's own text" do
-        on_exit(fn -> Gettext.put_locale(PhoenixKitEcommerce.Gettext, "en") end)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#sign-in-method-stub_eid")
 
-        english = render_component(&CheckoutSignIn.sign_in_options/1, options: @options)
-        assert english =~ "Already have an account?"
+      :persistent_term.put(@enabled_key, true)
+      {:ok, view, _html} = live(conn, "/checkout")
 
-        for locale <- ~w(et ru uk de fr) do
-          Gettext.put_locale(PhoenixKitEcommerce.Gettext, locale)
-          html = render_component(&CheckoutSignIn.sign_in_options/1, options: @options)
+      assert has_element?(view, "#{@block} #sign-in-method-stub_eid", "Stub eID")
+      assert render(view) =~ ~s(href="/users/stub-eid/start?return_to=%2Fcheckout")
+      # Not for this page, or hidden by its own `visible` check.
+      refute has_element?(view, "#sign-in-method-stub_register_only")
+      refute has_element?(view, "#sign-in-method-stub_hidden")
 
-          for text <- [
-                "Already have an account?",
-                "Sign in to check out with your account",
-                "Log in with your email and password"
-              ] do
-            refute html =~ text, "#{locale}: #{text} is not translated"
-          end
-        end
+      :persistent_term.put(@enabled_key, false)
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, @grid)
+    end
+
+    test "the passkey is offered while it is on, on the site's own host", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      own_host!()
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#checkout-sign-in-methods-passkey")
+
+      Settings.update_boolean_setting("passkey_login_enabled", true)
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      assert has_element?(
+               view,
+               "#{@block} #checkout-sign-in-methods-passkey [data-passkey-sign-in]"
+             )
+    end
+
+    test "no passkey on a host the passkeys do not belong to", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      Settings.update_boolean_setting("passkey_login_enabled", true)
+      site_url!("https://shop.example.org")
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      refute has_element?(view, "#checkout-sign-in-methods-passkey")
+      refute has_element?(view, @grid)
+    end
+
+    test "the passkey is limited by the visitor's address", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      Settings.update_boolean_setting("passkey_login_enabled", true)
+      own_host!()
+
+      Enum.find_value(1..500, fn _ ->
+        match?(
+          {:error, :rate_limit_exceeded},
+          RateLimiter.check_passkey_login_rate_limit("198.51.100.77")
+        )
+      end) || flunk("core's per-IP passkey limit was never reached")
+
+      peer = %{address: {198, 51, 100, 77}, port: 443, ssl_cert: nil}
+      {:ok, view, _html} = live(Plug.Test.put_peer_data(conn, peer), "/checkout")
+
+      # The address `for_page/2` read at mount reaches core's component.
+      view
+      |> element("#checkout-sign-in-methods-passkey")
+      |> render_hook("passkey_sign_in", %{})
+
+      assert render(view) =~ "Too many attempts"
+
+      {:ok, other, _html} = live(conn, "/checkout")
+
+      other
+      |> element("#checkout-sign-in-methods-passkey")
+      |> render_hook("passkey_sign_in", %{})
+
+      refute render(other) =~ "Too many attempts"
+    end
+
+    test "the passkey component is handed the checkout as its return_to", %{guest: conn} do
+      Settings.update_boolean_setting("magic_link_login_enabled", false)
+      Settings.update_boolean_setting("passkey_login_enabled", true)
+      own_host!()
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert component_assigns(view, PasskeySignIn).return_to == "/checkout"
+
+      in_two_languages!()
+      {:ok, view, _html} = live(put_test_locale(conn, "et"), "/checkout")
+      assert component_assigns(view, PasskeySignIn).return_to == "/et/checkout"
+    end
+
+    test "a signed-in buyer is offered nothing", %{conn: conn} do
+      user = DataCase.fixture_user()
+      {:ok, cart} = Shop.create_cart(user_uuid: user.uuid)
+      {:ok, _cart} = Shop.add_to_cart(cart, digital_product(), 1)
+      :persistent_term.put(@enabled_key, true)
+
+      conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      refute has_element?(view, @block)
+      refute has_element?(view, "#checkout-guest-notice")
+    end
+  end
+
+  describe "return_to" do
+    test "every button brings the buyer back to the checkout", %{guest: conn} do
+      Settings.update_boolean_setting("qr_login_enabled", true)
+      configure_google!()
+      :persistent_term.put(@enabled_key, true)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      for selector <- [
+            "#{@block} #login-magic-link",
+            @qr,
+            "#checkout-sign-in-password",
+            "#{@block} a[href*='/users/auth/google']",
+            "#sign-in-method-stub_eid"
+          ] do
+        [href] = view |> element(selector) |> render() |> hrefs()
+        assert href =~ "return_to=%2Fcheckout", "#{selector}: #{href}"
+
+        %URI{query: query} = URI.parse(href)
+        assert Routes.local_path?(URI.decode_query(query)["return_to"])
       end
     end
   end
 
-  # Core without `PhoenixKit.SignInOptions` (below the 3.14.1 floor): only the password
-  # link is drawn and the checkout is otherwise the same.
-  unless CheckoutSignIn.available?() do
-    describe "on a core without sign-in options" do
-      test "nothing is offered and the guest checkout works", %{guest: conn} do
-        {:ok, view, _html} = live(conn, "/checkout")
+  describe "translations" do
+    @options struct!(PhoenixKit.SignInOptions, page: :login, magic_link?: true, qr_code?: true)
 
-        refute has_element?(view, @grid)
-        assert has_element?(view, "#{@block} #checkout-sign-in-password")
-        assert has_element?(view, "#checkout-guest-notice")
-        assert CheckoutSignIn.options(%Phoenix.LiveView.Socket{}, true) == nil
+    test "every locale of the module translates the block's own text" do
+      on_exit(fn -> Gettext.put_locale(PhoenixKitEcommerce.Gettext, "en") end)
+
+      english = render_component(&CheckoutSignIn.sign_in_options/1, options: @options)
+      assert english =~ "Already have an account?"
+
+      for locale <- ~w(et ru uk de fr) do
+        Gettext.put_locale(PhoenixKitEcommerce.Gettext, locale)
+        html = render_component(&CheckoutSignIn.sign_in_options/1, options: @options)
+
+        for text <- [
+              "Already have an account?",
+              "Sign in to check out with your account",
+              "Log in with your email and password"
+            ] do
+          refute html =~ text, "#{locale}: #{text} is not translated"
+        end
       end
     end
   end

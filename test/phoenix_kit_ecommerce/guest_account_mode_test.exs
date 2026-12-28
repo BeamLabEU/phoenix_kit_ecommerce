@@ -15,10 +15,6 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
 
   use PhoenixKitEcommerce.DataCase, async: false
 
-  # The proof functions are missing from an older core, where the code that
-  # calls them does not run but is still compiled.
-  @compile {:no_warn_undefined, PhoenixKit.Users.Auth}
-
   import ExUnit.CaptureLog
 
   alias PhoenixKit.Settings
@@ -917,19 +913,15 @@ defmodule PhoenixKitEcommerce.GuestAccountModeTest do
     |> prove_address()
   end
 
-  # The returning buyer has proven the address, where core records that: the
-  # claim link gives an order to no other confirmed account there.
+  # The returning buyer has proven the address: the claim link gives an order
+  # to no other confirmed account.
   defp prove_address(user) do
-    if PhoenixKitEcommerce.CoreEmailProof.available?() do
-      {:ok, _} =
-        Auth.reset_user_password(user, %{password: "owner-password-after-reset-123"},
-          proves_address: true
-        )
+    {:ok, _} =
+      Auth.reset_user_password(user, %{password: "owner-password-after-reset-123"},
+        proves_address: true
+      )
 
-      Auth.get_user(user.uuid)
-    else
-      user
-    end
+    Auth.get_user(user.uuid)
   end
 
   # Registered with a password by someone else and never confirmed. The first

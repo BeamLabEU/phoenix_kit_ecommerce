@@ -56,7 +56,6 @@ defmodule PhoenixKitEcommerce.Workers.GuestOrderAttachWorker do
   defp awaiting_proof?(user_uuid, announced) when is_binary(announced) do
     with {:ok, announced, _offset} <- DateTime.from_iso8601(announced),
          true <- DateTime.diff(DateTime.utc_now(), announced) < @proof_wait_seconds,
-         true <- CoreEmailProof.available?(),
          %{} = user <- Auth.get_user(user_uuid) do
       case CoreEmailProof.recorded_at(user) do
         nil -> true
