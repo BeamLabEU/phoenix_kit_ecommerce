@@ -507,6 +507,41 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClientTest do
     end
   end
 
+  describe "a variants re-read that raises" do
+    test "flags that product and leaves the caller running" do
+      uuid = connect_shopify()
+
+      ReqAdapter.answer_with(fn request ->
+        if String.ends_with?(request.url.path, "/products.json") do
+          Req.Response.new(
+            status: 200,
+            body: %{"products" => [%{"id" => 1, "variants" => variant_list(100)}]}
+          )
+        else
+          raise "cannot send shpat_test_token"
+        end
+      end)
+
+      {result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          # A process of its own: an exit signal from a linked task ends it.
+          {_pid, ref} =
+            spawn_monitor(fn ->
+              exit({:done, AdminClient.fetch_products(uuid, req_options: [adapter: ReqAdapter])})
+            end)
+
+          receive do
+            {:DOWN, ^ref, :process, _pid, reason} -> reason
+          end
+        end)
+
+      assert {:done, {:ok, [product]}} = result
+      assert product["_variants_incomplete"] == "{:crashed, RuntimeError}"
+      assert log =~ "{:crashed, RuntimeError}"
+      refute log =~ "shpat_test_token"
+    end
+  end
+
   describe "fetch_products/2 — :complete_variants" do
     defp capped_stub(test_pid) do
       fn conn ->

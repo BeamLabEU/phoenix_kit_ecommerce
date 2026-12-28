@@ -318,7 +318,7 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
         _other -> []
       end)
       |> Task.async_stream(
-        fn {index, product} -> {index, complete_variants(req, shop_domain, product)} end,
+        fn {index, product} -> {index, complete_in_task(req, shop_domain, product)} end,
         max_concurrency: @backfill_concurrency,
         timeout: :infinity
       )
@@ -334,6 +334,23 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
       {{:keep, product}, _index} ->
         product
     end)
+  end
+
+  # A task is linked to its caller: whatever it raised would print its message
+  # in the task's own crash report and take the caller down past any `catch` of
+  # its own. So it is caught here, and the product is flagged.
+  defp complete_in_task(req, shop_domain, product) do
+    complete_variants(req, shop_domain, product)
+  catch
+    failed, value ->
+      cause = ErrorDetail.describe(ErrorDetail.failure(failed, value, __STACKTRACE__))
+
+      Logger.error(
+        "Shopify: reading all variants of product #{ErrorDetail.describe(product["id"])} " <>
+          "crashed — #{cause}\n" <> ErrorDetail.format_stacktrace(__STACKTRACE__)
+      )
+
+      Map.put(product, @variants_incomplete_key, cause)
   end
 
   defp plan(product, wanted) do

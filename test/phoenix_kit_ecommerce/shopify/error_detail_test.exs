@@ -26,6 +26,36 @@ defmodule PhoenixKitEcommerce.Shopify.ErrorDetailTest do
     end
   end
 
+  test "answers for any term, however odd, instead of raising" do
+    for term <- [
+          %Ecto.Changeset{errors: nil},
+          %Ecto.Changeset{errors: [{"title", {"is invalid", []}}]},
+          %Ecto.Changeset{errors: :none},
+          {:a, [1 | 2]},
+          [1 | 2],
+          %{__struct__: "not a module"},
+          {:file_too_large, <<255>>}
+        ] do
+      assert is_binary(ErrorDetail.describe(term))
+    end
+
+    for reason <- [
+          {:boom, [{1, 2, 3, 4}]},
+          {:boom, [{String, :upcase, :not_arity, []}]},
+          {:boom, [{String, :upcase, 1, []} | :tail]},
+          {:boom, [{String, :upcase, [1 | 2], []}]},
+          {%Ecto.Changeset{errors: nil}, []}
+        ] do
+      assert is_binary(ErrorDetail.describe_exit(reason))
+    end
+
+    for stacktrace <- [[{1, 2, 3, 4}], [:frame], [{String, :upcase, 1, []} | :tail], :none] do
+      assert is_binary(ErrorDetail.format_stacktrace(stacktrace))
+    end
+
+    assert {:crashed, _} = ErrorDetail.failure(:error, {:badkey, 1}, :not_a_stacktrace)
+  end
+
   test "keeps what the sync page tells an operator apart: currencies and changeset fields" do
     assert ErrorDetail.describe({:currency_mismatch, "EUR", "USD"}) ==
              ~s({:currency_mismatch, "EUR", "USD"})

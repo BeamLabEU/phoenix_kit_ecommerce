@@ -2589,6 +2589,160 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncTest do
     end
   end
 
+  describe "the page holds no credential" do
+    setup %{conn: conn} do
+      uuid = connect_shopify()
+      {:ok, conn: put_test_scope(conn, fake_scope()), uuid: uuid}
+    end
+
+    # The process state is what a crash report prints.
+    test "its process state carries the connection's name and uuid only", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/en/admin/shop/shopify-sync")
+
+      state =
+        view.pid
+        |> :sys.get_state()
+        |> inspect(limit: :infinity, printable_limit: :infinity)
+
+      assert state =~ "Test Shop"
+      refute state =~ "shpat_test_token"
+    end
+  end
+
+  # Applying asks Shopify for the store's currency, in the page's own process.
+  describe "a crash while applying" do
+    alias PhoenixKitEcommerce.Shopify.ProductDiff.Change
+    alias PhoenixKitEcommerce.Web.ShopifySync
+
+    setup do
+      connect_shopify()
+      Req.Test.set_req_test_to_private()
+      on_exit(fn -> Req.default_options([]) end)
+
+      PhoenixKit.Cache.clear(:billing_currencies)
+      Repo.delete_all(PhoenixKitBilling.Currency)
+
+      {:ok, _} =
+        PhoenixKitBilling.create_currency(%{
+          code: "USD",
+          name: "USD",
+          symbol: "USD",
+          is_default: true,
+          exchange_rate: "1.0"
+        })
+
+      on_exit(fn -> PhoenixKit.Cache.clear(:billing_currencies) end)
+
+      {:ok, product} =
+        Shop.create_product(%{
+          "title" => %{"en" => "Widget"},
+          "slug" => %{"en" => "widget"},
+          "status" => "draft",
+          "price" => "10.00"
+        })
+
+      ReqAdapter.answer_with(fn _request -> raise "cannot send shpat_test_token" end)
+      Req.default_options(adapter: ReqAdapter)
+
+      change = %Change{
+        product_uuid: product.uuid,
+        handle: "widget",
+        title: "Widget",
+        base_locale: "en",
+        changes: %{title: %{current: "Widget", incoming: "New Widget"}}
+      }
+
+      {:ok, change: change, product: product}
+    end
+
+    test "the page stays up and can be used again", %{conn: conn, product: product} do
+      Req.default_options(plug: {Req.Test, @stub})
+
+      Req.Test.stub(@stub, fn conn ->
+        body =
+          if String.ends_with?(conn.request_path, "/shop.json"),
+            do: %{"shop" => %{"currency" => "USD"}},
+            else: %{
+              "products" => [
+                %{
+                  "handle" => "widget",
+                  "title" => "New Widget",
+                  "status" => "draft",
+                  "variants" => [%{"price" => "10.00"}]
+                }
+              ]
+            }
+
+        conn
+        |> Plug.Conn.put_resp_content_type("application/json")
+        |> Plug.Conn.send_resp(200, JSON.encode!(body))
+      end)
+
+      {:ok, view, _html} =
+        conn |> put_test_scope(fake_scope()) |> live("/en/admin/shop/shopify-sync")
+
+      view |> element("#check-shopify-changes") |> render_click()
+      render_async(view, 2_000)
+      view |> element("#toggle-section-title") |> render_click()
+      view |> element("#apply-row-title-#{product.uuid}") |> render_click()
+
+      Req.default_options(adapter: ReqAdapter)
+
+      {html, log} =
+        ExUnit.CaptureLog.with_log(fn -> render_click(view, "confirm_apply", %{}) end)
+
+      assert Process.alive?(view.pid)
+      assert html =~ "The update stopped unexpectedly"
+      assert html =~ ~s(id="apply-row-title-#{product.uuid}")
+      assert log =~ "{:crashed, RuntimeError}"
+      refute log =~ "shpat_test_token"
+    end
+
+    for {name, pending} <- [
+          {"one row", quote(do: %{scope: :row, field: :title, uuid: var!(change).product_uuid})},
+          {"a section", quote(do: %{scope: :section, field: :title})},
+          {"a selection",
+           quote(
+             do: %{
+               scope: :selection,
+               field: :title,
+               uuids: MapSet.new([var!(change).product_uuid]),
+               excluded_count: 0
+             }
+           )},
+          {"everything", quote(do: %{scope: :everything})},
+          {"a new product", quote(do: %{scope: :new_row, handle: "widget"})},
+          {"all new products", quote(do: %{scope: :new_all})}
+        ] do
+      test "#{name}: a sentence on the page, the class in the log", %{change: change} do
+        _ = change
+
+        socket = %Phoenix.LiveView.Socket{
+          assigns: %{
+            __changed__: %{},
+            flash: %{},
+            phoenix_kit_current_scope: fake_scope(),
+            changes: [change],
+            new_products: [%{change | product_uuid: nil}],
+            source: :admin,
+            base_currency_missing?: false,
+            pending: unquote(pending)
+          }
+        }
+
+        {{:noreply, socket}, log} =
+          ExUnit.CaptureLog.with_log(fn ->
+            ShopifySync.handle_event("confirm_apply", %{}, socket)
+          end)
+
+        assert socket.assigns.flash["error"] =~ "The update stopped unexpectedly"
+        assert socket.assigns.pending == nil
+        assert log =~ "{:crashed, RuntimeError}"
+        refute log =~ "shpat_test_token"
+      end
+    end
+  end
+
   describe "coverage_percent/2" do
     alias PhoenixKitEcommerce.Web.ShopifySync
 

@@ -9,33 +9,28 @@ defmodule PhoenixKitEcommerce.Shopify.ErrorDetail do
   an operator reads is the page's, in the viewer's language.
   """
 
+  # A description is written while something is already failing, so none of
+  # these may fail themselves.
+  @unknown "unknown error"
+
   @doc "The class of `reason`."
   @spec describe(term()) :: String.t()
-  def describe(%Ecto.Changeset{errors: errors}) do
-    fields = errors |> Keyword.keys() |> Enum.uniq() |> Enum.sort()
-    "Ecto.Changeset (" <> Enum.map_join(fields, ", ", &Atom.to_string/1) <> ")"
+  def describe(reason) do
+    class(reason)
+  catch
+    _, _ -> @unknown
   end
-
-  # The two currencies are what the operator has to act on.
-  def describe({:currency_mismatch, shop, base}),
-    do: "{:currency_mismatch, " <> currency(shop) <> ", " <> currency(base) <> "}"
-
-  def describe(%module{reason: reason}), do: inspect(module) <> " " <> describe(reason)
-  def describe(%module{}), do: inspect(module)
-  def describe(reason) when is_atom(reason) or is_number(reason), do: inspect(reason)
-
-  def describe(reason) when is_tuple(reason),
-    do: "{" <> Enum.map_join(Tuple.to_list(reason), ", ", &describe/1) <> "}"
-
-  def describe(_value), do: "…"
 
   @doc """
   What was raised, thrown or exited, as a term for `describe/1`: an exception
   keeps its module and loses its message.
   """
   @spec failure(:error | :exit | :throw, term(), Exception.stacktrace()) :: tuple()
-  def failure(:error, value, stacktrace),
-    do: {:crashed, Exception.normalize(:error, value, stacktrace).__struct__}
+  def failure(:error, value, stacktrace) do
+    {:crashed, Exception.normalize(:error, value, stacktrace).__struct__}
+  catch
+    _, _ -> {:crashed, ErlangError}
+  end
 
   def failure(kind, value, _stacktrace), do: {kind, value}
 
@@ -43,17 +38,10 @@ defmodule PhoenixKitEcommerce.Shopify.ErrorDetail do
   @spec format_stacktrace(Exception.stacktrace()) :: String.t()
   def format_stacktrace(stacktrace) do
     stacktrace
-    |> Enum.map(fn
-      {module, function, arguments, info} when is_list(arguments) ->
-        {module, function, length(arguments), info}
-
-      {function, arguments, info} when is_list(arguments) ->
-        {function, length(arguments), info}
-
-      frame ->
-        frame
-    end)
+    |> Enum.map(&without_arguments/1)
     |> Exception.format_stacktrace()
+  catch
+    _, _ -> "(stacktrace unavailable)\n"
   end
 
   @doc "A task's exit reason: its class and, when it has one, the stacktrace."
@@ -62,6 +50,40 @@ defmodule PhoenixKitEcommerce.Shopify.ErrorDetail do
     do: describe(reason) <> "\n" <> format_stacktrace(stacktrace)
 
   def describe_exit(reason), do: describe(reason)
+
+  defp without_arguments({module, function, arguments, info}) when is_list(arguments),
+    do: {module, function, length(arguments), info}
+
+  defp without_arguments({function, arguments, info}) when is_list(arguments),
+    do: {function, length(arguments), info}
+
+  defp without_arguments(frame), do: frame
+
+  defp class(%Ecto.Changeset{errors: errors}) do
+    fields = errors |> Keyword.keys() |> Enum.uniq() |> Enum.sort()
+    "Ecto.Changeset (" <> Enum.map_join(fields, ", ", &Atom.to_string/1) <> ")"
+  end
+
+  # The two currencies are what the operator has to act on.
+  defp class({:currency_mismatch, shop, base}),
+    do: "{:currency_mismatch, " <> currency(shop) <> ", " <> currency(base) <> "}"
+
+  # The downloader's own sentence, admitted by its shape: the size is what the
+  # operator acts on.
+  defp class({:file_too_large, text}) when is_binary(text) do
+    if text =~ ~r/\A[0-9.]+ MB exceeds limit of [0-9.]+ MB\z/,
+      do: "{:file_too_large, " <> inspect(text) <> "}",
+      else: "{:file_too_large, …}"
+  end
+
+  defp class(%module{reason: reason}), do: inspect(module) <> " " <> class(reason)
+  defp class(%module{}), do: inspect(module)
+  defp class(reason) when is_atom(reason) or is_number(reason), do: inspect(reason)
+
+  defp class(reason) when is_tuple(reason),
+    do: "{" <> Enum.map_join(Tuple.to_list(reason), ", ", &class/1) <> "}"
+
+  defp class(_value), do: "…"
 
   defp currency(code) when is_binary(code) do
     if code =~ ~r/\A[A-Z]{3}\z/, do: inspect(code), else: "…"

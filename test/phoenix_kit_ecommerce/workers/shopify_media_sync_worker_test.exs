@@ -1024,6 +1024,74 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorkerTest do
       refute log =~ @secret
     end
 
+    test "a failed run is in the log" do
+      defmodule ForbiddenClient do
+        @moduledoc false
+        def fetch_products(_integration_uuid, _opts), do: {:error, :forbidden}
+      end
+
+      {_result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Worker.run("images", nil, client: ForbiddenClient, integration_uuid: "test-integration")
+        end)
+
+      assert log =~ "Shopify media sync (images) failed — :forbidden"
+    end
+
+    test "a failed image is in the log, with its item and the size of a file too large",
+         %{catalogue: catalogue} do
+      user = fixture_user()
+      item = create_item(catalogue.uuid, "Too big", %{"product_id" => "222"})
+
+      downloader = fn _url, _user_uuid, _opts ->
+        {:error, {:file_too_large, "12.5 MB exceeds limit of 10.0 MB"}}
+      end
+
+      {_result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Worker.run("images", user.uuid,
+            client: CrashingImagesStub,
+            downloader: downloader,
+            integration_uuid: "test-integration"
+          )
+        end)
+
+      assert log =~ item.uuid
+      assert log =~ "image 601"
+      assert log =~ "12.5 MB exceeds limit of 10.0 MB"
+    end
+
+    test "a product the writer refuses is in the log, with its item", %{catalogue: catalogue} do
+      defmodule IncompleteClient do
+        @moduledoc false
+        def fetch_products(_integration_uuid, _opts) do
+          {:ok,
+           [
+             %{
+               "id" => 222,
+               "handle" => "partial",
+               "variants" => [],
+               "_variants_incomplete" => ":rate_limited"
+             }
+           ]}
+        end
+      end
+
+      item = create_item(catalogue.uuid, "Partial", %{"product_id" => "222"})
+
+      {_result, log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          Worker.run("variants", nil,
+            client: IncompleteClient,
+            currency_verdict: :match,
+            integration_uuid: "test-integration"
+          )
+        end)
+
+      assert log =~ item.uuid
+      assert log =~ "variants incomplete: :rate_limited"
+    end
+
     # Oban keeps what `perform/1` returns or raises with the job.
     test "the job's error carries the class only" do
       connect_shopify()

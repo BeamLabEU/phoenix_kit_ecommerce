@@ -153,7 +153,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncMediaPanelTest do
       for {product, reason} <- [
             {"limited", ":rate_limited"},
             {"slow", "Req.TransportError :timeout"},
-            {"broken", "image 5: {:unexpected_status, 503}"},
+            {"broken", "image 5: :server_error"},
             {"partial", "variants incomplete: :rate_limited"},
             {"crashed", "{:crashed, KeyError}"},
             {"money", ~s({:currency_mismatch, "EUR", "USD"})},
@@ -176,7 +176,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncMediaPanelTest do
     for text <- [
           "limited — Shopify rate-limited this request",
           "slow — Shopify took too long to answer",
-          "broken — image 5: Shopify has a temporary problem (HTTP 503)",
+          "broken — image 5: the image server failed",
           "partial — not all variants could be read: Shopify rate-limited",
           "crashed — the sync stopped unexpectedly (KeyError)",
           "money — the store is in EUR while this shop&#39;s base currency is USD",
@@ -186,6 +186,43 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncMediaPanelTest do
     end
 
     assert html =~ "Failed: Shopify rejected the access token"
+  end
+
+  # An image comes from its own host: the Admin API's sentences would mislead.
+  test "a failed image download reads as a sentence about the image", %{conn: conn} do
+    cases = [
+      {":forbidden", "the image server refused access (HTTP 403)"},
+      {":not_found", "the image was not found (HTTP 404)"},
+      {":rate_limited", "the image server is limiting requests"},
+      {":server_error", "the image server failed"},
+      {"{:http_error, 451}", "the image server answered HTTP 451"},
+      {":timeout", "the image server took too long to answer"},
+      {"{:transport_error, :closed}", "the connection to the image server failed"},
+      {"{:request_failed, Req.HTTPError :closed}", "the connection to the image server failed"},
+      {":missing_src", "Shopify gave no address for the image"},
+      {":content_mismatch", "the file is not an image of an accepted type"},
+      {"{:invalid_content_type, …}", "the file is not an image of an accepted type"},
+      {~s({:file_too_large, "12.5 MB exceeds limit of 10.0 MB"}),
+       "the image is too large (12.5 MB, the limit is 10.0 MB)"},
+      {":too_many_redirects", "the image address redirects too many times"},
+      {":private_address_blocked", "the image address is not allowed"},
+      {"Ecto.Changeset (size)", "Ecto.Changeset (size) — see the server log"}
+    ]
+
+    errors =
+      for {{reason, _}, n} <- Enum.with_index(cases),
+          do: %{"product" => "p#{n}", "reason" => "image #{n}: #{reason}"}
+
+    seed_kind_progress("images", %{"errors" => errors, "described" => true})
+
+    {:ok, view, _html} = live(conn, "/en/admin/shop/shopify-sync?tab=media")
+    details = view |> element("#media-sync-errors-images") |> render()
+
+    for {{_, sentence}, n} <- Enum.with_index(cases) do
+      assert details =~ "p#{n} — image #{n}: #{sentence}"
+    end
+
+    refute details =~ "read_products"
   end
 
   defp count_li(html), do: Regex.scan(~r/<li>/, html) |> length()

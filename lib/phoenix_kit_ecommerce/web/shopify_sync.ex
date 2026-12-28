@@ -610,12 +610,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     Authz.authorize(socket, :run_imports, fn ->
       case socket.assigns.pending do
         nil -> {:noreply, socket}
-        %{scope: :row, field: field, uuid: uuid} -> confirm_row_apply(socket, field, uuid)
-        %{scope: :section, field: field} -> confirm_section_apply(socket, field)
-        %{scope: :selection} = pending -> confirm_selection_apply(socket, pending)
-        %{scope: :everything} -> confirm_everything_apply(socket)
-        %{scope: :new_row, handle: handle} -> confirm_new_row_apply(socket, handle)
-        %{scope: :new_all} -> confirm_new_all_apply(socket)
+        pending -> apply_pending(socket, pending)
       end
     end)
   end
@@ -626,6 +621,43 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   def handle_event("cancel_apply", _params, socket) do
     {:noreply, assign(socket, :pending, nil)}
   end
+
+  # Applying asks Shopify for the store's currency in this process: a crash
+  # would end the page, and its report would print the error's message.
+  defp apply_pending(socket, pending) do
+    dispatch_apply(socket, pending)
+  catch
+    failed, value ->
+      cause = ErrorDetail.failure(failed, value, __STACKTRACE__)
+
+      Logger.error(
+        "[Shop] Shopify apply crashed: #{ErrorDetail.describe(cause)}\n" <>
+          ErrorDetail.format_stacktrace(__STACKTRACE__)
+      )
+
+      message =
+        gettext(
+          "The update stopped unexpectedly. Some changes may already have been written — run the check again."
+        )
+
+      clear_pending({:noreply, put_flash(socket, :error, message)})
+  end
+
+  defp dispatch_apply(socket, %{scope: :row, field: field, uuid: uuid}),
+    do: confirm_row_apply(socket, field, uuid)
+
+  defp dispatch_apply(socket, %{scope: :section, field: field}),
+    do: confirm_section_apply(socket, field)
+
+  defp dispatch_apply(socket, %{scope: :selection} = pending),
+    do: confirm_selection_apply(socket, pending)
+
+  defp dispatch_apply(socket, %{scope: :everything}), do: confirm_everything_apply(socket)
+
+  defp dispatch_apply(socket, %{scope: :new_row, handle: handle}),
+    do: confirm_new_row_apply(socket, handle)
+
+  defp dispatch_apply(socket, %{scope: :new_all}), do: confirm_new_all_apply(socket)
 
   defp confirm_row_apply(socket, field, uuid) do
     changes = socket.assigns.changes || []
@@ -1278,7 +1310,9 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
 
   defp shopify_connection do
     case Integrations.list_connections("shopify", owner: :system) do
-      [connection | _rest] -> connection
+      # Its `data` holds the access token, and a crash report prints the
+      # process state; the token is read where a request is made.
+      [connection | _rest] -> Map.take(connection, [:uuid, :name])
       [] -> nil
     end
   end
@@ -1515,7 +1549,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   defp stored_reason_text("image " <> rest = reason, true) do
     case String.split(rest, ": ", parts: 2) do
       [image, cause] ->
-        gettext("image %{image}: %{cause}", image: image, cause: stored_reason_text(cause, true))
+        gettext("image %{image}: %{cause}", image: image, cause: image_reason_text(cause))
 
       _ ->
         reason
@@ -1557,6 +1591,69 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   end
 
   defp unread_reason_text(reason), do: gettext("%{detail} — see the server log", detail: reason)
+
+  # An image comes from its own host, not the Admin API: these are the image
+  # downloader's reasons, as described.
+  defp image_reason_text(":forbidden"),
+    do: gettext("the image server refused access (HTTP 403)")
+
+  defp image_reason_text(":not_found"), do: gettext("the image was not found (HTTP 404)")
+
+  defp image_reason_text(":rate_limited"),
+    do: gettext("the image server is limiting requests — run the sync again later")
+
+  defp image_reason_text(":server_error"), do: gettext("the image server failed")
+
+  defp image_reason_text("{:http_error, " <> rest = reason) do
+    case Integer.parse(rest) do
+      {status, "}"} -> gettext("the image server answered HTTP %{status}", status: status)
+      _ -> unread_reason_text(reason)
+    end
+  end
+
+  defp image_reason_text(":timeout"), do: gettext("the image server took too long to answer")
+
+  defp image_reason_text("{:transport_error, " <> _),
+    do: gettext("the connection to the image server failed")
+
+  defp image_reason_text("{:request_failed, " <> _),
+    do: gettext("the connection to the image server failed")
+
+  defp image_reason_text(":missing_src"), do: gettext("Shopify gave no address for the image")
+
+  defp image_reason_text(reason)
+       when reason in [":content_mismatch", ":missing_content_type"],
+       do: gettext("the file is not an image of an accepted type")
+
+  defp image_reason_text("{:invalid_content_type, " <> _),
+    do: gettext("the file is not an image of an accepted type")
+
+  defp image_reason_text("{:file_too_large, " <> _ = reason) do
+    case Regex.run(~r/"([0-9.]+) MB exceeds limit of ([0-9.]+) MB"/, reason) do
+      [_, size, limit] ->
+        gettext("the image is too large (%{size} MB, the limit is %{limit} MB)",
+          size: size,
+          limit: limit
+        )
+
+      nil ->
+        unread_reason_text(reason)
+    end
+  end
+
+  defp image_reason_text(reason) when reason in [":too_many_redirects", ":redirect_loop"],
+    do: gettext("the image address redirects too many times")
+
+  defp image_reason_text(":private_address_blocked"),
+    do: gettext("the image address is not allowed")
+
+  defp image_reason_text(reason)
+       when reason in [":invalid_url", ":invalid_scheme", ":invalid_host", ":invalid_redirect"],
+       do: gettext("the image address is not valid")
+
+  defp image_reason_text("{:crashed, " <> _ = reason), do: stored_reason_text(reason, true)
+  defp image_reason_text("{:exit, " <> _ = reason), do: stored_reason_text(reason, true)
+  defp image_reason_text(reason), do: unread_reason_text(reason)
 
   # The described forms `format_error/1` has a sentence for, back as terms.
   defp stored_term(":" <> _ = reason), do: Map.fetch(@stored_reasons, reason)

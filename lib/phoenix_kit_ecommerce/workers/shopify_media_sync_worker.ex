@@ -109,6 +109,10 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
         "stats" => map(),
         "errors" => [%{"product" => String.t(), "reason" => String.t()}],
         "warnings" => [%{"product" => String.t(), "reason" => String.t()}],
+        # `errors` hold classes of errors and the worker's notes, never whole
+        # terms. A record without this key was written before that, and the
+        # page shows none of its error text.
+        "described" => true,
         "started_at" => iso8601, "finished_at" => iso8601 | nil,
         "result" => map() | nil}
 
@@ -452,14 +456,21 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
       {:ok, result} ->
         %{
           acc
-          | errors: merge_writer_errors(acc.errors, product, result),
+          | errors: merge_writer_errors(acc.errors, kind, item, product, result),
             warnings: merge_writer_warnings(acc.warnings, product, result),
             reuse_index: next_reuse_index(acc.reuse_index, result),
             stats: merge_stats(acc.stats, kind, result)
         }
 
       {:error, reason} ->
-        %{acc | errors: [product_error(product, reason) | acc.errors]}
+        error = product_error(product, reason)
+
+        Logger.warning(
+          "Shopify media sync (#{kind}): product #{error["product"]} " <>
+            "(item #{item.uuid}) failed — #{error["reason"]}"
+        )
+
+        %{acc | errors: [error | acc.errors]}
     end
   catch
     failed, value when failed in [:error, :exit] ->
@@ -515,14 +526,18 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
   # rather than aborting the whole product's images"). Without this, an
   # operator watching progress would never see that a specific image
   # failed to download.
-  defp merge_writer_errors(errors, product, result) do
+  defp merge_writer_errors(errors, kind, item, product, result) do
     key = product["handle"] || product_id_string(product) || "unknown"
 
     Enum.reduce(Map.get(result, :errors, []), errors, fn {image_id, reason}, acc ->
-      [
-        %{"product" => key, "reason" => "image #{image_id}: #{ErrorDetail.describe(reason)}"}
-        | acc
-      ]
+      cause = ErrorDetail.describe(reason)
+
+      Logger.warning(
+        "Shopify media sync (#{kind}): image #{image_id} of product #{key} " <>
+          "(item #{item.uuid}) failed — #{cause}"
+      )
+
+      [%{"product" => key, "reason" => "image #{image_id}: #{cause}"} | acc]
     end)
   end
 
@@ -866,7 +881,9 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
 
   defp fail_progress(kind, reason) do
     now = iso_now()
-    error = %{"product" => "_run", "reason" => error_reason_string(reason)}
+    cause = error_reason_string(reason)
+    Logger.error("Shopify media sync (#{kind}) failed — #{cause}")
+    error = %{"product" => "_run", "reason" => cause}
     save_and_broadcast(kind, build_progress(kind, 0, 0, @empty_counts, [error], now, now, nil))
   end
 
