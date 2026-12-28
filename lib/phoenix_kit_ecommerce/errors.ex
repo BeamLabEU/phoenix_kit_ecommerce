@@ -93,6 +93,7 @@ defmodule PhoenixKitEcommerce.Errors do
           | :payment_not_possible
           | :payment_option_unavailable
           | :payment_start_failed
+          | :payment_under_review
           | :payment_unavailable
           | :order_not_paid
           | :order_not_closed
@@ -441,6 +442,12 @@ defmodule PhoenixKitEcommerce.Errors do
 
   def message(:payment_option_unavailable),
     do: gettext("The selected payment method is no longer available")
+
+  def message(:payment_under_review),
+    do:
+      gettext(
+        "A payment for this order is being checked. The shop will contact you; please do not pay again."
+      )
 
   def message(:payment_start_failed),
     do: gettext("We could not start the payment. Please try again.")

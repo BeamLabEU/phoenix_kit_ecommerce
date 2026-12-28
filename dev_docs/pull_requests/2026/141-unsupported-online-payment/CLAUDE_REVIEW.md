@@ -35,7 +35,10 @@ Orders already placed without the link are not repaired.
 present and translated in all locales; the PR's reviewer traced it to a line reference.
 Regenerated after the merge.
 
-### IMPROVEMENT - MEDIUM — billing 0.32.0's new refusals read as "try again" (not fixed)
+### IMPROVEMENT - MEDIUM — billing 0.32.0's new refusals read as "try again" (fixed later)
+
+**Fixed for 0.21.0** with the lock raised to billing 0.32.0; see
+`dev_docs/release_reviews/0.21.0/CLAUDE_REVIEW.md`.
 
 `OnlinePayment.start/3` maps `:payment_under_review` and `:currency_not_supported` to
 `:payment_start_failed`, "We could not start the payment. Please try again.". For a payment

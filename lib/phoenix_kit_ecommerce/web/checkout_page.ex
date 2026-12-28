@@ -193,7 +193,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
     # Load and auto-select payment option
     {payment_options, online_payment_unavailable?} =
-      offered_payment_options(Billing.list_active_payment_options())
+      offered_payment_options(Billing.list_active_payment_options(), cart)
 
     {cart, selected_payment_option, needs_payment_selection} =
       prepare_payment_options(cart, payment_options)
@@ -407,11 +407,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   defp presented_for(cart, _snapshot, method), do: Shop.present_shipping_method(cart, method)
 
-  # Only the options billing can take a payment with. The second element says
-  # nothing is left because of that.
-  defp offered_payment_options(active_options) do
-    {Enum.filter(active_options, &OnlinePayment.checkout_supported?/1),
-     OnlinePayment.none_supported?(active_options)}
+  # Only the options billing can take a payment of this cart with. The second
+  # element says nothing is left because of that.
+  defp offered_payment_options(active_options, %{currency: currency}) do
+    {Enum.filter(active_options, &OnlinePayment.checkout_supported?(&1, currency)),
+     OnlinePayment.none_supported?(active_options, currency)}
   end
 
   # Select payment option with smart defaults
@@ -1740,7 +1740,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   defp handle_order_result({:error, :payment_option_unavailable}, socket) do
     # Asked afresh: this tab's list may be older than the refusal.
-    {offered, _} = offered_payment_options(Billing.list_active_payment_options())
+    {offered, _} =
+      offered_payment_options(Billing.list_active_payment_options(), socket.assigns.cart)
 
     message =
       if offered == [],

@@ -371,7 +371,10 @@ defmodule PhoenixKitEcommerce.ErrorsTest do
                "Option key and value are required"
     end
 
-    test "the two ways an online payment fails to start" do
+    test "the ways an online payment fails to start" do
+      assert Errors.message(:payment_under_review) ==
+               "A payment for this order is being checked. The shop will contact you; please do not pay again."
+
       assert Errors.message(:payment_unavailable) ==
                "Online payment is not available right now. Please try again later."
 

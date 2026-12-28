@@ -19,14 +19,15 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   The billing module is read from the `:online_payment_module` application
   env (default `PhoenixKitBilling`), the seam the tests use.
 
-  ## Providers without hosted checkout
+  ## Options billing cannot take
 
   An online option can name a provider billing cannot open a checkout page
-  for. Such an option is not offered at checkout, not accepted on a cart or
-  at conversion, and not retried on the order page (`checkout_supported?/1`).
-  A billing without `Providers.hosted_checkout?/1` supports them all. The
-  providers module is read from `:billing_providers_module` (default
-  `PhoenixKitBilling.Providers`).
+  for, or one that does not take the currency of the cart. Such an option is
+  not offered at checkout, not accepted on a cart or at conversion, and not
+  retried on the order page (`checkout_supported?/2`). A billing without
+  `Providers.hosted_checkout?/1` and `Providers.supports_currency?/2` (they
+  came in 0.32) supports them all. The providers module is read from
+  `:billing_providers_module` (default `PhoenixKitBilling.Providers`).
   """
 
   require Logger
@@ -104,36 +105,50 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   end
 
   @doc """
-  Whether billing can open a hosted checkout for payment `option`. Offline
-  options, and `nil`, are always supported.
+  Whether billing can open a hosted checkout for payment `option` and take
+  `currency` through it (`nil` asks about the checkout only). Offline options,
+  and `nil`, are always supported.
   """
-  @spec checkout_supported?(map() | nil) :: boolean()
-  def checkout_supported?(%{type: "online", provider: provider}) when is_binary(provider) do
-    module = providers_module()
+  @spec checkout_supported?(map() | nil, String.t() | nil) :: boolean()
+  def checkout_supported?(option, currency \\ nil)
 
-    if Code.ensure_loaded?(module) and function_exported?(module, :hosted_checkout?, 1),
-      do: module.hosted_checkout?(provider),
-      else: true
+  def checkout_supported?(%{type: "online", provider: provider}, currency)
+      when is_binary(provider) do
+    provider_allows?(:hosted_checkout?, [provider]) and
+      (is_nil(currency) or provider_allows?(:supports_currency?, [provider, currency]))
   end
 
-  def checkout_supported?(_option), do: true
+  def checkout_supported?(_option, _currency), do: true
+
+  # A billing that lacks the function has no such rule.
+  defp provider_allows?(function, args) do
+    module = providers_module()
+
+    not (Code.ensure_loaded?(module) and function_exported?(module, function, length(args))) or
+      apply(module, function, args)
+  end
 
   @doc """
-  Whether the shop has active payment options and billing can take a payment
-  with none of them. A shop with no options at all answers `false`.
+  Whether the shop has active payment options and billing can take a payment in
+  `currency` with none of them. A shop with no options at all answers `false`.
   """
-  @spec none_supported?([map()]) :: boolean()
-  def none_supported?(active_options),
-    do: active_options != [] and not Enum.any?(active_options, &checkout_supported?/1)
+  @spec none_supported?([map()], String.t() | nil) :: boolean()
+  def none_supported?(active_options, currency),
+    do: active_options != [] and not Enum.any?(active_options, &checkout_supported?(&1, currency))
 
   @doc """
-  `checkout_supported?/1` for the payment option an order points at. An order
-  placed with an online option that has since been deleted cannot be paid
-  online: billing has no provider to ask. A switched-off option still names one.
+  `checkout_supported?/2` for the payment option an order points at, in the
+  order's currency. An order placed with an online option that has since been
+  deleted, or made an offline one, cannot be paid online: billing has no
+  provider to ask. A switched-off option still names one.
   """
   @spec order_checkout_supported?(map()) :: boolean()
-  def order_checkout_supported?(%{payment_option_uuid: uuid}) when is_binary(uuid),
-    do: checkout_supported?(Billing.get_payment_option(uuid))
+  def order_checkout_supported?(%{payment_option_uuid: uuid} = order) when is_binary(uuid) do
+    case Billing.get_payment_option(uuid) do
+      %{type: "online"} = option -> checkout_supported?(option, Map.get(order, :currency))
+      _offline_or_gone -> not online?(order)
+    end
+  end
 
   # Deleting the option nils the order's reference; the checkout snapshot stays.
   def order_checkout_supported?(%{metadata: %{"payment_option_type" => "online"}}), do: false
@@ -193,10 +208,15 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   `assigns` is the page's (it carries the locale the return URLs are built
   in); `origin:` is the scheme and host the shopper is on, so the provider
   sends them back to the host that holds their shop session cookie (the
-  configured site URL when omitted). Returns `{:ok, url}`, `:paid` when billing says the order is already
-  paid, or `{:error, reason}` with an atom `Errors.message/1` knows:
-  `:payment_unavailable` (the provider is not configured) or
-  `:payment_start_failed`.
+  configured site URL when omitted). Returns `{:ok, url}`, `:paid` when billing
+  says the order is already paid, or `{:error, reason}` with an atom
+  `Errors.message/1` knows:
+
+  - `:payment_unavailable` - the provider is not configured
+  - `:payment_not_possible` - the provider does not take the order's currency
+  - `:payment_under_review` - billing holds an earlier payment of this order
+    for an admin to check; paying again could charge the buyer twice
+  - `:payment_start_failed` - anything else, worth another try
   """
   @spec start(map(), map(), keyword()) :: {:ok, String.t()} | :paid | {:error, atom()}
   def start(order, assigns, opts \\ []) do
@@ -215,25 +235,26 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
         do: billing_module().start_order_payment(order, opts),
         else: {:error, :provider_not_available}
 
-    case result do
-      {:ok, %{url: url}} when is_binary(url) ->
-        {:ok, url}
-
-      {:error, :already_paid} ->
-        :paid
-
-      {:error, reason} when reason in [:provider_not_available, :not_configured] ->
-        {:error, :payment_unavailable}
-
-      {:error, reason} ->
-        failed(order, reason)
-
-      other ->
-        failed(order, other)
-    end
+    start_result(result, order)
   rescue
     error -> failed(order, error)
   end
+
+  defp start_result({:ok, %{url: url}}, _order) when is_binary(url), do: {:ok, url}
+  defp start_result({:error, :already_paid}, _order), do: :paid
+
+  defp start_result({:error, reason}, _order)
+       when reason in [:provider_not_available, :not_configured],
+       do: {:error, :payment_unavailable}
+
+  defp start_result({:error, :currency_not_supported}, _order),
+    do: {:error, :payment_not_possible}
+
+  defp start_result({:error, :payment_under_review}, _order),
+    do: {:error, :payment_under_review}
+
+  defp start_result({:error, reason}, order), do: failed(order, reason)
+  defp start_result(other, order), do: failed(order, other)
 
   defp failed(order, reason) do
     Logger.warning(
