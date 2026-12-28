@@ -65,6 +65,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
        |> setup_order_assigns(order)
        |> assign(:payment_hint, payment_hint)
        |> assign(:payment_error, nil)
+       |> assign(:payment_under_review?, false)
        |> assign_awaiting(order)}
     else
       {:ok, redirect_with_error(socket, gettext("You don't have access to this order"))}
@@ -279,6 +280,11 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
       :paid ->
         {:noreply, refresh_order(socket)}
 
+      # No second try next to "please do not pay again". A reload asks billing
+      # afresh, so the button is back once an admin has dealt with the payment.
+      {:error, :payment_under_review} ->
+        {:noreply, socket |> assign(:payment_hint, nil) |> assign(:payment_under_review?, true)}
+
       {:error, reason} ->
         {:noreply,
          socket
@@ -394,8 +400,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutComplete do
                 {gettext("Online payment is not available. Please contact the shop to arrange payment.")}
               </span>
             </div>
+            <div
+              :if={@payment_under_review?}
+              id="payment-under-review"
+              class="alert alert-warning mt-4"
+              role="alert"
+            >
+              <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+              <span>{Errors.message(:payment_under_review)}</span>
+            </div>
             <button
-              :if={not @online_payment_unavailable?}
+              :if={not @online_payment_unavailable? and not @payment_under_review?}
               id="pay-now-button"
               type="button"
               phx-click="pay_now"

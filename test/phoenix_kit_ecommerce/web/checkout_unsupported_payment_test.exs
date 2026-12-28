@@ -54,6 +54,16 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
     test "is true for every option on a billing without hosted_checkout?/1" do
       FakeProviders.use_old()
       assert OnlinePayment.checkout_supported?(%{type: "online", provider: "paypal"})
+      assert OnlinePayment.checkout_supported?(%{type: "online", provider: "everypay"}, "USD")
+    end
+
+    test "is false for a currency the provider does not take" do
+      everypay = %{type: "online", provider: "everypay"}
+
+      refute OnlinePayment.checkout_supported?(everypay, "EUR")
+      assert OnlinePayment.checkout_supported?(everypay, "SEK")
+      assert OnlinePayment.checkout_supported?(everypay)
+      assert OnlinePayment.checkout_supported?(%{everypay | type: "offline"}, "USD")
     end
 
     if Code.ensure_loaded?(PhoenixKitBilling.Providers) and
@@ -64,6 +74,58 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
         refute OnlinePayment.checkout_supported?(%{type: "online", provider: "paypal"})
         assert OnlinePayment.checkout_supported?(%{type: "online", provider: "stripe"})
       end
+    end
+
+    if Code.ensure_loaded?(PhoenixKitBilling.Providers) and
+         function_exported?(PhoenixKitBilling.Providers, :supports_currency?, 2) do
+      test "asks the installed billing about the currency" do
+        FakeProviders.reset()
+        {:ok, _} = Settings.update_setting("billing_everypay_account_currency", "EUR")
+        everypay = %{type: "online", provider: "everypay"}
+
+        refute OnlinePayment.checkout_supported?(everypay, "USD")
+        assert OnlinePayment.checkout_supported?(everypay, "EUR")
+        assert OnlinePayment.checkout_supported?(%{type: "online", provider: "stripe"}, "USD")
+      end
+    end
+  end
+
+  describe "an option that does not take the cart's currency" do
+    test "is refused on the cart and at conversion", %{cart: cart, user: user} do
+      everypay = option!("everypay")
+
+      assert {:error, :payment_option_unavailable} = Shop.set_cart_payment_option(cart, everypay)
+
+      assert {:ok, %{payment_option_uuid: nil}} =
+               Shop.auto_select_payment_option(cart, [everypay])
+
+      profile = billing_profile!(user)
+      assert {:error, :payment_not_possible} = convert(cart, profile)
+
+      assert {:error, :payment_option_unavailable} =
+               cart |> holding!(everypay) |> convert(profile)
+
+      assert Billing.list_user_orders(user.uuid) == []
+    end
+
+    test "is not listed at checkout, and alone blocks the order", %{conn: conn, user: user} do
+      everypay = option!("everypay")
+      billing_profile!(user)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      refute has_element?(view, ~s([phx-value-option_uuid="#{everypay.uuid}"]))
+      assert has_element?(view, @notice)
+      assert has_element?(view, "#checkout-confirm-order[disabled]")
+    end
+
+    test "gives an order placed with it no Pay now", %{conn: conn, user: user} do
+      order = order!(user, option!("everypay"))
+
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      refute has_element?(view, "#pay-now-button")
+      assert has_element?(view, @notice)
     end
   end
 
@@ -355,6 +417,20 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
     test "offers no Pay now once the order's online option is deleted", ctx do
       %{conn: conn, user: user, cart: cart} = ctx
       order = placed_and_deleted!(user, cart)
+
+      {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
+
+      refute has_element?(view, "#pay-now-button")
+      assert has_element?(view, @notice)
+    end
+
+    test "offers no Pay now once the order's option was made an offline one", ctx do
+      %{conn: conn, user: user, cart: cart} = ctx
+      stripe = option!("stripe")
+      profile = billing_profile!(user)
+      {:ok, cart} = Shop.set_cart_payment_option(cart, stripe)
+      {:ok, order} = convert(cart, profile)
+      {:ok, _} = Billing.update_payment_option(stripe, %{"type" => "offline"})
 
       {:ok, view, _html} = live(conn, "/checkout/complete/#{order.uuid}")
 

@@ -149,10 +149,12 @@ pages.
   That internal marker changes neither the business revision nor
   `updated_at`; a notification insertion error rolls both writes back so
   billing's worker can retry.
-  An online option whose provider billing cannot open a hosted checkout for
-  (`OnlinePayment.checkout_supported?/1`, which asks
-  `PhoenixKitBilling.Providers.hosted_checkout?/1`, looked up with
-  `function_exported?/3`; a billing without it supports every option) is not
+  An online option whose provider billing cannot open a hosted checkout for, or
+  that does not take the cart's currency
+  (`OnlinePayment.checkout_supported?/2`, which asks
+  `PhoenixKitBilling.Providers.hosted_checkout?/1` and `supports_currency?/2`,
+  billing 0.32, looked up with `function_exported?/3`; a billing without them
+  supports every option) is not
   listed at checkout, is refused by `set_cart_payment_option/2` and at
   conversion (`:payment_option_unavailable`), and is not asked of billing by
   `OnlinePayment.start/3`. A cart already holding one forgets it when checkout
@@ -165,7 +167,10 @@ pages.
   with such an option stays unpaid (`awaiting?/1` is unchanged, so no
   confirmation is sent); its confirmation page and its page under My Orders
   show the same message instead of "Pay now", as do those of an order whose
-  online option has been deleted. Tests swap the providers module through
+  online option has been deleted or made an offline one. Billing's
+  `:payment_under_review` (it holds an earlier payment of the order for an
+  admin) replaces "Pay now" with a request not to pay again, until the page is
+  reloaded. Tests swap the providers module through
   `:billing_providers_module` (`FakeProviders`).
 - **No module-owned top-level layout.** The storefront is the host's
   surface and renders inside the host's configured `layouts_module`.
