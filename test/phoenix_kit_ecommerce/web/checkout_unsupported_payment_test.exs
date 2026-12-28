@@ -151,17 +151,33 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
     test "pre-checks a remaining option after forgetting the held one", ctx do
       %{conn: conn, cart: cart} = ctx
       paypal = option!("paypal")
-      option!("stripe")
-      option!("cod", "offline")
-      {:ok, cart_view, _html} = live(conn, "/cart")
-      holding!(cart, paypal)
 
-      # A live navigation mounts connected only, so the page is already
-      # subscribed to the cart when it clears it and hears that itself.
-      {:ok, view, _html} = live_redirect(cart_view, to: "/checkout")
-      render(view)
+      assert_offered_option_recorded(conn, cart, paypal, fn -> :ok end)
+    end
 
-      assert has_element?(view, ~s(input[name="payment_option"][checked]))
+    test "does the same for a held option that was switched off", ctx do
+      %{conn: conn, cart: cart} = ctx
+      retired = option!("bank_transfer", "offline")
+
+      assert_offered_option_recorded(conn, cart, retired, fn ->
+        {:ok, _} = Billing.update_payment_option(retired, %{"active" => false})
+      end)
+    end
+
+    test "refuses the order from a tab opened before the option stopped working", ctx do
+      %{conn: conn, user: user} = ctx
+      option!("paypal")
+      billing_profile!(user)
+      FakeProviders.use_old()
+      {:ok, view, _html} = live(conn, "/checkout")
+      FakeProviders.use_fake()
+
+      view |> element("#checkout-confirm-order") |> render_click()
+      {path, _flash} = assert_redirect(view)
+
+      assert path =~ "/checkout"
+      assert Billing.list_user_orders(user.uuid) == []
+      refute_received {:start_order_payment, _, _}
     end
 
     test "with no option left places the order without one and says why", ctx do
@@ -273,6 +289,23 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
         {:ok, option} = Billing.update_payment_option(option, attrs)
         option
     end
+  end
+
+  # The buyer comes from /cart holding `held`: a live navigation mounts
+  # connected only, so checkout is already subscribed to the cart when it
+  # clears it, and hears that itself. Going on records an offered option.
+  defp assert_offered_option_recorded(conn, cart, held, after_holding) do
+    offered = [option!("stripe").uuid, option!("cod", "offline").uuid]
+    {:ok, cart_view, _html} = live(conn, "/cart")
+    holding!(cart, held)
+    after_holding.()
+
+    {:ok, view, _html} = live_redirect(cart_view, to: "/checkout")
+    render(view)
+    assert has_element?(view, ~s(input[name="payment_option"][checked]))
+
+    view |> element(~s(button[phx-click="proceed_to_billing"])) |> render_click()
+    assert Shop.get_cart(cart.uuid).payment_option_uuid in offered
   end
 
   # A cart that picked the option before billing stopped supporting it.
