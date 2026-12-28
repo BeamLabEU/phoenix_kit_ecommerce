@@ -14,9 +14,11 @@ defmodule PhoenixKitEcommerce.Shipping.PickupPoint do
 
   `distance_m` is for a list only: the metres in a straight line from the
   searched locality, set by a provider that lists the points around a
-  locality with none of its own. The lists show it; it describes a search, not
-  the point, so `to_map/1` leaves it out and a cart, an order and a shipment
-  never hold it.
+  locality with none of its own. Two lists show it: the point list of the
+  checkout's destination picker and the one of a shipment's destination editor
+  in the admin (a method's drop-off point setting does not). It describes a
+  search, not the point, so `to_map/1` leaves it out and a cart, an order and a
+  shipment never hold it.
 
   For a service with `lookup: :manual` the customer types a code instead of
   choosing from a list, and the UI builds the point with `manual/1`; adapters

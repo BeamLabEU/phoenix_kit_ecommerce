@@ -486,7 +486,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
               <span class="font-medium">{point.name || point.number || point.id}</span>
               <span :if={point.address} class="block text-xs text-base-content/60">{point.address}</span>
               <span
-                :if={point.distance_m}
+                :if={format_distance(point.distance_m)}
                 id={"#{@id}-point-#{dom_id(point.id)}-distance"}
                 class="block text-xs text-base-content/60"
               >

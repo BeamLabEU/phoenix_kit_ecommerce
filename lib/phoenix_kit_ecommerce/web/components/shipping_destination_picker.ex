@@ -1546,7 +1546,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
                 {point.address}
               </span>
               <span
-                :if={point.distance_m}
+                :if={format_distance(point.distance_m)}
                 id={"#{@pid}-point-#{dom_id(point.id)}-distance"}
                 class="block text-xs text-base-content/60"
               >

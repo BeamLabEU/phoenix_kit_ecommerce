@@ -35,17 +35,22 @@ defmodule PhoenixKitEcommerce.Web.Helpers do
   # Distance formatting
   # ---------------------------------------------------------------------------
 
+  # Half the Earth's circumference: no two places are farther apart.
+  @max_distance_m 20_100_000
+
   @doc """
   A pickup point's `distance_m` for a person: "less than 1 km" or "~7 km",
-  `nil` for no distance. A straight-line figure, so never more precise than a
-  kilometre.
+  `nil` for no distance and for a number that is none (negative, or farther
+  than half the way round the globe). A straight-line figure, so never more
+  precise than a kilometre.
   """
   @spec format_distance(term()) :: String.t() | nil
   def format_distance(metres) when is_number(metres) and metres >= 0 and metres < 1_000,
     do: gettext("less than 1 km")
 
-  def format_distance(metres) when is_number(metres) and metres >= 1_000,
-    do: gettext("~%{distance} km", distance: round(metres / 1_000))
+  def format_distance(metres)
+      when is_number(metres) and metres >= 1_000 and metres <= @max_distance_m,
+      do: gettext("~%{distance} km", distance: round(metres / 1_000))
 
   def format_distance(_none), do: nil
 

@@ -143,6 +143,9 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
       assert has_element?(view, ps("point-P1-distance"), "less than 1 km")
       assert has_element?(view, ps("point-P2-distance"), "~7 km")
       refute has_element?(view, ps("point-P3-distance"))
+      # A value that says nothing leaves no empty element behind.
+      assert has_element?(view, ps("point-P4"))
+      refute has_element?(view, ps("point-P4-distance"))
 
       view |> element(ps("point-P2")) |> render_click()
       settle(view)
@@ -2740,7 +2743,8 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
     [
       %PickupPoint{id: "P1", name: "Branch 1", address: "Soborna 1", distance_m: 400},
       %PickupPoint{id: "P2", name: "Locker 2", address: "Soborna 2", distance_m: 6_700},
-      %PickupPoint{id: "P3", name: "Branch 3", address: "Soborna 3"}
+      %PickupPoint{id: "P3", name: "Branch 3", address: "Soborna 3"},
+      %PickupPoint{id: "P4", name: "Branch 4", address: "Soborna 4", distance_m: -1}
     ]
   end
 
