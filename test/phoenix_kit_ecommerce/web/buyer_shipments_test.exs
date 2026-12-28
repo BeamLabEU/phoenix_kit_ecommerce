@@ -56,6 +56,22 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
     )
   end
 
+  # The checkout records the option on every online order it places.
+  defp online_option! do
+    with nil <- PhoenixKitBilling.get_payment_option_by_code("stripe") do
+      {:ok, option} =
+        PhoenixKitBilling.create_payment_option(%{
+          "name" => "Stripe",
+          "code" => "stripe",
+          "type" => "online",
+          "provider" => "stripe",
+          "requires_billing_profile" => false
+        })
+
+      option
+    end
+  end
+
   defp another_order!(order) do
     {:ok, another} =
       PhoenixKitBilling.create_order(Auth.get_user(order.user_uuid), %{
@@ -95,7 +111,8 @@ defmodule PhoenixKitEcommerce.Web.BuyerShipmentsTest do
           "currency" => "EUR",
           "total" => Decimal.new("10.00"),
           "billing_snapshot" => %{"email" => "buyer@example.com"},
-          "metadata" => %{"source" => "shop_checkout", "payment_option_type" => "online"}
+          "metadata" => %{"source" => "shop_checkout", "payment_option_type" => "online"},
+          "payment_option_uuid" => online_option!().uuid
         })
 
       {:ok, view, _html} = live(conn, "/dashboard/orders/#{unpaid.uuid}")
