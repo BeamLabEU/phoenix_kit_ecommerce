@@ -1,7 +1,7 @@
 # PR #141 — Do not offer an online payment option billing cannot take
 
 - **Author:** timujinne
-- **State:** open at review time, head `486dcf8`
+- **State:** open at review time, head `486dcf8`; merged on 2026-12-28
 - **Reviewer:** Claude, 2026-12-28, read as `main...486dcf8` and run merged onto `main`
   at `e0e6ca5` in a scratch worktree
 
@@ -33,7 +33,7 @@ Orders already placed without the link are not repaired.
 
 `mix gettext.extract --check-up-to-date` fails on the merged tree. Every new string is
 present and translated in all locales; the PR's reviewer traced it to a line reference.
-Regenerate after the merge.
+Regenerated after the merge.
 
 ### IMPROVEMENT - MEDIUM — billing 0.32.0's new refusals read as "try again" (not fixed)
 
@@ -66,4 +66,6 @@ passing the shown option into the conversion; not worth it for milliseconds.
   6 excluded. Compile with warnings as errors, format and `credo --strict` are clean.
 - PR merged with `main`, local billing 0.32.0: web, order and payment tests, 1867 tests,
   0 failures, 1 excluded.
-- Not run on the merged tree: dialyzer. Not checked in a browser or with a live provider.
+- After the merge, on `main`: full suite, 6558 tests, 0 failures, 6 excluded; `mix precommit`,
+  dialyzer included, passes.
+- Not checked in a browser or with a live provider.
