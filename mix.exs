@@ -1,7 +1,7 @@
 defmodule PhoenixKitEcommerce.MixProject do
   use Mix.Project
 
-  @version "0.19.0"
+  @version "0.20.0"
   @source_url "https://github.com/BeamLabEU/phoenix_kit_ecommerce"
 
   def project do
@@ -103,10 +103,10 @@ defmodule PhoenixKitEcommerce.MixProject do
   defp deps do
     [
       # PhoenixKit core. Floor 3.14.1, the core this release is locked and
-      # tested against. The newest API called is `Languages.display_name/2`
-      # (3.12), which names a language in the storefront and the admin forms;
-      # and the `handoff_snapshot/1` / `handoff_apply/2` callbacks are
-      # declared from 3.8. It carries everything else this module calls too
+      # tested against. The newest APIs called are from 3.14: the record of a
+      # proven email address (`Auth.email_proven?/2`) and
+      # `PhoenixKit.SignInOptions`. The `handoff_snapshot/1` /
+      # `handoff_apply/2` callbacks are declared from 3.8. It carries everything else this module calls too
       # (the `file_references/0` and `expected_schema/0` callbacks, the public
       # API tool registry, the `ImageProcessor` limits, `PhoenixKitWeb.Actor`,
       # `Activity.log/3`). Patch-precise floor in the compound form, so the

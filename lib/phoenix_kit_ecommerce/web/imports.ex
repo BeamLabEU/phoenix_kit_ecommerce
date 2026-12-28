@@ -22,7 +22,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
   alias PhoenixKitEcommerce.Activity
   alias PhoenixKitEcommerce.Errors
   alias PhoenixKitEcommerce.Events
-  alias PhoenixKitEcommerce.Import.{CSVAnalyzer, FormatDetector}
+  alias PhoenixKitEcommerce.Import.{CSVAnalyzer, FormatDetector, ProductTransformer}
   alias PhoenixKitEcommerce.ImportLog
   alias PhoenixKitEcommerce.Options
   alias PhoenixKitEcommerce.ProductSource
@@ -618,8 +618,15 @@ defmodule PhoenixKitEcommerce.Web.Imports do
   end
 
   # Build initial mappings by matching CSV options to global options
-  defp build_initial_mappings(csv_options, global_options) do
-    Enum.map(csv_options, fn csv_opt ->
+  # The slot keys come from the importer's own rule, over all names at once:
+  # `Цвет` and `Размер` each stripped to "" and shared one slot.
+  @doc false
+  def build_initial_mappings(csv_options, global_options) do
+    slot_keys = csv_options |> Enum.map(& &1.name) |> ProductTransformer.option_keys()
+
+    csv_options
+    |> Enum.zip(slot_keys)
+    |> Enum.map(fn {csv_opt, slot_key} ->
       # Try to find matching global option
       matching_global = find_matching_global_option(csv_opt.name, global_options)
 
@@ -636,7 +643,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
         csv_position: csv_opt.position,
         csv_values: csv_opt.values,
         source_key: if(matching_global, do: matching_global["key"], else: nil),
-        slot_key: normalize_slot_key(csv_opt.name),
+        slot_key: slot_key,
         label: csv_opt.name,
         auto_add: false,
         new_values: comparison.new,
@@ -672,13 +679,6 @@ defmodule PhoenixKitEcommerce.Web.Imports do
   end
 
   defp normalize_for_comparison(_), do: ""
-
-  defp normalize_slot_key(name) do
-    name
-    |> String.downcase()
-    |> String.replace(~r/\s+/, "_")
-    |> String.replace(~r/[^a-z0-9_]/, "")
-  end
 
   # Update mapping from form params
   defp update_mapping_from_params(mapping, params) do

@@ -30,10 +30,6 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     defp answer(:breaks_on_end, :count), do: 0
   end
 
-  # The proof functions are missing from an older core, where the code that
-  # calls them does not run but is still compiled.
-  @compile {:no_warn_undefined, PhoenixKit.Users.Auth}
-
   import Ecto.Query
   import ExUnit.CaptureLog
   import PhoenixKitEcommerce.ActivityLogAssertions
@@ -169,7 +165,6 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     assert users_with_email(order.billing_snapshot["email"]) == 0
   end
 
-  @tag :needs_email_proof
   test "a link whose order a proof has already attached says so, on GET and POST",
        %{conn: conn} do
     {order, token} = place_order()
@@ -198,7 +193,6 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     assert redirected_to(conn) =~ "/dashboard/orders"
   end
 
-  @tag :needs_email_proof
   test "an account somebody else may enter: a card asks to reset its password",
        %{conn: conn} do
     {order, token} = place_order()
@@ -395,8 +389,6 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
   end
 
   describe "reset everything and add this order" do
-    @describetag :needs_email_proof
-
     setup do
       {order, token} = place_order()
       user = confirmed_user(order.billing_snapshot["email"])
@@ -551,19 +543,6 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       assert_untouched(ctx)
     end
 
-    test "offers no reset on a core that cannot say what would be left", ctx do
-      Application.put_env(:phoenix_kit_ecommerce, :core_credential_reset, false)
-      on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :core_credential_reset) end)
-
-      card = ctx.conn |> post(ctx.path) |> html_response(200)
-      assert card =~ ~s(id="order-account-reset")
-      refute card =~ ~s(id="order-account-reset-all")
-      refute card =~ ~s(id="order-account-reset-blocked")
-
-      assert ctx |> confirm_reset() |> html_response(200) =~ ~s(id="order-account-reset")
-      assert_untouched(ctx)
-    end
-
     test "resets nothing on an account that is proven already", ctx do
       Repo.delete_all(from(p in OAuthProvider, where: p.user_uuid == ^ctx.user.uuid))
 
@@ -585,18 +564,6 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
       assert redirected_to(posted) =~ "/dashboard/orders"
       assert linked_providers(proven) == 1
       assert Auth.get_user(proven.uuid).hashed_password == proven.hashed_password
-      refute_activity_logged("shop.guest_account_reset")
-    end
-
-    test "resets nothing on a core without proofs", ctx do
-      Application.put_env(:phoenix_kit_ecommerce, :core_email_proof, false)
-      on_exit(fn -> Application.delete_env(:phoenix_kit_ecommerce, :core_email_proof) end)
-
-      posted = post(ctx.conn, ctx.path, %{"reset_credentials" => "true", "confirm" => "true"})
-
-      assert redirected_to(posted) =~ "/dashboard/orders"
-      assert linked_providers(ctx.user) == 1
-      assert Auth.get_user(ctx.user.uuid).hashed_password == ctx.user.hashed_password
       refute_activity_logged("shop.guest_account_reset")
     end
 
@@ -634,7 +601,6 @@ defmodule PhoenixKitEcommerce.Web.OrderAccountControllerTest do
     end
   end
 
-  @tag :needs_email_proof
   test "asking for a reset for an address with no account just uses the link", %{conn: conn} do
     {order, token} = place_order()
     path = GuestAccountClaim.path(order.uuid, token)

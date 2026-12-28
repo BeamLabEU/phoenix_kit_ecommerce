@@ -10,11 +10,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
 
   - no account holds the address: one is made, confirmed, and the order is
     attached to it;
-  - a confirmed account holds it: the order is attached to that account. On a
-    core that records proofs of an address (`CoreEmailProof`), only when the
-    account's own proof is exclusive; otherwise somebody else may be able to
-    enter it, so nothing is changed, the link stays live, and the buyer is
-    asked to reset the password first (`{:error, :reset_required}`);
+  - a confirmed account holds it: the order is attached to that account, but
+    only when the account's own proof of the address is exclusive
+    (`CoreEmailProof`); otherwise somebody else may be able to enter it, so
+    nothing is changed, the link stays live, and the buyer is asked to reset
+    the password first (`{:error, :reset_required}`);
   - an unconfirmed account that checkout itself made (a random password
     nobody knows; an earlier release made one for every guest under `always`)
     holds it: it is confirmed, and the order is attached;
@@ -362,7 +362,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   What the buyer may be offered for the account of the order's address:
   `:offer` (end every way in and add the order), `{:blocked, blockers}` (that
   would not prove the account, so it is not offered), or `:none` (no account
-  that needs it, or a core that cannot say). Changes nothing.
+  that needs it). Changes nothing.
   """
   @spec reset_offer(struct()) :: :offer | {:blocked, [atom()]} | :none
   def reset_offer(order) do
@@ -387,8 +387,7 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   end
 
   defp resettable?(%User{confirmed_at: confirmed_at} = user) when not is_nil(confirmed_at) do
-    CoreEmailProof.reset_available?() and Auth.may_sign_in?(user) and
-      not CoreEmailProof.exclusive?(user)
+    Auth.may_sign_in?(user) and not CoreEmailProof.exclusive?(user)
   end
 
   defp resettable?(_user), do: false
@@ -658,15 +657,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
   end
 
   # Confirmed says nothing about who else can enter the account: somebody may
-  # have registered it with this address and their own password. Where core can
-  # tell, only an account nobody else can enter is given the order; its holder's
-  # use of the link is then recorded as a proof. An older core cannot tell.
+  # have registered it with this address and their own password. Only an account
+  # nobody else can enter is given the order; its holder's use of the link is
+  # then recorded as a proof.
   defp classify_confirmed(user) do
-    cond do
-      not CoreEmailProof.available?() -> {:ok, user, false}
-      CoreEmailProof.exclusive?(user) -> confirm(user, false)
-      true -> :reset_required
-    end
+    if CoreEmailProof.exclusive?(user), do: confirm(user, false), else: :reset_required
   end
 
   # The proof is the link; this is the call core's own magic link and OAuth

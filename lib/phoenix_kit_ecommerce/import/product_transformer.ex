@@ -320,7 +320,23 @@ defmodule PhoenixKitEcommerce.Import.ProductTransformer do
   defp build_metadata_extended(%{options: options, option_slots: option_slots}) do
     result = %{}
 
-    keyed = Enum.zip(options, option_keys(Enum.map(options, & &1.name)))
+    # An option's key is the slot key its mapping carries when it has one —
+    # the key the admin saw in the mapping step and the one the product's
+    # options are built with (`Options.resolve_slot_to_option/1`) — and the
+    # importer's own derivation otherwise. `_option_values` and
+    # `_price_modifiers` must share that one key: deriving them independently
+    # mis-keys the modifiers whenever the two derivations disagree, which they
+    # can — `option_keys/1` falls back to a position-based key, and the mapping
+    # step derives over the file's names sorted by name while this list is in
+    # column order.
+    slot_key_by_position = Map.new(option_slots, fn slot -> {slot.position, slot.slot} end)
+
+    keyed =
+      options
+      |> Enum.zip(option_keys(Enum.map(options, & &1.name)))
+      |> Enum.map(fn {option, derived_key} ->
+        {option, Map.get(slot_key_by_position, option.position, derived_key)}
+      end)
 
     # Build _option_values from all options
     option_values =

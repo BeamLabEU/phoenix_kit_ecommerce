@@ -20,14 +20,6 @@ defmodule PhoenixKitEcommerce.Web.Components.CheckoutSignIn do
   A button is a link to core's own page or controller, which runs its own flow
   and ends in `PhoenixKitWeb.Users.Auth.log_in_user/4`; that call also merges the
   guest's session cart into the signed-in user's cart, for every kind of method.
-
-  ## Older core
-
-  `PhoenixKit.SignInOptions` first shipped in 3.14.0, below this package's
-  core floor, so it is always there. The guard stays: on a core without it only the password link is drawn (the guest
-  notice stays as it was) and the checkout never calls a missing function;
-  `@compile {:no_warn_undefined, …}` keeps the package warning-free against
-  either core, as for the other optional integrations.
   """
   use Phoenix.Component
   use Gettext, backend: PhoenixKitEcommerce.Gettext
@@ -38,11 +30,9 @@ defmodule PhoenixKitEcommerce.Web.Components.CheckoutSignIn do
   alias PhoenixKitWeb.Components.Core.Icon
   alias PhoenixKitWeb.Components.SignInOptions, as: SignInBlock
 
-  @compile {:no_warn_undefined, [SignInOptions, SignInBlock]}
-
   @doc """
   The options for a guest's checkout socket, or `nil` for a signed-in buyer
-  (who has nothing to sign in to) and on a core without `PhoenixKit.SignInOptions`.
+  (who has nothing to sign in to).
 
   Call it from `mount/3`: core reads the visitor's address there only, and
   rate-limits the passkey on it.
@@ -50,20 +40,7 @@ defmodule PhoenixKitEcommerce.Web.Components.CheckoutSignIn do
   @spec options(Phoenix.LiveView.Socket.t(), boolean()) :: struct() | nil
   def options(_socket, false), do: nil
 
-  def options(socket, true) do
-    if available?(), do: SignInOptions.for_page(:login, socket: socket)
-  end
-
-  # Removable once the core floor in `mix.exs` includes `PhoenixKit.SignInOptions`:
-  # then `available?/0`, the `nil` branches here and the older-core test go.
-  @doc "Whether the installed core has `PhoenixKit.SignInOptions` and its component."
-  @spec available?() :: boolean()
-  def available?, do: Code.ensure_loaded?(SignInOptions) and Code.ensure_loaded?(SignInBlock)
-
-  @doc "Whether `options/2` found any method to offer."
-  @spec any?(struct() | nil) :: boolean()
-  def any?(nil), do: false
-  def any?(options), do: SignInOptions.any?(options)
+  def options(socket, true), do: SignInOptions.for_page(:login, socket: socket)
 
   attr :options, :any, required: true, doc: "from `options/2`"
   attr :current_locale, :string, default: nil
@@ -77,7 +54,7 @@ defmodule PhoenixKitEcommerce.Web.Components.CheckoutSignIn do
       assigns
       # The page's own path, never a request value, so it is always local.
       |> assign(:return_to, Helpers.page_path(assigns, "/checkout"))
-      |> assign(:grid?, any?(assigns.options))
+      |> assign(:grid?, SignInOptions.any?(assigns.options))
 
     ~H"""
     <div id="checkout-sign-in" class="mb-6">

@@ -80,7 +80,6 @@ defmodule PhoenixKitEcommerce.Web.Settings do
       |> assign(:guest_account_mode, Shop.guest_account_mode())
       |> assign(:toggle_rev, 0)
       |> assign(:attach_guest_orders, Shop.attach_guest_orders?())
-      |> assign(:email_proof?, PhoenixKitEcommerce.CoreEmailProof.available?())
       |> assign(:magic_link_login?, PhoenixKitWeb.Users.Auth.magic_link_login_enabled?())
       |> assign(:registration_open?, PhoenixKitEcommerce.GuestAccountClaim.registration_open?())
       |> assign(:category_icon_mode, get_category_icon_mode())
@@ -2074,19 +2073,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   class="checkbox checkbox-primary"
                   id={rev_id("toggle-shop-attach-guest-orders", @toggle_rev)}
                   checked={@attach_guest_orders}
-                  disabled={!@email_proof?}
                   phx-click="toggle_attach_guest_orders"
                 />
                 <span>{gettext("Add earlier guest orders to the account of their email")}</span>
               </label>
-              <p :if={@email_proof?} class="text-sm text-base-content/60 mt-1">
+              <p class="text-sm text-base-content/60 mt-1">
                 {gettext(
                   "Guest orders placed with an email address are added to its account once the holder proves the address, if nobody else can sign in to the account. Orders placed after the proof wait for the next one. An account that has no such proof yet needs a password reset, and a reset is not enough while the account has a passkey, a linked social sign-in or an API key."
-                )}
-              </p>
-              <p :if={!@email_proof?} class="text-sm text-base-content/60 mt-1">
-                {gettext(
-                  "Needs a newer PhoenixKit that records how an email address was proven. Until then no earlier orders are added."
                 )}
               </p>
             </div>
@@ -2653,14 +2646,6 @@ defmodule PhoenixKitEcommerce.Web.Settings do
   end
 
   defp gated_event("set_guest_account_mode", _params, socket), do: {:noreply, socket}
-
-  # The checkbox is disabled on an older core; a pushed event writes nothing.
-  defp gated_event(
-         "toggle_attach_guest_orders",
-         _params,
-         %{assigns: %{email_proof?: false}} = socket
-       ),
-       do: {:noreply, socket}
 
   defp gated_event("toggle_attach_guest_orders", _params, socket) do
     value = !socket.assigns.attach_guest_orders

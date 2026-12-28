@@ -14,7 +14,7 @@ defmodule PhoenixKitEcommerce.GuestOrderAttach do
   the current address and exclusive, so a confirmed account that somebody else
   registered or confirmed by hand gets nothing. Only orders placed **before**
   the proof qualify; one that types the address afterwards waits for the next
-  proof. On a core that records no proofs, this does nothing.
+  proof.
 
   Which orders qualify, and what attaching writes, is `GuestAccountClaim`'s:
   see `attach_earlier_order/2`. `shop_attach_guest_orders` switches it off
