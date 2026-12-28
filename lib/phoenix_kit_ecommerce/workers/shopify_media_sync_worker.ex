@@ -109,6 +109,10 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
         "stats" => map(),
         "errors" => [%{"product" => String.t(), "reason" => String.t()}],
         "warnings" => [%{"product" => String.t(), "reason" => String.t()}],
+        # `errors` hold classes of errors and the worker's notes, never whole
+        # terms. A record without this key was written before that, and the
+        # page shows none of its error text.
+        "described" => true,
         "started_at" => iso8601, "finished_at" => iso8601 | nil,
         "result" => map() | nil}
 
@@ -208,6 +212,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
   alias PhoenixKitEcommerce.ShopConfig
   alias PhoenixKitEcommerce.Shopify.AdminClient
   alias PhoenixKitEcommerce.Shopify.CollectionSync
+  alias PhoenixKitEcommerce.Shopify.ErrorDetail
   alias PhoenixKitEcommerce.Shopify.Sync
   alias PhoenixKitEcommerce.Shopify.SyncScope
 
@@ -289,7 +294,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
     if earlier_run_executing?(job) do
       {:snooze, @busy_snooze_seconds}
     else
-      run(kind, Map.get(args, "actor_uuid"))
+      perform_run(kind, Map.get(args, "actor_uuid"))
     end
   end
 
@@ -407,7 +412,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
         {:ok, %{total: total, done: done, errors: errors, warnings: warnings}}
       rescue
         exception ->
-          fail_progress(kind, Exception.message(exception))
+          fail_progress(kind, {:crashed, exception.__struct__})
           reraise exception, __STACKTRACE__
       end
     else
@@ -439,7 +444,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
 
       :error ->
         if SyncScope.in_scope?(product, scope) do
-          %{acc | errors: [product_error(product, "no_matching_item") | acc.errors]}
+          %{acc | errors: [product_error(product, :no_matching_item) | acc.errors]}
         else
           %{acc | skipped: acc.skipped + 1}
         end
@@ -451,24 +456,27 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
       {:ok, result} ->
         %{
           acc
-          | errors: merge_writer_errors(acc.errors, product, result),
+          | errors: merge_writer_errors(acc.errors, kind, item, product, result),
             warnings: merge_writer_warnings(acc.warnings, product, result),
             reuse_index: next_reuse_index(acc.reuse_index, result),
             stats: merge_stats(acc.stats, kind, result)
         }
 
       {:error, reason} ->
-        %{acc | errors: [product_error(product, reason) | acc.errors]}
+        error = product_error(product, reason)
+
+        Logger.warning(
+          "Shopify media sync (#{kind}): product #{error["product"]} " <>
+            "(item #{item.uuid}) failed — #{error["reason"]}"
+        )
+
+        %{acc | errors: [error | acc.errors]}
     end
-  rescue
-    exception ->
-      log_product_crash(kind, product, Exception.message(exception), __STACKTRACE__)
-      %{acc | errors: [product_error(product, Exception.message(exception)) | acc.errors]}
   catch
-    :exit, reason ->
-      message = "exit: " <> inspect(reason)
-      log_product_crash(kind, product, message, __STACKTRACE__)
-      %{acc | errors: [product_error(product, message) | acc.errors]}
+    failed, value when failed in [:error, :exit] ->
+      cause = ErrorDetail.failure(failed, value, __STACKTRACE__)
+      log_product_crash(kind, product, cause, __STACKTRACE__)
+      %{acc | errors: [product_error(product, cause) | acc.errors]}
   end
 
   # Sums each kind's own writer counts across the run — see the
@@ -496,12 +504,12 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
 
   defp merge_stats(stats, _kind, _result), do: stats
 
-  defp log_product_crash(kind, product, message, stacktrace) do
+  defp log_product_crash(kind, product, cause, stacktrace) do
     key = product["handle"] || product_id_string(product) || "unknown"
 
     Logger.error(
-      "Shopify media sync (#{kind}): product #{key} crashed — #{message}\n" <>
-        Exception.format_stacktrace(stacktrace)
+      "Shopify media sync (#{kind}): product #{key} crashed — #{ErrorDetail.describe(cause)}\n" <>
+        ErrorDetail.format_stacktrace(stacktrace)
     )
   end
 
@@ -518,14 +526,18 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
   # rather than aborting the whole product's images"). Without this, an
   # operator watching progress would never see that a specific image
   # failed to download.
-  defp merge_writer_errors(errors, product, result) do
+  defp merge_writer_errors(errors, kind, item, product, result) do
     key = product["handle"] || product_id_string(product) || "unknown"
 
     Enum.reduce(Map.get(result, :errors, []), errors, fn {image_id, reason}, acc ->
-      [
-        %{"product" => key, "reason" => "image #{image_id}: #{error_reason_string(reason)}"}
-        | acc
-      ]
+      cause = ErrorDetail.describe(reason)
+
+      Logger.warning(
+        "Shopify media sync (#{kind}): image #{image_id} of product #{key} " <>
+          "(item #{item.uuid}) failed — #{cause}"
+      )
+
+      [%{"product" => key, "reason" => "image #{image_id}: #{cause}"} | acc]
     end)
   end
 
@@ -569,7 +581,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
         "Shopify media sync (variants): #{product["handle"] || product_id_string(product) || "unknown"} — variant list incomplete, prices left as they are"
       )
 
-      {:error, "variants incomplete: #{product["_variants_incomplete"]}"}
+      {:error, {:variants_incomplete, product["_variants_incomplete"]}}
     else
       case Keyword.fetch!(opts, :currency_verdict) do
         :match ->
@@ -630,8 +642,32 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
     %{"product" => key, "reason" => error_reason_string(reason)}
   end
 
-  defp error_reason_string(reason) when is_binary(reason), do: reason
-  defp error_reason_string(reason), do: inspect(reason)
+  # Stored and shown: the worker's own notes, else the class of the error.
+  # `AdminClient` has already described what it flags a product with.
+  defp error_reason_string(:no_matching_item), do: "no_matching_item"
+
+  defp error_reason_string({:variants_incomplete, detail}), do: "variants incomplete: #{detail}"
+
+  defp error_reason_string(reason), do: ErrorDetail.describe(reason)
+
+  # Oban keeps a job's error with the job, so it gets the class only, and so
+  # does a crash, which Oban would store with its message.
+  defp perform_run(kind, actor_uuid) do
+    case run(kind, actor_uuid) do
+      {:error, reason} when not is_atom(reason) -> {:error, ErrorDetail.describe(reason)}
+      result -> result
+    end
+  catch
+    failed, value ->
+      cause = ErrorDetail.describe(ErrorDetail.failure(failed, value, __STACKTRACE__))
+
+      Logger.error(
+        "Shopify media sync (#{kind}) crashed — #{cause}\n" <>
+          ErrorDetail.format_stacktrace(__STACKTRACE__)
+      )
+
+      {:error, cause}
+  end
 
   # ============================================================
   # "collections": one atomic pass, delegated to CollectionSync
@@ -664,7 +700,7 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
           end
         rescue
           exception ->
-            fail_progress("collections", Exception.message(exception))
+            fail_progress("collections", {:crashed, exception.__struct__})
             reraise exception, __STACKTRACE__
         end
 
@@ -799,6 +835,9 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
       "matched" => counts.matched,
       "stats" => counts.stats,
       "errors" => errors,
+      # Says the errors hold classes and notes, not whole terms: the page
+      # shows nothing else of a record without it.
+      "described" => true,
       "warnings" => counts |> Map.get(:warnings, []) |> Enum.reverse(),
       "started_at" => started_at,
       "finished_at" => finished_at,
@@ -842,7 +881,9 @@ defmodule PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker do
 
   defp fail_progress(kind, reason) do
     now = iso_now()
-    error = %{"product" => "_run", "reason" => error_reason_string(reason)}
+    cause = error_reason_string(reason)
+    Logger.error("Shopify media sync (#{kind}) failed — #{cause}")
+    error = %{"product" => "_run", "reason" => cause}
     save_and_broadcast(kind, build_progress(kind, 0, 0, @empty_counts, [error], now, now, nil))
   end
 

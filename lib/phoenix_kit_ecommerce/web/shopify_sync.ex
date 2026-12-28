@@ -75,6 +75,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   alias PhoenixKitEcommerce.Activity
   alias PhoenixKitEcommerce.Errors
   alias PhoenixKitEcommerce.ProductSource
+  alias PhoenixKitEcommerce.Shopify.ErrorDetail
   alias PhoenixKitEcommerce.Shopify.ProductDiff.Change
   alias PhoenixKitEcommerce.Shopify.ShopDomain
   alias PhoenixKitEcommerce.Shopify.Sync
@@ -83,6 +84,32 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   alias PhoenixKitEcommerce.Web.Authz
   alias PhoenixKitEcommerce.Web.Helpers
   alias PhoenixKitEcommerce.Workers.ShopifyMediaSyncWorker
+
+  # Matched through `__struct__`: which of these a host's HTTP stack has
+  # depends on its versions.
+  @transport_errors [Req.TransportError, Finch.TransportError, Mint.TransportError]
+
+  # A stored reason that reads as one of these has a sentence.
+  @stored_reasons Map.merge(
+                    Map.new(
+                      [
+                        :deadline_exceeded,
+                        :deleted,
+                        :forbidden,
+                        :invalid_shop_domain,
+                        :missing_credentials,
+                        :not_configured,
+                        :rate_limited,
+                        :shop_not_found,
+                        :too_many_pages,
+                        :too_many_redirects,
+                        :unauthorized,
+                        :unexpected_next_page_host
+                      ],
+                      &{inspect(&1), &1}
+                    ),
+                    %{":missing_shopify_connection" => :not_configured}
+                  )
 
   # Section order — price first, per spec. Order only: the plural section
   # headers live in `section_label/1` and the singular per-field wording
@@ -318,7 +345,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
              pending: nil,
              new_products_loaded: @new_products_page_size
            )
-           |> start_async(:check_diff, fn -> Sync.check(uuid) end)}
+           |> start_async(:check_diff, fn -> run_check(uuid) end)}
       end
     end)
   end
@@ -583,12 +610,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     Authz.authorize(socket, :run_imports, fn ->
       case socket.assigns.pending do
         nil -> {:noreply, socket}
-        %{scope: :row, field: field, uuid: uuid} -> confirm_row_apply(socket, field, uuid)
-        %{scope: :section, field: field} -> confirm_section_apply(socket, field)
-        %{scope: :selection} = pending -> confirm_selection_apply(socket, pending)
-        %{scope: :everything} -> confirm_everything_apply(socket)
-        %{scope: :new_row, handle: handle} -> confirm_new_row_apply(socket, handle)
-        %{scope: :new_all} -> confirm_new_all_apply(socket)
+        pending -> apply_pending(socket, pending)
       end
     end)
   end
@@ -599,6 +621,43 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   def handle_event("cancel_apply", _params, socket) do
     {:noreply, assign(socket, :pending, nil)}
   end
+
+  # Applying asks Shopify for the store's currency in this process: a crash
+  # would end the page, and its report would print the error's message.
+  defp apply_pending(socket, pending) do
+    dispatch_apply(socket, pending)
+  catch
+    failed, value ->
+      cause = ErrorDetail.failure(failed, value, __STACKTRACE__)
+
+      Logger.error(
+        "[Shop] Shopify apply crashed: #{ErrorDetail.describe(cause)}\n" <>
+          ErrorDetail.format_stacktrace(__STACKTRACE__)
+      )
+
+      message =
+        gettext(
+          "The update stopped unexpectedly. Some changes may already have been written — run the check again."
+        )
+
+      clear_pending({:noreply, put_flash(socket, :error, message)})
+  end
+
+  defp dispatch_apply(socket, %{scope: :row, field: field, uuid: uuid}),
+    do: confirm_row_apply(socket, field, uuid)
+
+  defp dispatch_apply(socket, %{scope: :section, field: field}),
+    do: confirm_section_apply(socket, field)
+
+  defp dispatch_apply(socket, %{scope: :selection} = pending),
+    do: confirm_selection_apply(socket, pending)
+
+  defp dispatch_apply(socket, %{scope: :everything}), do: confirm_everything_apply(socket)
+
+  defp dispatch_apply(socket, %{scope: :new_row, handle: handle}),
+    do: confirm_new_row_apply(socket, handle)
+
+  defp dispatch_apply(socket, %{scope: :new_all}), do: confirm_new_all_apply(socket)
 
   defp confirm_row_apply(socket, field, uuid) do
     changes = socket.assigns.changes || []
@@ -852,6 +911,12 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
           }}},
         socket
       ) do
+    if reason do
+      Logger.warning(
+        "[Shop] Shopify Admin API refused, using the storefront: #{ErrorDetail.describe(reason)}"
+      )
+    end
+
     {:noreply,
      socket
      |> assign(
@@ -868,6 +933,8 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   end
 
   def handle_async(:check_diff, {:ok, {:error, reason}}, socket) do
+    Logger.warning("[Shop] Shopify check failed: #{ErrorDetail.describe(reason)}")
+
     {:noreply,
      assign(socket,
        checking: false,
@@ -880,7 +947,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   end
 
   def handle_async(:check_diff, {:exit, reason}, socket) do
-    Logger.error("[Shop] Shopify check task exited: #{Exception.format_exit(reason)}")
+    Logger.error("[Shop] Shopify check task exited: #{ErrorDetail.describe_exit(reason)}")
 
     {:noreply,
      assign(socket,
@@ -891,6 +958,22 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
        diffs: %{},
        error: format_error({:check_crashed, reason})
      )}
+  end
+
+  # LiveView lets a task's crash go on after reporting it, and the crash
+  # report prints the exception's message, so it is caught here.
+  defp run_check(uuid) do
+    Sync.check(uuid)
+  catch
+    failed, value ->
+      cause = ErrorDetail.failure(failed, value, __STACKTRACE__)
+
+      Logger.error(
+        "[Shop] Shopify check crashed: #{ErrorDetail.describe(cause)}\n" <>
+          ErrorDetail.format_stacktrace(__STACKTRACE__)
+      )
+
+      {:error, {:check_crashed, cause}}
   end
 
   defp apply_row_change(socket, changes, change, field) do
@@ -1227,7 +1310,9 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
 
   defp shopify_connection do
     case Integrations.list_connections("shopify", owner: :system) do
-      [connection | _rest] -> connection
+      # Its `data` holds the access token, and a crash report prints the
+      # process state; the token is read where a request is made.
+      [connection | _rest] -> Map.take(connection, [:uuid, :name])
       [] -> nil
     end
   end
@@ -1369,12 +1454,14 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     %{state: :running, done: done, total: total}
   end
 
-  defp media_sync_status(%{
-         "total" => 0,
-         "done" => 0,
-         "errors" => [%{"product" => "_run", "reason" => reason} | _]
-       }) do
-    %{state: :failed, reason: reason}
+  defp media_sync_status(
+         %{
+           "total" => 0,
+           "done" => 0,
+           "errors" => [%{"product" => "_run", "reason" => reason} | _]
+         } = progress
+       ) do
+    %{state: :failed, reason: stored_reason_text(reason, described?(progress))}
   end
 
   # `counts_recorded?` is false for a LEGACY progress record — one
@@ -1398,6 +1485,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
       matched: Map.get(progress, "matched", 0),
       skipped: Map.get(progress, "skipped", 0),
       errors: errors,
+      described?: described?(progress),
       error_count: length(errors),
       warnings: warnings,
       warning_count: length(warnings),
@@ -1437,11 +1525,159 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     )
   end
 
-  defp media_error_line(%{"product" => product, "reason" => ":missing_base_currency"}),
-    do: "#{product} — #{Errors.message(:missing_base_currency)}"
+  defp media_error_line(%{"product" => product, "reason" => reason}, described?),
+    do: "#{product} — #{stored_reason_text(reason, described?)}"
 
-  defp media_error_line(%{"product" => product, "reason" => reason}),
+  # A warning is the writer's own sentence about a price it did write.
+  defp media_warning_line(%{"product" => product, "reason" => reason}),
     do: "#{product} — #{reason}"
+
+  defp described?(progress), do: progress["described"] == true
+
+  # The sentence for a reason kept in a run's progress record. A described
+  # record holds `ErrorDetail.describe/1` output and the worker's own notes.
+  # One written before that can hold a whole error term, credentials included,
+  # so of it only the two fixed notes are shown.
+  defp stored_reason_text("no_matching_item", _described?), do: "no_matching_item"
+
+  defp stored_reason_text(":missing_base_currency", _described?),
+    do: Errors.message(:missing_base_currency)
+
+  defp stored_reason_text(_reason, false),
+    do: gettext("the details are not shown — run this sync again")
+
+  defp stored_reason_text("image " <> rest = reason, true) do
+    case String.split(rest, ": ", parts: 2) do
+      [image, cause] ->
+        gettext("image %{image}: %{cause}", image: image, cause: image_reason_text(cause))
+
+      _ ->
+        reason
+    end
+  end
+
+  defp stored_reason_text("variants incomplete: " <> cause, true) do
+    gettext("not all variants could be read: %{cause}", cause: stored_reason_text(cause, true))
+  end
+
+  defp stored_reason_text("{:currency_mismatch, " <> _ = reason, true) do
+    case Regex.run(~r/\A\{:currency_mismatch, "([A-Z]{3})", "([A-Z]{3})"\}\z/, reason) do
+      [_, shop_currency, base_currency] ->
+        gettext(
+          "the store is in %{shop_currency} while this shop's base currency is %{base_currency}",
+          shop_currency: shop_currency,
+          base_currency: base_currency
+        )
+
+      nil ->
+        unread_reason_text(reason)
+    end
+  end
+
+  defp stored_reason_text("{:crashed, " <> rest, true),
+    do:
+      gettext("the sync stopped unexpectedly (%{detail})",
+        detail: String.trim_trailing(rest, "}")
+      )
+
+  defp stored_reason_text("{:exit, " <> _, true),
+    do: gettext("the sync stopped unexpectedly (%{detail})", detail: "exit")
+
+  defp stored_reason_text(reason, true) do
+    case stored_term(reason) do
+      {:ok, term} -> format_error(term)
+      :error -> unread_reason_text(reason)
+    end
+  end
+
+  defp unread_reason_text(reason), do: gettext("%{detail} — see the server log", detail: reason)
+
+  # An image comes from its own host, not the Admin API: these are the image
+  # downloader's reasons, as described.
+  defp image_reason_text(":forbidden"),
+    do: gettext("the image server refused access (HTTP 403)")
+
+  defp image_reason_text(":not_found"), do: gettext("the image was not found (HTTP 404)")
+
+  defp image_reason_text(":rate_limited"),
+    do: gettext("the image server is limiting requests — run the sync again later")
+
+  defp image_reason_text(":server_error"), do: gettext("the image server failed")
+
+  defp image_reason_text("{:http_error, " <> rest = reason) do
+    case Integer.parse(rest) do
+      {status, "}"} -> gettext("the image server answered HTTP %{status}", status: status)
+      _ -> unread_reason_text(reason)
+    end
+  end
+
+  defp image_reason_text(":timeout"), do: gettext("the image server took too long to answer")
+
+  defp image_reason_text("{:transport_error, " <> _),
+    do: gettext("the connection to the image server failed")
+
+  defp image_reason_text("{:request_failed, " <> _),
+    do: gettext("the connection to the image server failed")
+
+  defp image_reason_text(":missing_src"), do: gettext("Shopify gave no address for the image")
+
+  defp image_reason_text(reason)
+       when reason in [":content_mismatch", ":missing_content_type"],
+       do: gettext("the file is not an image of an accepted type")
+
+  defp image_reason_text("{:invalid_content_type, " <> _),
+    do: gettext("the file is not an image of an accepted type")
+
+  defp image_reason_text("{:file_too_large, " <> _ = reason) do
+    case Regex.run(~r/"([0-9.]+) MB exceeds limit of ([0-9.]+) MB"/, reason) do
+      [_, size, limit] ->
+        gettext("the image is too large (%{size} MB, the limit is %{limit} MB)",
+          size: size,
+          limit: limit
+        )
+
+      nil ->
+        unread_reason_text(reason)
+    end
+  end
+
+  defp image_reason_text(reason) when reason in [":too_many_redirects", ":redirect_loop"],
+    do: gettext("the image address redirects too many times")
+
+  defp image_reason_text(":private_address_blocked"),
+    do: gettext("the image address is not allowed")
+
+  defp image_reason_text(reason)
+       when reason in [":invalid_url", ":invalid_scheme", ":invalid_host", ":invalid_redirect"],
+       do: gettext("the image address is not valid")
+
+  defp image_reason_text("{:crashed, " <> _ = reason), do: stored_reason_text(reason, true)
+  defp image_reason_text("{:exit, " <> _ = reason), do: stored_reason_text(reason, true)
+  defp image_reason_text(reason), do: unread_reason_text(reason)
+
+  # The described forms `format_error/1` has a sentence for, back as terms.
+  defp stored_term(":" <> _ = reason), do: Map.fetch(@stored_reasons, reason)
+
+  defp stored_term("{:unexpected_status, " <> rest) do
+    case Integer.parse(rest) do
+      {status, "}"} -> {:ok, {:unexpected_status, status}}
+      _ -> :error
+    end
+  end
+
+  defp stored_term("Req.TransportError " <> cause) do
+    reason =
+      case cause do
+        ":timeout" -> :timeout
+        ":nxdomain" -> :nxdomain
+        "{:tls_alert, " <> _ -> {:tls_alert, :stored}
+        _ -> :other
+      end
+
+    {:ok, %{__struct__: Req.TransportError, reason: reason}}
+  end
+
+  defp stored_term(_reason), do: :error
 
   # `@collections_filter` is `CollectionSync.run/1`'s own allowlist
   # (`PhoenixKitEcommerce.get_config("shopify_collections_filter")`,
@@ -1875,11 +2111,10 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     gettext("Shop domain not found — check the connection's shop domain.")
   end
 
-  # `AdminClient` maps a 403 here. Without this clause `:forbidden` — the
-  # one error atom the unified-sync work introduced — fell through to the
-  # generic `inspect/1` clause below and printed "Could not reach Shopify:
-  # :forbidden", including as the leading half of `{:fallback_failed, ...}`
-  # which exists precisely to put the actionable credential failure first.
+  # `AdminClient` maps a 403 here. Without this clause `:forbidden` falls
+  # through to the generic sentence below, including as the leading half of
+  # `{:fallback_failed, ...}`, which exists precisely to put the actionable
+  # credential failure first.
   # `format_fallback_reason/1` has carried the right wording for this atom
   # all along; the two lists just drifted.
   defp format_error(:forbidden) do
@@ -1896,19 +2131,56 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     gettext("The Shopify connection is missing its shop domain or access token.")
   end
 
+  defp format_error(:not_configured) do
+    gettext("The Shopify connection is not set up — check its shop domain and access token.")
+  end
+
+  defp format_error(:deleted) do
+    gettext("The Shopify connection was removed — connect Shopify again.")
+  end
+
   # `Source.fetch/2` reaches this when the Admin API failed on a
   # credential error AND the storefront fallback it tried in response
   # also failed (`Source`'s own moduledoc: token expired, shop not
   # published — an ordinary pairing). Leads with the credential
   # failure — the actionable half an operator needs to fix — rather than
-  # letting `storefront_reason` alone reach `format_error/1`'s generic
-  # clause below and read as "we could not reach Shopify" with no hint
+  # letting `storefront_reason` alone say what went wrong, with no hint
   # the real problem is the connection's own access token.
   defp format_error({:fallback_failed, reason, storefront_reason}) do
     gettext("%{credential_error} The storefront fallback also failed: %{storefront_error}",
       credential_error: format_error(reason),
-      storefront_error: inspect(storefront_reason)
+      storefront_error: format_storefront_error(storefront_reason)
     )
+  end
+
+  defp format_error({:unexpected_status, status}) when status >= 500 do
+    gettext("Shopify has a temporary problem (HTTP %{status}) — try again shortly.",
+      status: status
+    )
+  end
+
+  defp format_error({:unexpected_status, status}) do
+    gettext("Shopify sent an unexpected answer (HTTP %{status}).", status: status)
+  end
+
+  defp format_error(%{__struct__: transport, reason: :timeout})
+       when transport in @transport_errors,
+       do: format_error(:deadline_exceeded)
+
+  defp format_error(%{__struct__: transport, reason: :nxdomain})
+       when transport in @transport_errors do
+    gettext(
+      "Shopify's address could not be found — check the shop domain and the server's network."
+    )
+  end
+
+  defp format_error(%{__struct__: transport, reason: {:tls_alert, _alert}})
+       when transport in @transport_errors do
+    gettext("A secure connection to Shopify could not be established.")
+  end
+
+  defp format_error(%{__struct__: transport}) when transport in @transport_errors do
+    gettext("The connection to Shopify failed — check the server's network and try again.")
   end
 
   defp format_error(:too_many_pages) do
@@ -1939,9 +2211,26 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     gettext("The check stopped unexpectedly — try again.")
   end
 
-  defp format_error(reason) do
-    gettext("Could not reach Shopify: %{reason}", reason: inspect(reason))
+  # Never the term itself: see `Shopify.ErrorDetail`.
+  defp format_error(_reason) do
+    gettext("The Shopify check failed — see the server log for the cause.")
   end
+
+  # The public storefront takes no token, so what its refusals mean differs.
+  defp format_storefront_error({:unexpected_status, status}) when status < 500 do
+    gettext(
+      "The storefront is not available (HTTP %{status}) — the online store may be unpublished or password-protected.",
+      status: status
+    )
+  end
+
+  defp format_storefront_error({:unexpected_body, _shape}) do
+    gettext(
+      "The storefront did not return a product list — the online store may be password-protected."
+    )
+  end
+
+  defp format_storefront_error(reason), do: format_error(reason)
 
   defp format_fallback_reason(:unauthorized) do
     gettext("the access token was rejected")
@@ -1958,8 +2247,8 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
     gettext("the connection is missing its access token")
   end
 
-  defp format_fallback_reason(reason) do
-    gettext("the Admin API request was rejected (%{reason})", reason: inspect(reason))
+  defp format_fallback_reason(_reason) do
+    gettext("the Admin API request was rejected")
   end
 
   defp storefront_empty_title(true), do: gettext("All price changes have been applied.")
@@ -2337,7 +2626,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
   def changes_tab(assigns) do
     ~H"""
     <div class="space-y-6">
-      <div :if={@error} class="alert alert-error">
+      <div :if={@error} id="shopify-check-error" class="alert alert-error">
         <span>{@error}</span>
       </div>
 
@@ -2821,7 +3110,9 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
           </summary>
           <% loaded = min(media_errors_loaded(@media_errors_loaded, kind), status.error_count) %>
           <ul class="pl-4 list-disc">
-            <li :for={error <- Enum.take(status.errors, loaded)}>{media_error_line(error)}</li>
+            <li :for={error <- Enum.take(status.errors, loaded)}>
+              {media_error_line(error, status.described?)}
+            </li>
           </ul>
           <.load_more
             id={"media-sync-errors-load-more-#{kind}"}
@@ -2849,7 +3140,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
           </summary>
           <% loaded = min(media_warnings_loaded(@media_warnings_loaded, kind), status.warning_count) %>
           <ul class="pl-4 list-disc">
-            <li :for={warning <- Enum.take(status.warnings, loaded)}>{media_error_line(warning)}</li>
+            <li :for={warning <- Enum.take(status.warnings, loaded)}>{media_warning_line(warning)}</li>
           </ul>
           <.load_more
             id={"media-sync-warnings-load-more-#{kind}"}

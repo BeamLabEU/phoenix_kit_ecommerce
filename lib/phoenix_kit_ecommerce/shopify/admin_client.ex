@@ -12,6 +12,7 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
   require Logger
 
   alias PhoenixKit.Integrations
+  alias PhoenixKitEcommerce.Shopify.ErrorDetail
   alias PhoenixKitEcommerce.Shopify.ShopDomain
 
   # Shopify deprecates REST Admin API versions roughly a year after release
@@ -317,7 +318,7 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
         _other -> []
       end)
       |> Task.async_stream(
-        fn {index, product} -> {index, complete_variants(req, shop_domain, product)} end,
+        fn {index, product} -> {index, complete_in_task(req, shop_domain, product)} end,
         max_concurrency: @backfill_concurrency,
         timeout: :infinity
       )
@@ -333,6 +334,23 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
       {{:keep, product}, _index} ->
         product
     end)
+  end
+
+  # A task is linked to its caller: whatever it raised would print its message
+  # in the task's own crash report and take the caller down past any `catch` of
+  # its own. So it is caught here, and the product is flagged.
+  defp complete_in_task(req, shop_domain, product) do
+    complete_variants(req, shop_domain, product)
+  catch
+    failed, value ->
+      cause = ErrorDetail.describe(ErrorDetail.failure(failed, value, __STACKTRACE__))
+
+      Logger.error(
+        "Shopify: reading all variants of product #{ErrorDetail.describe(product["id"])} " <>
+          "crashed — #{cause}\n" <> ErrorDetail.format_stacktrace(__STACKTRACE__)
+      )
+
+      Map.put(product, @variants_incomplete_key, cause)
   end
 
   defp plan(product, wanted) do
@@ -383,11 +401,11 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
       {:error, reason} ->
         Logger.warning(
           "Shopify: could not read all variants of product #{inspect(product["id"])} " <>
-            "(#{inspect(reason)}); its prices are left as they are until a later sync " <>
+            "(#{ErrorDetail.describe(reason)}); its prices are left as they are until a later sync " <>
             "reads it in full"
         )
 
-        Map.put(product, @variants_incomplete_key, inspect(reason))
+        Map.put(product, @variants_incomplete_key, ErrorDetail.describe(reason))
     end
   end
 
@@ -404,11 +422,12 @@ defmodule PhoenixKitEcommerce.Shopify.AdminClient do
         reason = if reason == :shop_not_found, do: :product_not_found, else: reason
 
         Logger.warning(
-          "Shopify: could not read all variants of product #{product_id} (#{inspect(reason)}); " <>
+          "Shopify: could not read all variants of product #{product_id} " <>
+            "(#{ErrorDetail.describe(reason)}); " <>
             "its prices are left as they are until a later sync reads it in full"
         )
 
-        Map.put(product, @variants_incomplete_key, inspect(reason))
+        Map.put(product, @variants_incomplete_key, ErrorDetail.describe(reason))
     end
   end
 
