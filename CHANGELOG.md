@@ -4,6 +4,110 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.20.0 - 2026-12-28
+
+No checkout makes an account before the buyer has proven the address (PR #137), sign-in
+methods at checkout (PR #138), earlier guest orders for a proven account (PR #139), a
+Shipments history with search, tracking on My Orders and module-wide fixes (PR #140), and
+the review fixes for all of them. PhoenixKit core 3.14.1 is now the minimum. No migration.
+Locked against core 3.14.1, billing 0.31.0, catalogue 0.54.0, entities 0.10.0, AI 0.33.0,
+Warehouse 0.8.0.
+
+**Upgrading**
+
+- The `phoenix_kit` requirement is now `>= 3.14.1 and < 4.0.0` (it was `>= 3.13.0`). Update
+  core first and run `mix phoenix_kit.update` for core's own migrations. Billing stays
+  `~> 0.25`.
+- **`shop_guest_account_mode: "always"`, the default, means something else now.** It made an
+  unconfirmed account for every guest order at checkout. Now the order is placed with no
+  account (`user_uuid: nil`) and the guest is emailed one link that makes the account. The link
+  goes only while core's `magic_link_login_enabled` and `allow_registration` are on; without
+  them guests order with no account. A host that reads `order.user_uuid` of guest orders must
+  accept `nil`. Filter `/checkout/account/` out of the request log (README, "Public API: cart
+  tools"): the link signs its user in, and every guest gets one now.
+- **Earlier guest orders join a proven account by default** (`shop_attach_guest_orders`). Turn
+  it off on the shop settings page before the upgrade reaches buyers if that is not wanted. It
+  runs on the host's Oban `default` queue.
+- **Abandoned assistant carts are no longer deleted unless you opt in.** Tick "Delete abandoned
+  assistant carts after 30 days" (`ecommerce_api_cart_prune_enabled`) to keep the old behaviour.
+- **Check open carts with a "price on request" line.** New lines no longer carry the hidden
+  price into the cart total. A line added before the upgrade keeps its stored `unit_price`, and
+  so do an order and invoice made from it.
+- Holders of `shop.manage_orders` are now notified of new orders too.
+- `jason` is no longer a dependency of this package. A host that uses `Jason` itself should
+  list it in its own `mix.exs`.
+
+### Added
+
+- **Sign-in methods at checkout** (#138). A guest sees the methods the site has on (passkey,
+  sign-in link, QR code, social sign-in, a module's own) and a password link above the
+  checkout, and comes back to it with the cart. The list and the block are core's.
+- **Earlier guest orders for a proven account** (#139). When the holder of an account proves
+  its address (a sign-in link, a social sign-in, a mailed password reset, an email change) and
+  nobody else can sign in to it, the guest orders placed with that address before the proof are
+  added to the account, and the person is notified. `attach_guest_orders?/0`,
+  `PhoenixKitEcommerce.GuestOrderAttach`. Logged as `shop.guest_order_attached`; the switch as
+  `shop.guest_order_attach_changed`.
+- **The claim link asks for a reset when somebody else may be able to enter the account**
+  (#139). It gave its order to any confirmed account of the address. Now such an account needs
+  an exclusive proof; otherwise the page offers a password reset by email, or, behind a ticked
+  box, removing every way into the account and adding the order (`shop.guest_account_reset`).
+- **Shipments: a History section** (delivered, returned, cancelled) and a search by order or
+  tracking number across all sections (#140). `Shipments.list_history/1`, and a `:search`
+  option on every list.
+- **My Orders shows the carrier, the tracking number and the tracking link**, and an unpaid
+  online order has Pay now on its own page (#140).
+- `guest_account_link_available?/0`, `Notifications.order_recipients/0`,
+  `Product.statuses/0`.
+
+### Changed
+
+- `guest_account_outcome/3` answers `"login_link"` or `"none"`; `"confirm"` is gone. Its second
+  argument is `guest_account_link_available?/0`.
+- A guest checkout is no longer refused because an account holds the typed address:
+  `convert_cart_to_order/2` does not return `{:error, :email_already_registered}`, and that
+  reason and `:email_exists_confirmed` have no `Errors.message/1` clause of their own.
+- Shipping and payment writes to a cart that is not active answer
+  `{:error, :cart_not_active}`.
+- New orders are announced to holders of `shop.manage_orders` or `shop.manage_carts`, once
+  each, with a link to a page they may open.
+- The public catalogue loads at most 100 pages of a listing (2,400 products). Products past
+  that are reachable by category, filter or search.
+- The digital file, download limit and expiry inputs are gone from the product forms: the shop
+  delivers no files. Stored values are kept.
+- Draft and trashed orders are not shown to the buyer. Dates on the order pages are numeric in
+  every language.
+- An order email whose outcome the mail server left unknown is marked as sent and logged as an
+  error, not sent again.
+- JSON is encoded and decoded with Elixir's built-in `JSON`.
+- The checks for a core without email proofs or sign-in options are gone: the new floor has
+  both.
+
+### Fixed
+
+- **A "price on request" product added its hidden price to the cart total.**
+- **Merging a guest cart at sign-in was lost whole when one of its products had been
+  deleted**, and could leave the user with two active carts, or with a cart that was already
+  finished.
+- **Checkout with a payment option the shop has since turned off** was refused on every
+  attempt. It is forgotten and the buyer picks again; an option the page shows as chosen is
+  now the one written to the order.
+- **CSV import:** a run with failed rows no longer raises after it has finished, and names the
+  failed rows; a retry keeps the option mappings and the image download; option names in
+  Cyrillic and other scripts no longer collapse into one option, in the import and in the
+  option mapping step.
+- Image migration no longer holds the product row locked while it downloads, which blocked
+  adding that product to a cart, and starts again when the images changed meanwhile.
+- `?page=` and `?price_min=`/`?price_max=` with extreme values no longer fail or load the whole
+  shop.
+- Clearing an option's unit, or turning a select option into text, is saved.
+- The cleanup of empty categories keeps a parent whose products are in its subcategories.
+- Bulk status changes ignore a status that does not exist.
+- A settings switch whose save failed goes back to the stored value.
+- Saving a pickup method with a carrier warns that the pickup flag will be dropped.
+- `mix phoenix_kit_ecommerce.deduplicate_products` checks the shop's default language, not
+  always `en-US`.
+
 ## 0.19.0 - 2026-12-20
 
 Shipping estimates, a "Deliver to" city and a comparison list of shipping methods

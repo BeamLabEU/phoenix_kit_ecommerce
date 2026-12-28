@@ -29,7 +29,7 @@ Add `phoenix_kit_ecommerce` to your dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:phoenix_kit_ecommerce, "~> 0.18"}
+    {:phoenix_kit_ecommerce, "~> 0.20"}
   ]
 end
 ```
