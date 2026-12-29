@@ -1465,7 +1465,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
           <%!-- Mapping Config --%>
           <div class="flex-1">
             <label class="fieldset">
-              <div class="label py-1">
+              <div class="label py-1 whitespace-normal">
                 <span class="fieldset-legend text-xs">{gettext("Link to Global Option")}</span>
               </div>
               <select

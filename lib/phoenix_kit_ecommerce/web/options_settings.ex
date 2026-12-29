@@ -244,7 +244,7 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
 
         <%!-- Controls Bar --%>
         <div class="bg-base-200 rounded-lg p-4 mb-6">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 text-sm text-base-content/70">
               <.icon name="hero-information-circle" class="w-4 h-4" />
               <span>

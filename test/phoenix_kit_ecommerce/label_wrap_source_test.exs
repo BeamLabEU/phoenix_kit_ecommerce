@@ -27,6 +27,8 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
     {"web/imports.ex", "Download images to Storage", 1, ["min-w-0", "flex-col"]},
     {"web/imports.ex", ~s("Remove auto-created categories), 1, ["min-w-0", "flex-col"]},
     {"web/imports.ex", "Skip empty categories (remove categories with no", 1, ["min-w-0"]},
+    {"web/imports.ex", "Link to Global Option", 1, []},
+    {"web/settings.ex", ~s("Enable Shopify sync"), 1, ["min-w-0"]},
     {"web/category_form.ex", "Unlisted: products appear in search/catalog", 1, []},
     {"web/category_form.ex", "Featured Product (image fallback)", 1, []},
     {"web/category_form.ex", "Used as category image when no Storage image", 1, []},
@@ -45,7 +47,19 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
     {"catalogue/shop_sections.ex", "select", "Price approximation when Shopify prices"},
     {"web/components/shipping_provider_card.ex", "select", "label={@field.label}"},
     {"web/components/shipping_provider_card.ex", "textarea", "label={required_label(@field)}"},
-    {"web/components/shipping_provider_card.ex", "input", "label={required_label(@field)}"}
+    {"web/components/shipping_provider_card.ex", "input", "label={required_label(@field)}"},
+    {"web/shipments.ex", "input", "Tracking link (optional)"}
+  ]
+
+  # Rows that did not fit a phone: the flex container around each marker goes
+  # over to a second line.
+  @rows [
+    {"web/settings.ex", ~s(phx-click="reset_default_filters")},
+    {"web/settings.ex", ~s(name="category_display_mode")},
+    {"web/settings.ex", ~s(name="category_display")},
+    {"web/settings.ex", ~s(name="catalog_vocabulary")},
+    {"web/settings.ex", ~s(name="category_icon")},
+    {"web/options_settings.ex", ~s(<.icon name="hero-plus" class="w-4 h-4 mr-1" />)}
   ]
 
   # Every `label`, `div` or `p` carrying daisyUI's `label` class, with its body.
@@ -60,6 +74,37 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
       [body | _] = String.split(rest, "</#{name}>", parts: 2)
       {tag, body}
     end)
+  end
+
+  # The opening tag of the `<div>` that directly encloses `position`.
+  defp enclosing_div(source, position) do
+    ~r/<div\b(?:<>|[^<>])*>|<\/div>/s
+    |> Regex.scan(binary_part(source, 0, position))
+    |> Enum.map(&hd/1)
+    |> Enum.reduce([], fn
+      "</div>", [_ | open] -> open
+      tag, open -> if String.ends_with?(tag, "/>"), do: open, else: [tag | open]
+    end)
+    |> hd()
+  end
+
+  for {file, marker} <- @rows do
+    test "#{file}: the row around #{marker} wraps" do
+      source = File.read!(Path.join(@lib, unquote(file)))
+      {position, _length} = :binary.match(source, unquote(marker))
+
+      assert enclosing_div(source, position) =~ ~r/class="flex flex-wrap\b/
+    end
+  end
+
+  test "web/settings.ex: the button of a long option key wraps inside the card" do
+    source = File.read!(Path.join(@lib, "web/settings.ex"))
+
+    assert [button] =
+             Regex.run(~r/<button\s+phx-click="add_metadata_filter".*?<\/button>/s, source)
+
+    for class <- ["h-auto", "max-w-full", "flex-wrap", "break-all"],
+        do: assert(button =~ class, "#{class} is missing")
   end
 
   for {file, text, count, also} <- @labels do

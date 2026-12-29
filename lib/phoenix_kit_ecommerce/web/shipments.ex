@@ -1440,7 +1440,7 @@ defmodule PhoenixKitEcommerce.Web.Shipments do
       </p>
       <.form for={%{}} as={:tracking} id="shipment-tracking-form" phx-submit="submit_tracking" class="space-y-2">
         <.input id="shipment-tracking-number" name="tracking[tracking_number]" value={@tracking.tracking_number} label={gettext("Tracking number")} />
-        <.input id="shipment-tracking-url" name="tracking[tracking_url]" value={@tracking.tracking_url} label={gettext("Tracking link (optional)")} />
+        <.input id="shipment-tracking-url" name="tracking[tracking_url]" value={@tracking.tracking_url} label={gettext("Tracking link (optional)")} wrap_label />
         <p :if={@tracking.error} id="shipment-tracking-error" class="text-error text-sm">{@tracking.error}</p>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" class="btn btn-ghost" phx-click="close_tracking">{gettext("Cancel")}</button>
