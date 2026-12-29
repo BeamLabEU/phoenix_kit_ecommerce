@@ -16,9 +16,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
   alias PhoenixKitEcommerce.DataCase
   alias PhoenixKitEcommerce.OnlinePayment
   alias PhoenixKitEcommerce.PriceDisplay
+  alias PhoenixKitEcommerce.Test.ConfiguredProviders
   alias PhoenixKitEcommerce.Test.FakeOnlinePayment
   alias PhoenixKitEcommerce.Test.FakeProviders
-  alias PhoenixKitEcommerce.Test.ConfiguredProviders
 
   @notice "#online-payment-unavailable"
 

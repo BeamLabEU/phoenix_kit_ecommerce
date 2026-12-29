@@ -23,8 +23,8 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuoteTest do
     Service
   }
 
-  alias PhoenixKitEcommerce.Test.Shipping.StubProvider
   alias PhoenixKitEcommerce.Test.FakeProviders
+  alias PhoenixKitEcommerce.Test.Shipping.StubProvider
 
   @city %{"id" => "c1", "name" => "Springfield"}
   @locality %Locality{id: "L1", name: "Kyiv"}

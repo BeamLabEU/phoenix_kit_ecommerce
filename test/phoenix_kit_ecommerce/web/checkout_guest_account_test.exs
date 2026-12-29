@@ -16,8 +16,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.OrderEmails
-  alias PhoenixKitEcommerce.Test.Repo
   alias PhoenixKitEcommerce.Test.FakeProviders
+  alias PhoenixKitEcommerce.Test.Repo
 
   @form "#checkout-billing-form"
 

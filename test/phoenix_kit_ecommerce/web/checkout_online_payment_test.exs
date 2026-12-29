@@ -19,8 +19,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
   alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.Shipments
   alias PhoenixKitEcommerce.Test.FakeOnlinePayment
-  alias PhoenixKitEcommerce.Test.Repo
   alias PhoenixKitEcommerce.Test.FakeProviders
+  alias PhoenixKitEcommerce.Test.Repo
 
   @provider_url "https://pay.provider.test/session/abc"
 
