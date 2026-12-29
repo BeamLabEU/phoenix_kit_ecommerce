@@ -90,7 +90,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
   use PhoenixKitEcommerce.Web, :live_component
 
-  import PhoenixKitEcommerce.Web.Helpers, only: [format_price: 2]
+  import PhoenixKitEcommerce.Web.Helpers, only: [format_distance: 1, format_price: 2]
 
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Shipping
@@ -1544,6 +1544,13 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
               <span class="block font-medium">{point_title(point)}</span>
               <span :if={point.address} class="block text-xs text-base-content/60">
                 {point.address}
+              </span>
+              <span
+                :if={format_distance(point.distance_m)}
+                id={"#{@pid}-point-#{dom_id(point.id)}-distance"}
+                class="block text-xs text-base-content/60"
+              >
+                {format_distance(point.distance_m)}
               </span>
             </span>
           </button>

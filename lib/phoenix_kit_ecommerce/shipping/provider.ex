@@ -32,7 +32,11 @@ defmodule PhoenixKitEcommerce.Shipping.Provider do
     * `search_localities/2` - autocomplete over cities for the query string
     * `list_pickup_points/4` - `(locality, service_key, query, ctx)`; the
       query narrows the list (a big city can have thousands of points), `nil`
-      means no narrowing
+      means no narrowing. A provider that lists the points around a locality
+      with none of its own can set each one's `PickupPoint.distance_m` (metres
+      in a straight line). The checkout picker and the shipment's destination
+      editor show it, nothing stores it; a negative value, or one over
+      20 100 km (farther than any two places on Earth), is not shown
     * `validate_destination/3` - extra checks of what the customer entered.
       `:ok`, or `{:error, message}` with an explanation for the customer
       (called through `PhoenixKitEcommerce.Shipping.validate_destination/3`)
