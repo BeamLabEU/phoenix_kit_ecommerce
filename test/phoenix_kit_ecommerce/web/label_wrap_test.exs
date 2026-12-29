@@ -92,7 +92,12 @@ defmodule PhoenixKitEcommerce.Web.LabelWrapTest do
     render_click(view, "show_add_modal")
 
     render_change(view, "validate_form", %{
-      "option" => %{"label" => "Size", "key" => "size", "type" => "select"}
+      "option" => %{
+        "label" => "Size",
+        "key" => "size",
+        "type" => "select",
+        "options" => %{"0" => "S", "1" => "M"}
+      }
     })
 
     render_click(view, "toggle_affects_price")
