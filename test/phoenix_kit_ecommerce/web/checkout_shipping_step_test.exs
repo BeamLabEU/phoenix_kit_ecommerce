@@ -10,7 +10,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
 
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
-  alias PhoenixKitEcommerce.Test.ConfiguredProviders
+  alias PhoenixKitEcommerce.Test.FakeProviders
 
   test "position=checkout: shipping step appears after billing with country-filtered methods",
        %{conn: conn} do
@@ -98,7 +98,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
     # fresh insert of an already-taken code violates its unique index.
     _cod = ensure_payment_option("cod", "offline", requires_billing_profile: true)
 
-    ConfiguredProviders.configure!()
+    FakeProviders.use_fake_for_test()
 
     no_billing_option =
       ensure_payment_option("stripe", "online",
@@ -150,7 +150,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
       cod -> {:ok, _} = Billing.update_payment_option(cod, %{"active" => false})
     end
 
-    ConfiguredProviders.configure!()
+    FakeProviders.use_fake_for_test()
 
     _stripe =
       ensure_payment_option("stripe", "online",
@@ -362,7 +362,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutShippingStepTest do
          %{conn: conn} do
       _cod = ensure_payment_option("cod", "offline", requires_billing_profile: true)
 
-      ConfiguredProviders.configure!()
+      FakeProviders.use_fake_for_test()
 
       _online =
         ensure_payment_option("stripe", "online",

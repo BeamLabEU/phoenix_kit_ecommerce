@@ -10,7 +10,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutRequirePhoneTest do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.DataCase
-  alias PhoenixKitEcommerce.Test.ConfiguredProviders
+  alias PhoenixKitEcommerce.Test.FakeProviders
 
   @form "#checkout-billing-form"
   @phone "+3725555555"
@@ -326,7 +326,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutRequirePhoneTest do
 
   # Core seeds a row per payment option code; flip one to "no billing profile".
   defp billing_less_option do
-    ConfiguredProviders.configure!()
+    FakeProviders.use_fake_for_test()
     attrs = %{"active" => true, "requires_billing_profile" => false}
 
     case Billing.get_payment_option_by_code("stripe") do

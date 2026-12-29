@@ -24,7 +24,7 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuoteTest do
   }
 
   alias PhoenixKitEcommerce.Test.Shipping.StubProvider
-  alias PhoenixKitEcommerce.Test.ConfiguredProviders
+  alias PhoenixKitEcommerce.Test.FakeProviders
 
   @city %{"id" => "c1", "name" => "Springfield"}
   @locality %Locality{id: "L1", name: "Kyiv"}
@@ -350,7 +350,7 @@ defmodule PhoenixKitEcommerce.Shipping.CartQuoteTest do
       {cart, _method} = ready_cart!(quantity: 2)
 
       cod = ensure_payment_option("cod", "offline")
-      ConfiguredProviders.configure!()
+      FakeProviders.use_fake_for_test()
       other = ensure_payment_option("stripe", "online")
 
       {:ok, with_cod} = Shop.set_cart_payment_option(cart, cod)

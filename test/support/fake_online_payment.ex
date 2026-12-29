@@ -59,6 +59,16 @@ defmodule PhoenixKitEcommerce.Test.FakeProviders do
 
   def use_fake, do: Application.put_env(:phoenix_kit_ecommerce, @env_key, __MODULE__)
 
+  @doc """
+  `use_fake/0` until the test ends. The shop then offers a provider billing has
+  no credentials for, and billing itself still refuses to start a payment, so
+  nothing leaves the machine.
+  """
+  def use_fake_for_test do
+    use_fake()
+    ExUnit.Callbacks.on_exit({__MODULE__, :reset}, &reset/0)
+  end
+
   def use_old,
     do:
       Application.put_env(
@@ -95,8 +105,8 @@ end
 defmodule PhoenixKitEcommerce.Test.ConfiguredProviders do
   @moduledoc """
   Writes the settings that make one of billing's own providers switched on and
-  configured, for a test that offers an online option through the installed
-  billing. Nothing is sent to the provider.
+  configured, for a test that asks the installed billing what it can take.
+  Do not place an order under it: billing would call the provider.
   """
 
   alias PhoenixKit.Settings

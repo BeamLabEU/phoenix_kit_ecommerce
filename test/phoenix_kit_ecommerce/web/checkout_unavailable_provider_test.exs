@@ -192,12 +192,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
   end
 
   describe "a cart that cannot be paid" do
-    setup do
-      %{stripe: option!("stripe")}
-    end
-
+    # PayPal has no hosted checkout: an option the shop already left out, so
+    # these two are about where the warning shows and nothing else.
     test "says so on the cart page", %{conn: conn} do
-      FakeProviders.disable("stripe")
+      option!("paypal")
 
       {:ok, view, _html} = live(conn, "/cart")
 
@@ -205,7 +203,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
     end
 
     test "says so on the first checkout step", %{conn: conn} do
-      FakeProviders.disable("stripe")
+      option!("paypal")
 
       {:ok, view, _html} = live(conn, "/checkout")
 
@@ -214,6 +212,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
     end
 
     test "says nothing while an option can take it", %{conn: conn} do
+      option!("stripe")
+
       {:ok, view, _html} = live(conn, "/cart")
       refute has_element?(view, @notice)
 
@@ -224,6 +224,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
     test "says nothing when there is nothing to pay now", %{conn: conn, cart: cart} do
       on_request = %{PriceDisplay.metadata_key() => PriceDisplay.build(%{}, false, true)}
       {:ok, _cart} = Shop.add_to_cart(cart, digital_product(%{"metadata" => on_request}), 1)
+      option!("stripe")
       FakeProviders.disable("stripe")
 
       {:ok, view, _html} = live(conn, "/cart")
