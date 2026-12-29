@@ -625,14 +625,14 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
             <p class="mb-4">
               {gettext("Are you sure you want to delete this product? This action cannot be undone.")}
             </p>
-            <label class="label cursor-pointer justify-start gap-3">
+            <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
               <input
                 type="checkbox"
                 class="checkbox checkbox-error"
                 phx-click="toggle_delete_media"
                 checked={@delete_media_checked}
               />
-              <span class="fieldset-legend">{gettext("Delete associated media files (orphaned only)")}</span>
+              <span class="fieldset-legend min-w-0">{gettext("Delete associated media files (orphaned only)")}</span>
             </label>
             <div class="modal-action">
               <button phx-click="cancel_delete" class="btn">{gettext("Cancel")}</button>

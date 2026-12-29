@@ -449,14 +449,14 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
 
               <%!-- Skip Filter --%>
               <div class="fieldset">
-                <label class="label cursor-pointer justify-start gap-3">
+                <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
                   <input
                     type="checkbox"
                     class="toggle toggle-warning"
                     checked={@form_data.skip_filter}
                     phx-click="toggle_skip_filter"
                   />
-                  <div>
+                  <div class="min-w-0">
                     <span class="fieldset-legend font-medium">{gettext("Skip Filter")}</span>
                     <p class="text-xs text-base-content/60">
                       {gettext("All products will be imported without keyword filtering")}
@@ -487,7 +487,7 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
                     class="textarea h-20"
                     placeholder={gettext("shirt, hoodie, mug, poster")}
                   >{@form_data.include_keywords_text}</textarea>
-                  <label class="label">
+                  <label class="label whitespace-normal">
                     <span class="fieldset-label text-base-content/60">
                       {gettext("Comma-separated. Product must match at least one keyword.")}
                     </span>
@@ -510,7 +510,7 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
                     class="textarea h-20"
                     placeholder={gettext("sample, clearance, discontinued")}
                   >{@form_data.exclude_keywords_text}</textarea>
-                  <label class="label">
+                  <label class="label whitespace-normal">
                     <span class="fieldset-label text-base-content/60">
                       {gettext("Comma-separated. Products matching these are excluded.")}
                     </span>
@@ -532,7 +532,7 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
                     class="textarea h-16"
                     placeholder={gettext("gift card, free sample")}
                   >{@form_data.exclude_phrases_text}</textarea>
-                  <label class="label">
+                  <label class="label whitespace-normal">
                     <span class="fieldset-label text-base-content/60">
                       {gettext("Comma-separated phrases. Exact phrase match causes exclusion.")}
                     </span>
@@ -602,7 +602,7 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
                   class="input input-sm"
                   placeholder={gettext("e.g., other")}
                 />
-                <label class="label">
+                <label class="label whitespace-normal">
                   <span class="fieldset-label text-base-content/60">
                     {gettext("Used when no category rule matches")}
                   </span>
@@ -611,7 +611,7 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
 
               <%!-- Download Images --%>
               <div class="fieldset">
-                <label class="label cursor-pointer justify-start gap-3">
+                <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
                   <input type="hidden" name="config[download_images]" value="false" />
                   <input
                     type="checkbox"
@@ -620,7 +620,7 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
                     checked={@form_data.download_images}
                     class="checkbox checkbox-primary"
                   />
-                  <div>
+                  <div class="min-w-0">
                     <span class="fieldset-legend">{gettext("Download Images")}</span>
                     <p class="text-xs text-base-content/60">
                       {gettext("Download images from CDN URLs during import")}

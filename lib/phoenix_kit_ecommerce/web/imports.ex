@@ -1195,7 +1195,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
             </button>
           <% end %>
         </div>
-        <label class="label">
+        <label class="label whitespace-normal">
           <span class="fieldset-label text-base-content/60">
             {gettext("Text fields will be imported to this language")}
           </span>
@@ -1298,14 +1298,14 @@ defmodule PhoenixKitEcommerce.Web.Imports do
 
       <%!-- Download Images Option --%>
       <div class="fieldset mt-4">
-        <label class="label cursor-pointer justify-start gap-3">
+        <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
           <input
             type="checkbox"
             class="checkbox checkbox-primary"
             checked={@download_images}
             phx-click="toggle_download_images"
           />
-          <span class="fieldset-legend">
+          <span class="fieldset-legend min-w-0 flex-col items-start gap-0">
             <span class="font-medium">{gettext("Download images to Storage")}</span>
             <span class="block text-xs text-base-content/60">
               {gettext("Images will be downloaded from CDN URLs and stored in the Storage module")}
@@ -1315,14 +1315,14 @@ defmodule PhoenixKitEcommerce.Web.Imports do
       </div>
 
       <div class="fieldset mt-2">
-        <label class="label cursor-pointer justify-start gap-3">
+        <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
           <input
             type="checkbox"
             class="checkbox checkbox-primary"
             checked={@skip_empty_categories}
             phx-click="toggle_skip_empty_categories"
           />
-          <span class="fieldset-legend">
+          <span class="fieldset-legend min-w-0 flex-col items-start gap-0">
             <span class="font-medium">{gettext("Skip empty categories")}</span>
             <span class="block text-xs text-base-content/60">
               {gettext("Remove auto-created categories that have no products after import")}
@@ -1577,14 +1577,14 @@ defmodule PhoenixKitEcommerce.Web.Imports do
     </div>
 
     <div class="fieldset mb-4">
-      <label class="label cursor-pointer justify-start gap-3">
+      <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
         <input
           type="checkbox"
           class="toggle toggle-sm toggle-primary"
           checked={@skip_empty_categories}
           phx-click="toggle_skip_empty_categories"
         />
-        <span class="fieldset-legend">
+        <span class="fieldset-legend min-w-0">
           {gettext("Skip empty categories (remove categories with no products after import)")}
         </span>
       </label>

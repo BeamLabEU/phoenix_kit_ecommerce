@@ -1103,8 +1103,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
             </p>
 
             <div class="fieldset">
-              <label class="label cursor-pointer justify-between">
-                <span class="fieldset-legend text-lg">
+              <label class="label cursor-pointer justify-between whitespace-normal">
+                <span class="fieldset-legend text-lg min-w-0 flex-col items-start gap-0">
                   <span class="font-semibold">{gettext("Enable shop translations")}</span>
                   <div :if={not @translations_supported} class="text-sm text-warning mt-1">
                     {gettext(

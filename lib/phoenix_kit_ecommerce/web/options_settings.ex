@@ -462,7 +462,7 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
                   placeholder={gettext("Auto-generated from label")}
                   disabled={@editing_option != nil}
                 />
-                <label class="label">
+                <label class="label whitespace-normal">
                   <span class="fieldset-label text-base-content/60">
                     {gettext("Lowercase with underscores, auto-generated from label")}
                   </span>
@@ -533,7 +533,7 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
                     />
                     <span class="fieldset-legend">{gettext("Affects Price")}</span>
                   </label>
-                  <label class="label pt-0">
+                  <label class="label pt-0 whitespace-normal">
                     <span class="fieldset-label text-base-content/60">
                       {gettext("Enable to add price modifiers for each option")}
                     </span>
@@ -577,7 +577,7 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
 
                   <%!-- Price Modifiers --%>
                   <div class="fieldset">
-                    <label class="label">
+                    <label class="label whitespace-normal">
                       <span class="fieldset-legend">{gettext("Price Modifiers (Default Values)")}</span>
                     </label>
                     <div class="p-4 bg-base-200 rounded-lg space-y-3">
@@ -613,7 +613,7 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
 
                   <%!-- Allow Override Toggle --%>
                   <div class="fieldset mt-4">
-                    <label class="label cursor-pointer justify-start gap-3">
+                    <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
                       <input type="hidden" name="option[allow_override]" value="false" />
                       <input
                         type="checkbox"
@@ -623,7 +623,7 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
                         phx-click="toggle_allow_override"
                         class="checkbox checkbox-primary"
                       />
-                      <div>
+                      <div class="min-w-0">
                         <span class="fieldset-legend font-medium">{gettext("Allow Override Per-Product")}</span>
                         <p class="text-xs text-base-content/60">
                           {gettext("Enable editing price modifiers for each individual product")}

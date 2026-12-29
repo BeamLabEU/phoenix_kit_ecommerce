@@ -1135,7 +1135,7 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
                     class="input w-full"
                     placeholder={gettext("e.g. per hour, per m², per litre")}
                   />
-                  <label class="label">
+                  <label class="label whitespace-normal">
                     <span class="fieldset-label text-base-content/60">
                       {gettext("Shown after the price (%{lang}). Leave empty for none.",
                         lang: @current_translation_language
@@ -2213,7 +2213,7 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
   defp option_field(assigns) do
     ~H"""
     <div class="fieldset">
-      <label class="label">
+      <label class="label whitespace-normal">
         <span class="fieldset-legend">
           {@opt["label"]}
           <%= if @opt["required"] do %>
@@ -2267,7 +2267,7 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
         <% "multiselect" -> %>
           <div class="flex flex-wrap gap-2 p-3 bg-base-200 rounded-lg min-h-12">
             <%= for opt_val <- @opt["options"] || [] do %>
-              <label class="label cursor-pointer gap-2 p-0">
+              <label class="label cursor-pointer gap-2 p-0 whitespace-normal">
                 <input
                   type="checkbox"
                   name={"product[metadata][#{@opt["key"]}][]"}

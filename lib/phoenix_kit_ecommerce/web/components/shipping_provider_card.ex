@@ -308,7 +308,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingProviderCard do
     ~H"""
     <div id={"shipping-provider-setting-#{@field.key}"} class="fieldset w-full">
       <label
-        class="label mb-2"
+        class="label mb-2 whitespace-normal"
         for={if @waiting?, do: nil, else: "shipping-locality-query-#{@field.key}"}
       >
         <span class="font-semibold">{@field.label}</span>
@@ -458,6 +458,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingProviderCard do
         label={@field.label}
         options={@field.options}
         errors={@errors}
+        wrap_label
       />
       <p :if={@field.help} class="text-sm text-base-content/60 mt-1">{@field.help}</p>
     </div>
@@ -476,6 +477,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingProviderCard do
         label={required_label(@field)}
         rows="5"
         errors={@errors}
+        wrap_label
       />
       <p :if={@field.help} class="text-sm text-base-content/60 mt-1">{@field.help}</p>
     </div>
@@ -514,6 +516,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingProviderCard do
         type={@input_type}
         label={required_label(@field)}
         errors={@errors}
+        wrap_label
       />
       <p :if={@field.help} class="text-sm text-base-content/60 mt-1">{@field.help}</p>
     </div>
