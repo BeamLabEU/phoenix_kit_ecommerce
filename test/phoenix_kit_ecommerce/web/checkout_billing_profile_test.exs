@@ -9,6 +9,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutBillingProfileTest do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.DataCase
+  alias PhoenixKitEcommerce.Test.ConfiguredProviders
 
   @form "#checkout-billing-form"
   @save_checkbox "#checkout-save-billing-profile"
@@ -748,6 +749,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutBillingProfileTest do
 
   # Core seeds a row per payment option code; flip one to "no billing profile".
   defp billing_less_option do
+    ConfiguredProviders.configure!()
     attrs = %{"active" => true, "requires_billing_profile" => false}
 
     case Billing.get_payment_option_by_code("stripe") do

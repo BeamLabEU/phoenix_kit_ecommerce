@@ -91,3 +91,41 @@ end
 defmodule PhoenixKitEcommerce.Test.OldProviders do
   @moduledoc "The providers module of a billing without `hosted_checkout?/1`."
 end
+
+defmodule PhoenixKitEcommerce.Test.ConfiguredProviders do
+  @moduledoc """
+  Writes the settings that make one of billing's own providers switched on and
+  configured, for a test that offers an online option through the installed
+  billing. Nothing is sent to the provider.
+  """
+
+  alias PhoenixKit.Settings
+
+  # {setting, value in the test, value afterwards}
+  @settings %{
+    stripe: [
+      {"billing_stripe_enabled", "true", "false"},
+      {"billing_stripe_secret_key", "sk_test_shop", ""}
+    ],
+    paypal: [
+      {"billing_paypal_enabled", "true", "false"},
+      {"billing_paypal_client_id", "test-client", ""},
+      {"billing_paypal_client_secret", "test-secret", ""}
+    ],
+    everypay: [
+      {"billing_everypay_enabled", "true", "false"},
+      {"billing_everypay_api_username", "test-user", ""},
+      {"billing_everypay_api_secret", "test-secret", ""},
+      {"billing_everypay_account_name", "EUR3D1", ""}
+    ]
+  }
+
+  def configure!(provider \\ :stripe) do
+    settings = Map.fetch!(@settings, provider)
+    for {key, value, _after} <- settings, do: {:ok, _} = Settings.update_setting(key, value)
+
+    ExUnit.Callbacks.on_exit({__MODULE__, provider}, fn ->
+      for {key, _value, value} <- settings, do: Settings.update_setting(key, value)
+    end)
+  end
+end

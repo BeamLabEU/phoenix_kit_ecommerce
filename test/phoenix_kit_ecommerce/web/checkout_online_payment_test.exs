@@ -20,6 +20,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
   alias PhoenixKitEcommerce.Shipments
   alias PhoenixKitEcommerce.Test.FakeOnlinePayment
   alias PhoenixKitEcommerce.Test.Repo
+  alias PhoenixKitEcommerce.Test.ConfiguredProviders
 
   @provider_url "https://pay.provider.test/session/abc"
 
@@ -502,6 +503,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutOnlinePaymentTest do
 
   defp only_online_option(ctx) do
     deactivate_all_options()
+    ConfiguredProviders.configure!()
     FakeOnlinePayment.put_result({:error, :not_set})
 
     option =
