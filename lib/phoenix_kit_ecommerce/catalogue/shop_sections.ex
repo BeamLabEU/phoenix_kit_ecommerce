@@ -266,6 +266,7 @@ defmodule PhoenixKitEcommerce.Catalogue.ShopSections do
               ]}
               label={gettext("Price approximation when Shopify prices are not additive")}
               errors={@price_fit_rule_errors}
+              wrap_label
             />
             <p class="text-xs text-base-content/60 mt-1">
               {gettext("Applies on the next variants sync (Shopify sync, Media & collections).")}
@@ -371,7 +372,7 @@ defmodule PhoenixKitEcommerce.Catalogue.ShopSections do
 
           <div class="w-full md:col-span-2">
             <%= if @item_options != [] do %>
-              <label class="label mb-2">
+              <label class="label mb-2 whitespace-normal">
                 <span class="font-semibold">
                   {gettext("Featured item (image fallback)")}
                 </span>
@@ -443,7 +444,7 @@ defmodule PhoenixKitEcommerce.Catalogue.ShopSections do
                 {Enum.join(@featured_item_uuid_errors, ", ")}
               </p>
             <% else %>
-              <label class="label mb-2">
+              <label class="label mb-2 whitespace-normal">
                 <span class="font-semibold">{gettext("Featured item (image fallback)")}</span>
               </label>
               <div class="text-sm text-base-content/50 py-2">

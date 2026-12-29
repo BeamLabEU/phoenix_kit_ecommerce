@@ -1103,8 +1103,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
             </p>
 
             <div class="fieldset">
-              <label class="label cursor-pointer justify-between">
-                <span class="fieldset-legend text-lg">
+              <label class="label cursor-pointer justify-between whitespace-normal">
+                <span class="fieldset-legend text-lg min-w-0 flex-col items-start gap-0">
                   <span class="font-semibold">{gettext("Enable shop translations")}</span>
                   <div :if={not @translations_supported} class="text-sm text-warning mt-1">
                     {gettext(
@@ -1167,8 +1167,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
             </p>
 
             <div class="fieldset">
-              <label class="label cursor-pointer justify-between">
-                <span class="fieldset-legend text-lg">
+              <label class="label cursor-pointer justify-between whitespace-normal">
+                <span class="fieldset-legend text-lg min-w-0">
                   <span class="font-semibold">{gettext("Enable Shopify sync")}</span>
                 </span>
                 <input
@@ -1535,7 +1535,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
         <%!-- Storefront Filters --%>
         <div class="card bg-base-100 shadow-xl mb-6">
           <div class="card-body">
-            <div class="flex items-center justify-between mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
               <h2 class="card-title text-xl">
                 <.icon name="hero-funnel" class="w-6 h-6" /> {gettext("Storefront Filters")}
               </h2>
@@ -1624,10 +1624,10 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     <button
                       phx-click="add_metadata_filter"
                       phx-value-key={opt.key}
-                      class="btn btn-outline btn-sm gap-1"
+                      class="btn btn-outline btn-sm gap-1 h-auto min-h-(--size) max-w-full flex-wrap py-1"
                     >
                       <.icon name="hero-plus" class="w-3 h-3" />
-                      {opt.key}
+                      <span class="min-w-0 break-all">{opt.key}</span>
                       <span class="badge badge-ghost badge-xs">{opt.count} products</span>
                     </button>
                   <% end %>
@@ -1741,7 +1741,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   "Cards are large pictures; buttons are one compact row (All plus each category) that wraps on narrow screens."
                 )}
               </p>
-              <div class="flex gap-4">
+              <div class="flex flex-wrap gap-4">
                 <label class="flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
@@ -1822,7 +1822,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
               <p class="text-sm text-base-content/70 mb-3">
                 {gettext("How category names should be displayed in the sidebar")}
               </p>
-              <div class="flex gap-4">
+              <div class="flex flex-wrap gap-4">
                 <label class="flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
@@ -2093,7 +2093,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   "What the storefront calls what you sell. Each option is separately translated, not a swapped word, so it reads correctly in every language."
                 )}
               </p>
-              <div class="flex gap-4">
+              <div class="flex flex-wrap gap-4">
                 <%!-- Driven by Vocabulary.options/0, the same list the handler
                      validates against, so a new value cannot validate and then
                      be missing from the UI. --%>
@@ -2124,7 +2124,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
               <p class="text-sm text-base-content/70 mb-3">
                 {gettext("Show icons next to category names in sidebar")}
               </p>
-              <div class="flex gap-4">
+              <div class="flex flex-wrap gap-4">
                 <label class="flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"

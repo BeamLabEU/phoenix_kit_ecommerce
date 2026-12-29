@@ -496,7 +496,7 @@ defmodule PhoenixKitEcommerce.Web.CategoryForm do
                       {gettext("Hidden — Category and products hidden"), "hidden"}
                     ]}
                   />
-                  <label class="label">
+                  <label class="label whitespace-normal">
                     <span class="fieldset-label text-base-content/50">
                       {gettext("Unlisted: products appear in search/catalog but category not in menu")}
                     </span>
@@ -564,7 +564,7 @@ defmodule PhoenixKitEcommerce.Web.CategoryForm do
                 <%!-- Featured Product (fallback image source) --%>
                 <%= if @live_action == :edit do %>
                   <div class="fieldset w-full md:col-span-2">
-                    <label class="label">
+                    <label class="label whitespace-normal">
                       <span class="fieldset-legend font-medium">{gettext("Featured Product (image fallback)")}</span>
                       <%= if @image_uuid do %>
                         <span class="fieldset-label text-warning">{gettext("Storage image has priority")}</span>
@@ -583,7 +583,7 @@ defmodule PhoenixKitEcommerce.Web.CategoryForm do
                         {gettext("No products with images in this category. Add product images to enable this option.")}
                       </div>
                     <% end %>
-                    <label class="label">
+                    <label class="label whitespace-normal">
                       <span class="fieldset-label text-base-content/50">
                         {gettext("Used as category image when no Storage image is selected")}
                       </span>

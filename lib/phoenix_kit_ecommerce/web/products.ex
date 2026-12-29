@@ -744,14 +744,14 @@ defmodule PhoenixKitEcommerce.Web.Products do
                 count: length(@bulk_uuids)
               )}
             </p>
-            <label class="label cursor-pointer justify-start gap-3">
+            <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
               <input
                 type="checkbox"
                 class="checkbox checkbox-error"
                 phx-click="toggle_bulk_delete_media"
                 checked={@bulk_delete_media}
               />
-              <span class="fieldset-legend">{gettext("Delete associated media files (orphaned only)")}</span>
+              <span class="fieldset-legend min-w-0">{gettext("Delete associated media files (orphaned only)")}</span>
             </label>
             <div class="modal-action">
               <button phx-click="close_bulk_modal" class="btn">{gettext("Cancel")}</button>
@@ -770,14 +770,14 @@ defmodule PhoenixKitEcommerce.Web.Products do
           <div class="modal-box">
             <h3 class="font-bold text-lg text-error mb-4">{gettext("Delete Product")}</h3>
             <p class="mb-4">{gettext("Are you sure you want to delete this product?")}</p>
-            <label class="label cursor-pointer justify-start gap-3">
+            <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
               <input
                 type="checkbox"
                 class="checkbox checkbox-error"
                 phx-click="toggle_delete_media"
                 checked={@delete_media_checked}
               />
-              <span class="fieldset-legend">{gettext("Delete associated media files (orphaned only)")}</span>
+              <span class="fieldset-legend min-w-0">{gettext("Delete associated media files (orphaned only)")}</span>
             </label>
             <div class="modal-action">
               <button phx-click="cancel_delete" class="btn">{gettext("Cancel")}</button>

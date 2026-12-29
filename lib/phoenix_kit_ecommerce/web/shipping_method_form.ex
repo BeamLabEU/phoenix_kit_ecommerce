@@ -271,7 +271,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethodForm do
       <div :if={@errors != []} id={@field.id <> "-error"}>
         <p :for={error <- @errors} class="text-xs text-error mt-1">{error}</p>
       </div>
-      <p id={@field.id <> "-hint"} class="label text-xs text-base-content/60">{@hint}</p>
+      <p id={@field.id <> "-hint"} class="label text-xs text-base-content/60 whitespace-normal">{@hint}</p>
     </fieldset>
     """
   end
