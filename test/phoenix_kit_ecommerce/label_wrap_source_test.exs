@@ -4,7 +4,8 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
   stays on a single line, runs out of its card and widens the page. Each row
   names a text that lives in a label; several of them show only deep in the
   import wizard or in a particular state of the shop, so this reads the
-  templates rather than rendering them.
+  templates rather than rendering them. The shop settings page and the category
+  form are rendered, in `PhoenixKitEcommerce.Web.LabelWrapTest`.
   """
   use ExUnit.Case, async: true
 
@@ -12,7 +13,6 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
 
   # {file, text inside the label, labels holding it, what else the markup needs}
   @labels [
-    {"web/settings.ex", ~s("Enable shop translations"), 1, ["min-w-0", "flex-col"]},
     {"web/import_configs.ex", ~s("Skip Filter"), 1, ["min-w-0"]},
     {"web/import_configs.ex", "Comma-separated. Product must match at least one keyword.", 1, []},
     {"web/import_configs.ex", "Comma-separated. Products matching these are excluded.", 1, []},
@@ -28,10 +28,6 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
     {"web/imports.ex", ~s("Remove auto-created categories), 1, ["min-w-0", "flex-col"]},
     {"web/imports.ex", "Skip empty categories (remove categories with no", 1, ["min-w-0"]},
     {"web/imports.ex", "Link to Global Option", 1, []},
-    {"web/settings.ex", ~s("Enable Shopify sync"), 1, ["min-w-0"]},
-    {"web/category_form.ex", "Unlisted: products appear in search/catalog", 1, []},
-    {"web/category_form.ex", "Featured Product (image fallback)", 1, []},
-    {"web/category_form.ex", "Used as category image when no Storage image", 1, []},
     {"web/product_form.ex", "Shown after the price", 1, []},
     {"web/product_form.ex", ~s({@opt["label"]}), 1, []},
     {"web/product_form.ex", "{opt_val}</span>", 1, []},
@@ -39,7 +35,11 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
     {"web/products.ex", "Delete associated media files (orphaned only)", 2, ["min-w-0"]},
     {"catalogue/shop_sections.ex", "Featured item (image fallback)", 2, []},
     {"web/shipping_method_form.ex", "{@hint}", 1, []},
-    {"web/components/shipping_provider_card.ex", "{@field.label}</span>", 1, []}
+    {"web/components/shipping_provider_card.ex", "{@field.label}</span>", 1, []},
+    {"web/translations.ex", ~s("Enable automatic sweep"), 1, ["min-w-0"]},
+    {"web/translations.ex", ~s|"Batch size (resources per tick)"|, 1, []},
+    {"web/translations.ex", ~s("Product statuses swept"), 1, []},
+    {"web/shopify_sync.ex", ~s|"Product types (comma-separated)"|, 1, []}
   ]
 
   # Fields whose label core draws: it wraps with `wrap_label`.
@@ -54,11 +54,8 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
   # Rows that did not fit a phone: the flex container around each marker goes
   # over to a second line.
   @rows [
-    {"web/settings.ex", ~s(phx-click="reset_default_filters")},
-    {"web/settings.ex", ~s(name="category_display_mode")},
-    {"web/settings.ex", ~s(name="category_display")},
-    {"web/settings.ex", ~s(name="catalog_vocabulary")},
-    {"web/settings.ex", ~s(name="category_icon")},
+    {"web/imports.ex", ~s(phx-click="back_to_upload")},
+    {"web/imports.ex", ~s(phx-click="toggle_auto_add")},
     {"web/options_settings.ex", ~s(<.icon name="hero-plus" class="w-4 h-4 mr-1" />)}
   ]
 
@@ -95,16 +92,6 @@ defmodule PhoenixKitEcommerce.LabelWrapSourceTest do
 
       assert enclosing_div(source, position) =~ ~r/class="flex flex-wrap\b/
     end
-  end
-
-  test "web/settings.ex: the button of a long option key wraps inside the card" do
-    source = File.read!(Path.join(@lib, "web/settings.ex"))
-
-    assert [button] =
-             Regex.run(~r/<button\s+phx-click="add_metadata_filter".*?<\/button>/s, source)
-
-    for class <- ["h-auto", "max-w-full", "flex-wrap", "break-all"],
-        do: assert(button =~ class, "#{class} is missing")
   end
 
   for {file, text, count, also} <- @labels do

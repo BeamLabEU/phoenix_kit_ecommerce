@@ -3210,7 +3210,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
           </div>
 
           <div class="fieldset">
-            <label class="label">
+            <label class="label whitespace-normal">
               <span class="fieldset-legend">{gettext("Product types (comma-separated)")}</span>
             </label>
             <input

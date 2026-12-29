@@ -1752,9 +1752,9 @@ defmodule PhoenixKitEcommerce.Web.Translations do
           </div>
 
           <form id="sweep-settings-form" phx-submit="save_sweep_settings" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label class="label cursor-pointer justify-start gap-3">
+            <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
               <input type="checkbox" name="sweep_enabled" value="true" class="toggle toggle-primary" checked={@sweep_settings.sweep_enabled} />
-              <span class="fieldset-legend">{gettext("Enable automatic sweep")}</span>
+              <span class="fieldset-legend min-w-0">{gettext("Enable automatic sweep")}</span>
             </label>
 
             <div></div>
@@ -1765,7 +1765,7 @@ defmodule PhoenixKitEcommerce.Web.Translations do
             </div>
 
             <div class="fieldset">
-              <label class="label"><span class="fieldset-legend">{gettext("Batch size (resources per tick)")}</span></label>
+              <label class="label whitespace-normal"><span class="fieldset-legend">{gettext("Batch size (resources per tick)")}</span></label>
               <input type="number" min="0" name="batch_size" value={@sweep_settings.batch_size} class="input w-full" />
             </div>
 
@@ -1789,7 +1789,7 @@ defmodule PhoenixKitEcommerce.Web.Translations do
             </div>
 
             <div class="fieldset">
-              <label class="label"><span class="fieldset-legend">{gettext("Product statuses swept")}</span></label>
+              <label class="label whitespace-normal"><span class="fieldset-legend">{gettext("Product statuses swept")}</span></label>
               <div class="flex flex-wrap gap-3">
                 <%= for status <- product_statuses() do %>
                   <label class="label cursor-pointer gap-2">

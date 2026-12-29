@@ -1422,7 +1422,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
     <% end %>
 
     <%!-- Action Buttons --%>
-    <div class="flex gap-3 mt-6">
+    <div class="flex flex-wrap gap-3 mt-6">
       <button type="button" phx-click="back_to_upload" class="btn btn-outline">
         <.icon name="hero-arrow-left" class="w-4 h-4" />
       </button>
@@ -1505,7 +1505,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
         <%!-- New Values Warning --%>
         <%= if @mapping.source_key && @mapping.new_values != [] do %>
           <div class="divider my-2"></div>
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p class="text-sm text-warning font-medium">
                 <.icon name="hero-exclamation-triangle" class="w-4 h-4 inline" />
