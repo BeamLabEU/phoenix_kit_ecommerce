@@ -219,6 +219,25 @@ defmodule PhoenixKitEcommerce.Shipping.StructsTest do
     end
   end
 
+  describe "distance_m of a pickup point" do
+    # It describes the search that listed the point (how far from the locality
+    # the buyer typed), not the point: nothing that stores a destination keeps it.
+    test "is not serialised, on its own or inside a destination" do
+      far = %{point() | distance_m: 6_700}
+
+      refute Map.has_key?(PickupPoint.to_map(far), "distance_m")
+
+      destination = %Destination{locality: locality(), pickup_point: far}
+      refute Map.has_key?(Destination.to_map(destination)["pickup_point"], "distance_m")
+    end
+
+    test "is not read back from a stored map" do
+      stored = Map.put(PickupPoint.to_map(point()), "distance_m", 6_700)
+
+      assert PickupPoint.from_map(stored).distance_m == nil
+    end
+  end
+
   describe "to_map/1 is JSON-safe" do
     test "uses string keys, strings for Decimal/atoms and ISO 8601 for dates" do
       quote_map = Enum.find(samples(), &match?(%Quote{}, &1)) |> Quote.to_map()

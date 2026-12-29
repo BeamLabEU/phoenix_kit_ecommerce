@@ -378,6 +378,39 @@ defmodule PhoenixKitEcommerce.Web.ShipmentsPageTest do
                rows(order)
     end
 
+    test "the destination editor shows how far a listed point is, and stores no distance", %{
+      conn: conn
+    } do
+      near = %{StubProvider.point("P1") | distance_m: 999}
+      far = %{StubProvider.point("P2") | distance_m: 1_500}
+      odd = %{StubProvider.point("P3") | distance_m: -1}
+      stub(%{points: [near, far, odd]})
+      order = order!(method!())
+
+      {:ok, view, _html} = live(conn, @page)
+      view |> element("#to-ship-register-#{order.uuid}") |> render_click()
+      settle(view)
+      view |> element("#shipment-editor-destination-change") |> render_click()
+      settle(view)
+
+      point = &"#shipment-editor-destination-point-#{dom(&1)}"
+      assert has_element?(view, point.("P1") <> "-distance", "less than 1 km")
+      assert has_element?(view, point.("P2") <> "-distance", "~2 km")
+      # A value that says nothing leaves no empty element behind.
+      assert has_element?(view, point.("P3"))
+      refute has_element?(view, point.("P3") <> "-distance")
+
+      view |> element(point.("P2")) |> render_click()
+      view |> form("#shipment-editor-form") |> render_submit()
+      settle(view)
+
+      assert [%Shipment{status: "created", destination: %{"pickup_point" => stored}}] =
+               rows(order)
+
+      assert stored["id"] == "P2"
+      refute Map.has_key?(stored, "distance_m")
+    end
+
     test "the editor opens at once and fills in when the carrier's services arrive", %{
       conn: conn
     } do

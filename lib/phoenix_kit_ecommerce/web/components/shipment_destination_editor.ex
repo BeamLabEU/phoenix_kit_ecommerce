@@ -25,6 +25,8 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
 
   use PhoenixKitEcommerce.Web, :live_component
 
+  import PhoenixKitEcommerce.Web.Helpers, only: [format_distance: 1]
+
   alias PhoenixKitEcommerce.Shipping
   alias PhoenixKitEcommerce.Shipping.{Address, CartQuote, Destination, Locality, PickupPoint}
   alias PhoenixKitEcommerce.Web.Authz
@@ -483,6 +485,13 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
             >
               <span class="font-medium">{point.name || point.number || point.id}</span>
               <span :if={point.address} class="block text-xs text-base-content/60">{point.address}</span>
+              <span
+                :if={format_distance(point.distance_m)}
+                id={"#{@id}-point-#{dom_id(point.id)}-distance"}
+                class="block text-xs text-base-content/60"
+              >
+                {format_distance(point.distance_m)}
+              </span>
             </button>
           </div>
           <p :if={@points_truncated?} id={"#{@id}-points-truncated"} class="text-xs text-base-content/60">
