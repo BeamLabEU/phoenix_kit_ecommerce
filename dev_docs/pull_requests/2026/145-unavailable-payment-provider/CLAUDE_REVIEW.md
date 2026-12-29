@@ -60,3 +60,13 @@ check out until that is fixed. This belongs in the CHANGELOG entry.
   the review of #144).
 
 Not checked: a browser, a real payment provider.
+
+## Resolution (2026-12-29, on `main` after the merge)
+
+- **The payment step:** fixed in `CheckoutPage.payment_choice_refused/2`. A refused
+  option leaves the list, the message asks for another only when there is a choice,
+  and the notice shows when nothing is left. Two tests cover it in
+  `checkout_unavailable_provider_test.exs`.
+- **Gettext references (#144):** refreshed; no string changed.
+- `mix precommit` and `mix gettext.extract --check-up-to-date` pass. Full suite, in
+  four partitions on fresh databases: 6690 tests, 0 failures, 4 excluded.

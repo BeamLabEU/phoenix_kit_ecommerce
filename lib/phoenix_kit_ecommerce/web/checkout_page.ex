@@ -780,12 +780,33 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     if is_nil(cart.payment_option_uuid) and not is_nil(option) do
       case Shop.set_cart_payment_option(cart, option) do
         {:ok, updated_cart} -> {:ok, put_cart(socket, updated_cart)}
-        _ -> :error
+        {:error, reason} -> {:error, reason}
       end
     else
       {:ok, socket}
     end
   end
+
+  # The option went out of use (its provider was switched off) while the payment
+  # step was open: the step is shown over a fresh list, without the option.
+  defp payment_choice_refused(socket, :payment_option_unavailable) do
+    active = Billing.list_active_payment_options()
+
+    message =
+      active |> offered_payment_options(socket.assigns.cart) |> option_unavailable_message()
+
+    socket |> show_payment_choice(active) |> put_flash(:error, message)
+  end
+
+  defp payment_choice_refused(socket, _reason),
+    do: put_flash(socket, :error, gettext("Failed to set payment option"))
+
+  # "Pick another" only when there is another to pick: a single one is taken by
+  # itself.
+  defp option_unavailable_message([_, _ | _]),
+    do: gettext("The selected payment method is no longer available - please pick another")
+
+  defp option_unavailable_message(_offered), do: Errors.message(:payment_option_unavailable)
 
   @impl true
   def handle_event("select_payment_option", %{"option_uuid" => option_uuid}, socket) do
@@ -808,8 +829,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
            |> assign(:selected_payment_option, option)
            |> assign(:needs_billing, needs_billing)}
 
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, gettext("Failed to set payment option"))}
+        {:error, reason} ->
+          {:noreply, payment_choice_refused(socket, reason)}
       end
     else
       {:noreply, socket}
@@ -820,7 +841,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   def handle_event("proceed_to_billing", _params, socket) do
     case persist_shown_payment_option(socket) do
       {:ok, socket} -> proceed_from_payment(socket)
-      :error -> {:noreply, put_flash(socket, :error, gettext("Failed to set payment option"))}
+      {:error, reason} -> {:noreply, payment_choice_refused(socket, reason)}
     end
   end
 
@@ -1782,16 +1803,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     # Asked afresh: this tab's list may be older than the refusal.
     offered = offered_payment_options(Billing.list_active_payment_options(), socket.assigns.cart)
 
-    # "Pick another" only when there is another to pick: a single one is taken
-    # by itself.
-    message =
-      if match?([_, _ | _], offered),
-        do: gettext("The selected payment method is no longer available - please pick another"),
-        else: Errors.message(:payment_option_unavailable)
-
     socket
     |> assign(:processing, false)
-    |> put_flash(:error, message)
+    |> put_flash(:error, option_unavailable_message(offered))
     |> reselect_payment()
   end
 

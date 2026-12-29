@@ -191,6 +191,42 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
     end
   end
 
+  describe "switched off while the buyer is on the payment step" do
+    setup do
+      %{stripe: option!("stripe"), razorpay: option!("razorpay"), cod: option!("cod", "offline")}
+    end
+
+    test "choosing it takes it off the list and asks for another", ctx do
+      %{conn: conn, stripe: stripe, razorpay: razorpay, cod: cod} = ctx
+      {:ok, view, _html} = live(conn, "/checkout")
+      FakeProviders.disable("stripe")
+
+      html = view |> element(listed(stripe)) |> render_click()
+
+      assert html =~ "no longer available - please pick another"
+      refute has_element?(view, listed(stripe))
+      assert has_element?(view, listed(razorpay))
+      assert has_element?(view, listed(cod))
+      refute has_element?(view, @notice)
+    end
+
+    test "continuing with the last one says that nothing is left", ctx do
+      %{conn: conn, cart: cart, cod: cod} = ctx
+      {:ok, _} = Billing.update_payment_option(cod, %{"active" => false})
+      {:ok, view, _html} = live(conn, "/checkout")
+      FakeProviders.disable("stripe")
+      FakeProviders.disable("razorpay")
+
+      html = view |> element(~s(button[phx-click="proceed_to_billing"])) |> render_click()
+
+      assert html =~ "The selected payment method is no longer available"
+      refute html =~ "please pick another"
+      refute has_element?(view, ~s([phx-click="select_payment_option"]))
+      assert has_element?(view, @notice, "Payment is not possible right now")
+      assert Shop.get_cart(cart.uuid).payment_option_uuid == nil
+    end
+  end
+
   describe "a cart that cannot be paid" do
     # PayPal has no hosted checkout: an option the shop already left out, so
     # these two are about where the warning shows and nothing else.
