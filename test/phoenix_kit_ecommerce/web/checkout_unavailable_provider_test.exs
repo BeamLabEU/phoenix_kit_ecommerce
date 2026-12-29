@@ -164,7 +164,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
       view |> element("#checkout-confirm-order") |> render_click()
       {path, flash} = assert_redirect(view)
 
-      assert flash["error"] =~ "no longer available - please pick another"
+      assert flash["error"] =~ "no longer available — please pick another"
       assert Billing.list_user_orders(user.uuid) == []
       refute_received {:start_order_payment, _, _}
 
@@ -183,7 +183,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
       view |> element("#checkout-confirm-order") |> render_click()
       {path, flash} = assert_redirect(view)
 
-      assert flash["error"] =~ "The selected payment method is no longer available"
+      # The notice says it; no flash about the method beside it.
+      refute flash["error"]
       assert Billing.list_user_orders(user.uuid) == []
 
       {:ok, view, _html} = live(conn, path)
@@ -203,7 +204,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
 
       html = view |> element(listed(stripe)) |> render_click()
 
-      assert html =~ "no longer available - please pick another"
+      assert html =~ "no longer available — please pick another"
       refute has_element?(view, listed(stripe))
       assert has_element?(view, listed(razorpay))
       assert has_element?(view, listed(cod))
@@ -219,8 +220,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
 
       html = view |> element(~s(button[phx-click="proceed_to_billing"])) |> render_click()
 
-      assert html =~ "The selected payment method is no longer available"
-      refute html =~ "please pick another"
+      # The notice says it; no flash about the method beside it.
+      refute html =~ "The selected payment method is no longer available"
       refute has_element?(view, ~s([phx-click="select_payment_option"]))
       assert has_element?(view, @notice, "Payment is not possible right now")
       assert Shop.get_cart(cart.uuid).payment_option_uuid == nil

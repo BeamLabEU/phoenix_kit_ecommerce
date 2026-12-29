@@ -791,22 +791,34 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # step was open: the step is shown over a fresh list, without the option.
   defp payment_choice_refused(socket, :payment_option_unavailable) do
     active = Billing.list_active_payment_options()
+    message = option_unavailable_message(active, socket.assigns.cart)
 
-    message =
-      active |> offered_payment_options(socket.assigns.cart) |> option_unavailable_message()
-
-    socket |> show_payment_choice(active) |> put_flash(:error, message)
+    socket |> show_payment_choice(active) |> put_unavailable_flash(message)
   end
 
   defp payment_choice_refused(socket, _reason),
     do: put_flash(socket, :error, gettext("Failed to set payment option"))
 
   # "Pick another" only when there is another to pick: a single one is taken by
-  # itself.
-  defp option_unavailable_message([_, _ | _]),
-    do: gettext("The selected payment method is no longer available - please pick another")
+  # itself. When none is left the page's "Payment is not possible" notice says
+  # it, and a second message about the same state would only compete with it.
+  defp option_unavailable_message(active, cart) do
+    case offered_payment_options(active, cart) do
+      [_, _ | _] ->
+        gettext("The selected payment method is no longer available — please pick another")
 
-  defp option_unavailable_message(_offered), do: Errors.message(:payment_option_unavailable)
+      [] ->
+        if OnlinePayment.blocked?(cart, active),
+          do: nil,
+          else: Errors.message(:payment_option_unavailable)
+
+      [_] ->
+        Errors.message(:payment_option_unavailable)
+    end
+  end
+
+  defp put_unavailable_flash(socket, nil), do: socket
+  defp put_unavailable_flash(socket, message), do: put_flash(socket, :error, message)
 
   @impl true
   def handle_event("select_payment_option", %{"option_uuid" => option_uuid}, socket) do
@@ -1801,11 +1813,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   defp handle_order_result({:error, :payment_option_unavailable}, socket) do
     # Asked afresh: this tab's list may be older than the refusal.
-    offered = offered_payment_options(Billing.list_active_payment_options(), socket.assigns.cart)
+    message =
+      option_unavailable_message(Billing.list_active_payment_options(), socket.assigns.cart)
 
     socket
     |> assign(:processing, false)
-    |> put_flash(:error, option_unavailable_message(offered))
+    |> put_unavailable_flash(message)
     |> reselect_payment()
   end
 
