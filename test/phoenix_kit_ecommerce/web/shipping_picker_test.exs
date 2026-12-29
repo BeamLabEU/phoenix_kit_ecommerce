@@ -16,6 +16,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Cart
   alias PhoenixKitEcommerce.Shipping.{Address, Destination, Locality, PickupPoint, Quote, Service}
+  alias PhoenixKitEcommerce.Test.FakeProviders
   alias PhoenixKitEcommerce.Test.Repo
   alias PhoenixKitEcommerce.Test.Shipping.StubProvider
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
@@ -1306,6 +1307,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
 
     test "a new payment option renews the price, which depends on cash on delivery",
          %{conn: conn} do
+      FakeProviders.use_fake_for_test()
       stripe = ensure_payment_option("stripe", requires_billing_profile: false)
       {conn, cart, _method} = cart_session(conn, destination: branch("P1"), quoted: true)
       {:ok, view, _html} = live(conn, "/checkout")
@@ -2639,6 +2641,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingPickerTest do
         cod -> {:ok, _} = Billing.update_payment_option(cod, %{"active" => false})
       end
 
+      FakeProviders.use_fake_for_test()
       _stripe = ensure_payment_option("stripe", requires_billing_profile: false)
 
       {conn, _cart, _method} = user_cart_session(conn, %{"city" => "Springfield"}, cod?: false)
