@@ -31,6 +31,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.Shipping.Locality
   alias PhoenixKitEcommerce.ShippingMethod
   alias PhoenixKitEcommerce.Web.Components.CheckoutSignIn
+  alias PhoenixKitEcommerce.Web.Components.PaymentBlockedNotice
   alias PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker
   alias PhoenixKitEcommerce.Web.Components.ShippingDisplay
   alias PhoenixKitEcommerce.Web.Components.ShippingMethodList
@@ -192,8 +193,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
 
     # Load and auto-select payment option
-    {payment_options, online_payment_unavailable?} =
-      offered_payment_options(Billing.list_active_payment_options(), cart)
+    payment_options = offered_payment_options(Billing.list_active_payment_options(), cart)
 
     {cart, selected_payment_option, needs_payment_selection} =
       prepare_payment_options(cart, payment_options)
@@ -220,7 +220,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       is_guest: is_guest,
       authenticated: authenticated,
       payment_options: payment_options,
-      online_payment_unavailable?: online_payment_unavailable?,
       selected_payment_option: selected_payment_option,
       needs_payment_selection: needs_payment_selection,
       billing_profiles: billing_profiles,
@@ -303,7 +302,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:buyer_emails?, OrderEmails.buyer_emails_enabled?())
     |> assign(:authenticated, assigns.authenticated)
     |> assign(:payment_options, assigns.payment_options)
-    |> assign(:online_payment_unavailable?, assigns.online_payment_unavailable?)
     |> assign(:selected_payment_option, assigns.selected_payment_option)
     |> assign(:needs_payment_selection, assigns.needs_payment_selection)
     |> assign(:billing_profiles, assigns.billing_profiles)
@@ -364,6 +362,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:cart, cart)
     |> assign(:currency, Shop.currency_for_code(cart.currency))
     |> assign(:fx_drift, Shop.cart_rate_drift(cart))
+    |> assign_payment_blocked()
+  end
+
+  defp assign_payment_blocked(%{assigns: %{cart: cart}} = socket) do
+    blocked? = OnlinePayment.blocked?(cart, Billing.list_active_payment_options())
+    assign(socket, :payment_blocked?, blocked?)
   end
 
   defp assign_shipping_view(%{assigns: %{step: step}} = socket) when step in [:shipping, :review],
@@ -407,12 +411,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   defp presented_for(cart, _snapshot, method), do: Shop.present_shipping_method(cart, method)
 
-  # Only the options billing can take a payment of this cart with. The second
-  # element says nothing is left because of that.
-  defp offered_payment_options(active_options, %{currency: currency}) do
-    {Enum.filter(active_options, &OnlinePayment.checkout_supported?(&1, currency)),
-     OnlinePayment.none_supported?(active_options, currency)}
-  end
+  # Only the options that can take a payment of this cart.
+  defp offered_payment_options(active_options, %{currency: currency}),
+    do: Enum.filter(active_options, &OnlinePayment.checkout_supported?(&1, currency))
 
   # Select payment option with smart defaults
   defp select_payment_option([], _cart), do: {nil, false}
@@ -1150,7 +1151,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     [
       billing_data: socket.assigns.billing_data,
       user_uuid: user_uuid,
-      language: socket.assigns[:current_locale]
+      language: socket.assigns[:current_locale],
+      require_payment_option: true
     ] ++
       if(save_profile?, do: [save_billing_profile: true], else: []) ++
       if(is_nil(user_uuid), do: [ip_address: socket.assigns[:client_ip]], else: []) ++
@@ -1165,7 +1167,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     [
       billing_profile_uuid: socket.assigns.selected_profile_uuid,
       user_uuid: user_uuid,
-      language: socket.assigns[:current_locale]
+      language: socket.assigns[:current_locale],
+      require_payment_option: true
     ]
   end
 
@@ -1370,7 +1373,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # `preview_checkout_totals/2` runs the same country resolution and
   # recalculation the conversion does, so the review figure and the charge
   # are produced by one code path.
-  defp enter_review(socket) do
+  defp enter_review(socket),
+    do: socket |> price_review() |> ask_for_unlisted_payment_choice()
+
+  defp price_review(socket) do
     socket = assign(socket, :step, :review)
 
     case Shop.preview_checkout_totals(socket.assigns.cart, checkout_opts(socket)) do
@@ -1498,7 +1504,41 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
         put_cart(socket, cart)
       end
 
-    requote_stale_review(socket)
+    socket |> ask_for_unlisted_payment_choice() |> requote_stale_review()
+  end
+
+  # The page had no method to offer when it opened and one has become usable
+  # since: the review would confirm an order without it, so the buyer picks first.
+  defp ask_for_unlisted_payment_choice(%{assigns: %{step: :review, payment_options: []}} = socket) do
+    active = Billing.list_active_payment_options()
+
+    if OnlinePayment.choice_missing?(socket.assigns.cart, active),
+      do: show_payment_choice(socket, active),
+      else: socket
+  end
+
+  defp ask_for_unlisted_payment_choice(socket), do: socket
+
+  # The payment step over a list read afresh. In place, not by a remount, so the
+  # billing details already typed stay.
+  defp show_payment_choice(socket, active_options) do
+    offered = offered_payment_options(active_options, socket.assigns.cart)
+    {selected, _needs_selection} = select_payment_option(offered, socket.assigns.cart)
+
+    needs_billing =
+      payment_option_needs_billing?(
+        selected,
+        socket.assigns.is_guest,
+        socket.assigns.billing_profiles
+      )
+
+    socket
+    |> assign(:payment_options, offered)
+    |> assign(:selected_payment_option, selected)
+    |> assign(:needs_billing, needs_billing)
+    |> assign(:step, :payment)
+    |> assign_payment_blocked()
+    |> put_flash(:error, Errors.message(:payment_option_required))
   end
 
   # On the review a price that went stale is renewed without the shopper
@@ -1740,13 +1780,14 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
   defp handle_order_result({:error, :payment_option_unavailable}, socket) do
     # Asked afresh: this tab's list may be older than the refusal.
-    {offered, _} =
-      offered_payment_options(Billing.list_active_payment_options(), socket.assigns.cart)
+    offered = offered_payment_options(Billing.list_active_payment_options(), socket.assigns.cart)
 
+    # "Pick another" only when there is another to pick: a single one is taken
+    # by itself.
     message =
-      if offered == [],
-        do: Errors.message(:payment_option_unavailable),
-        else: gettext("The selected payment method is no longer available - please pick another")
+      if match?([_, _ | _], offered),
+        do: gettext("The selected payment method is no longer available - please pick another"),
+        else: Errors.message(:payment_option_unavailable)
 
     socket
     |> assign(:processing, false)
@@ -1754,12 +1795,19 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> reselect_payment()
   end
 
+  # A method can take the order and none is chosen on it.
+  defp handle_order_result({:error, :payment_option_required}, socket) do
+    socket
+    |> assign(:processing, false)
+    |> show_payment_choice(Billing.list_active_payment_options())
+  end
+
   # The options stopped being usable while this tab was open. Nothing to pick,
   # so the buyer stays on review, which now says so.
   defp handle_order_result({:error, :payment_not_possible}, socket) do
     socket
     |> assign(:processing, false)
-    |> assign(:online_payment_unavailable?, true)
+    |> assign_payment_blocked()
     |> put_flash(:error, Errors.message(:payment_not_possible))
   end
 
@@ -2070,6 +2118,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <%!-- Main Content --%>
           <div class="lg:col-span-2">
+            <PaymentBlockedNotice.payment_blocked_notice :if={@payment_blocked?} class="mb-6" />
             <%= case @step do %>
               <% :payment -> %>
                 <.payment_step
@@ -2124,10 +2173,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
                   selected_payment_option={@selected_payment_option}
                   needs_billing={@needs_billing}
                   payment_options={@payment_options}
-                  payment_blocked?={
-                    @online_payment_unavailable? and
-                      OnlinePayment.payment_due?(@cart.total, @cart.items)
-                  }
+                  payment_blocked?={@payment_blocked?}
                   shipping_blocked={@shipping_blocked}
                   snapshot={@shipping_snapshot}
                   requoting={@requoting}
@@ -2559,18 +2605,6 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
               </div>
             </div>
           <% end %>
-
-          <div
-            :if={@payment_blocked?}
-            id="online-payment-unavailable"
-            class="alert alert-warning"
-            role="alert"
-          >
-            <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
-            <span>
-              {Errors.message(:payment_not_possible)}
-            </span>
-          </div>
         </div>
       </div>
 

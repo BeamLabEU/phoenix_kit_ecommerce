@@ -48,14 +48,26 @@ defmodule PhoenixKitEcommerce.Test.FakeProviders do
   @moduledoc """
   Stand-in for `PhoenixKitBilling.Providers`, so the tests run the same on a
   billing that lacks these functions: PayPal has no hosted checkout, and
-  EveryPay takes SEK only (no test cart is in it).
+  EveryPay takes SEK only (no test cart is in it). Every provider is switched
+  on and configured until `disable/1` says otherwise.
   `use_fake/0` points `PhoenixKitEcommerce.OnlinePayment` at it, `use_old/0` at
   a module without the function (an older billing), `reset/0` at the real one.
   """
 
   @env_key :billing_providers_module
+  @off_key :fake_providers_off
 
   def use_fake, do: Application.put_env(:phoenix_kit_ecommerce, @env_key, __MODULE__)
+
+  @doc """
+  `use_fake/0` until the test ends. The shop then offers a provider billing has
+  no credentials for, and billing itself still refuses to start a payment, so
+  nothing leaves the machine.
+  """
+  def use_fake_for_test do
+    use_fake()
+    ExUnit.Callbacks.on_exit({__MODULE__, :reset}, &reset/0)
+  end
 
   def use_old,
     do:
@@ -65,7 +77,24 @@ defmodule PhoenixKitEcommerce.Test.FakeProviders do
         PhoenixKitEcommerce.Test.OldProviders
       )
 
-  def reset, do: Application.delete_env(:phoenix_kit_ecommerce, @env_key)
+  def reset do
+    Application.delete_env(:phoenix_kit_ecommerce, @env_key)
+    Application.delete_env(:phoenix_kit_ecommerce, @off_key)
+  end
+
+  @doc "Switches `provider` off, as an admin does in billing's settings."
+  def disable(provider),
+    do: Application.put_env(:phoenix_kit_ecommerce, @off_key, [provider | off()])
+
+  @doc "Switches `provider` back on."
+  def enable(provider),
+    do: Application.put_env(:phoenix_kit_ecommerce, @off_key, List.delete(off(), provider))
+
+  defp off, do: Application.get_env(:phoenix_kit_ecommerce, @off_key, [])
+
+  def all_providers, do: [:stripe, :paypal, :razorpay, :everypay]
+
+  def provider_enabled?(provider) when is_atom(provider), do: to_string(provider) not in off()
 
   def hosted_checkout?(provider), do: to_string(provider) != "paypal"
 
@@ -75,4 +104,42 @@ end
 
 defmodule PhoenixKitEcommerce.Test.OldProviders do
   @moduledoc "The providers module of a billing without `hosted_checkout?/1`."
+end
+
+defmodule PhoenixKitEcommerce.Test.ConfiguredProviders do
+  @moduledoc """
+  Writes the settings that make one of billing's own providers switched on and
+  configured, for a test that asks the installed billing what it can take.
+  Do not place an order under it: billing would call the provider.
+  """
+
+  alias PhoenixKit.Settings
+
+  # {setting, value in the test, value afterwards}
+  @settings %{
+    stripe: [
+      {"billing_stripe_enabled", "true", "false"},
+      {"billing_stripe_secret_key", "sk_test_shop", ""}
+    ],
+    paypal: [
+      {"billing_paypal_enabled", "true", "false"},
+      {"billing_paypal_client_id", "test-client", ""},
+      {"billing_paypal_client_secret", "test-secret", ""}
+    ],
+    everypay: [
+      {"billing_everypay_enabled", "true", "false"},
+      {"billing_everypay_api_username", "test-user", ""},
+      {"billing_everypay_api_secret", "test-secret", ""},
+      {"billing_everypay_account_name", "EUR3D1", ""}
+    ]
+  }
+
+  def configure!(provider \\ :stripe) do
+    settings = Map.fetch!(@settings, provider)
+    for {key, value, _after} <- settings, do: {:ok, _} = Settings.update_setting(key, value)
+
+    ExUnit.Callbacks.on_exit({__MODULE__, provider}, fn ->
+      for {key, _value, value} <- settings, do: Settings.update_setting(key, value)
+    end)
+  end
 end

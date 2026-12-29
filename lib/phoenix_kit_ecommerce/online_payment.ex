@@ -28,6 +28,12 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   `Providers.hosted_checkout?/1` and `Providers.supports_currency?/2` (they
   came in 0.32) supports them all. The providers module is read from
   `:billing_providers_module` (default `PhoenixKitBilling.Providers`).
+
+  A provider that is switched off or has no credentials
+  (`Providers.provider_enabled?/1`), or whose name billing does not know, takes
+  no new order either, on a billing that can start payments at all. An order
+  already placed keeps "Pay now": the provider may be back, and billing says
+  "not available right now" until then.
   """
 
   require Logger
@@ -105,27 +111,68 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
   end
 
   @doc """
-  Whether billing can open a hosted checkout for payment `option` and take
-  `currency` through it (`nil` asks about the checkout only). Offline options,
-  and `nil`, are always supported.
+  Whether payment `option` can take a new order: its provider is switched on and
+  configured, billing can open a hosted checkout for it and take `currency`
+  through it (`nil` leaves the currency out). Offline options, and `nil`, are
+  always supported.
   """
   @spec checkout_supported?(map() | nil, String.t() | nil) :: boolean()
   def checkout_supported?(option, currency \\ nil)
 
   def checkout_supported?(%{type: "online", provider: provider}, currency)
-      when is_binary(provider) do
-    provider_allows?(:hosted_checkout?, [provider]) and
-      (is_nil(currency) or provider_allows?(:supports_currency?, [provider, currency]))
-  end
+      when is_binary(provider),
+      do: provider_ready?(provider) and provider_takes?(provider, currency)
 
   def checkout_supported?(_option, _currency), do: true
 
+  # What a provider can do at all, switched on or not.
+  defp provider_takes?(provider, currency) do
+    known_to_billing?(provider) and provider_allows?(:hosted_checkout?, [provider]) and
+      (is_nil(currency) or provider_allows?(:supports_currency?, [provider, currency]))
+  end
+
+  # Billing refuses to start a payment through a provider that is switched off or
+  # lacks its credentials. A billing that cannot start payments leaves the
+  # option as the shop's own choice.
+  defp provider_ready?(provider),
+    do:
+      not (supported?() and providers_export?(:provider_enabled?, 1)) or
+        provider_enabled?(provider)
+
+  defp provider_enabled?(provider) do
+    case known_provider(provider) do
+      nil -> false
+      known -> providers_module().provider_enabled?(known)
+    end
+  rescue
+    error ->
+      Logger.warning(
+        "[Shop] could not ask billing about the provider #{inspect(provider)}: " <>
+          inspect(error.__struct__)
+      )
+
+      false
+  end
+
+  # Billing's `supports_currency?/2` raises on a name it has never heard of.
+  defp known_to_billing?(provider),
+    do:
+      not (supported?() and providers_export?(:all_providers, 0)) or
+        known_provider(provider) != nil
+
+  # The name comes from a stored row, so it is looked up among billing's own
+  # rather than turned into an atom.
+  defp known_provider(name),
+    do: Enum.find(providers_module().all_providers(), &(to_string(&1) == name))
+
   # A billing that lacks the function has no such rule.
   defp provider_allows?(function, args) do
-    module = providers_module()
+    not providers_export?(function, length(args)) or apply(providers_module(), function, args)
+  end
 
-    not (Code.ensure_loaded?(module) and function_exported?(module, function, length(args))) or
-      apply(module, function, args)
+  defp providers_export?(function, arity) do
+    module = providers_module()
+    Code.ensure_loaded?(module) and function_exported?(module, function, arity)
   end
 
   @doc """
@@ -137,16 +184,44 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
     do: active_options != [] and not Enum.any?(active_options, &checkout_supported?(&1, currency))
 
   @doc """
-  `checkout_supported?/2` for the payment option an order points at, in the
-  order's currency. An order placed with an online option that has since been
-  deleted, or made an offline one, cannot be paid online: billing has no
-  provider to ask. A switched-off option still names one.
+  Whether `cart` has something to pay at checkout and none of `active_options`
+  can take it. The cart and checkout pages warn by this and conversion refuses by
+  it.
+  """
+  @spec blocked?(map(), [map()]) :: boolean()
+  def blocked?(cart, active_options),
+    do: payment_due?(cart.total, cart.items) and none_supported?(active_options, cart.currency)
+
+  @doc """
+  Whether `cart` has something to pay at checkout, holds no payment option and one
+  of `active_options` could take it: the buyer has not chosen yet.
+  """
+  @spec choice_missing?(map(), [map()]) :: boolean()
+  def choice_missing?(%{payment_option_uuid: nil} = cart, active_options),
+    do:
+      payment_due?(cart.total, cart.items) and
+        Enum.any?(active_options, &checkout_supported?(&1, cart.currency))
+
+  def choice_missing?(_cart, _active_options), do: false
+
+  @doc """
+  Whether billing can still take the payment of an order placed with its payment
+  option, in the order's currency. A provider switched off since is not asked
+  about here: see the moduledoc. An order placed with an online option that has
+  since been deleted, or made an offline one, cannot be paid online: billing has
+  no provider to ask. A switched-off option still names one.
   """
   @spec order_checkout_supported?(map()) :: boolean()
   def order_checkout_supported?(%{payment_option_uuid: uuid} = order) when is_binary(uuid) do
     case Billing.get_payment_option(uuid) do
-      %{type: "online"} = option -> checkout_supported?(option, Map.get(order, :currency))
-      _offline_or_gone -> not online?(order)
+      %{type: "online", provider: provider} when is_binary(provider) ->
+        provider_takes?(provider, Map.get(order, :currency))
+
+      %{type: "online"} ->
+        true
+
+      _offline_or_gone ->
+        not online?(order)
     end
   end
 

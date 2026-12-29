@@ -16,6 +16,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
   alias PhoenixKitEcommerce.DataCase
   alias PhoenixKitEcommerce.OnlinePayment
   alias PhoenixKitEcommerce.PriceDisplay
+  alias PhoenixKitEcommerce.Test.ConfiguredProviders
   alias PhoenixKitEcommerce.Test.FakeOnlinePayment
   alias PhoenixKitEcommerce.Test.FakeProviders
 
@@ -70,6 +71,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
          function_exported?(PhoenixKitBilling.Providers, :hosted_checkout?, 1) do
       test "asks the installed billing's providers" do
         FakeProviders.reset()
+        ConfiguredProviders.configure!(:stripe)
+        ConfiguredProviders.configure!(:paypal)
 
         refute OnlinePayment.checkout_supported?(%{type: "online", provider: "paypal"})
         assert OnlinePayment.checkout_supported?(%{type: "online", provider: "stripe"})
@@ -80,6 +83,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
          function_exported?(PhoenixKitBilling.Providers, :supports_currency?, 2) do
       test "asks the installed billing about the currency" do
         FakeProviders.reset()
+        ConfiguredProviders.configure!(:stripe)
+        ConfiguredProviders.configure!(:everypay)
         {:ok, _} = Settings.update_setting("billing_everypay_account_currency", "EUR")
         everypay = %{type: "online", provider: "everypay"}
 

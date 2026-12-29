@@ -16,6 +16,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.OrderEmails
+  alias PhoenixKitEcommerce.Test.FakeProviders
   alias PhoenixKitEcommerce.Test.Repo
 
   @form "#checkout-billing-form"
@@ -347,6 +348,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutGuestAccountTest do
 
     test "with an online payment the order details are promised once it is paid", ctx do
       Settings.update_boolean_setting("magic_link_login_enabled", false)
+      FakeProviders.use_fake_for_test()
 
       for option <- Billing.list_payment_options() do
         {:ok, _} = Billing.update_payment_option(option, %{"active" => false})

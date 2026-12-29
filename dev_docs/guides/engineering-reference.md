@@ -159,11 +159,19 @@ pages.
   conversion (`:payment_option_unavailable`), and is not asked of billing by
   `OnlinePayment.start/3`. A cart already holding one forgets it when checkout
   opens, and a tab still showing an option another tab dropped is refused at
-  "Confirm order". When that leaves no option and there is something to pay
-  (`payment_due?/2`: a total above zero and no price still on request), the
-  review step says to contact the shop with "Confirm order" off, and
-  conversion refuses with `:payment_not_possible`. A shop with no options at
-  all places orders without one, as before. An order already placed
+  "Confirm order". The same holds for a provider that is switched off or not
+  configured (`Providers.provider_enabled?/1`) or unknown to billing, on a
+  billing that can start payments; an order already placed keeps "Pay now".
+  When that leaves no option and there is something to pay
+  (`OnlinePayment.blocked?/2`: a total above zero, no price still on request
+  and no usable option), the cart and every checkout step say to contact the
+  shop, "Confirm order" is off, and conversion refuses with
+  `:payment_not_possible`. A method that becomes usable while a checkout with
+  none to offer is open is shown on the payment step before anything can be
+  confirmed; the page passes `require_payment_option: true` to the conversion,
+  which refuses with `:payment_option_required` an order that could be paid and
+  holds no option. Other callers do not pass it and convert as before. A shop
+  with no options at all places orders without one, as before. An order already placed
   with such an option stays unpaid (`awaiting?/1` is unchanged, so no
   confirmation is sent); its confirmation page and its page under My Orders
   show the same message instead of "Pay now", as do those of an order whose
