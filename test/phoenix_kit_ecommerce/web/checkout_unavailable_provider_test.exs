@@ -235,6 +235,118 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
     end
   end
 
+  describe "a method that appears while checkout is open" do
+    setup do
+      stripe = option!("stripe")
+      FakeProviders.disable("stripe")
+      %{stripe: stripe}
+    end
+
+    test "is offered for choosing before the review", %{conn: conn, stripe: stripe} = ctx do
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, @notice)
+
+      FakeProviders.enable("stripe")
+      view |> fill_billing_form(country: "US") |> render_change()
+      view |> element(~s(button[phx-click="proceed_to_review"])) |> render_click()
+
+      refute has_element?(view, "#checkout-confirm-order")
+      assert has_element?(view, listed(stripe))
+
+      view |> element(~s(button[phx-click="proceed_to_billing"])) |> render_click()
+      view |> element("#checkout-confirm-order") |> render_click()
+
+      assert [%{payment_option_uuid: uuid}] = Billing.list_user_orders(ctx.user.uuid)
+      assert uuid == stripe.uuid
+    end
+
+    test "is offered when the cart changes on the review", ctx do
+      %{conn: conn, user: user, cart: cart, stripe: stripe} = ctx
+      billing_profile!(user)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, "#checkout-confirm-order[disabled]")
+
+      FakeProviders.enable("stripe")
+      [item] = Shop.get_cart(cart.uuid).items
+      {:ok, _cart} = Shop.update_cart_item(item, 2)
+      render(view)
+
+      refute has_element?(view, "#checkout-confirm-order")
+      assert has_element?(view, listed(stripe))
+    end
+
+    test "is not left out of an order confirmed on a stale review", ctx do
+      %{conn: conn, user: user, stripe: stripe} = ctx
+      billing_profile!(user)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      FakeProviders.enable("stripe")
+      html = render_click(view, "confirm_order")
+
+      assert Billing.list_user_orders(user.uuid) == []
+      assert html =~ "Please select a payment method"
+      assert has_element?(view, listed(stripe))
+      refute has_element?(view, @notice)
+
+      view |> element(~s(button[phx-click="proceed_to_billing"])) |> render_click()
+      view |> element("#checkout-confirm-order") |> render_click()
+
+      assert [%{payment_option_uuid: uuid}] = Billing.list_user_orders(user.uuid)
+      assert uuid == stripe.uuid
+    end
+  end
+
+  describe "a refusal that leaves one method" do
+    test "does not ask to pick another", %{conn: conn, user: user, cart: cart} do
+      billing_profile!(user)
+      {:ok, _cart} = Shop.set_cart_payment_option(cart, option!("stripe"))
+      option!("cod", "offline")
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      FakeProviders.disable("stripe")
+      view |> element("#checkout-confirm-order") |> render_click()
+      {_path, flash} = assert_redirect(view)
+
+      assert flash["error"] == "The selected payment method is no longer available"
+    end
+  end
+
+  describe "convert_cart_to_order/2 with require_payment_option" do
+    setup %{user: user} do
+      %{profile: billing_profile!(user)}
+    end
+
+    test "refuses a cart that holds none of the usable methods", ctx do
+      %{cart: cart, profile: profile, user: user} = ctx
+      option!("stripe")
+
+      assert {:error, :payment_option_required} = convert_requiring(cart, profile)
+      assert Billing.list_user_orders(user.uuid) == []
+      assert Shop.get_cart(cart.uuid).status == "active"
+    end
+
+    test "is off by default", %{cart: cart, profile: profile} do
+      option!("stripe")
+
+      assert {:ok, %{payment_option_uuid: nil}} = convert(cart, profile)
+    end
+
+    test "places an order in a shop with no methods", %{cart: cart, profile: profile} do
+      assert {:ok, _order} = convert_requiring(cart, profile)
+    end
+
+    test "places an order with nothing to pay" do
+      option!("stripe")
+      user = DataCase.fixture_user()
+      profile = billing_profile!(user)
+      {:ok, free} = Shop.create_cart(user_uuid: user.uuid)
+      {:ok, free} = Shop.add_to_cart(free, digital_product(%{"price" => Decimal.new("0")}), 1)
+
+      assert {:ok, _order} = convert_requiring(free, profile)
+    end
+  end
+
   # ── fixtures ───────────────────────────────────────────────────────────
 
   defp online(provider), do: %{type: "online", provider: provider}
@@ -298,6 +410,13 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
 
   defp convert(cart, profile),
     do: Shop.convert_cart_to_order(cart, billing_profile_uuid: profile.uuid)
+
+  defp convert_requiring(cart, profile) do
+    Shop.convert_cart_to_order(cart,
+      billing_profile_uuid: profile.uuid,
+      require_payment_option: true
+    )
+  end
 
   defp digital_product(overrides \\ %{}) do
     {:ok, product} =

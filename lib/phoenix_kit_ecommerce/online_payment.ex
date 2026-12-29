@@ -193,6 +193,18 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
     do: payment_due?(cart.total, cart.items) and none_supported?(active_options, cart.currency)
 
   @doc """
+  Whether `cart` has something to pay at checkout, holds no payment option and one
+  of `active_options` could take it: the buyer has not chosen yet.
+  """
+  @spec choice_missing?(map(), [map()]) :: boolean()
+  def choice_missing?(%{payment_option_uuid: nil} = cart, active_options),
+    do:
+      payment_due?(cart.total, cart.items) and
+        Enum.any?(active_options, &checkout_supported?(&1, cart.currency))
+
+  def choice_missing?(_cart, _active_options), do: false
+
+  @doc """
   Whether billing can still take the payment of an order placed with its payment
   option, in the order's currency. A provider switched off since is not asked
   about here: see the moduledoc. An order placed with an online option that has

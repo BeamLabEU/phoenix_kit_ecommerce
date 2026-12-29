@@ -386,6 +386,8 @@ defmodule PhoenixKitEcommerce.ErrorsTest do
       assert Errors.message(:payment_option_unavailable) ==
                "The selected payment method is no longer available"
 
+      assert Errors.message(:payment_option_required) == "Please select a payment method"
+
       assert Errors.message(:payment_not_possible) ==
                "Payment is not possible right now. Please contact the shop."
     end

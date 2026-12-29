@@ -86,6 +86,10 @@ defmodule PhoenixKitEcommerce.Test.FakeProviders do
   def disable(provider),
     do: Application.put_env(:phoenix_kit_ecommerce, @off_key, [provider | off()])
 
+  @doc "Switches `provider` back on."
+  def enable(provider),
+    do: Application.put_env(:phoenix_kit_ecommerce, @off_key, List.delete(off(), provider))
+
   defp off, do: Application.get_env(:phoenix_kit_ecommerce, @off_key, [])
 
   def all_providers, do: [:stripe, :paypal, :razorpay, :everypay]

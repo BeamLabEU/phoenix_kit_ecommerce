@@ -4857,9 +4857,10 @@ defmodule PhoenixKitEcommerce do
   defp stale_pay_on_delivery_shipping?(_cart), do: false
 
   @doc """
-  Sets payment option for cart. An online option whose provider has no hosted
-  checkout, or does not take the cart's currency, is refused with
-  `{:error, :payment_option_unavailable}`.
+  Sets payment option for cart. An online option whose provider is switched off,
+  not configured or unknown to billing, has no hosted checkout, or does not take
+  the cart's currency, is refused with `{:error, :payment_option_unavailable}`
+  (`OnlinePayment.checkout_supported?/2`).
   """
   def set_cart_payment_option(%Cart{} = cart, option) when is_map(option) do
     if OnlinePayment.checkout_supported?(option, cart.currency),
@@ -6941,6 +6942,9 @@ defmodule PhoenixKitEcommerce do
     reference it from the order instead of a snapshot. Billing makes a user's
     first profile their default. Ignored for guests, without `billing_data`,
     and when `billing_profile_uuid` is given.
+  - `require_payment_option: true` - Refuse a cart that has something to pay,
+    holds no payment option and could be paid with one of the active ones. The
+    checkout page passes it; without it such an order is placed with none.
   - `language: code` - The language the buyer is checking out in (the page's).
     The confirmation notification links to the order page in it; without one
     (a worker, a script) the link is in the site's primary language.
@@ -6963,13 +6967,20 @@ defmodule PhoenixKitEcommerce do
     gone, or one billing cannot take a payment with
   - `{:error, :payment_not_possible}` - There is something to pay and billing
     can take a payment with none of the shop's active options
+  - `{:error, :payment_option_required}` - Only with
+    `require_payment_option: true`: there is something to pay and no option was
+    chosen, though one could take it
   - `{:error, {:billing_profile_invalid, changeset}}` - `save_billing_profile: true`
     was requested and the entered details do not make a valid billing profile
   - `{:error, changeset}` - Validation errors
   """
   @spec convert_cart_to_order(Cart.t(), keyword()) ::
           {:ok, Billing.Order.t()}
-          | {:error, :payment_not_possible | :payment_option_unavailable | term()}
+          | {:error,
+             :payment_not_possible
+             | :payment_option_required
+             | :payment_option_unavailable
+             | term()}
   def convert_cart_to_order(%Cart{} = cart, opts) when is_list(opts) do
     # Onto the current base BEFORE the conversion transaction (its own
     # transaction, committed first): the order's `base_currency`,
@@ -7047,6 +7058,7 @@ defmodule PhoenixKitEcommerce do
            :ok <- validate_shipping_quote(cart),
            # On the repriced cart, so it judges the total the order will carry.
            :ok <- validate_payment_possible(cart),
+           :ok <- validate_payment_chosen(cart, opts),
            line_items <- build_order_line_items(cart),
            order_attrs <-
              build_order_attrs(cart, line_items, opts, placing_session_id)
@@ -7508,6 +7520,16 @@ defmodule PhoenixKitEcommerce do
   end
 
   defp validate_payment_possible(%Cart{payment_option_uuid: uuid}) when is_binary(uuid), do: :ok
+
+  # The checkout page asks for this: the buyer has picked one of the methods that
+  # can take the payment. Off by default, so a caller that places orders without
+  # one keeps doing so.
+  defp validate_payment_chosen(%Cart{} = cart, opts) do
+    if Keyword.get(opts, :require_payment_option, false) and
+         OnlinePayment.choice_missing?(cart, PhoenixKitBilling.list_active_payment_options()),
+       do: {:error, :payment_option_required},
+       else: :ok
+  end
 
   @doc """
   The billing check `convert_cart_to_order/2` applies, asked ahead of it:

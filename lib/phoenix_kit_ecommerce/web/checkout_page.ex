@@ -1151,7 +1151,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     [
       billing_data: socket.assigns.billing_data,
       user_uuid: user_uuid,
-      language: socket.assigns[:current_locale]
+      language: socket.assigns[:current_locale],
+      require_payment_option: true
     ] ++
       if(save_profile?, do: [save_billing_profile: true], else: []) ++
       if(is_nil(user_uuid), do: [ip_address: socket.assigns[:client_ip]], else: []) ++
@@ -1166,7 +1167,8 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     [
       billing_profile_uuid: socket.assigns.selected_profile_uuid,
       user_uuid: user_uuid,
-      language: socket.assigns[:current_locale]
+      language: socket.assigns[:current_locale],
+      require_payment_option: true
     ]
   end
 
@@ -1371,7 +1373,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # `preview_checkout_totals/2` runs the same country resolution and
   # recalculation the conversion does, so the review figure and the charge
   # are produced by one code path.
-  defp enter_review(socket) do
+  defp enter_review(socket),
+    do: socket |> price_review() |> ask_for_unlisted_payment_choice()
+
+  defp price_review(socket) do
     socket = assign(socket, :step, :review)
 
     case Shop.preview_checkout_totals(socket.assigns.cart, checkout_opts(socket)) do
@@ -1499,7 +1504,41 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
         put_cart(socket, cart)
       end
 
-    requote_stale_review(socket)
+    socket |> ask_for_unlisted_payment_choice() |> requote_stale_review()
+  end
+
+  # The page had no method to offer when it opened and one has become usable
+  # since: the review would confirm an order without it, so the buyer picks first.
+  defp ask_for_unlisted_payment_choice(%{assigns: %{step: :review, payment_options: []}} = socket) do
+    active = Billing.list_active_payment_options()
+
+    if OnlinePayment.choice_missing?(socket.assigns.cart, active),
+      do: show_payment_choice(socket, active),
+      else: socket
+  end
+
+  defp ask_for_unlisted_payment_choice(socket), do: socket
+
+  # The payment step over a list read afresh. In place, not by a remount, so the
+  # billing details already typed stay.
+  defp show_payment_choice(socket, active_options) do
+    offered = offered_payment_options(active_options, socket.assigns.cart)
+    {selected, _needs_selection} = select_payment_option(offered, socket.assigns.cart)
+
+    needs_billing =
+      payment_option_needs_billing?(
+        selected,
+        socket.assigns.is_guest,
+        socket.assigns.billing_profiles
+      )
+
+    socket
+    |> assign(:payment_options, offered)
+    |> assign(:selected_payment_option, selected)
+    |> assign(:needs_billing, needs_billing)
+    |> assign(:step, :payment)
+    |> assign_payment_blocked()
+    |> put_flash(:error, Errors.message(:payment_option_required))
   end
 
   # On the review a price that went stale is renewed without the shopper
@@ -1743,15 +1782,24 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     # Asked afresh: this tab's list may be older than the refusal.
     offered = offered_payment_options(Billing.list_active_payment_options(), socket.assigns.cart)
 
+    # "Pick another" only when there is another to pick: a single one is taken
+    # by itself.
     message =
-      if offered == [],
-        do: Errors.message(:payment_option_unavailable),
-        else: gettext("The selected payment method is no longer available - please pick another")
+      if match?([_, _ | _], offered),
+        do: gettext("The selected payment method is no longer available - please pick another"),
+        else: Errors.message(:payment_option_unavailable)
 
     socket
     |> assign(:processing, false)
     |> put_flash(:error, message)
     |> reselect_payment()
+  end
+
+  # A method can take the order and none is chosen on it.
+  defp handle_order_result({:error, :payment_option_required}, socket) do
+    socket
+    |> assign(:processing, false)
+    |> show_payment_choice(Billing.list_active_payment_options())
   end
 
   # The options stopped being usable while this tab was open. Nothing to pick,
