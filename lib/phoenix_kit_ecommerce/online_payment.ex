@@ -184,6 +184,19 @@ defmodule PhoenixKitEcommerce.OnlinePayment do
     do: active_options != [] and not Enum.any?(active_options, &checkout_supported?(&1, currency))
 
   @doc """
+  The online options among `active_options` that checkout does not offer for a
+  payment in `currency` (see `checkout_supported?/2`): the shop's admin pages warn
+  by these, since only the buyer meets the refusal at checkout.
+  """
+  @spec unusable_online_options([map()], String.t() | nil) :: [map()]
+  def unusable_online_options(active_options, currency),
+    do:
+      Enum.filter(
+        active_options,
+        &(Map.get(&1, :type) == "online" and not checkout_supported?(&1, currency))
+      )
+
+  @doc """
   Whether `cart` has something to pay at checkout and none of `active_options`
   can take it. The cart and checkout pages warn by this and conversion refuses by
   it.

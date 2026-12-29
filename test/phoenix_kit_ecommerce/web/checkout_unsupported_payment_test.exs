@@ -411,6 +411,41 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
     end
   end
 
+  # Only the buyer met the refusal at checkout; the shop owner is told on the
+  # dashboard.
+  describe "the shop dashboard" do
+    @dashboard "/en/admin/shop"
+
+    test "names an active method checkout does not offer", %{conn: conn} do
+      option!("stripe")
+      option!("paypal")
+
+      {:ok, view, _html} = live(conn, @dashboard)
+
+      assert has_element?(view, "#shop-payment-options-unusable", "paypal")
+      refute has_element?(view, "#shop-payment-options-unusable", "stripe")
+      refute has_element?(view, "#shop-payment-blocked")
+    end
+
+    test "says buyers cannot pay when no active method can take the money", %{conn: conn} do
+      option!("paypal")
+
+      {:ok, view, _html} = live(conn, @dashboard)
+
+      assert has_element?(view, "#shop-payment-blocked", "Buyers cannot pay for orders")
+    end
+
+    test "says nothing while every active method works", %{conn: conn} do
+      option!("stripe")
+      option!("cod", "offline")
+
+      {:ok, view, _html} = live(conn, @dashboard)
+
+      refute has_element?(view, "#shop-payment-blocked")
+      refute has_element?(view, "#shop-payment-options-unusable")
+    end
+  end
+
   describe "the order page" do
     test "offers no Pay now and asks to contact the shop", %{conn: conn, user: user} do
       order = order!(user, option!("paypal"))
