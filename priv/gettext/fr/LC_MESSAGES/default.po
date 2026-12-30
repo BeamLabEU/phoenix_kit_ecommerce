@@ -9343,7 +9343,7 @@ msgstr "Retrait par le client"
 msgid "Please complete your billing details"
 msgstr "Veuillez compléter vos informations de facturation"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:742
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:741
 #, elixir-autogen, elixir-format
 msgid "Please choose your country - it is needed to calculate the tax"
 msgstr "Veuillez choisir votre pays : il est nécessaire pour calculer la taxe"

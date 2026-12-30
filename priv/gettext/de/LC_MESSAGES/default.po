@@ -9343,7 +9343,7 @@ msgstr "Abholung durch den Kunden"
 msgid "Please complete your billing details"
 msgstr "Bitte vervollständigen Sie Ihre Rechnungsdaten"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:742
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:741
 #, elixir-autogen, elixir-format
 msgid "Please choose your country - it is needed to calculate the tax"
 msgstr "Bitte wählen Sie Ihr Land – es wird für die Steuerberechnung benötigt"

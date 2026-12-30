@@ -9409,7 +9409,7 @@ msgstr "Самовывоз"
 msgid "Please complete your billing details"
 msgstr "Пожалуйста, заполните платёжные данные"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:742
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:741
 #, elixir-autogen, elixir-format
 msgid "Please choose your country - it is needed to calculate the tax"
 msgstr "Пожалуйста, выберите страну — она нужна для расчёта налога"

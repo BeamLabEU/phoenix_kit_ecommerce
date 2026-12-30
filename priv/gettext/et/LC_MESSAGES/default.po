@@ -9341,7 +9341,7 @@ msgstr "Klient tuleb ise järele"
 msgid "Please complete your billing details"
 msgstr "Palun täida arveldusandmed"
 
-#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:742
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:741
 #, elixir-autogen, elixir-format
 msgid "Please choose your country - it is needed to calculate the tax"
 msgstr "Palun valige oma riik – seda on vaja maksu arvutamiseks"
