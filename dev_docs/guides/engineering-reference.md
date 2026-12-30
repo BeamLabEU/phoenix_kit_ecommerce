@@ -1103,9 +1103,28 @@ settings-layer error.
   importer. SVG can carry script and stored files are served inline.
 - `shop_image_import_allow_private_networks` — `false` (default) blocks
   loopback/private/link-local/metadata addresses in the image importer.
-- `shop_default_tax_country` — optional two-letter fallback country for tax
-  when checkout supplied no address. Unset by default: charging tax against
-  a guessed jurisdiction is worse than charging none.
+- `shop_default_tax_country` — optional two-letter fallback country for tax.
+  **A cart that would owe tax needs a country** (`tax_needs_country?/1`: billing
+  tax on at a rate above zero and something taxable in the cart). The checkout
+  page asks for it whenever the details in use lack one (billing data, or the
+  selected saved profile, read afresh), whatever the settings hold: the billing
+  step opens with the profile prefilled and unchanged, and the typed country is
+  the order's. The cart row's own country does not stop the question: the page
+  asks about the details the order will carry. The context
+  (`convert_cart_to_order/2`, `check_billing_completeness/2`) resolves the
+  buyer's country (details, then cart) and, **only for a cart that ships
+  nothing**, then this setting and then the company country (Settings →
+  Organization); it refuses with `{:billing_incomplete, ["country"]}` when none
+  says anything. A cart that ships is ordered with the buyer's own country or
+  not at all, so the shop's answer never chooses delivery methods.
+  **Only a conversion writes the shop's answer on the cart**, inside its
+  transaction: `preview_checkout_totals/2` prices the returned struct by it and
+  leaves the row alone, or it would outlive a checkout that placed nothing. A
+  profile that is unknown or another buyer's is left to the owner check. It
+  never uses `default_checkout_country/0`'s guess: tax against a guessed
+  jurisdiction is worse than asking. A blank country, or anything but two
+  Latin letters, counts as none wherever it comes from. Untaxable carts and a
+  shop with tax off are asked nothing.
 - `shop_import_cleanup_scope` — `"auto_created"` (default) limits post-import
   cleanup to categories the import created; `"all_empty"` deletes *every*
   empty category, including deliberate placeholders.

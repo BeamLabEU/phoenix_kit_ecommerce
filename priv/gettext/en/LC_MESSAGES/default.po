@@ -3061,7 +3061,7 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1336
 #, elixir-autogen, elixir-format
-msgid "Optional. Tax is normally calculated from the address collected at checkout. Set a two-letter country code here if your shop is single-jurisdiction and should charge tax even before an address is supplied. Leave blank to charge tax only against a real address."
+msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order with nothing to ship that is placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2192
@@ -9335,6 +9335,11 @@ msgstr ""
 #: lib/phoenix_kit_ecommerce/web/checkout_page.ex:732
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details"
+msgstr ""
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:741
+#, elixir-autogen, elixir-format
+msgid "Please choose your country - it is needed to calculate the tax"
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:458

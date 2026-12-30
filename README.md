@@ -646,7 +646,7 @@ E-Commerce settings page.
 | `shop_allow_raw_html_descriptions` | `"false"` | Product descriptions are sanitized |
 | `shop_allow_svg_uploads` | `"false"` | SVG is rejected by the image importer |
 | `shop_image_import_allow_private_networks` | `"false"` | Importer refuses loopback/private addresses |
-| `shop_default_tax_country` | `""` | No guessed jurisdiction; tax needs a real address |
+| `shop_default_tax_country` | `""` | No fallback of its own; an order with nothing to ship that reaches the shop without a country takes the company country |
 | `shop_import_cleanup_scope` | `"auto_created"` | Cleanup only removes categories the import created |
 | `shop_legacy_cookie_until` | *(unset)* | ⚠️ Pre-signing cart cookies are still adopted — set a date to close the window |
 

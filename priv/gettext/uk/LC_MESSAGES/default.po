@@ -3069,8 +3069,8 @@ msgstr "Увімкнено: сторінка підтвердження замо
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1336
 #, elixir-autogen, elixir-format
-msgid "Optional. Tax is normally calculated from the address collected at checkout. Set a two-letter country code here if your shop is single-jurisdiction and should charge tax even before an address is supplied. Leave blank to charge tax only against a real address."
-msgstr "Необов'язково. Податок зазвичай розраховується за адресою, указаною під час оформлення замовлення. Укажіть тут двобуквений код країни, якщо ваш магазин працює в одній юрисдикції й має нараховувати податок ще до введення адреси. Залиште порожнім, щоб нараховувати податок лише за реальною адресою."
+msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order with nothing to ship that is placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
+msgstr "Необов'язково. Податок обчислюється за країною покупця, і під час оформлення її запитують, якщо вона не вказана. Замовлення без доставки, оформлене без країни, отримує вказаний тут двобуквений код, а якщо його не задано — країну компанії; якщо немає ні того, ні іншого, замовлення з податком не приймається."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2192
 #, elixir-autogen, elixir-format
@@ -9405,6 +9405,11 @@ msgstr "Самовивіз"
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details"
 msgstr "Будь ласка, заповніть платіжні дані"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:741
+#, elixir-autogen, elixir-format
+msgid "Please choose your country - it is needed to calculate the tax"
+msgstr "Будь ласка, оберіть країну — вона потрібна для розрахунку податку"
 
 #: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:458
 #, elixir-autogen, elixir-format

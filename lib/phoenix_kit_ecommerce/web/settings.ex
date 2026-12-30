@@ -1334,7 +1334,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
             </h2>
             <p class="text-sm text-base-content/70 mb-4">
               {gettext(
-                "Optional. Tax is normally calculated from the address collected at checkout. Set a two-letter country code here if your shop is single-jurisdiction and should charge tax even before an address is supplied. Leave blank to charge tax only against a real address."
+                "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order with nothing to ship that is placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
               )}
             </p>
             <form phx-submit="save_default_tax_country" class="flex gap-2 items-center">
@@ -2234,8 +2234,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
   defp gated_event("save_default_tax_country", %{"country" => country}, socket) do
     normalized = country |> to_string() |> String.trim() |> String.upcase()
 
-    # Only a blank value or a two-letter code; anything else is a typo, and a
-    # bad country code silently means "no tax" rather than a visible error.
+    # Only a blank value or a two-letter code; anything else is a typo, which the
+    # tax would read as no code at all without saying so.
     if normalized == "" or normalized =~ ~r/^[A-Z]{2}$/ do
       save_policy(
         socket,
