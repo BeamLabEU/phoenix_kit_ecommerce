@@ -817,7 +817,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
   end
 
-  defp put_unavailable_flash(socket, nil), do: socket
+  # Cleared, not left alone: `show_payment_choice/2` has just asked to select a
+  # method, and here there is none to select.
+  defp put_unavailable_flash(socket, nil), do: clear_flash(socket, :error)
   defp put_unavailable_flash(socket, message), do: put_flash(socket, :error, message)
 
   @impl true

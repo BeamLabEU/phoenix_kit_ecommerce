@@ -222,6 +222,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnavailableProviderTest do
 
       # The notice says it; no flash about the method beside it.
       refute html =~ "The selected payment method is no longer available"
+      refute html =~ "Please select a payment method"
       refute has_element?(view, ~s([phx-click="select_payment_option"]))
       assert has_element?(view, @notice, "Payment is not possible right now")
       assert Shop.get_cart(cart.uuid).payment_option_uuid == nil

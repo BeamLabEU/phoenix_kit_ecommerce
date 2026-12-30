@@ -66,3 +66,9 @@ fix above:
 - Full suite in three partitions, each on a fresh database: 6743 tests,
   0 failures, 4 excluded.
 - Not checked: a browser, a real payment provider.
+
+## After the merge (2026-12-30)
+
+Merged into `main`, and the fix with its test assertion applied there. Checked
+again on `main` without #147: `mix precommit` passed; full suite 6694 tests,
+0 failures, 4 excluded.
