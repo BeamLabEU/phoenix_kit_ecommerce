@@ -3061,7 +3061,7 @@ msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1336
 #, elixir-autogen, elixir-format
-msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here, then the company country; with neither, an order that would owe tax is refused."
+msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
 msgstr ""
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2192

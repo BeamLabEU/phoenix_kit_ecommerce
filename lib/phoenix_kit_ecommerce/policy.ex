@@ -19,7 +19,7 @@ defmodule PhoenixKitEcommerce.Policy do
   | `shop_allow_raw_html_descriptions` | `"false"` | Product descriptions are HTML-sanitized before rendering |
   | `shop_image_import_allow_private_networks` | `"false"` | CSV image import refuses loopback/private/link-local hosts |
   | `shop_allow_svg_uploads` | `"false"` | SVG is rejected by the image importer |
-  | `shop_default_tax_country` | `""` | No fallback of its own; an order that reaches the shop without a country takes the company country |
+  | `shop_default_tax_country` | `""` | No fallback of its own; an order with nothing to ship that reaches the shop without a country takes the company country |
   | `shop_import_cleanup_scope` | `"auto_created"` | Import cleanup only removes categories that import created |
 
   Each reader tolerates a missing or malformed stored value by falling
@@ -95,10 +95,11 @@ defmodule PhoenixKitEcommerce.Policy do
   shipping or billing country yet.
 
   Returns `nil` when unset (the default). The checkout page asks a buyer whose
-  details have no country before it shows the review. An order placed without
-  one (`PhoenixKitEcommerce.convert_cart_to_order/2` from code or a crafted
-  event) is taxed by this country, then by the company country; a cart that
-  would owe tax is refused when neither is set. Set it to e.g. `"EE"` if your
+  details have no country before it shows the review. An order with nothing to
+  ship that is placed without one (`PhoenixKitEcommerce.convert_cart_to_order/2`
+  from code or a crafted event) is taxed by this country, then by the company
+  country; a cart that would owe tax is refused when neither is set. An order
+  that ships takes the buyer's own country only. Set it to e.g. `"EE"` if your
   shop is single-jurisdiction.
   """
   @spec default_tax_country() :: String.t() | nil

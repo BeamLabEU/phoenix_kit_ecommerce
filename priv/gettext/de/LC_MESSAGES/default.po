@@ -3062,7 +3062,7 @@ msgstr "Ein: Eine Bestellbestätigungsseite öffnet sich nur für die Person, di
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1336
 #, elixir-autogen, elixir-format
-msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here, then the company country; with neither, an order that would owe tax is refused."
+msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
 msgstr "Optional. Die Steuer wird nach dem Land des Käufers berechnet, und an der Kasse wird danach gefragt, wenn es fehlt. Eine Bestellung ohne Land erhält den hier eingetragenen zweistelligen Ländercode, andernfalls das Land des Unternehmens; fehlt beides, wird eine steuerpflichtige Bestellung abgelehnt."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2192
