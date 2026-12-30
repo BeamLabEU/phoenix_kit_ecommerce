@@ -94,3 +94,15 @@ With the fix: the checkout page test files, 297 tests, 0 failures; format and cr
 clean on the two files.
 
 Not checked: a browser, a real payment provider.
+
+### After the merge (2026-12-30)
+
+Merged into `main`; the country marker fix with its test assertion applied there, and
+the gettext line references refreshed (references only). On the result:
+
+- `mix precommit`: passed.
+- Full suite in six partitions: 6746 tests, 4 excluded, 1 failure, not from this PR.
+  `shopify_sync_scope_test.exs` waits 100 ms for its async check
+  (`check_and_await/2`), which is too short on a loaded machine. That partition
+  passed on two reruns, once with the same seed, and the file passed three times
+  run alone.

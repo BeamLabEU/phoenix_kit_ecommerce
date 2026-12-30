@@ -692,7 +692,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # profile's country defaults to "EE" - so a shopper who has not picked a
   # country would silently get one. Keep it blank so it is reported missing.
   defp keep_blank_country(changeset, country) do
-    if is_nil(country) or String.trim(country) == "" do
+    if is_nil(ShippingCodec.country(country)) do
       Ecto.Changeset.force_change(changeset, :country, nil)
     else
       changeset

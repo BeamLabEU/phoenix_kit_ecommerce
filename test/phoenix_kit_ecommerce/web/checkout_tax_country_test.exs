@@ -388,6 +388,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
 
       assert has_element?(view, @form)
       assert html =~ "complete the billing address"
+      assert has_element?(view, @country_error)
       assert Shop.get_cart!(cart.uuid).status == "active"
 
       view |> form(@form, billing: %{country: "FR"}) |> render_change()
