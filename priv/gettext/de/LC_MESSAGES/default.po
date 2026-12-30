@@ -3062,8 +3062,8 @@ msgstr "Ein: Eine Bestellbestätigungsseite öffnet sich nur für die Person, di
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1336
 #, elixir-autogen, elixir-format
-msgid "Optional. Tax is normally calculated from the address collected at checkout. Set a two-letter country code here if your shop is single-jurisdiction and should charge tax even before an address is supplied. Leave blank to charge tax only against a real address."
-msgstr "Optional. Die Steuer wird normalerweise anhand der beim Checkout erfassten Adresse berechnet. Legen Sie hier einen zweistelligen Ländercode fest, wenn Ihr Shop nur in einer Jurisdiktion tätig ist und bereits vor Angabe einer Adresse Steuer berechnen soll. Lassen Sie das Feld leer, um Steuer nur anhand einer echten Adresse zu berechnen."
+msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here, then the company country; with neither, an order that would owe tax is refused."
+msgstr "Optional. Die Steuer wird nach dem Land des Käufers berechnet, und an der Kasse wird danach gefragt, wenn es fehlt. Eine Bestellung ohne Land erhält den hier eingetragenen zweistelligen Ländercode, andernfalls das Land des Unternehmens; fehlt beides, wird eine steuerpflichtige Bestellung abgelehnt."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2192
 #, elixir-autogen, elixir-format
@@ -9342,6 +9342,11 @@ msgstr "Abholung durch den Kunden"
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details"
 msgstr "Bitte vervollständigen Sie Ihre Rechnungsdaten"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:742
+#, elixir-autogen, elixir-format
+msgid "Please choose your country - it is needed to calculate the tax"
+msgstr "Bitte wählen Sie Ihr Land – es wird für die Steuerberechnung benötigt"
 
 #: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:458
 #, elixir-autogen, elixir-format

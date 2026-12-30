@@ -3062,8 +3062,8 @@ msgstr "Activé : la page de confirmation de commande ne s'ouvre que pour la per
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1336
 #, elixir-autogen, elixir-format
-msgid "Optional. Tax is normally calculated from the address collected at checkout. Set a two-letter country code here if your shop is single-jurisdiction and should charge tax even before an address is supplied. Leave blank to charge tax only against a real address."
-msgstr "Optionnel. La taxe est normalement calculée à partir de l'adresse recueillie lors du paiement. Indiquez ici un code pays à deux lettres si votre boutique opère dans une seule juridiction et doit appliquer la taxe même avant qu'une adresse soit fournie. Laissez vide pour n'appliquer la taxe qu'à partir d'une adresse réelle."
+msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here, then the company country; with neither, an order that would owe tax is refused."
+msgstr "Facultatif. La taxe est calculée selon le pays de l'acheteur, et la caisse le demande lorsqu'il manque. Une commande passée sans pays prend le code à deux lettres défini ici, à défaut le pays de l'entreprise ; sans l'un ni l'autre, une commande soumise à la taxe est refusée."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2192
 #, elixir-autogen, elixir-format
@@ -9342,6 +9342,11 @@ msgstr "Retrait par le client"
 #, elixir-autogen, elixir-format
 msgid "Please complete your billing details"
 msgstr "Veuillez compléter vos informations de facturation"
+
+#: lib/phoenix_kit_ecommerce/web/checkout_page.ex:742
+#, elixir-autogen, elixir-format
+msgid "Please choose your country - it is needed to calculate the tax"
+msgstr "Veuillez choisir votre pays : il est nécessaire pour calculer la taxe"
 
 #: lib/phoenix_kit_ecommerce/web/shipping_method_form.ex:458
 #, elixir-autogen, elixir-format
