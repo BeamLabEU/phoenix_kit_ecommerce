@@ -336,6 +336,24 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
       assert flash["error"] == "The selected payment method is no longer available"
     end
 
+    test "with no usable option left, says so once: the notice, not a flash too", ctx do
+      %{conn: conn, user: user, cart: cart} = ctx
+      stripe = option!("stripe")
+      option!("paypal")
+      billing_profile!(user)
+      {:ok, _} = Shop.set_cart_payment_option(cart, stripe)
+      {:ok, view, _html} = live(conn, "/checkout")
+      {:ok, _} = Billing.update_payment_option(stripe, %{"active" => false})
+
+      view |> element("#checkout-confirm-order") |> render_click()
+      {path, flash} = assert_redirect(view)
+
+      refute flash["error"]
+      {:ok, view, _html} = live(conn, path)
+      assert has_element?(view, @notice, "Payment is not possible right now")
+      assert Billing.list_user_orders(user.uuid) == []
+    end
+
     test "with no option left places no order and says why", ctx do
       %{conn: conn, user: user, cart: cart} = ctx
       cart = holding!(cart, option!("paypal"))
@@ -390,6 +408,41 @@ defmodule PhoenixKitEcommerce.Web.CheckoutUnsupportedPaymentTest do
 
       assert has_element?(view, "#checkout-confirm-order")
       refute has_element?(view, @notice)
+    end
+  end
+
+  # Only the buyer met the refusal at checkout; the shop owner is told on the
+  # dashboard.
+  describe "the shop dashboard" do
+    @dashboard "/en/admin/shop"
+
+    test "names an active method checkout does not offer", %{conn: conn} do
+      option!("stripe")
+      option!("paypal")
+
+      {:ok, view, _html} = live(conn, @dashboard)
+
+      assert has_element?(view, "#shop-payment-options-unusable", "paypal")
+      refute has_element?(view, "#shop-payment-options-unusable", "stripe")
+      refute has_element?(view, "#shop-payment-blocked")
+    end
+
+    test "says buyers cannot pay when no active method can take the money", %{conn: conn} do
+      option!("paypal")
+
+      {:ok, view, _html} = live(conn, @dashboard)
+
+      assert has_element?(view, "#shop-payment-blocked", "Buyers cannot pay for orders")
+    end
+
+    test "says nothing while every active method works", %{conn: conn} do
+      option!("stripe")
+      option!("cod", "offline")
+
+      {:ok, view, _html} = live(conn, @dashboard)
+
+      refute has_element?(view, "#shop-payment-blocked")
+      refute has_element?(view, "#shop-payment-options-unusable")
     end
   end
 

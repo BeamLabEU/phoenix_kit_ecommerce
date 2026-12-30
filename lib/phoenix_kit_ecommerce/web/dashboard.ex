@@ -9,6 +9,7 @@ defmodule PhoenixKitEcommerce.Web.Dashboard do
 
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.OnlinePayment
   alias PhoenixKitEcommerce.Web.Helpers
 
   @impl true
@@ -22,8 +23,22 @@ defmodule PhoenixKitEcommerce.Web.Dashboard do
       |> assign(:page_title, gettext("E-Commerce"))
       |> assign(:stats, stats)
       |> assign(:enabled, Shop.enabled?())
+      |> assign_payment_health()
 
     {:ok, socket}
+  end
+
+  # Only the buyer meets a payment method checkout cannot use, so the shop owner
+  # is told here: which active online methods are not offered, and whether no
+  # method at all can take a payment in the shop's currency.
+  defp assign_payment_health(socket) do
+    active = PhoenixKitBilling.list_active_payment_options()
+    currency = Shop.get_default_currency_code()
+
+    socket
+    |> assign(:shop_currency, currency)
+    |> assign(:payment_blocked?, OnlinePayment.none_supported?(active, currency))
+    |> assign(:unusable_payment_options, OnlinePayment.unusable_online_options(active, currency))
   end
 
   @impl true
@@ -44,6 +59,52 @@ defmodule PhoenixKitEcommerce.Web.Dashboard do
           title={gettext("E-Commerce")}
           subtitle={gettext("Manage your e-commerce store")}
         />
+
+        <div
+          :if={@payment_blocked?}
+          id="shop-payment-blocked"
+          role="alert"
+          class="alert alert-error mb-6"
+        >
+          <.icon name="hero-exclamation-triangle" class="w-6 h-6" />
+          <div>
+            <h3 class="font-bold">{gettext("Buyers cannot pay for orders")}</h3>
+            <p class="text-sm">
+              {gettext(
+                "No active payment method can take a payment in %{currency}, so checkout refuses every order with something to pay. Switch on and set up a payment provider that takes it.",
+                currency: @shop_currency
+              )}
+            </p>
+          </div>
+          <.link navigate={Routes.path("/admin/settings/billing/providers")} class="btn btn-sm">
+            {gettext("Payment providers")}
+          </.link>
+        </div>
+
+        <div
+          :if={not @payment_blocked? and @unusable_payment_options != []}
+          id="shop-payment-options-unusable"
+          role="alert"
+          class="alert alert-warning mb-6"
+        >
+          <.icon name="hero-exclamation-triangle" class="w-6 h-6" />
+          <div>
+            <h3 class="font-bold">
+              {gettext("Not offered at checkout: %{methods}",
+                methods: Enum.map_join(@unusable_payment_options, ", ", & &1.name)
+              )}
+            </h3>
+            <p class="text-sm">
+              {gettext(
+                "These payment methods are active but cannot take a payment in %{currency}: the provider is switched off or not set up, has no pay button (PayPal), or uses another currency.",
+                currency: @shop_currency
+              )}
+            </p>
+          </div>
+          <.link navigate={Routes.path("/admin/settings/billing/providers")} class="btn btn-sm">
+            {gettext("Payment providers")}
+          </.link>
+        </div>
 
         <%!-- Controls Bar --%>
         <div class="bg-base-200 rounded-lg p-6 mb-6">
