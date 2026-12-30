@@ -156,6 +156,35 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
     end
   end
 
+  # A pickup asks who is buying, a country included, so the shop's settings
+  # never stand in for the buyer there.
+  describe "a pickup cart with tax on" do
+    test "is taxed with the country of the details" do
+      %{cart: cart, user: user} = pickup_cart()
+
+      assert {:ok, order} =
+               Shop.convert_cart_to_order(cart,
+                 billing_data: complete_billing("FR"),
+                 user_uuid: user.uuid
+               )
+
+      assert Decimal.equal?(order.tax_amount, Decimal.new("2.00"))
+      assert Decimal.equal?(order.total, Decimal.new("17.00"))
+    end
+
+    test "still refuses a profile without a country, whatever the shop has set" do
+      configure(default: "DE", company: "FR")
+      %{cart: cart, user: user} = pickup_cart()
+      profile = profile(user, country: nil)
+
+      assert {:error, {:billing_incomplete, ["country"]}} =
+               Shop.convert_cart_to_order(cart,
+                 billing_profile_uuid: profile.uuid,
+                 user_uuid: user.uuid
+               )
+    end
+  end
+
   describe "the checkout page" do
     for blank <- @blanks do
       test "asks for the country a saved profile does not have (#{inspect(blank)})", %{
@@ -393,6 +422,22 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
     {:ok, cart} = Shop.add_to_cart(cart, product(Keyword.get(opts, :product, [])), 1)
 
     %{user: user, cart: cart}
+  end
+
+  defp pickup_cart do
+    %{cart: cart} = data = account_cart(product: [physical: true])
+
+    {:ok, method} =
+      Shop.create_shipping_method(%{
+        "name" => "Pickup #{System.unique_integer([:positive])}",
+        "price" => Decimal.new("5.00"),
+        "active" => true,
+        "pickup" => true
+      })
+
+    {:ok, cart} = Shop.set_cart_shipping(cart, method, nil)
+
+    %{data | cart: cart}
   end
 
   defp account_checkout(conn, opts \\ []) do
