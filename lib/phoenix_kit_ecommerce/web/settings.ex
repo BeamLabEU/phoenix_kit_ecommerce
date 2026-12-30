@@ -1334,7 +1334,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
             </h2>
             <p class="text-sm text-base-content/70 mb-4">
               {gettext(
-                "Optional. Tax is normally calculated from the address collected at checkout. Set a two-letter country code here if your shop is single-jurisdiction and should charge tax even before an address is supplied. Leave blank to charge tax only against a real address."
+                "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here, then the company country; with neither, an order that would owe tax is refused."
               )}
             </p>
             <form phx-submit="save_default_tax_country" class="flex gap-2 items-center">

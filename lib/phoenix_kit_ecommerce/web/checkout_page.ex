@@ -26,6 +26,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   alias PhoenixKitEcommerce.PriceDisplay
   alias PhoenixKitEcommerce.SelectedSpecs
   alias PhoenixKitEcommerce.Shipping.CartQuote
+  alias PhoenixKitEcommerce.Shipping.Codec, as: ShippingCodec
   alias PhoenixKitEcommerce.Shipping.Destination
   alias PhoenixKitEcommerce.Shipping.DestinationSuggestion
   alias PhoenixKitEcommerce.Shipping.Locality
@@ -312,6 +313,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     |> assign(:use_new_profile, assigns.is_guest or assigns.billing_profiles == [])
     |> assign(:needs_profile_selection, assigns.needs_profile_selection)
     |> assign(:needs_billing, assigns.needs_billing)
+    # Set once the page has to ask for a country whatever the payment option
+    # says (`ask_for_country/1`).
+    |> assign(:country_asked?, false)
     |> assign(:countries, CountryData.countries_for_select())
     |> assign(:locale, Gettext.get_locale(PhoenixKitEcommerce.Gettext))
     |> assign(:requoting, false)
@@ -435,6 +439,17 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     end
   end
 
+  # For a payment option chosen on an open page: a buyer who was asked for a
+  # country keeps the billing step, and sees on the review what they typed.
+  defp needs_billing?(socket, option) do
+    socket.assigns.country_asked? or
+      payment_option_needs_billing?(
+        option,
+        socket.assigns.is_guest,
+        socket.assigns.billing_profiles
+      )
+  end
+
   # Check if billing info is needed for the payment option
   defp payment_option_needs_billing?(nil, _is_guest, _profiles), do: true
 
@@ -488,7 +503,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       "address_line1" => "",
       "city" => "",
       "postal_code" => "",
-      "country" => cart.shipping_country || Shop.default_checkout_country()
+      "country" => ShippingCodec.country(cart.shipping_country) || Shop.default_checkout_country()
     }
   end
 
@@ -719,6 +734,12 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       missing == ["phone"] ->
         gettext("Please add a phone number - this shop needs one to place an order")
 
+      # Nothing but the country, on a cart that ships nothing: it is the tax
+      # that asks.
+      missing == ["country"] and not Shop.cart_requires_shipping?(cart) and
+          Shop.tax_needs_country?(cart) ->
+        gettext("Please choose your country - it is needed to calculate the tax")
+
       "phone" in missing ->
         gettext(
           "Please complete your billing details and add a phone number - this shop needs one to place an order"
@@ -816,12 +837,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
       case Shop.set_cart_payment_option(socket.assigns.cart, option) do
         {:ok, updated_cart} ->
           # Update needs_billing based on new payment option
-          needs_billing =
-            payment_option_needs_billing?(
-              option,
-              socket.assigns.is_guest,
-              socket.assigns.billing_profiles
-            )
+          needs_billing = needs_billing?(socket, option)
 
           {:noreply,
            socket
@@ -1089,6 +1105,9 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
 
       shown_payment_option_dropped?(socket) ->
         {:noreply, handle_order_result({:error, :payment_option_unavailable}, socket)}
+
+      buyer_country_missing?(socket) ->
+        {:noreply, ask_for_country(socket)}
 
       true ->
         {:noreply, place_order(socket)}
@@ -1374,14 +1393,14 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # form data, and writing nil there would clear a country the cart was
   # already scoped to and quietly widen the method list back to the
   # country-blind one this step exists to avoid.
-  defp apply_billing_country(cart, country) when is_binary(country) and country != "" do
-    case Shop.set_cart_shipping_country(cart, country) do
-      {:ok, updated} -> updated
-      {:error, _} -> cart
+  defp apply_billing_country(cart, country) do
+    with code when is_binary(code) <- ShippingCodec.country(country),
+         {:ok, updated} <- Shop.set_cart_shipping_country(cart, code) do
+      updated
+    else
+      _ -> cart
     end
   end
-
-  defp apply_billing_country(cart, _country), do: cart
 
   # Entering review must show the amount that will actually be charged.
   #
@@ -1394,8 +1413,53 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # `preview_checkout_totals/2` runs the same country resolution and
   # recalculation the conversion does, so the review figure and the charge
   # are produced by one code path.
-  defp enter_review(socket),
-    do: socket |> price_review() |> ask_for_unlisted_payment_choice()
+  defp enter_review(socket) do
+    if buyer_country_missing?(socket),
+      do: ask_for_country(socket),
+      else: socket |> price_review() |> ask_for_unlisted_payment_choice()
+  end
+
+  # Tax is charged by the buyer's country, so the page asks for the one the
+  # details in use lack, whatever the shop's settings could fill in for it (the
+  # conversion does that for a caller with no page to ask on). The cart's own
+  # country is no answer: pricing a review writes that fill-in onto it.
+  defp buyer_country_missing?(socket),
+    do: Shop.tax_needs_country?(socket.assigns.cart) and blank_buyer_country?(socket)
+
+  defp blank_buyer_country?(%{assigns: %{use_new_profile: true}} = socket),
+    do: is_nil(ShippingCodec.country(socket.assigns.billing_data["country"]))
+
+  defp blank_buyer_country?(%{assigns: %{selected_profile_uuid: nil}}), do: false
+
+  # Read afresh: another tab may have taken the country away since this page
+  # loaded its profiles. A profile that is gone is the conversion's to report.
+  defp blank_buyer_country?(socket) do
+    case Billing.get_billing_profile(socket.assigns.selected_profile_uuid) do
+      nil -> false
+      profile -> is_nil(ShippingCodec.country(profile.country))
+    end
+  end
+
+  # The billing step over the form, the way a refused conversion opens it: a
+  # saved profile is prefilled into it and is not changed, the country typed
+  # is this order's.
+  defp ask_for_country(socket) do
+    socket =
+      socket
+      |> assign(:country_asked?, true)
+      |> assign(:needs_billing, true)
+      |> assign(:billing_profiles, load_billing_profiles(get_current_user(socket)))
+
+    handle_order_result({:error, {:billing_incomplete, ["country"]}}, socket)
+  end
+
+  # A change from another tab can put something taxable into the cart under an
+  # open review.
+  defp ask_for_country_on_review(%{assigns: %{step: :review}} = socket) do
+    if buyer_country_missing?(socket), do: ask_for_country(socket), else: socket
+  end
+
+  defp ask_for_country_on_review(socket), do: socket
 
   defp price_review(socket) do
     socket = assign(socket, :step, :review)
@@ -1525,7 +1589,10 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
         put_cart(socket, cart)
       end
 
-    socket |> ask_for_unlisted_payment_choice() |> requote_stale_review()
+    socket
+    |> ask_for_country_on_review()
+    |> ask_for_unlisted_payment_choice()
+    |> requote_stale_review()
   end
 
   # The page had no method to offer when it opened and one has become usable
@@ -1546,12 +1613,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
     offered = offered_payment_options(active_options, socket.assigns.cart)
     {selected, _needs_selection} = select_payment_option(offered, socket.assigns.cart)
 
-    needs_billing =
-      payment_option_needs_billing?(
-        selected,
-        socket.assigns.is_guest,
-        socket.assigns.billing_profiles
-      )
+    needs_billing = needs_billing?(socket, selected)
 
     socket
     |> assign(:payment_options, offered)
