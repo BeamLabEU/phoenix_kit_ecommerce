@@ -51,3 +51,46 @@ These belong in the CHANGELOG entry:
 ## Validation
 
 See the review of #146: both PRs were validated together.
+
+## Second look (2026-12-30), head `058fdbf6`
+
+- **State:** open, no longer a draft. Two commits since the first look.
+- **Verdict:** ready to merge; one small fix to apply with the merge.
+
+### What changed
+
+- `ff644f03`: the billing completeness check counts a country that is not two Latin
+  letters (`E1`) as missing, for a saved profile and for typed details. It is the
+  rule `get_shipping_country/2` already read the country by, so an order can no
+  longer pass the address check with a country nothing else can read.
+- `058fdbf6`: the setting's help says that only an order with nothing to ship takes
+  the shop's country. Correct, and translated in de, et, fr, ru and uk.
+
+### NITPICK: the form does not mark an unreadable country
+
+The context now refuses `E1`, but the form's `keep_blank_country/2` still looks for
+a blank value only. The buyer is sent back to billing with "complete the billing
+address" while the country, shown as "Select country...", carries no error. Only
+old or directly written data can hold such a code. Not in the PR; confirmed by
+adding `assert has_element?(view, @country_error)` to the test "is not placed by the
+page, which takes the country chosen": it fails at `058fdbf6` and passes with
+
+```elixir
+# checkout_page.ex, keep_blank_country/2
+if is_nil(ShippingCodec.country(country)) do
+```
+
+To be applied on `main` once the PR is merged.
+
+### Validation
+
+Merged onto `main` at `f79f054c`, which has #146 (no conflicts), without the fix:
+
+- `mix precommit`: passed.
+- Full suite in four partitions, each on a fresh database: 6746 tests, 0 failures,
+  4 excluded.
+
+With the fix: the checkout page test files, 297 tests, 0 failures; format and credo
+clean on the two files.
+
+Not checked: a browser, a real payment provider.
