@@ -220,6 +220,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
         assert {:ok, priced} =
                  Shop.preview_checkout_totals(cart, billing_profile_uuid: profile.uuid)
 
+        assert Decimal.equal?(priced.tax_amount, 0)
         assert_delivery_untouched(priced, method)
         assert_delivery_untouched(Shop.get_cart!(cart.uuid), method)
 
@@ -231,6 +232,21 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
 
         assert "country" in missing
       end
+    end
+
+    # The address check takes any text for a country, so this is the one order
+    # that ships and reaches the shop's answer without one.
+    test "does not stand for a code that names no country on a delivered order" do
+      configure(company: "FR")
+      %{cart: cart, user: user, method: method} = delivery_cart(taxable: true)
+
+      assert {:error, {:billing_incomplete, ["country"]}} =
+               Shop.convert_cart_to_order(cart,
+                 billing_data: complete_billing("E1"),
+                 user_uuid: user.uuid
+               )
+
+      assert_delivery_untouched(Shop.get_cart!(cart.uuid), method)
     end
 
     test "is not left behind by a conversion refused after it was applied" do
