@@ -1422,7 +1422,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutPage do
   # Tax is charged by the buyer's country, so the page asks for the one the
   # details in use lack, whatever the shop's settings could fill in for it (the
   # conversion does that for a caller with no page to ask on). The cart's own
-  # country is no answer: pricing a review writes that fill-in onto it.
+  # country is no answer: the page asks about the details the order will carry.
   defp buyer_country_missing?(socket),
     do: Shop.tax_needs_country?(socket.assigns.cart) and blank_buyer_country?(socket)
 
