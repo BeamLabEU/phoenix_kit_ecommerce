@@ -1334,7 +1334,7 @@ defmodule PhoenixKitEcommerce.Web.Settings do
             </h2>
             <p class="text-sm text-base-content/70 mb-4">
               {gettext(
-                "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
+                "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order with nothing to ship that is placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
               )}
             </p>
             <form phx-submit="save_default_tax_country" class="flex gap-2 items-center">

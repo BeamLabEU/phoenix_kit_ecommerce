@@ -3062,8 +3062,8 @@ msgstr "Activé : la page de confirmation de commande ne s'ouvre que pour la per
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:1336
 #, elixir-autogen, elixir-format
-msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
-msgstr "Facultatif. La taxe est calculée selon le pays de l'acheteur, et la caisse le demande lorsqu'il manque. Une commande passée sans pays prend le code à deux lettres défini ici, à défaut le pays de l'entreprise ; sans l'un ni l'autre, une commande soumise à la taxe est refusée."
+msgid "Optional. Tax is calculated by the buyer's country, and checkout asks for it when it is missing. An order with nothing to ship that is placed without one takes the two-letter country code set here or, if it is empty, the company country; with neither, an order that would owe tax is refused."
+msgstr "Facultatif. La taxe est calculée selon le pays de l'acheteur, et la caisse le demande lorsqu'il manque. Une commande sans rien à expédier, passée sans pays, prend le code à deux lettres défini ici, à défaut le pays de l'entreprise ; sans l'un ni l'autre, une commande soumise à la taxe est refusée."
 
 #: lib/phoenix_kit_ecommerce/web/settings.ex:2192
 #, elixir-autogen, elixir-format
