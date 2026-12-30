@@ -6964,8 +6964,9 @@ defmodule PhoenixKitEcommerce do
     the order needs; `missing` lists the fields (`"name"`, the address fields,
     `"country"`, and `"phone"` while `shop_require_phone_at_checkout` is on).
     `"country"` is also listed for a cart that would owe tax
-    (`tax_needs_country?/1`) when neither the buyer nor the shop's settings
-    (`shop_default_tax_country`, then the company country) name one
+    (`tax_needs_country?/1`) when the buyer names none and the shop's settings
+    do not answer for them: `shop_default_tax_country`, then the company
+    country, for a cart that ships nothing
   - `{:error, :payment_option_unavailable}` - The cart's payment option is off,
     gone, or one billing cannot take a payment with
   - `{:error, :payment_not_possible}` - There is something to pay and billing
@@ -7201,15 +7202,41 @@ defmodule PhoenixKitEcommerce do
 
   Takes the same `:billing_profile_uuid` / `:billing_data` options as
   `convert_cart_to_order/2`. Returns the reloaded cart.
+
+  The buyer's country is written on the cart. One the shop fills in for a buyer
+  who named none only prices the returned totals: the conversion writes it,
+  together with the order.
   """
   @spec preview_checkout_totals(Cart.t(), keyword()) :: {:ok, Cart.t()} | {:error, term()}
   def preview_checkout_totals(%Cart{} = cart, opts) when is_list(opts) do
-    repo().transaction(fn ->
-      case apply_checkout_shipping_country(get_cart!(cart.uuid), opts) do
-        {:ok, updated} -> updated
-        {:error, reason} -> repo().rollback(reason)
-      end
-    end)
+    repo().transaction(fn -> preview_totals(get_cart!(cart.uuid), opts) end)
+  end
+
+  defp preview_totals(%Cart{} = cart, opts) do
+    with nil <- get_shipping_country(cart, opts),
+         country when is_binary(country) <- shop_checkout_country(cart) do
+      price_without_writing(cart, country)
+    else
+      _buyers_or_none ->
+        case apply_checkout_shipping_country(cart, opts) do
+          {:ok, updated} -> updated
+          {:error, reason} -> repo().rollback(reason)
+        end
+    end
+  end
+
+  # The totals an order would carry in `country`, with the row left without it.
+  # Only for a cart that ships nothing (`shop_checkout_country/1`), so tax is the
+  # one figure the country moves.
+  defp price_without_writing(%Cart{} = cart, country) do
+    cart = recalculate_cart_totals!(cart)
+    tax = cart_tax(%{cart | shipping_country: country}, cart.items, cart.subtotal)
+
+    %{
+      cart
+      | tax_amount: tax,
+        total: cart.total |> Decimal.sub(cart.tax_amount) |> Decimal.add(tax)
+    }
   end
 
   # Persist the checkout address's country onto the cart, then recompute
@@ -7221,11 +7248,11 @@ defmodule PhoenixKitEcommerce do
   # returns 0 for a nil-country cart, every order was created tax-free
   # however billing tax was configured.
   #
-  # The country is `resolve_checkout_country/2`'s: the buyer's, else the shop's
-  # own settings. The cart is left without one only when none of them says
-  # anything, and a cart that would owe tax does not get that far in a
-  # conversion (`require_tax_country/3`): it is refused, not taxed by a guess
-  # and not placed tax free.
+  # The country is `resolve_checkout_country/2`'s: the buyer's, else, for a cart
+  # that ships nothing, the shop's own settings. The cart is left without one
+  # only when none of them says anything, and a cart that would owe tax does not
+  # get that far in a conversion (`require_tax_country/3`): it is refused, not
+  # taxed by a guess and not placed tax free.
   defp apply_checkout_shipping_country(%Cart{} = cart, opts) do
     country = resolve_checkout_country(cart, opts)
 
@@ -7293,11 +7320,17 @@ defmodule PhoenixKitEcommerce do
         :ok
 
       profile_uuid ->
-        case Billing.get_billing_profile(profile_uuid) do
-          %{user_uuid: owner_uuid} when not is_nil(owner_uuid) and owner_uuid == user_uuid -> :ok
-          _ -> {:error, :billing_profile_not_owned}
-        end
+        if owned_billing_profile?(profile_uuid, user_uuid),
+          do: :ok,
+          else: {:error, :billing_profile_not_owned}
     end
+  end
+
+  defp owned_billing_profile?(profile_uuid, user_uuid) do
+    match?(
+      %{user_uuid: owner_uuid} when not is_nil(owner_uuid) and owner_uuid == user_uuid,
+      Billing.get_billing_profile(profile_uuid)
+    )
   end
 
   # `save_billing_profile: true` turns the entered `:billing_data` into a
@@ -7535,13 +7568,12 @@ defmodule PhoenixKitEcommerce do
   """
   @spec tax_needs_country?(Cart.t()) :: boolean()
   def tax_needs_country?(%Cart{} = cart) do
+    items = cart_items_loaded(cart)
+    discount = cart.discount_amount || Decimal.new("0")
+
     Decimal.compare(billing_tax_rate(), Decimal.new("0")) == :gt and
-      cart
-      |> cart_items_loaded()
-      |> taxable_base(
-        cart.subtotal || Decimal.new("0"),
-        cart.discount_amount || Decimal.new("0")
-      )
+      items
+      |> taxable_base(lines_subtotal(items), discount)
       |> Decimal.compare(Decimal.new("0")) == :gt
   end
 
@@ -7607,9 +7639,20 @@ defmodule PhoenixKitEcommerce do
   # settings may answer (`resolve_checkout_country/2`), and with neither the
   # order is refused.
   defp require_tax_country(result, %Cart{} = cart, opts) do
-    if tax_needs_country?(cart) and is_nil(resolve_checkout_country(cart, opts)),
-      do: add_missing_country(result),
-      else: result
+    if tax_needs_country?(cart) and not foreign_billing_profile?(cart, opts) and
+         is_nil(resolve_checkout_country(cart, opts)),
+       do: add_missing_country(result),
+       else: result
+  end
+
+  # A profile that is unknown or somebody else's is the owner check's to refuse
+  # (`validate_billing_profile_owner/2`): reporting it as a missing country
+  # would also say what another buyer's profile holds.
+  defp foreign_billing_profile?(%Cart{} = cart, opts) do
+    case Keyword.get(opts, :billing_profile_uuid) do
+      nil -> false
+      uuid -> not owned_billing_profile?(uuid, cart.user_uuid || Keyword.get(opts, :user_uuid))
+    end
   end
 
   defp add_missing_country(:ok), do: {:error, {:billing_incomplete, ["country"]}}
@@ -7619,17 +7662,21 @@ defmodule PhoenixKitEcommerce do
 
   defp add_missing_country(error), do: error
 
-  # The country a checkout is taxed and placed by: the buyer's (the billing
-  # details', then the cart's), else the shop's own —
-  # `shop_default_tax_country`, then, for a cart that would owe tax, the
-  # company country. Never the guess `default_checkout_country/0` ends on.
-  defp resolve_checkout_country(%Cart{} = cart, opts) do
-    get_shipping_country(
-      Keyword.get(opts, :billing_profile_uuid),
-      Keyword.get(opts, :billing_data),
-      cart
-    ) || ShippingCodec.country(Policy.default_tax_country()) ||
-      if(tax_needs_country?(cart), do: country_code(company_country()))
+  # The country a checkout is taxed and placed by: the buyer's, else the shop's.
+  defp resolve_checkout_country(%Cart{} = cart, opts),
+    do: get_shipping_country(cart, opts) || shop_checkout_country(cart)
+
+  # The shop's own answer for a buyer who named no country:
+  # `shop_default_tax_country`, then, for a cart that would owe tax, the company
+  # country. Never the guess `default_checkout_country/0` ends on. And never for
+  # a cart that ships: that one is ordered with the buyer's own country or not at
+  # all, and a country the shop put there would choose the delivery methods for
+  # them.
+  defp shop_checkout_country(%Cart{} = cart) do
+    if not items_require_shipping?(cart_items_loaded(cart)) do
+      ShippingCodec.country(Policy.default_tax_country()) ||
+        if(tax_needs_country?(cart), do: country_code(company_country()))
+    end
   end
 
   # A saved profile, or details that name someone: the blank form data of a
@@ -7951,7 +7998,7 @@ defmodule PhoenixKitEcommerce do
     billing_data = Keyword.get(opts, :billing_data)
 
     # Get shipping country from billing data or cart
-    shipping_country = get_shipping_country(billing_profile_uuid, billing_data, cart)
+    shipping_country = get_shipping_country(cart, opts)
 
     # Use string keys to match Billing.maybe_set_order_number behavior
     base_attrs =
@@ -8059,9 +8106,14 @@ defmodule PhoenixKitEcommerce do
 
   # The buyer's country: the billing profile's or billing data's, else the
   # cart's. Blank is none, wherever it comes from.
-  defp get_shipping_country(billing_profile_uuid, billing_data, cart) do
-    ShippingCodec.country(billing_country(billing_profile_uuid, billing_data)) ||
-      ShippingCodec.country(cart.shipping_country)
+  defp get_shipping_country(%Cart{} = cart, opts) do
+    given =
+      billing_country(
+        Keyword.get(opts, :billing_profile_uuid),
+        Keyword.get(opts, :billing_data)
+      )
+
+    ShippingCodec.country(given) || ShippingCodec.country(cart.shipping_country)
   end
 
   defp billing_country(billing_profile_uuid, _billing_data)
@@ -9870,10 +9922,7 @@ defmodule PhoenixKitEcommerce do
 
     items = CartItem |> where([i], i.cart_uuid == ^cart.uuid) |> repo().all()
 
-    subtotal =
-      Enum.reduce(items, Decimal.new("0"), fn i, acc ->
-        Decimal.add(acc, i.line_total || Decimal.new("0"))
-      end)
+    subtotal = lines_subtotal(items)
 
     total_weight =
       Enum.reduce(items, 0, fn i, acc ->
@@ -9909,13 +9958,7 @@ defmodule PhoenixKitEcommerce do
     # subtracted whole: taking it all off the taxable base would let a
     # discount on a zero-rated item wipe out tax owed on a standard-rated
     # one.
-    tax_rate = get_tax_rate(cart)
-
-    tax_amount =
-      items
-      |> taxable_base(subtotal, cart.discount_amount || Decimal.new("0"))
-      |> Decimal.mult(tax_rate)
-      |> Decimal.round(2)
+    tax_amount = cart_tax(cart, items, subtotal)
 
     # Calculate total
     total =
@@ -9946,6 +9989,17 @@ defmodule PhoenixKitEcommerce do
     )
     |> repo().update!()
     |> repo().preload([:items, :shipping_method], force: true)
+  end
+
+  defp lines_subtotal(items),
+    do: Enum.reduce(items, Decimal.new("0"), &Decimal.add(&2, &1.line_total || Decimal.new("0")))
+
+  # Tax by the cart's country over the taxable share of its lines.
+  defp cart_tax(%Cart{} = cart, items, subtotal) do
+    items
+    |> taxable_base(subtotal, cart.discount_amount || Decimal.new("0"))
+    |> Decimal.mult(get_tax_rate(cart))
+    |> Decimal.round(2)
   end
 
   # §4.4: a cart's base and rate are frozen at creation and NEVER re-read

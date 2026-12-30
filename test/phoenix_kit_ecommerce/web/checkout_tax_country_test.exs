@@ -89,6 +89,7 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
 
     test "asks nothing while tax is off" do
       Settings.update_setting("billing_tax_enabled", "false")
+      configure(company: "FR")
       %{cart: cart, user: user} = account_cart()
       profile = profile(user, country: nil)
 
@@ -179,6 +180,188 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
 
       assert {:error, {:billing_incomplete, ["country"]}} =
                Shop.convert_cart_to_order(cart,
+                 billing_profile_uuid: profile.uuid,
+                 user_uuid: user.uuid
+               )
+    end
+  end
+
+  # What the shop fills in is for the order it is placing, and for no other:
+  # left on the cart it would choose the delivery methods for the buyer, who
+  # has no page to take it back on.
+  describe "a country the shop fills in" do
+    for {label, settings} <- [
+          {"the default tax country", [default: "DE"]},
+          {"the company country", [company: "DE"]}
+        ] do
+      test "prices a preview by #{label} without writing it on the cart" do
+        configure(unquote(settings))
+        %{cart: cart, user: user} = account_cart()
+        profile = profile(user, country: nil)
+
+        assert {:ok, priced} =
+                 Shop.preview_checkout_totals(cart, billing_profile_uuid: profile.uuid)
+
+        assert Decimal.equal?(priced.tax_amount, Decimal.new("2.00"))
+        assert Decimal.equal?(priced.total, Decimal.new("12.00"))
+        assert is_nil(priced.shipping_country)
+
+        stored = Shop.get_cart!(cart.uuid)
+        assert is_nil(stored.shipping_country)
+        assert Decimal.equal?(stored.tax_amount, 0)
+      end
+
+      # A cart that ships is ordered with the buyer's own country or not at all.
+      test "is not #{label} for a cart that ships" do
+        configure(unquote(settings))
+        %{cart: cart, user: user, method: method} = delivery_cart(taxable: true)
+        profile = profile(user, country: nil)
+
+        assert {:ok, priced} =
+                 Shop.preview_checkout_totals(cart, billing_profile_uuid: profile.uuid)
+
+        assert_delivery_untouched(priced, method)
+        assert_delivery_untouched(Shop.get_cart!(cart.uuid), method)
+
+        assert {:error, {:billing_incomplete, missing}} =
+                 Shop.convert_cart_to_order(cart,
+                   billing_profile_uuid: profile.uuid,
+                   user_uuid: user.uuid
+                 )
+
+        assert "country" in missing
+      end
+    end
+
+    test "is not left behind by a conversion refused after it was applied" do
+      configure(company: "DE")
+      billing_less_option()
+      second_option()
+      %{cart: cart, user: user} = account_cart()
+      profile = profile(user, country: nil)
+
+      assert {:error, :payment_option_required} =
+               Shop.convert_cart_to_order(cart,
+                 billing_profile_uuid: profile.uuid,
+                 user_uuid: user.uuid,
+                 require_payment_option: true
+               )
+
+      stored = Shop.get_cart!(cart.uuid)
+      assert stored.status == "active"
+      assert is_nil(stored.shipping_country)
+      assert Decimal.equal?(stored.tax_amount, 0)
+    end
+
+    test "does not lock the delivery when something taxable joins an open review", %{conn: conn} do
+      configure(company: "DE")
+      %{conn: conn, cart: cart, user: user, method: method} = delivery_checkout(conn)
+      profile(user, country: nil)
+      billing_less_option()
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, @confirm)
+
+      {:ok, _cart} = Shop.add_to_cart(Shop.get_cart!(cart.uuid), product([]), 1)
+
+      assert has_element?(view, @country_error)
+      assert_delivery_untouched(Shop.get_cart!(cart.uuid), method)
+
+      {:ok, _cart_page, html} = live(conn, "/cart")
+      assert html =~ method.name
+    end
+
+    test "does not take the delivery away from a review while tax is off", %{conn: conn} do
+      Settings.update_setting("billing_tax_enabled", "false")
+      configure(default: "DE")
+      %{conn: conn, cart: cart, user: user, method: method} = delivery_checkout(conn)
+      profile(user, country: nil)
+      billing_less_option()
+
+      {:ok, view, _html} = live(conn, "/checkout")
+
+      assert has_element?(view, @confirm)
+      assert_delivery_untouched(Shop.get_cart!(cart.uuid), method)
+    end
+
+    test "is not written when the profile is deleted under an open review", %{conn: conn} do
+      configure(company: "DE")
+      %{conn: conn, cart: cart, user: user} = account_checkout(conn, product: [taxable: false])
+      profile = profile(user, country: nil)
+      billing_less_option()
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      assert has_element?(view, @confirm)
+
+      TestRepo.delete!(profile)
+      {:ok, _cart} = Shop.add_to_cart(Shop.get_cart!(cart.uuid), product([]), 1)
+      render(view)
+
+      assert is_nil(Shop.get_cart!(cart.uuid).shipping_country)
+    end
+  end
+
+  # The owner check answers for such a profile, as it did before tax asked for
+  # a country: the answer must not say what somebody else's profile holds.
+  describe "a billing profile that is not this checkout's" do
+    test "an unknown one is not reported as a missing country" do
+      %{cart: cart, user: user} = account_cart()
+      opts = [billing_profile_uuid: Ecto.UUID.generate()]
+
+      assert :ok = Shop.check_billing_completeness(cart, opts)
+
+      assert {:error, :billing_profile_not_owned} =
+               Shop.convert_cart_to_order(cart, opts ++ [user_uuid: user.uuid])
+    end
+
+    test "another buyer's is not reported as a missing country" do
+      %{cart: cart, user: user} = account_cart()
+      other = profile(DataCase.fixture_user(), country: nil)
+
+      assert {:error, :billing_profile_not_owned} =
+               Shop.convert_cart_to_order(cart,
+                 billing_profile_uuid: other.uuid,
+                 user_uuid: user.uuid
+               )
+    end
+  end
+
+  describe "the cart row the check reads" do
+    # The totals are summed from the lines, so the question whether tax needs a
+    # country is too.
+    test "a stale subtotal of zero does not let a taxable order out untaxed" do
+      %{cart: cart, user: user} = account_cart()
+      profile = profile(user, country: nil)
+
+      {1, _} =
+        from(c in PhoenixKitEcommerce.Cart, where: c.uuid == ^cart.uuid)
+        |> TestRepo.update_all(set: [subtotal: Decimal.new("0")])
+
+      assert {:error, {:billing_incomplete, ["country"]}} =
+               Shop.convert_cart_to_order(Shop.get_cart!(cart.uuid),
+                 billing_profile_uuid: profile.uuid,
+                 user_uuid: user.uuid
+               )
+    end
+
+    test "a blank country on the row is taxed like none" do
+      for blank <- ["", "  "] do
+        %{cart: cart} = account_cart()
+        set_cart_country(cart, blank)
+
+        {:ok, cart} = Shop.add_to_cart(Shop.get_cart!(cart.uuid), product([]), 1)
+
+        assert Decimal.equal?(cart.tax_amount, 0)
+      end
+    end
+
+    test "a missing phone and a missing country are reported together" do
+      Settings.update_setting_with_module("shop_require_phone_at_checkout", "true", "shop")
+      %{cart: cart, user: user} = account_cart()
+      profile = profile(user, country: nil)
+
+      assert {:error, {:billing_incomplete, ["phone", "country"]}} =
+               Shop.check_billing_completeness(cart,
                  billing_profile_uuid: profile.uuid,
                  user_uuid: user.uuid
                )
@@ -359,6 +542,72 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
       assert has_element?(view, "#checkout-review-change-billing")
     end
 
+    test "asks again when the typed country is emptied on the review", %{conn: conn} do
+      %{conn: conn, cart: cart, user: user} = account_checkout(conn)
+      profile(user, country: nil)
+      billing_less_option()
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      view |> form(@form, billing: %{country: "FR"}) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      assert has_element?(view, @confirm)
+
+      render_change(view, "update_billing", %{"billing" => %{"country" => " "}})
+      render_click(view, "confirm_order", %{})
+
+      assert has_element?(view, @country_error)
+      assert Shop.get_cart!(cart.uuid).status == "active"
+    end
+
+    test "keeps the billing step when the payment choice is shown again", %{conn: conn} do
+      %{conn: conn, cart: cart, user: user} = account_checkout(conn)
+      profile(user, country: nil)
+      option = billing_less_option()
+      {:ok, _} = Billing.update_payment_option(option, %{"active" => false})
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      view |> form(@form, billing: %{country: "FR"}) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+
+      # A method appears while the review is open: it has to be picked first.
+      billing_less_option()
+      {:ok, _cart} = Shop.add_to_cart(Shop.get_cart!(cart.uuid), product([]), 1)
+      render(view)
+      view |> element("button[phx-click='proceed_to_billing']") |> render_click()
+
+      assert has_element?(view, "#{@form} select option[value='FR'][selected]")
+    end
+
+    test "names the address, not the tax, when a delivered cart lacks the country", %{conn: conn} do
+      %{conn: conn, user: user} = delivery_checkout(conn, taxable: true)
+
+      user
+      |> profile(country: nil)
+      |> Ecto.Changeset.change(address_line1: "1 St", city: "Paris", postal_code: "75001")
+      |> TestRepo.update!()
+
+      billing_less_option()
+
+      {:ok, view, html} = live(conn, "/checkout")
+
+      assert has_element?(view, @country_error)
+      assert html =~ "complete the billing address"
+      refute html =~ "needed to calculate the tax"
+    end
+
+    test "does not speak of tax when the payment method asks who is paying", %{conn: conn} do
+      Settings.update_setting("billing_tax_enabled", "false")
+      %{conn: conn, user: user} = account_checkout(conn)
+      profile(user, country: nil)
+      payment_option(requires_billing_profile: true)
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      html = view |> element(@confirm) |> render_click()
+
+      assert has_element?(view, @country_error)
+      refute html =~ "needed to calculate the tax"
+    end
+
     test "goes straight to review with a country on the profile", %{conn: conn} do
       %{conn: conn, cart: cart, user: user} = account_checkout(conn)
       profile(user, country: "FR")
@@ -438,6 +687,38 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
     {:ok, cart} = Shop.set_cart_shipping(cart, method, nil)
 
     %{data | cart: cart}
+  end
+
+  # A cart that ships, with its method chosen - one that serves France only.
+  defp delivery_cart(opts) do
+    TestRepo.update_all(PhoenixKitEcommerce.ShippingMethod, set: [active: false])
+    taxable? = Keyword.get(opts, :taxable, false)
+    %{cart: cart} = data = account_cart(product: [physical: true, taxable: taxable?])
+
+    {:ok, method} =
+      Shop.create_shipping_method(%{
+        "name" => "France only #{System.unique_integer([:positive])}",
+        "price" => Decimal.new("5.00"),
+        "active" => true,
+        "countries" => ["FR"]
+      })
+
+    {:ok, cart} = Shop.set_cart_shipping(cart, method, nil)
+
+    Map.merge(data, %{cart: cart, method: method})
+  end
+
+  defp delivery_checkout(conn, opts \\ []) do
+    %{user: user} = data = delivery_cart(opts)
+    conn = put_test_scope(conn, fake_scope(user_uuid: user.uuid, email: user.email))
+
+    Map.put(data, :conn, conn)
+  end
+
+  defp assert_delivery_untouched(cart, method) do
+    assert is_nil(cart.shipping_country)
+    assert cart.shipping_method_uuid == method.uuid
+    assert Decimal.equal?(cart.shipping_amount, Decimal.new("5.00"))
   end
 
   defp account_checkout(conn, opts \\ []) do
