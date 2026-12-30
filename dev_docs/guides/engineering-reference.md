@@ -1122,9 +1122,9 @@ settings-layer error.
   leaves the row alone, or it would outlive a checkout that placed nothing. A
   profile that is unknown or another buyer's is left to the owner check. It
   never uses `default_checkout_country/0`'s guess: tax against a guessed
-  jurisdiction is worse than asking. A blank country counts as none wherever it
-  comes from.
-  Untaxable carts and a shop with tax off are asked nothing.
+  jurisdiction is worse than asking. A blank country, or anything but two
+  Latin letters, counts as none wherever it comes from. Untaxable carts and a
+  shop with tax off are asked nothing.
 - `shop_import_cleanup_scope` — `"auto_created"` (default) limits post-import
   cleanup to categories the import created; `"all_empty"` deletes *every*
   empty category, including deliberate placeholders.

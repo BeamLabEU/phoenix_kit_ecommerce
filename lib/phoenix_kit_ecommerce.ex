@@ -7727,7 +7727,7 @@ defmodule PhoenixKitEcommerce do
 
         missing_billing_fields(
           name_missing,
-          &blank_field?(Map.get(profile, String.to_existing_atom(&1))),
+          &blank_billing_field?(&1, Map.get(profile, String.to_existing_atom(&1))),
           level,
           phone?
         )
@@ -7737,7 +7737,7 @@ defmodule PhoenixKitEcommerce do
   defp validate_billing_data_completeness(data, level, phone?) do
     # Presence decides whether billing was supplied; completeness also requires
     # text, so malformed values cannot satisfy a required field.
-    missing? = &(not is_binary(data[&1]) or blank_field?(data[&1]))
+    missing? = &(not is_binary(data[&1]) or blank_billing_field?(&1, data[&1]))
     name_missing = missing?.("first_name") and missing?.("company_name")
 
     missing_billing_fields(name_missing, missing?, level, phone?)
@@ -7758,6 +7758,11 @@ defmodule PhoenixKitEcommerce do
 
     if missing == [], do: :ok, else: {:error, {:billing_incomplete, missing}}
   end
+
+  # A country is there only when it can be read as one: `E1` is looked up as no
+  # country at all, which would leave a delivery method's countries unchecked.
+  defp blank_billing_field?("country", value), do: is_nil(ShippingCodec.country(value))
+  defp blank_billing_field?(_field, value), do: blank_field?(value)
 
   defp blank_field?(nil), do: true
   defp blank_field?(value) when is_binary(value), do: String.trim(value) == ""

@@ -342,6 +342,64 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
     end
   end
 
+  describe "a billing profile on a cart that is still a guest's" do
+    test "of the signed-in buyer is theirs, and its missing country is reported" do
+      user = DataCase.fixture_user()
+      {:ok, cart} = Shop.create_cart(session_id: "guest-#{System.unique_integer([:positive])}")
+      {:ok, cart} = Shop.add_to_cart(cart, product([]), 1)
+      profile = profile(user, country: nil)
+
+      assert {:error, {:billing_incomplete, ["country"]}} =
+               Shop.convert_cart_to_order(cart,
+                 billing_profile_uuid: profile.uuid,
+                 user_uuid: user.uuid
+               )
+    end
+  end
+
+  # A code nothing can be looked up by (`E1`) is no country. Passed as one by
+  # the address check, it left the delivery method with nothing to test its
+  # countries against.
+  describe "a delivered order with a country code that means nothing, tax off" do
+    test "is refused, from a saved profile and from typed details" do
+      Settings.update_setting("billing_tax_enabled", "false")
+      %{cart: cart, user: user} = delivery_cart([])
+      profile = user |> profile(country: "E1") |> with_address()
+
+      for billing <- [
+            [billing_profile_uuid: profile.uuid],
+            [billing_data: complete_billing("E1")]
+          ] do
+        assert {:error, {:billing_incomplete, ["country"]}} =
+                 Shop.convert_cart_to_order(cart, billing ++ [user_uuid: user.uuid])
+      end
+
+      assert Shop.get_cart!(cart.uuid).status == "active"
+    end
+
+    test "is not placed by the page, which takes the country chosen", %{conn: conn} do
+      Settings.update_setting("billing_tax_enabled", "false")
+      %{conn: conn, cart: cart, user: user} = delivery_checkout(conn)
+      user |> profile(country: "E1") |> with_address()
+      billing_less_option()
+
+      {:ok, view, _html} = live(conn, "/checkout")
+      html = view |> element(@confirm) |> render_click()
+
+      assert has_element?(view, @form)
+      assert html =~ "complete the billing address"
+      assert Shop.get_cart!(cart.uuid).status == "active"
+
+      view |> form(@form, billing: %{country: "FR"}) |> render_change()
+      view |> element("button[phx-click='proceed_to_review']") |> render_click()
+      confirm_order(view)
+
+      order = placed_order(cart)
+      assert order.billing_snapshot["country"] == "FR"
+      assert Decimal.equal?(order.total, Decimal.new("15.00"))
+    end
+  end
+
   describe "the cart row the check reads" do
     # The totals are summed from the lines, so the question whether tax needs a
     # country is too.
@@ -786,6 +844,16 @@ defmodule PhoenixKitEcommerce.Web.CheckoutTaxCountryTest do
     reloaded = Billing.get_billing_profile(profile.uuid)
     assert reloaded.country == country
     reloaded
+  end
+
+  defp with_address(profile) do
+    {1, _} =
+      from(p in PhoenixKitBilling.BillingProfile, where: p.uuid == ^profile.uuid)
+      |> TestRepo.update_all(
+        set: [address_line1: "1 Test Street", city: "Testville", postal_code: "10001"]
+      )
+
+    Billing.get_billing_profile(profile.uuid)
   end
 
   defp set_cart_country(cart, country) do
