@@ -21,10 +21,13 @@ defmodule PhoenixKitEcommerce.Workers.ShipmentTrackingWorker do
   disabled.
   """
 
+  # Written out rather than `:incomplete`, which also names `:suspended`: an
+  # Oban schema older than version 14 has no such state, and the insert fails
+  # there, with every other cron job of that minute (`PhoenixKit.ObanSchema`).
   use Oban.Worker,
     queue: :default,
     max_attempts: 1,
-    unique: [period: 6 * 60 * 60, states: :incomplete]
+    unique: [period: 6 * 60 * 60, states: [:available, :scheduled, :executing, :retryable]]
 
   require Logger
 

@@ -30,10 +30,17 @@ defmodule PhoenixKitEcommerce.Workers.CSVImportWorker do
         queues: [default: 10, shop_imports: 2]
   """
 
+  # Written out rather than `:incomplete`, which also names `:suspended`: an
+  # Oban schema older than version 14 has no such state, and the insert fails
+  # there (`PhoenixKit.ObanSchema`).
   use Oban.Worker,
     queue: :shop_imports,
     max_attempts: 3,
-    unique: [period: :infinity, keys: [:import_log_uuid], states: :incomplete]
+    unique: [
+      period: :infinity,
+      keys: [:import_log_uuid],
+      states: [:available, :scheduled, :executing, :retryable]
+    ]
 
   alias PhoenixKit.Utils.Date, as: UtilsDate
   alias PhoenixKitEcommerce, as: Shop
