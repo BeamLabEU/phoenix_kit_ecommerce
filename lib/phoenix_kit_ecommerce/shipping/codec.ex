@@ -1,12 +1,12 @@
 defmodule PhoenixKitEcommerce.Shipping.Codec do
-  alias PhoenixKit.Utils.Values
-
   @moduledoc false
   # Shared (de)serialisation helpers for the shipping structs.
   #
   # `dump/1` turns any term into something JSONB can hold (string keys,
   # Decimal as string, atoms as strings, DateTime as ISO 8601). The `from_*`
   # readers are the tolerant inverse: anything unparseable becomes `nil`.
+
+  alias PhoenixKit.Utils.Values
 
   @doc "Encodes a struct as a JSON-safe map with string keys."
   @spec encode(struct()) :: %{optional(String.t()) => term()}

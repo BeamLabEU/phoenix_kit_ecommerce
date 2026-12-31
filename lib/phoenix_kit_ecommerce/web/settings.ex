@@ -1547,13 +1547,15 @@ defmodule PhoenixKitEcommerce.Web.Settings do
             </p>
 
             <%!-- Current Filters Table --%>
+            <%!-- Only Type may be dropped to fit: Label and Enabled hold this
+                 page's only controls for a filter. --%>
             <.table_default id="storefront-filters-table" size="sm" fit>
                 <.table_default_header>
                   <.table_default_row>
                     <.table_default_header_cell lead>{gettext("Filter")}</.table_default_header_cell>
                     <.table_default_header_cell priority={1}>{gettext("Type")}</.table_default_header_cell>
-                    <.table_default_header_cell priority={2}>{gettext("Label")}</.table_default_header_cell>
-                    <.table_default_header_cell priority={3}>{gettext("Enabled")}</.table_default_header_cell>
+                    <.table_default_header_cell>{gettext("Label")}</.table_default_header_cell>
+                    <.table_default_header_cell>{gettext("Enabled")}</.table_default_header_cell>
                     <.table_default_header_cell></.table_default_header_cell>
                   </.table_default_row>
                 </.table_default_header>

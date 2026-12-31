@@ -6,7 +6,6 @@ defmodule PhoenixKitEcommerce.Web.Carts do
   use PhoenixKitEcommerce.Web, :live_view
 
   import PhoenixKitWeb.Components.Core.TableDefault
-  import PhoenixKitWeb.Components.Core.EmptyState
 
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
@@ -183,7 +182,7 @@ defmodule PhoenixKitEcommerce.Web.Carts do
           <.table_default_body>
             <%= if @carts == [] do %>
               <.table_default_row>
-                <.table_default_cell>
+                <.table_default_cell colspan={5}>
                   <.empty_state
                     icon="hero-shopping-cart"
                     title={gettext("No carts found")}

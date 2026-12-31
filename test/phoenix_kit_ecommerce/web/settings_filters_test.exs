@@ -14,6 +14,16 @@ defmodule PhoenixKitEcommerce.Web.SettingsFiltersTest do
   end
 
   describe "storefront filters table" do
+    # `fit` hides a column that has a priority when the table is too wide, and
+    # these two hold the only controls a filter has on this page.
+    test "never drops the label field and the switch on a narrow screen", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/en/admin/shop/settings")
+
+      assert has_element?(view, "#storefront-filters-table-fit th[data-col-priority]", "Type")
+      refute has_element?(view, "#storefront-filters-table-fit th[data-col-priority]", "Label")
+      refute has_element?(view, "#storefront-filters-table-fit th[data-col-priority]", "Enabled")
+    end
+
     test "shows built-in search filter for a pre-search saved config", %{conn: conn} do
       {:ok, _} =
         Shop.update_storefront_filters([

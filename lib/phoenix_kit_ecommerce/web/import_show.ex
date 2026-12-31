@@ -231,20 +231,20 @@ defmodule PhoenixKitEcommerce.Web.ImportShow do
                 <.icon name="hero-exclamation-triangle" class="w-5 h-5" /> {gettext("Errors")}
                 <span class="badge badge-error">{@import.error_count}</span>
               </h2>
-              <div class="overflow-x-auto">
+              <div>
                 <.table_default id="import-errors-table" size="sm" fit>
                   <.table_default_header>
                     <.table_default_row>
                       <.table_default_header_cell lead>{gettext("Handle")}</.table_default_header_cell>
-                      <.table_default_header_cell priority={1}>{gettext("Error")}</.table_default_header_cell>
-                      <.table_default_header_cell priority={2}>{gettext("Time")}</.table_default_header_cell>
+                      <.table_default_header_cell>{gettext("Error")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={1}>{gettext("Time")}</.table_default_header_cell>
                     </.table_default_row>
                   </.table_default_header>
                   <.table_default_body>
                     <%= for error <- Enum.take(@import.error_details, 50) do %>
                       <.table_default_row>
                         <.table_default_cell lead class="font-mono text-sm">{error["handle"]}</.table_default_cell>
-                        <.table_default_cell class="text-error text-sm max-w-[300px] truncate">
+                        <.table_default_cell class="text-error text-sm max-w-[300px] truncate" title={error["error"]}>
                           {error["error"]}
                         </.table_default_cell>
                         <.table_default_cell class="text-xs text-base-content/60">

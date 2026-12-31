@@ -58,7 +58,7 @@
             icon="hero-shopping-bag"
             title={gettext("No orders yet")}
             description={if(@status_filter, do: gettext("No orders with this status. Try a different filter."), else: gettext("Start shopping to see your orders here."))}
-            class="py-12"
+            class="py-12 bg-base-100 rounded-lg shadow"
           >
             <.link
               navigate={Helpers.page_path(assigns, "/shop")}

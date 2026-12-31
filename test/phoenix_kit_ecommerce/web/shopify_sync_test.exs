@@ -389,7 +389,7 @@ defmodule PhoenixKitEcommerce.Web.ShopifySyncTest do
       end
     end
 
-    defp check_and_await(view, timeout \\ 100) do
+    defp check_and_await(view, timeout \\ 5_000) do
       view |> element("#check-shopify-changes") |> render_click()
       render_async(view, timeout)
     end

@@ -32,6 +32,7 @@ defmodule PhoenixKitEcommerce.Web do
       import PhoenixKitWeb.Components.Core.ThemeSwitcher
       import PhoenixKitWeb.Components.Core.Badge
       import PhoenixKitWeb.Components.Core.StatCard
+      import PhoenixKitWeb.Components.Core.EmptyState
       import PhoenixKitWeb.Components.Core.EmailStatusBadge
       import PhoenixKitWeb.Components.Core.TimeDisplay
       import PhoenixKitWeb.Components.Core.EventTimelineItem

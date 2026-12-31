@@ -62,7 +62,6 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
 
   import PhoenixKitWeb.Components.Core.AdminPageHeader
   import PhoenixKitWeb.Components.Core.BulkSelect
-  import PhoenixKitWeb.Components.Core.EmptyState
   import PhoenixKitWeb.Components.Core.NavTabs
 
   require Logger

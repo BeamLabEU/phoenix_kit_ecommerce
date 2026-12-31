@@ -8,7 +8,6 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
 
   use PhoenixKitEcommerce.Web, :live_view
 
-  import PhoenixKitWeb.Components.Core.EmptyState
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce.Activity
   alias PhoenixKitEcommerce.Errors
@@ -420,6 +419,8 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
 
       <%!-- Modal for Add/Edit Option --%>
       <.modal show={@show_modal} on_close="close_modal" max_width="lg">
+        <:title>{if @editing_option, do: gettext("Edit Option"), else: gettext("Add Option")}</:title>
+
         <button
           type="button"
           phx-click="close_modal"
@@ -427,10 +428,6 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
         >
           <.icon name="hero-x-mark" class="w-4 h-4" />
         </button>
-        <h3 class="font-bold text-lg mb-4">
-          {if @editing_option, do: gettext("Edit Option"), else: gettext("Add Option")}
-        </h3>
-
         <.form id="shop-option-form" for={%{}} phx-change="validate_form" phx-submit="save_option" class="space-y-4">
           <%!-- Label --%>
           <div class="fieldset">

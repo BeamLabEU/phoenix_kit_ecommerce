@@ -9,7 +9,6 @@ defmodule PhoenixKitEcommerce.Web.UserOrders do
   """
   use PhoenixKitEcommerce.Web, :live_view
 
-  import PhoenixKitWeb.Components.Core.EmptyState
   alias PhoenixKitBilling, as: Billing
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Shipments

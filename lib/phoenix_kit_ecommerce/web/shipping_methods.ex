@@ -5,7 +5,6 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethods do
 
   use PhoenixKitEcommerce.Web, :live_view
 
-  import PhoenixKitWeb.Components.Core.EmptyState
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity

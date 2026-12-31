@@ -22,7 +22,6 @@ defmodule PhoenixKitEcommerce.Web.Categories do
   import PhoenixKitWeb.Components.Core.BulkSelect
   import PhoenixKitWeb.Components.Core.TableDefault
   import PhoenixKitWeb.Components.Core.TableRowMenu
-  import PhoenixKitWeb.Components.Core.EmptyState
 
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKit.Utils.Routes
@@ -461,7 +460,7 @@ defmodule PhoenixKitEcommerce.Web.Categories do
           <.table_default_body>
             <%= if Enum.empty?(@categories) do %>
               <.table_default_row>
-                <.table_default_cell>
+                <.table_default_cell colspan={8}>
                   <.empty_state
                     icon="hero-folder"
                     title={gettext("No categories found")}

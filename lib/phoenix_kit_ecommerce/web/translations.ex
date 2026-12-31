@@ -118,7 +118,6 @@ defmodule PhoenixKitEcommerce.Web.Translations do
   import Ecto.Query, only: [from: 2]
 
   import PhoenixKitWeb.Components.Core.BulkSelect
-  import PhoenixKitWeb.Components.Core.EmptyState
 
   alias PhoenixKit.Settings
   alias PhoenixKit.Utils.Routes

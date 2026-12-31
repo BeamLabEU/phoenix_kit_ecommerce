@@ -53,6 +53,17 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettingsTest do
     assert "finish" in keys()
   end
 
+  test "the option dialog is named by its title", %{conn: conn} do
+    {:ok, view, _html} = live(conn, @page)
+    view |> element("button[phx-click=show_add_modal]", "Add Option") |> render_click()
+
+    assert has_element?(
+             view,
+             "dialog[aria-labelledby=pk-modal-close_modal-title] #pk-modal-close_modal-title",
+             "Add Option"
+           )
+  end
+
   describe "a page loaded before someone else changed the list" do
     setup %{conn: conn} do
       {:ok, view, _html} = live(conn, @page)

@@ -17,7 +17,6 @@ defmodule PhoenixKitEcommerce.Web.Imports do
 
   use PhoenixKitEcommerce.Web, :live_view
 
-  import PhoenixKitWeb.Components.Core.EmptyState
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity
@@ -1465,7 +1464,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
 
           <%!-- Mapping Config --%>
           <div class="flex-1">
-            <label class="fieldset">
+            <div class="fieldset">
               <div class="label py-1 whitespace-normal">
                 <span class="fieldset-legend text-xs">{gettext("Link to Global Option")}</span>
               </div>
@@ -1474,6 +1473,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
                   phx-change="update_mapping"
                   phx-value-index={@index}
                   name="source_key"
+                  aria-label={gettext("Link to Global Option")}
                 >
                   <option value="">{gettext("— Standalone (no mapping) —")}</option>
                   <%= for opt <- @global_options do %>
@@ -1483,7 +1483,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
                   <% end %>
                 </select>
               </label>
-            </label>
+            </div>
 
             <%= if @mapping.source_key do %>
               <label class="fieldset mt-2">
