@@ -20,16 +20,18 @@
     <div class="bg-base-200 rounded-lg p-4 mb-6">
       <form id="shop-orders-filter" phx-auto-recover="ignore" phx-change="filter" class="flex flex-col md:flex-row gap-4 items-center">
         <div class="w-full md:w-48">
-          <select name="filters[status]" class="select w-full">
-            <option value="">{gettext("All Statuses")}</option>
-            <option
-              :for={status <- @status_options}
-              value={status}
-              selected={@status_filter == status}
-            >
-              {StatusLabels.order(status)}
-            </option>
-          </select>
+          <label class="select w-full">
+            <select name="filters[status]">
+              <option value="">{gettext("All Statuses")}</option>
+              <option
+                :for={status <- @status_options}
+                value={status}
+                selected={@status_filter == status}
+              >
+                {StatusLabels.order(status)}
+              </option>
+            </select>
+          </label>
         </div>
 
         <%= if @status_filter do %>
@@ -52,23 +54,19 @@
         </div>
       <% else %>
         <%= if Enum.empty?(@orders) do %>
-          <div class="text-center py-12 bg-base-100 rounded-lg shadow">
-            <.icon name="hero-shopping-bag" class="h-16 w-16 mx-auto text-base-content/30 mb-4" />
-            <h3 class="text-lg font-medium mb-2">{gettext("No orders yet")}</h3>
-            <p class="text-base-content/70 mb-4">
-              <%= if @status_filter do %>
-                {gettext("No orders with this status. Try a different filter.")}
-              <% else %>
-                {gettext("Start shopping to see your orders here.")}
-              <% end %>
-            </p>
+          <.empty_state
+            icon="hero-shopping-bag"
+            title={gettext("No orders yet")}
+            description={if(@status_filter, do: gettext("No orders with this status. Try a different filter."), else: gettext("Start shopping to see your orders here."))}
+            class="py-12"
+          >
             <.link
               navigate={Helpers.page_path(assigns, "/shop")}
               class="btn btn-primary"
             >
               <.icon name="hero-shopping-bag" class="h-5 w-5" /> {gettext("Browse Products")}
             </.link>
-          </div>
+          </.empty_state>
         <% else %>
           <%= for order <- @orders do %>
             <div id={"order-card-#{order.uuid}"} class="bg-base-100 rounded-lg shadow hover:shadow-md transition">

@@ -1947,34 +1947,33 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
                       <%= for value <- option_values do %>
                         <div class="flex flex-col gap-2">
                           <span class="text-sm font-medium">{value}</span>
-                          <select
-                            name={"product[metadata][_image_mappings][#{option_key}][#{value}]"}
-                            class="select select-sm"
-                          >
-                            <option value="">{gettext("No image")}</option>
-                            <%!-- Storage images (unified list - first is featured) --%>
-                            <%= for {image_uuid, idx} <- Enum.with_index(@all_image_uuids) do %>
-                              <option
-                                value={image_uuid}
-                                selected={
-                                  get_image_mapping(@metadata, option_key, value) == image_uuid
-                                }
-                              >
-                                Image {idx + 1}{if idx == 0, do: " (Featured)"}
-                              </option>
-                            <% end %>
-                            <%!-- Legacy URL-based images (from Shopify imports) --%>
-                            <%= if not has_storage_images and has_legacy_images do %>
-                              <%= for {url, idx} <- Enum.with_index(legacy_images) do %>
+                          <label class="select select-sm">
+                            <select name={"product[metadata][_image_mappings][#{option_key}][#{value}]"}>
+                              <option value="">{gettext("No image")}</option>
+                              <%!-- Storage images (unified list - first is featured) --%>
+                              <%= for {image_uuid, idx} <- Enum.with_index(@all_image_uuids) do %>
                                 <option
-                                  value={url}
-                                  selected={get_image_mapping(@metadata, option_key, value) == url}
+                                  value={image_uuid}
+                                  selected={
+                                    get_image_mapping(@metadata, option_key, value) == image_uuid
+                                  }
                                 >
-                                  Legacy image #{idx + 1}
+                                  Image {idx + 1}{if idx == 0, do: " (Featured)"}
                                 </option>
                               <% end %>
-                            <% end %>
-                          </select>
+                              <%!-- Legacy URL-based images (from Shopify imports) --%>
+                              <%= if not has_storage_images and has_legacy_images do %>
+                                <%= for {url, idx} <- Enum.with_index(legacy_images) do %>
+                                  <option
+                                    value={url}
+                                    selected={get_image_mapping(@metadata, option_key, value) == url}
+                                  >
+                                    Legacy image #{idx + 1}
+                                  </option>
+                                <% end %>
+                              <% end %>
+                            </select>
+                          </label>
                           <%!-- Preview thumbnail --%>
                           <%= if mapping = get_image_mapping(@metadata, option_key, value) do %>
                             <img
@@ -2255,15 +2254,14 @@ defmodule PhoenixKitEcommerce.Web.ProductForm do
             <span class="text-sm text-base-content/70">{gettext("Yes")}</span>
           </.checkbox>
         <% "select" -> %>
-          <select
-            name={"product[metadata][#{@opt["key"]}]"}
-            class="select"
-          >
-            <option value="">Select {String.downcase(@opt["label"])}...</option>
-            <%= for opt_val <- @opt["options"] || [] do %>
-              <option value={opt_val} selected={@value == opt_val}>{opt_val}</option>
-            <% end %>
-          </select>
+          <label class="select">
+            <select name={"product[metadata][#{@opt["key"]}]"}>
+              <option value="">Select {String.downcase(@opt["label"])}...</option>
+              <%= for opt_val <- @opt["options"] || [] do %>
+                <option value={opt_val} selected={@value == opt_val}>{opt_val}</option>
+              <% end %>
+            </select>
+          </label>
         <% "multiselect" -> %>
           <div class="flex flex-wrap gap-2 p-3 bg-base-200 rounded-lg min-h-12">
             <%= for opt_val <- @opt["options"] || [] do %>

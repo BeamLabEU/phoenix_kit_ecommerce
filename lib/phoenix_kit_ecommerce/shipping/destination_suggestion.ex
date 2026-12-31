@@ -51,6 +51,7 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   """
 
   alias PhoenixKit.Utils.Slug
+  alias PhoenixKit.Utils.Values
   alias PhoenixKitBilling.BillingProfile
 
   # The caps of the picker: its search box (`@query_length`) and its form
@@ -265,13 +266,10 @@ defmodule PhoenixKitEcommerce.Shipping.DestinationSuggestion do
   defp split_house(text) do
     case Regex.named_captures(@trailing, text) || Regex.named_captures(@leading, text) do
       %{"street" => street, "house" => house} = captures ->
-        {street, house, blank_to_nil(Map.get(captures, "apartment"))}
+        {street, house, Values.blank_to_nil(Map.get(captures, "apartment"))}
 
       nil ->
         {text, nil, nil}
     end
   end
-
-  defp blank_to_nil(""), do: nil
-  defp blank_to_nil(value), do: value
 end

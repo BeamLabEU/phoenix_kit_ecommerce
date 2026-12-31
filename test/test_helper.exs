@@ -373,9 +373,20 @@ billing_assign_exclude =
     [:needs_billing_assign]
   end
 
+# Tests for behaviour that exists in local core but not in the released pin.
+# They fail against Hex because the feature isn't there yet, so the default
+# run skips them:
+#
+#     PHOENIX_KIT_PATH=../phoenix_kit mix test --include needs_unreleased_core
+#
+# Currently: PhoenixKit.Migrations.ModuleChain (the shared migration-version
+# reader). Delete each from the tests and this line once the pin catches up.
+unreleased_core_exclude = [:needs_unreleased_core]
+
 ExUnit.start(
   exclude:
     integration_exclude ++
+      unreleased_core_exclude ++
       catalogue_exclude ++
       billing_assign_exclude ++
       admin_api_exclude ++

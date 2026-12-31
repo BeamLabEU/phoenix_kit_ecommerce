@@ -886,22 +886,20 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   "The buyer's emails are in the language they checked out in. The shop's email is in this one."
                 )}
               </p>
-              <select
-                name="language"
-                id="shop-order-email-language"
-                class="select select-bordered w-full max-w-xs"
-              >
-                <option value="" selected={@order_email_language == ""}>
-                  {gettext("Site's primary language (%{language})", language: @default_language)}
-                </option>
-                <option
-                  :for={{name, code} <- @order_email_language_options}
-                  value={code}
-                  selected={@order_email_language == code}
-                >
-                  {name}
-                </option>
-              </select>
+              <label class="select select-bordered w-full max-w-xs">
+                <select name="language" id="shop-order-email-language">
+                  <option value="" selected={@order_email_language == ""}>
+                    {gettext("Site's primary language (%{language})", language: @default_language)}
+                  </option>
+                  <option
+                    :for={{name, code} <- @order_email_language_options}
+                    value={code}
+                    selected={@order_email_language == code}
+                  >
+                    {name}
+                  </option>
+                </select>
+              </label>
             </form>
 
             <form
@@ -1308,18 +1306,16 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                     "A refund does not say whether the goods came back. Telling the keeper leaves the stock as it is; putting the goods back posts a goods receipt for what the order took out."
                   )}
                 </p>
-                <select
-                  name="action"
-                  id="shop-stock-refund-action"
-                  class="select select-bordered w-full max-w-xs"
-                >
-                  <option value="notify" selected={@stock_refund_action == "notify"}>
-                    {gettext("Tell the warehouse keeper")}
-                  </option>
-                  <option value="receipt" selected={@stock_refund_action == "receipt"}>
-                    {gettext("Put the goods back in stock")}
-                  </option>
-                </select>
+                <label class="select select-bordered w-full max-w-xs">
+                  <select name="action" id="shop-stock-refund-action">
+                    <option value="notify" selected={@stock_refund_action == "notify"}>
+                      {gettext("Tell the warehouse keeper")}
+                    </option>
+                    <option value="receipt" selected={@stock_refund_action == "receipt"}>
+                      {gettext("Put the goods back in stock")}
+                    </option>
+                  </select>
+                </label>
               </form>
             </div>
           </div>
@@ -1551,25 +1547,24 @@ defmodule PhoenixKitEcommerce.Web.Settings do
             </p>
 
             <%!-- Current Filters Table --%>
-            <div class="overflow-x-auto">
-              <table class="table table-sm">
-                <thead>
-                  <tr>
-                    <th>{gettext("Filter")}</th>
-                    <th>{gettext("Type")}</th>
-                    <th>{gettext("Label")}</th>
-                    <th>{gettext("Enabled")}</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
+            <.table_default id="storefront-filters-table" size="sm" fit>
+                <.table_default_header>
+                  <.table_default_row>
+                    <.table_default_header_cell lead>{gettext("Filter")}</.table_default_header_cell>
+                    <.table_default_header_cell priority={1}>{gettext("Type")}</.table_default_header_cell>
+                    <.table_default_header_cell priority={2}>{gettext("Label")}</.table_default_header_cell>
+                    <.table_default_header_cell priority={3}>{gettext("Enabled")}</.table_default_header_cell>
+                    <.table_default_header_cell></.table_default_header_cell>
+                  </.table_default_row>
+                </.table_default_header>
+                <.table_default_body>
                   <%= for filter <- @storefront_filters do %>
-                    <tr>
-                      <td class="font-mono text-sm">{filter["key"]}</td>
-                      <td>
+                    <.table_default_row>
+                      <.table_default_cell lead class="font-mono text-sm">{filter["key"]}</.table_default_cell>
+                      <.table_default_cell>
                         <span class="badge badge-ghost badge-sm">{filter["type"]}</span>
-                      </td>
-                      <td>
+                      </.table_default_cell>
+                      <.table_default_cell>
                         <form phx-change="update_filter_label" phx-auto-recover="ignore" phx-debounce="500">
                           <input type="hidden" name="key" value={filter["key"]} />
                           <input
@@ -1579,8 +1574,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                             class="input input-xs w-32"
                           />
                         </form>
-                      </td>
-                      <td>
+                      </.table_default_cell>
+                      <.table_default_cell>
                         <input
                           type="checkbox"
                           class="toggle toggle-primary toggle-sm"
@@ -1589,8 +1584,8 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                           phx-click="toggle_storefront_filter"
                           phx-value-key={filter["key"]}
                         />
-                      </td>
-                      <td>
+                      </.table_default_cell>
+                      <.table_default_cell>
                         <%= if filter["type"] in ["metadata_option", "attribute_set"] do %>
                           <button
                             phx-click="remove_filter"
@@ -1604,12 +1599,11 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                             <span class="sm:hidden whitespace-nowrap">{gettext("Remove")}</span>
                           </button>
                         <% end %>
-                      </td>
-                    </tr>
+                      </.table_default_cell>
+                    </.table_default_row>
                   <% end %>
-                </tbody>
-              </table>
-            </div>
+                </.table_default_body>
+              </.table_default>
 
             <%!-- Auto-discovered option keys --%>
             <%= if @discovered_options != [] do %>
@@ -1689,11 +1683,13 @@ defmodule PhoenixKitEcommerce.Web.Settings do
                   "How many products each block shows at most: related products on the product page, cross-sells in the cart."
                 )}
               </p>
-              <select id="related-limit" name="limit" class="select w-32">
-                <option :for={n <- 1..RelatedProducts.max_items()} value={n} selected={n == @related_limit}>
-                  {n}
-                </option>
-              </select>
+              <label class="select w-32">
+                <select id="related-limit" name="limit">
+                  <option :for={n <- 1..RelatedProducts.max_items()} value={n} selected={n == @related_limit}>
+                    {n}
+                  </option>
+                </select>
+              </label>
             </form>
           </div>
         </div>

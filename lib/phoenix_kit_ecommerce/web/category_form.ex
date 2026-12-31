@@ -815,119 +815,114 @@ defmodule PhoenixKitEcommerce.Web.CategoryForm do
       </div>
 
       <%!-- Option Modal --%>
-      <%= if @show_opt_modal do %>
-        <div class="modal modal-open">
-          <div class="modal-box max-w-lg">
-            <h3 class="font-bold text-lg mb-4">
-              {if @editing_opt, do: gettext("Edit Option"), else: gettext("Add Category Option")}
-            </h3>
+      <.modal show={@show_opt_modal} on_close="close_opt_modal" max_width="lg">
+        <:title>{if @editing_opt, do: gettext("Edit Option"), else: gettext("Add Category Option")}</:title>
 
-            <.form
-              id="shop-category-option-form"
-              for={%{}}
-              phx-change="validate_opt_form"
-              phx-submit="save_category_option"
-              class="space-y-4"
-            >
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Label")} *</span></label>
-                <input
-                  type="text"
-                  name="option[label]"
-                  value={@opt_form_data.label}
-                  class="input"
-                  placeholder={gettext("e.g., Mounting Type")}
-                  required
-                />
-              </div>
-
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Key")}</span></label>
-                <input
-                  type="text"
-                  name="option[key]"
-                  value={@opt_form_data.key}
-                  class="input font-mono"
-                  placeholder={gettext("Auto-generated")}
-                  disabled={@editing_opt != nil}
-                />
-              </div>
-
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Type")} *</span></label>
-                <select name="option[type]" class="select">
-                  <%= for type <- @supported_types do %>
-                    <option value={type} selected={@opt_form_data.type == type}>
-                      {type}
-                    </option>
-                  <% end %>
-                </select>
-              </div>
-
-              <%= if @opt_form_data.type in ["select", "multiselect"] do %>
-                <div class="fieldset">
-                  <label class="label">
-                    <span class="fieldset-legend">{gettext("Options")} *</span>
-                    <button type="button" phx-click="add_opt_option" class="btn btn-ghost btn-xs">
-                      <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Add")}
-                    </button>
-                  </label>
-                  <div class="space-y-2">
-                    <%= for {opt, idx} <- Enum.with_index(@opt_form_data.options) do %>
-                      <div class="flex gap-2">
-                        <input
-                          type="text"
-                          name={"option[options][#{idx}]"}
-                          value={opt}
-                          class="input input-sm flex-1"
-                          placeholder={gettext("Option value")}
-                        />
-                        <button
-                          type="button"
-                          phx-click="remove_opt_option"
-                          phx-value-index={idx}
-                          class="btn btn-ghost btn-sm text-error"
-                        >
-                          <.icon name="hero-x-mark" class="w-4 h-4" />
-                        </button>
-                      </div>
-                    <% end %>
-                  </div>
-                </div>
-              <% end %>
-
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Unit (optional)")}</span></label>
-                <input
-                  type="text"
-                  name="option[unit]"
-                  value={@opt_form_data.unit}
-                  class="input input-sm w-32"
-                  placeholder={gettext("e.g., cm")}
-                />
-              </div>
-
-              <div class="fieldset">
-                <.checkbox
-                  name="option[required]"
-                  checked={@opt_form_data.required}
-                  label={gettext("Required field")}
-                />
-              </div>
-
-              <div class="modal-action">
-                <button type="button" phx-click="close_opt_modal" class="btn btn-ghost">
-                  {gettext("Cancel")}
-                </button>
-                <button type="submit" phx-disable-with={gettext("Saving…")} class="btn btn-primary">
-                  {if @editing_opt, do: gettext("Update"), else: gettext("Add")}
-                </button>
-              </div>
-            </.form>
+        <.form
+          id="shop-category-option-form"
+          for={%{}}
+          phx-change="validate_opt_form"
+          phx-submit="save_category_option"
+          class="space-y-4"
+        >
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Label")} *</span></label>
+            <input
+              type="text"
+              name="option[label]"
+              value={@opt_form_data.label}
+              class="input"
+              placeholder={gettext("e.g., Mounting Type")}
+              required
+            />
           </div>
-          <div class="modal-backdrop" phx-click="close_opt_modal"></div>
-        </div>
-      <% end %>
+
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Key")}</span></label>
+            <input
+              type="text"
+              name="option[key]"
+              value={@opt_form_data.key}
+              class="input font-mono"
+              placeholder={gettext("Auto-generated")}
+              disabled={@editing_opt != nil}
+            />
+          </div>
+
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Type")} *</span></label>
+            <label class="select">
+              <select name="option[type]">
+                <%= for type <- @supported_types do %>
+                  <option value={type} selected={@opt_form_data.type == type}>
+                    {type}
+                  </option>
+                <% end %>
+              </select>
+            </label>
+          </div>
+
+          <%= if @opt_form_data.type in ["select", "multiselect"] do %>
+            <div class="fieldset">
+              <label class="label">
+                <span class="fieldset-legend">{gettext("Options")} *</span>
+                <button type="button" phx-click="add_opt_option" class="btn btn-ghost btn-xs">
+                  <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Add")}
+                </button>
+              </label>
+              <div class="space-y-2">
+                <%= for {opt, idx} <- Enum.with_index(@opt_form_data.options) do %>
+                  <div class="flex gap-2">
+                    <input
+                      type="text"
+                      name={"option[options][#{idx}]"}
+                      value={opt}
+                      class="input input-sm flex-1"
+                      placeholder={gettext("Option value")}
+                    />
+                    <button
+                      type="button"
+                      phx-click="remove_opt_option"
+                      phx-value-index={idx}
+                      class="btn btn-ghost btn-sm text-error"
+                    >
+                      <.icon name="hero-x-mark" class="w-4 h-4" />
+                    </button>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Unit (optional)")}</span></label>
+            <input
+              type="text"
+              name="option[unit]"
+              value={@opt_form_data.unit}
+              class="input input-sm w-32"
+              placeholder={gettext("e.g., cm")}
+            />
+          </div>
+
+          <div class="fieldset">
+            <.checkbox
+              name="option[required]"
+              checked={@opt_form_data.required}
+              label={gettext("Required field")}
+            />
+          </div>
+
+          <div class="modal-action">
+            <button type="button" phx-click="close_opt_modal" class="btn btn-ghost">
+              {gettext("Cancel")}
+            </button>
+            <button type="submit" phx-disable-with={gettext("Saving…")} class="btn btn-primary">
+              {if @editing_opt, do: gettext("Update"), else: gettext("Add")}
+            </button>
+          </div>
+        </.form>
+      </.modal>
 
       <%!-- Media Selector Modal --%>
       <.live_component

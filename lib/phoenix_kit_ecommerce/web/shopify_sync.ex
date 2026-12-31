@@ -3191,12 +3191,14 @@ defmodule PhoenixKitEcommerce.Web.ShopifySync do
         >
           <div class="fieldset">
             <label class="label"><span class="fieldset-legend">{gettext("Mode")}</span></label>
-            <select name="sync_scope[mode]" class="select select-sm">
-              <option value="all" selected={@scope.mode == :all}>{gettext("Whole store")}</option>
-              <option value="filtered" selected={@scope.mode == :filtered}>
-                {gettext("Only matching products")}
-              </option>
-            </select>
+            <label class="select select-sm">
+              <select name="sync_scope[mode]">
+                <option value="all" selected={@scope.mode == :all}>{gettext("Whole store")}</option>
+                <option value="filtered" selected={@scope.mode == :filtered}>
+                  {gettext("Only matching products")}
+                </option>
+              </select>
+            </label>
           </div>
 
           <div class="fieldset">

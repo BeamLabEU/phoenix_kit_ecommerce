@@ -8,6 +8,7 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
 
   use PhoenixKitEcommerce.Web, :live_view
 
+  import PhoenixKitWeb.Components.Core.EmptyState
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity
@@ -288,10 +289,13 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
           <.table_default_body>
             <%= if @configs == [] do %>
               <.table_default_row>
-                <.table_default_cell colspan={5} class="text-center py-12 text-base-content/60">
-                  <.icon name="hero-funnel" class="w-16 h-16 mx-auto mb-4 opacity-30" />
-                  <p class="text-lg">{gettext("No configurations defined yet")}</p>
-                  <p class="text-sm">{gettext("Add your first import configuration to get started")}</p>
+                <.table_default_cell colspan={5}>
+                  <.empty_state
+                    icon="hero-funnel"
+                    title={gettext("No configurations defined yet")}
+                    description={gettext("Add your first import configuration to get started")}
+                    class="py-12"
+                  />
                 </.table_default_cell>
               </.table_default_row>
             <% else %>
@@ -390,259 +394,252 @@ defmodule PhoenixKitEcommerce.Web.ImportConfigs do
       </div>
 
       <%!-- Modal for Add/Edit Config --%>
-      <%= if @show_modal do %>
-        <div class="modal modal-open">
-          <div class="modal-box max-w-2xl">
-            <h3 class="font-bold text-lg mb-4">
-              {if @editing_config, do: gettext("Edit Configuration"), else: gettext("Add Configuration")}
-            </h3>
+      <.modal show={@show_modal} on_close="close_modal" max_width="2xl">
+        <:title>{if @editing_config, do: gettext("Edit Configuration"), else: gettext("Add Configuration")}</:title>
 
-            <.form
-              id="shop-import-config-form"
-              for={%{}}
-              phx-change="validate_form"
-              phx-submit="save_config"
-              class="space-y-4"
-            >
-              <%!-- Name --%>
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Name")} *</span></label>
-                <input
-                  type="text"
-                  name="config[name]"
-                  value={@form_data.name}
-                  class="input"
-                  placeholder={gettext("e.g., main_catalog")}
-                  required
-                />
-              </div>
-
-              <%!-- Status Toggles --%>
-              <div class="grid grid-cols-2 gap-4">
-                <div class="fieldset">
-                  <label class="label cursor-pointer justify-start gap-3">
-                    <input type="hidden" name="config[active]" value="false" />
-                    <input
-                      type="checkbox"
-                      name="config[active]"
-                      value="true"
-                      checked={@form_data.active}
-                      class="checkbox checkbox-primary"
-                    />
-                    <span class="fieldset-legend">{gettext("Active")}</span>
-                  </label>
-                </div>
-                <div class="fieldset">
-                  <label class="label cursor-pointer justify-start gap-3">
-                    <input type="hidden" name="config[is_default]" value="false" />
-                    <input
-                      type="checkbox"
-                      name="config[is_default]"
-                      value="true"
-                      checked={@form_data.is_default}
-                      class="checkbox checkbox-primary"
-                    />
-                    <span class="fieldset-legend">{gettext("Default")}</span>
-                  </label>
-                </div>
-              </div>
-
-              <%!-- Skip Filter --%>
-              <div class="fieldset">
-                <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
-                  <input
-                    type="checkbox"
-                    class="toggle toggle-warning"
-                    checked={@form_data.skip_filter}
-                    phx-click="toggle_skip_filter"
-                  />
-                  <div class="min-w-0">
-                    <span class="fieldset-legend font-medium">{gettext("Skip Filter")}</span>
-                    <p class="text-xs text-base-content/60">
-                      {gettext("All products will be imported without keyword filtering")}
-                    </p>
-                  </div>
-                </label>
-              </div>
-              <input
-                type="hidden"
-                name="config[skip_filter]"
-                value={to_string(@form_data.skip_filter)}
-              />
-
-              <%!-- Filter Keywords (hidden when skip_filter is on) --%>
-              <%= unless @form_data.skip_filter do %>
-                <div class="divider text-sm text-base-content/50">{gettext("Keyword Filters")}</div>
-
-                <%!-- Include Keywords --%>
-                <div class="fieldset">
-                  <label class="label">
-                    <span class="fieldset-legend">
-                      <.icon name="hero-plus-circle" class="w-4 h-4 inline text-success" />
-                      {gettext("Include Keywords")}
-                    </span>
-                  </label>
-                  <textarea
-                    name="config[include_keywords_text]"
-                    class="textarea h-20"
-                    placeholder={gettext("shirt, hoodie, mug, poster")}
-                  >{@form_data.include_keywords_text}</textarea>
-                  <label class="label whitespace-normal">
-                    <span class="fieldset-label text-base-content/60">
-                      {gettext("Comma-separated. Product must match at least one keyword.")}
-                    </span>
-                    <span class="fieldset-label badge badge-sm badge-ghost">
-                      {keywords_count(@form_data.include_keywords_text)}
-                    </span>
-                  </label>
-                </div>
-
-                <%!-- Exclude Keywords --%>
-                <div class="fieldset">
-                  <label class="label">
-                    <span class="fieldset-legend">
-                      <.icon name="hero-minus-circle" class="w-4 h-4 inline text-error" />
-                      {gettext("Exclude Keywords")}
-                    </span>
-                  </label>
-                  <textarea
-                    name="config[exclude_keywords_text]"
-                    class="textarea h-20"
-                    placeholder={gettext("sample, clearance, discontinued")}
-                  >{@form_data.exclude_keywords_text}</textarea>
-                  <label class="label whitespace-normal">
-                    <span class="fieldset-label text-base-content/60">
-                      {gettext("Comma-separated. Products matching these are excluded.")}
-                    </span>
-                    <span class="fieldset-label badge badge-sm badge-ghost">
-                      {keywords_count(@form_data.exclude_keywords_text)}
-                    </span>
-                  </label>
-                </div>
-
-                <%!-- Exclude Phrases --%>
-                <div class="fieldset">
-                  <label class="label">
-                    <span class="fieldset-legend">
-                      <.icon name="hero-x-circle" class="w-4 h-4 inline text-error" /> {gettext("Exclude Phrases")}
-                    </span>
-                  </label>
-                  <textarea
-                    name="config[exclude_phrases_text]"
-                    class="textarea h-16"
-                    placeholder={gettext("gift card, free sample")}
-                  >{@form_data.exclude_phrases_text}</textarea>
-                  <label class="label whitespace-normal">
-                    <span class="fieldset-label text-base-content/60">
-                      {gettext("Comma-separated phrases. Exact phrase match causes exclusion.")}
-                    </span>
-                  </label>
-                </div>
-              <% end %>
-
-              <%!-- Category Rules --%>
-              <div class="divider text-sm text-base-content/50">{gettext("Category Rules")}</div>
-
-              <div class="space-y-3">
-                <%= for {rule, idx} <- Enum.with_index(@form_data.category_rules) do %>
-                  <div class="flex gap-2 items-start bg-base-200 p-3 rounded-lg">
-                    <div class="flex-1">
-                      <input
-                        type="text"
-                        value={
-                          Map.get(
-                            rule,
-                            "keywords_text",
-                            Enum.join(Map.get(rule, "keywords", []), ", ")
-                          )
-                        }
-                        class="input input-sm w-full"
-                        placeholder={gettext("Keywords (comma-separated)")}
-                        phx-blur="update_category_rule"
-                        phx-value-index={idx}
-                        name="keywords"
-                      />
-                    </div>
-                    <div class="flex-1">
-                      <input
-                        type="text"
-                        value={Map.get(rule, "slug", "")}
-                        class="input input-sm w-full"
-                        placeholder={gettext("Category slug")}
-                        phx-blur="update_category_rule"
-                        phx-value-index={idx}
-                        name="slug"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      phx-click="remove_category_rule"
-                      phx-value-index={idx}
-                      class="btn btn-ghost btn-sm text-error"
-                    >
-                      <.icon name="hero-x-mark" class="w-4 h-4" />
-                    </button>
-                  </div>
-                <% end %>
-
-                <button type="button" phx-click="add_category_rule" class="btn btn-ghost btn-sm">
-                  <.icon name="hero-plus" class="w-4 h-4 mr-1" /> {gettext("Add Category Rule")}
-                </button>
-              </div>
-
-              <%!-- Default Category Slug --%>
-              <div class="fieldset">
-                <label class="label">
-                  <span class="fieldset-legend">{gettext("Default Category Slug")}</span>
-                </label>
-                <input
-                  type="text"
-                  name="config[default_category_slug]"
-                  value={@form_data.default_category_slug}
-                  class="input input-sm"
-                  placeholder={gettext("e.g., other")}
-                />
-                <label class="label whitespace-normal">
-                  <span class="fieldset-label text-base-content/60">
-                    {gettext("Used when no category rule matches")}
-                  </span>
-                </label>
-              </div>
-
-              <%!-- Download Images --%>
-              <div class="fieldset">
-                <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
-                  <input type="hidden" name="config[download_images]" value="false" />
-                  <input
-                    type="checkbox"
-                    name="config[download_images]"
-                    value="true"
-                    checked={@form_data.download_images}
-                    class="checkbox checkbox-primary"
-                  />
-                  <div class="min-w-0">
-                    <span class="fieldset-legend">{gettext("Download Images")}</span>
-                    <p class="text-xs text-base-content/60">
-                      {gettext("Download images from CDN URLs during import")}
-                    </p>
-                  </div>
-                </label>
-              </div>
-
-              <%!-- Actions --%>
-              <div class="modal-action">
-                <button type="button" phx-click="close_modal" class="btn btn-ghost">
-                  {gettext("Cancel")}
-                </button>
-                <button type="submit" phx-disable-with={gettext("Saving…")} class="btn btn-primary">
-                  {if @editing_config, do: gettext("Update"), else: gettext("Create")}
-                </button>
-              </div>
-            </.form>
+        <.form
+          id="shop-import-config-form"
+          for={%{}}
+          phx-change="validate_form"
+          phx-submit="save_config"
+          class="space-y-4"
+        >
+          <%!-- Name --%>
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Name")} *</span></label>
+            <input
+              type="text"
+              name="config[name]"
+              value={@form_data.name}
+              class="input"
+              placeholder={gettext("e.g., main_catalog")}
+              required
+            />
           </div>
-          <div class="modal-backdrop" phx-click="close_modal"></div>
-        </div>
-      <% end %>
+
+          <%!-- Status Toggles --%>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="fieldset">
+              <label class="label cursor-pointer justify-start gap-3">
+                <input type="hidden" name="config[active]" value="false" />
+                <input
+                  type="checkbox"
+                  name="config[active]"
+                  value="true"
+                  checked={@form_data.active}
+                  class="checkbox checkbox-primary"
+                />
+                <span class="fieldset-legend">{gettext("Active")}</span>
+              </label>
+            </div>
+            <div class="fieldset">
+              <label class="label cursor-pointer justify-start gap-3">
+                <input type="hidden" name="config[is_default]" value="false" />
+                <input
+                  type="checkbox"
+                  name="config[is_default]"
+                  value="true"
+                  checked={@form_data.is_default}
+                  class="checkbox checkbox-primary"
+                />
+                <span class="fieldset-legend">{gettext("Default")}</span>
+              </label>
+            </div>
+          </div>
+
+          <%!-- Skip Filter --%>
+          <div class="fieldset">
+            <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
+              <input
+                type="checkbox"
+                class="toggle toggle-warning"
+                checked={@form_data.skip_filter}
+                phx-click="toggle_skip_filter"
+              />
+              <div class="min-w-0">
+                <span class="fieldset-legend font-medium">{gettext("Skip Filter")}</span>
+                <p class="text-xs text-base-content/60">
+                  {gettext("All products will be imported without keyword filtering")}
+                </p>
+              </div>
+            </label>
+          </div>
+          <input
+            type="hidden"
+            name="config[skip_filter]"
+            value={to_string(@form_data.skip_filter)}
+          />
+
+          <%!-- Filter Keywords (hidden when skip_filter is on) --%>
+          <%= unless @form_data.skip_filter do %>
+            <div class="divider text-sm text-base-content/50">{gettext("Keyword Filters")}</div>
+
+            <%!-- Include Keywords --%>
+            <div class="fieldset">
+              <label class="label">
+                <span class="fieldset-legend">
+                  <.icon name="hero-plus-circle" class="w-4 h-4 inline text-success" />
+                  {gettext("Include Keywords")}
+                </span>
+              </label>
+              <textarea
+                name="config[include_keywords_text]"
+                class="textarea h-20"
+                placeholder={gettext("shirt, hoodie, mug, poster")}
+              >{@form_data.include_keywords_text}</textarea>
+              <label class="label whitespace-normal">
+                <span class="fieldset-label text-base-content/60">
+                  {gettext("Comma-separated. Product must match at least one keyword.")}
+                </span>
+                <span class="fieldset-label badge badge-sm badge-ghost">
+                  {keywords_count(@form_data.include_keywords_text)}
+                </span>
+              </label>
+            </div>
+
+            <%!-- Exclude Keywords --%>
+            <div class="fieldset">
+              <label class="label">
+                <span class="fieldset-legend">
+                  <.icon name="hero-minus-circle" class="w-4 h-4 inline text-error" />
+                  {gettext("Exclude Keywords")}
+                </span>
+              </label>
+              <textarea
+                name="config[exclude_keywords_text]"
+                class="textarea h-20"
+                placeholder={gettext("sample, clearance, discontinued")}
+              >{@form_data.exclude_keywords_text}</textarea>
+              <label class="label whitespace-normal">
+                <span class="fieldset-label text-base-content/60">
+                  {gettext("Comma-separated. Products matching these are excluded.")}
+                </span>
+                <span class="fieldset-label badge badge-sm badge-ghost">
+                  {keywords_count(@form_data.exclude_keywords_text)}
+                </span>
+              </label>
+            </div>
+
+            <%!-- Exclude Phrases --%>
+            <div class="fieldset">
+              <label class="label">
+                <span class="fieldset-legend">
+                  <.icon name="hero-x-circle" class="w-4 h-4 inline text-error" /> {gettext("Exclude Phrases")}
+                </span>
+              </label>
+              <textarea
+                name="config[exclude_phrases_text]"
+                class="textarea h-16"
+                placeholder={gettext("gift card, free sample")}
+              >{@form_data.exclude_phrases_text}</textarea>
+              <label class="label whitespace-normal">
+                <span class="fieldset-label text-base-content/60">
+                  {gettext("Comma-separated phrases. Exact phrase match causes exclusion.")}
+                </span>
+              </label>
+            </div>
+          <% end %>
+
+          <%!-- Category Rules --%>
+          <div class="divider text-sm text-base-content/50">{gettext("Category Rules")}</div>
+
+          <div class="space-y-3">
+            <%= for {rule, idx} <- Enum.with_index(@form_data.category_rules) do %>
+              <div class="flex gap-2 items-start bg-base-200 p-3 rounded-lg">
+                <div class="flex-1">
+                  <input
+                    type="text"
+                    value={
+                      Map.get(
+                        rule,
+                        "keywords_text",
+                        Enum.join(Map.get(rule, "keywords", []), ", ")
+                      )
+                    }
+                    class="input input-sm w-full"
+                    placeholder={gettext("Keywords (comma-separated)")}
+                    phx-blur="update_category_rule"
+                    phx-value-index={idx}
+                    name="keywords"
+                  />
+                </div>
+                <div class="flex-1">
+                  <input
+                    type="text"
+                    value={Map.get(rule, "slug", "")}
+                    class="input input-sm w-full"
+                    placeholder={gettext("Category slug")}
+                    phx-blur="update_category_rule"
+                    phx-value-index={idx}
+                    name="slug"
+                  />
+                </div>
+                <button
+                  type="button"
+                  phx-click="remove_category_rule"
+                  phx-value-index={idx}
+                  class="btn btn-ghost btn-sm text-error"
+                >
+                  <.icon name="hero-x-mark" class="w-4 h-4" />
+                </button>
+              </div>
+            <% end %>
+
+            <button type="button" phx-click="add_category_rule" class="btn btn-ghost btn-sm">
+              <.icon name="hero-plus" class="w-4 h-4 mr-1" /> {gettext("Add Category Rule")}
+            </button>
+          </div>
+
+          <%!-- Default Category Slug --%>
+          <div class="fieldset">
+            <label class="label">
+              <span class="fieldset-legend">{gettext("Default Category Slug")}</span>
+            </label>
+            <input
+              type="text"
+              name="config[default_category_slug]"
+              value={@form_data.default_category_slug}
+              class="input input-sm"
+              placeholder={gettext("e.g., other")}
+            />
+            <label class="label whitespace-normal">
+              <span class="fieldset-label text-base-content/60">
+                {gettext("Used when no category rule matches")}
+              </span>
+            </label>
+          </div>
+
+          <%!-- Download Images --%>
+          <div class="fieldset">
+            <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
+              <input type="hidden" name="config[download_images]" value="false" />
+              <input
+                type="checkbox"
+                name="config[download_images]"
+                value="true"
+                checked={@form_data.download_images}
+                class="checkbox checkbox-primary"
+              />
+              <div class="min-w-0">
+                <span class="fieldset-legend">{gettext("Download Images")}</span>
+                <p class="text-xs text-base-content/60">
+                  {gettext("Download images from CDN URLs during import")}
+                </p>
+              </div>
+            </label>
+          </div>
+
+          <%!-- Actions --%>
+          <div class="modal-action">
+            <button type="button" phx-click="close_modal" class="btn btn-ghost">
+              {gettext("Cancel")}
+            </button>
+            <button type="submit" phx-disable-with={gettext("Saving…")} class="btn btn-primary">
+              {if @editing_config, do: gettext("Update"), else: gettext("Create")}
+            </button>
+          </div>
+        </.form>
+      </.modal>
     """
   end
 

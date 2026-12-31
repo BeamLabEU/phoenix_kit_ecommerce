@@ -15,6 +15,7 @@ defmodule PhoenixKitEcommerce.API.Cards do
   product whose price is "on request" shows none.
   """
 
+  alias PhoenixKit.Utils.Values
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.API.CardLookup
   alias PhoenixKitEcommerce.API.Context
@@ -98,7 +99,7 @@ defmodule PhoenixKitEcommerce.API.Cards do
       "discount_pct" => fn -> priced(on_request?, fn -> discount_pct(product) end) end,
       "price_on_request" => fn -> on_request? end,
       "made_to_order" => fn -> product.made_to_order == true end,
-      "vendor" => fn -> blank_to_nil(product.vendor) end,
+      "vendor" => fn -> Values.presence(product.vendor) end,
       "product_type" => fn -> product.product_type end,
       "category_path" => fn -> category_path(record, language) end,
       "status" => fn -> "active" end,
@@ -119,7 +120,7 @@ defmodule PhoenixKitEcommerce.API.Cards do
   `slug` and `url` are left out together.
   """
   @spec link_slug(map(), String.t()) :: String.t() | nil
-  def link_slug(entity, language), do: blank_to_nil(Translations.get_slug(entity, language))
+  def link_slug(entity, language), do: Values.presence(Translations.get_slug(entity, language))
 
   @doc """
   The full card. Options: `format: "text"` (default; plain text: HTML tags and
@@ -329,13 +330,4 @@ defmodule PhoenixKitEcommerce.API.Cards do
   end
 
   defp compact(map), do: Map.reject(map, fn {_key, value} -> is_nil(value) end)
-
-  defp blank_to_nil(value) when is_binary(value) do
-    case String.trim(value) do
-      "" -> nil
-      trimmed -> trimmed
-    end
-  end
-
-  defp blank_to_nil(_other), do: nil
 end

@@ -5,6 +5,7 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethods do
 
   use PhoenixKitEcommerce.Web, :live_view
 
+  import PhoenixKitWeb.Components.Core.EmptyState
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity
@@ -139,10 +140,13 @@ defmodule PhoenixKitEcommerce.Web.ShippingMethods do
           <.table_default_body>
             <%= if @methods == [] do %>
               <.table_default_row>
-                <.table_default_cell colspan={6} class="text-center py-12 text-base-content/50">
-                  <.icon name="hero-truck" class="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p class="text-lg">{gettext("No shipping methods")}</p>
-                  <p class="text-sm">{gettext("Create your first shipping method to get started")}</p>
+                <.table_default_cell colspan={6}>
+                  <.empty_state
+                    icon="hero-truck"
+                    title={gettext("No shipping methods")}
+                    description={gettext("Create your first shipping method to get started")}
+                    class="py-12"
+                  />
                 </.table_default_cell>
               </.table_default_row>
             <% else %>

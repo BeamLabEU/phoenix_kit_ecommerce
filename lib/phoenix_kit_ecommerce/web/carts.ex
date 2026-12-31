@@ -6,6 +6,7 @@ defmodule PhoenixKitEcommerce.Web.Carts do
   use PhoenixKitEcommerce.Web, :live_view
 
   import PhoenixKitWeb.Components.Core.TableDefault
+  import PhoenixKitWeb.Components.Core.EmptyState
 
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
@@ -131,17 +132,16 @@ defmodule PhoenixKitEcommerce.Web.Carts do
             <div class="w-full lg:w-48">
               <label class="label"><span class="fieldset-legend">{gettext("Status")}</span></label>
               <form id="shop-carts-status" phx-auto-recover="ignore" phx-change="filter_status">
-                <select
-                  class="select w-full focus:select-primary"
-                  name="status"
-                >
-                  <option value="" selected={is_nil(@status_filter)}>{gettext("All Status")}</option>
-                  <option value="active" selected={@status_filter == "active"}>{gettext("Active")}</option>
-                  <option value="converted" selected={@status_filter == "converted"}>{gettext("Converted")}</option>
-                  <option value="abandoned" selected={@status_filter == "abandoned"}>{gettext("Abandoned")}</option>
-                  <option value="expired" selected={@status_filter == "expired"}>{gettext("Expired")}</option>
-                  <option value="merged" selected={@status_filter == "merged"}>{gettext("Merged")}</option>
-                </select>
+                <label class="select w-full focus-within:select-primary">
+                  <select name="status">
+                    <option value="" selected={is_nil(@status_filter)}>{gettext("All Status")}</option>
+                    <option value="active" selected={@status_filter == "active"}>{gettext("Active")}</option>
+                    <option value="converted" selected={@status_filter == "converted"}>{gettext("Converted")}</option>
+                    <option value="abandoned" selected={@status_filter == "abandoned"}>{gettext("Abandoned")}</option>
+                    <option value="expired" selected={@status_filter == "expired"}>{gettext("Expired")}</option>
+                    <option value="merged" selected={@status_filter == "merged"}>{gettext("Merged")}</option>
+                  </select>
+                </label>
               </form>
             </div>
           </div>
@@ -183,10 +183,13 @@ defmodule PhoenixKitEcommerce.Web.Carts do
           <.table_default_body>
             <%= if @carts == [] do %>
               <.table_default_row>
-                <.table_default_cell class="text-center py-12 text-base-content/50">
-                  <.icon name="hero-shopping-cart" class="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p class="text-lg">{gettext("No carts found")}</p>
-                  <p class="text-sm">{gettext("Carts will appear here when customers add items")}</p>
+                <.table_default_cell>
+                  <.empty_state
+                    icon="hero-shopping-cart"
+                    title={gettext("No carts found")}
+                    description={gettext("Carts will appear here when customers add items")}
+                    class="py-12"
+                  />
                 </.table_default_cell>
               </.table_default_row>
             <% else %>
@@ -226,7 +229,7 @@ defmodule PhoenixKitEcommerce.Web.Carts do
                     <% end %>
                   </.table_default_cell>
                   <.table_default_cell>
-                    <span class={status_badge_class(cart.status)}>{StatusLabels.cart(cart.status)}</span>
+                    <.status_badge status={cart.status} label={StatusLabels.cart(cart.status)} color={status_badge_class(cart.status)} size={:md} />
                   </.table_default_cell>
                   <.table_default_cell>
                     <div class="text-sm">{format_datetime(cart.updated_at)}</div>
@@ -243,30 +246,23 @@ defmodule PhoenixKitEcommerce.Web.Carts do
         </.table_default>
 
         <%!-- Pagination --%>
-        <%= if @total > @per_page do %>
-          <div class="flex justify-center mt-6">
-            <div class="join">
-              <%= for page_num <- 1..ceil(@total / @per_page) do %>
-                <.link
-                  patch={build_url(assigns, page: page_num)}
-                  class={["join-item btn btn-sm", if(@page == page_num, do: "btn-active")]}
-                >
-                  {page_num}
-                </.link>
-              <% end %>
-            </div>
-          </div>
-        <% end %>
+        <div :if={@total > @per_page} class="flex justify-center mt-6">
+          <.pagination_controls
+            page={@page}
+            total_pages={ceil(@total / @per_page)}
+            build_url={&build_url(assigns, page: &1)}
+          />
+        </div>
       </div>
     """
   end
 
-  defp status_badge_class("active"), do: "badge badge-success"
-  defp status_badge_class("converted"), do: "badge badge-info"
-  defp status_badge_class("abandoned"), do: "badge badge-warning"
-  defp status_badge_class("expired"), do: "badge badge-neutral"
-  defp status_badge_class("merged"), do: "badge badge-secondary"
-  defp status_badge_class(_), do: "badge"
+  defp status_badge_class("active"), do: "badge-success"
+  defp status_badge_class("converted"), do: "badge-info"
+  defp status_badge_class("abandoned"), do: "badge-warning"
+  defp status_badge_class("expired"), do: "badge-neutral"
+  defp status_badge_class("merged"), do: "badge-secondary"
+  defp status_badge_class(_), do: "badge-ghost"
 
   defp format_weight(grams) when grams >= 1000, do: "#{Float.round(grams / 1000, 1)} kg"
   defp format_weight(grams), do: "#{grams} g"
