@@ -22,6 +22,7 @@ defmodule PhoenixKitEcommerce.Web.Categories do
   import PhoenixKitWeb.Components.Core.BulkSelect
   import PhoenixKitWeb.Components.Core.TableDefault
   import PhoenixKitWeb.Components.Core.TableRowMenu
+  import PhoenixKitWeb.Components.Core.EmptyState
 
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKit.Utils.Routes
@@ -271,10 +272,10 @@ defmodule PhoenixKitEcommerce.Web.Categories do
     |> assign(:total, total)
   end
 
-  defp status_badge_class("active"), do: "badge badge-success"
-  defp status_badge_class("unlisted"), do: "badge badge-warning"
-  defp status_badge_class("hidden"), do: "badge badge-error"
-  defp status_badge_class(_), do: "badge badge-success"
+  defp status_badge_class("active"), do: "badge-success"
+  defp status_badge_class("unlisted"), do: "badge-warning"
+  defp status_badge_class("hidden"), do: "badge-error"
+  defp status_badge_class(_), do: "badge-success"
 
   # ============================================
   # RENDER
@@ -313,12 +314,14 @@ defmodule PhoenixKitEcommerce.Web.Categories do
             <div>
               <label class="label"><span class="fieldset-legend">{gettext("Status")}</span></label>
               <form id="shop-categories-status" phx-auto-recover="ignore" phx-change="filter_status">
-                <select class="select w-full focus:select-primary" name="status">
-                  <option value="" selected={is_nil(@status_filter)}>{gettext("All Status")}</option>
-                  <option value="active" selected={@status_filter == "active"}>{gettext("Active")}</option>
-                  <option value="unlisted" selected={@status_filter == "unlisted"}>{gettext("Unlisted")}</option>
-                  <option value="hidden" selected={@status_filter == "hidden"}>{gettext("Hidden")}</option>
-                </select>
+                <label class="select w-full focus-within:select-primary">
+                  <select name="status">
+                    <option value="" selected={is_nil(@status_filter)}>{gettext("All Status")}</option>
+                    <option value="active" selected={@status_filter == "active"}>{gettext("Active")}</option>
+                    <option value="unlisted" selected={@status_filter == "unlisted"}>{gettext("Unlisted")}</option>
+                    <option value="hidden" selected={@status_filter == "hidden"}>{gettext("Hidden")}</option>
+                  </select>
+                </label>
               </form>
             </div>
 
@@ -326,15 +329,17 @@ defmodule PhoenixKitEcommerce.Web.Categories do
             <div>
               <label class="label"><span class="fieldset-legend">{gettext("Parent")}</span></label>
               <form id="shop-categories-parent" phx-auto-recover="ignore" phx-change="filter_parent">
-                <select class="select w-full focus:select-primary" name="parent">
-                  <option value="" selected={is_nil(@parent_filter)}>{gettext("All Categories")}</option>
-                  <option value="root" selected={@parent_filter == "root"}>{gettext("Root Only")}</option>
-                  <%= for category <- @all_categories do %>
-                    <option value={category.uuid} selected={@parent_filter == category.uuid}>
-                      {Translations.get(category, :name, @current_language)}
-                    </option>
-                  <% end %>
-                </select>
+                <label class="select w-full focus-within:select-primary">
+                  <select name="parent">
+                    <option value="" selected={is_nil(@parent_filter)}>{gettext("All Categories")}</option>
+                    <option value="root" selected={@parent_filter == "root"}>{gettext("Root Only")}</option>
+                    <%= for category <- @all_categories do %>
+                      <option value={category.uuid} selected={@parent_filter == category.uuid}>
+                        {Translations.get(category, :name, @current_language)}
+                      </option>
+                    <% end %>
+                  </select>
+                </label>
               </form>
             </div>
 
@@ -456,10 +461,13 @@ defmodule PhoenixKitEcommerce.Web.Categories do
           <.table_default_body>
             <%= if Enum.empty?(@categories) do %>
               <.table_default_row>
-                <.table_default_cell class="text-center py-12 text-base-content/50">
-                  <.icon name="hero-folder" class="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p class="text-lg">{gettext("No categories found")}</p>
-                  <p class="text-sm">{gettext("Create your first category to organize products")}</p>
+                <.table_default_cell>
+                  <.empty_state
+                    icon="hero-folder"
+                    title={gettext("No categories found")}
+                    description={gettext("Create your first category to organize products")}
+                    class="py-12"
+                  />
                 </.table_default_cell>
               </.table_default_row>
             <% else %>
@@ -493,9 +501,7 @@ defmodule PhoenixKitEcommerce.Web.Categories do
                     <% end %>
                   </.table_default_cell>
                   <.table_default_cell>
-                    <span class={status_badge_class(category.status)}>
-                      {StatusLabels.category(category.status)}
-                    </span>
+                    <.status_badge status={category.status} label={StatusLabels.category(category.status)} color={status_badge_class(category.status)} size={:md} />
                   </.table_default_cell>
                   <.table_default_cell>{category.position}</.table_default_cell>
                   <.table_default_cell>
@@ -532,130 +538,107 @@ defmodule PhoenixKitEcommerce.Web.Categories do
         </.bulk_select_scope>
 
         <%!-- Pagination --%>
-        <%= if @total > @per_page do %>
-          <div class="flex justify-center mt-6">
-            <div class="join">
-              <%= for page <- 1..ceil(@total / @per_page) do %>
-                <button
-                  phx-click="change_page"
-                  phx-value-page={page}
-                  class={[
-                    "join-item btn btn-sm",
-                    if(@page == page, do: "btn-active", else: "")
-                  ]}
-                >
-                  {page}
-                </button>
-              <% end %>
-            </div>
-          </div>
-        <% end %>
+        <div :if={@total > @per_page} class="flex justify-center mt-6">
+          <.pagination_controls
+            page={@page}
+            total_pages={ceil(@total / @per_page)}
+            on_page="change_page"
+          />
+        </div>
       </div>
 
       <%!-- Bulk Status Change Modal --%>
-      <%= if @show_bulk_modal == "status" do %>
-        <div class="modal modal-open">
-          <div class="modal-box">
-            <h3 class="font-bold text-lg mb-4">{gettext("Change Status")}</h3>
-            <p class="text-base-content/70 mb-4">
-              {gettext("Update status for %{count} selected categories", count: length(@bulk_uuids))}
-            </p>
-            <div class="flex flex-col gap-2">
-              <button
-                phx-click="bulk_change_status"
-                phx-disable-with={gettext("Working…")}
-                phx-value-status="active"
-                class="btn btn-success btn-outline justify-start"
-              >
-                <.icon name="hero-check-circle" class="w-5 h-5 mr-2" /> {gettext("Set Active")}
-              </button>
-              <button
-                phx-click="bulk_change_status"
-                phx-disable-with={gettext("Working…")}
-                phx-value-status="unlisted"
-                class="btn btn-warning btn-outline justify-start"
-              >
-                <.icon name="hero-eye-slash" class="w-5 h-5 mr-2" /> {gettext("Set Unlisted")}
-              </button>
-              <button
-                phx-click="bulk_change_status"
-                phx-disable-with={gettext("Working…")}
-                phx-value-status="hidden"
-                class="btn btn-error btn-outline justify-start"
-              >
-                <.icon name="hero-x-circle" class="w-5 h-5 mr-2" /> {gettext("Set Hidden")}
-              </button>
-            </div>
-            <div class="modal-action">
-              <button phx-click="close_bulk_modal" class="btn">{gettext("Cancel")}</button>
-            </div>
-          </div>
-          <div class="modal-backdrop" phx-click="close_bulk_modal"></div>
+      <.modal show={@show_bulk_modal == "status"} on_close="close_bulk_modal">
+        <:title>{gettext("Change Status")}</:title>
+
+        <p class="text-base-content/70 mb-4">
+          {gettext("Update status for %{count} selected categories", count: length(@bulk_uuids))}
+        </p>
+        <div class="flex flex-col gap-2">
+          <button
+            phx-click="bulk_change_status"
+            phx-disable-with={gettext("Working…")}
+            phx-value-status="active"
+            class="btn btn-success btn-outline justify-start"
+          >
+            <.icon name="hero-check-circle" class="w-5 h-5 mr-2" /> {gettext("Set Active")}
+          </button>
+          <button
+            phx-click="bulk_change_status"
+            phx-disable-with={gettext("Working…")}
+            phx-value-status="unlisted"
+            class="btn btn-warning btn-outline justify-start"
+          >
+            <.icon name="hero-eye-slash" class="w-5 h-5 mr-2" /> {gettext("Set Unlisted")}
+          </button>
+          <button
+            phx-click="bulk_change_status"
+            phx-disable-with={gettext("Working…")}
+            phx-value-status="hidden"
+            class="btn btn-error btn-outline justify-start"
+          >
+            <.icon name="hero-x-circle" class="w-5 h-5 mr-2" /> {gettext("Set Hidden")}
+          </button>
         </div>
-      <% end %>
+        <div class="modal-action">
+          <button phx-click="close_bulk_modal" class="btn">{gettext("Cancel")}</button>
+        </div>
+      </.modal>
 
       <%!-- Bulk Parent Change Modal --%>
-      <%= if @show_bulk_modal == "parent" do %>
-        <div class="modal modal-open">
-          <div class="modal-box">
-            <h3 class="font-bold text-lg mb-4">{gettext("Change Parent")}</h3>
-            <p class="text-base-content/70 mb-4">
-              {gettext("Set parent for %{count} selected categories", count: length(@bulk_uuids))}
-            </p>
-            <div class="flex flex-col gap-2 max-h-96 overflow-y-auto">
-              <button
-                phx-click="bulk_change_parent"
-                phx-disable-with={gettext("Working…")}
-                phx-value-parent_uuid=""
-                class="btn btn-ghost justify-start"
-              >
-                <.icon name="hero-x-mark" class="w-5 h-5 mr-2" /> {gettext("Make Root (No Parent)")}
-              </button>
-              <%= for category <- @all_categories,
-                      category.uuid not in @bulk_uuids do %>
-                <button
-                  phx-click="bulk_change_parent"
-                  phx-disable-with={gettext("Working…")}
-                  phx-value-parent_uuid={category.uuid}
-                  class="btn btn-outline justify-start"
-                >
-                  <.icon name="hero-folder" class="w-5 h-5 mr-2" /> {Translations.get(
-                    category,
-                    :name,
-                    @current_language
-                  )}
-                </button>
-              <% end %>
-            </div>
-            <div class="modal-action">
-              <button phx-click="close_bulk_modal" class="btn">{gettext("Cancel")}</button>
-            </div>
-          </div>
-          <div class="modal-backdrop" phx-click="close_bulk_modal"></div>
+      <.modal show={@show_bulk_modal == "parent"} on_close="close_bulk_modal">
+        <:title>{gettext("Change Parent")}</:title>
+
+        <p class="text-base-content/70 mb-4">
+          {gettext("Set parent for %{count} selected categories", count: length(@bulk_uuids))}
+        </p>
+        <div class="flex flex-col gap-2 max-h-96 overflow-y-auto">
+          <button
+            phx-click="bulk_change_parent"
+            phx-disable-with={gettext("Working…")}
+            phx-value-parent_uuid=""
+            class="btn btn-ghost justify-start"
+          >
+            <.icon name="hero-x-mark" class="w-5 h-5 mr-2" /> {gettext("Make Root (No Parent)")}
+          </button>
+          <%= for category <- @all_categories,
+                  category.uuid not in @bulk_uuids do %>
+            <button
+              phx-click="bulk_change_parent"
+              phx-disable-with={gettext("Working…")}
+              phx-value-parent_uuid={category.uuid}
+              class="btn btn-outline justify-start"
+            >
+              <.icon name="hero-folder" class="w-5 h-5 mr-2" /> {Translations.get(
+                category,
+                :name,
+                @current_language
+              )}
+            </button>
+          <% end %>
         </div>
-      <% end %>
+        <div class="modal-action">
+          <button phx-click="close_bulk_modal" class="btn">{gettext("Cancel")}</button>
+        </div>
+      </.modal>
 
       <%!-- Bulk Delete Confirmation Modal --%>
-      <%= if @show_bulk_modal == "delete" do %>
-        <div class="modal modal-open">
-          <div class="modal-box">
-            <h3 class="font-bold text-lg text-error mb-4">{gettext("Delete Categories")}</h3>
-            <p class="text-base-content/70 mb-4">
-              {gettext(
-                "Are you sure you want to delete %{count} categories? This action cannot be undone.",
-                count: length(@bulk_uuids)
-              )}
-            </p>
-            <div class="modal-action">
-              <button phx-click="close_bulk_modal" class="btn">{gettext("Cancel")}</button>
-              <button phx-click="bulk_delete" phx-disable-with={gettext("Deleting…")} class="btn btn-error">
-                <.icon name="hero-trash" class="w-4 h-4 mr-2" /> {gettext("Delete Categories")}
-              </button>
-            </div>
-          </div>
-          <div class="modal-backdrop" phx-click="close_bulk_modal"></div>
+      <.modal show={@show_bulk_modal == "delete"} on_close="close_bulk_modal">
+        <:title><span class="text-error">{gettext("Delete Categories")}</span></:title>
+
+        <p class="text-base-content/70 mb-4">
+          {gettext(
+            "Are you sure you want to delete %{count} categories? This action cannot be undone.",
+            count: length(@bulk_uuids)
+          )}
+        </p>
+        <div class="modal-action">
+          <button phx-click="close_bulk_modal" class="btn">{gettext("Cancel")}</button>
+          <button phx-click="bulk_delete" phx-disable-with={gettext("Deleting…")} class="btn btn-error">
+            <.icon name="hero-trash" class="w-4 h-4 mr-2" /> {gettext("Delete Categories")}
+          </button>
         </div>
-      <% end %>
+      </.modal>
     """
   end
 

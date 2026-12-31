@@ -17,6 +17,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
 
   use PhoenixKitEcommerce.Web, :live_view
 
+  import PhoenixKitWeb.Components.Core.EmptyState
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity
@@ -953,38 +954,47 @@ defmodule PhoenixKitEcommerce.Web.Imports do
             </p>
 
             <%!-- Migration Stats --%>
-            <div class="stats stats-horizontal shadow mt-4 w-full">
-              <div class="stat place-items-center py-3">
-                <div class="stat-title text-xs">{gettext("Total Products")}</div>
-                <div class="stat-value text-2xl">{@migration_stats.total}</div>
-                <div class="stat-desc text-xs">{gettext("with images")}</div>
-              </div>
-
-              <div class="stat place-items-center py-3">
-                <div class="stat-title text-xs">{gettext("Migrated")}</div>
-                <div class="stat-value text-2xl text-success">{@migration_stats.migrated}</div>
-                <div class="stat-desc text-xs">{gettext("in Storage")}</div>
-              </div>
-
-              <div class="stat place-items-center py-3">
-                <div class="stat-title text-xs">{gettext("Pending")}</div>
-                <div class="stat-value text-2xl text-warning">{@migration_stats.pending}</div>
-                <div class="stat-desc text-xs">{gettext("legacy URLs")}</div>
-              </div>
-
-              <div class="stat place-items-center py-3">
-                <div class="stat-title text-xs">{gettext("In Progress")}</div>
-                <div class="stat-value text-2xl text-info">{@migration_stats.in_progress}</div>
-                <div class="stat-desc text-xs">{gettext("jobs")}</div>
-              </div>
-
-              <%= if @migration_stats.failed > 0 do %>
-                <div class="stat place-items-center py-3">
-                  <div class="stat-title text-xs">{gettext("Failed")}</div>
-                  <div class="stat-value text-2xl text-error">{@migration_stats.failed}</div>
-                  <div class="stat-desc text-xs">{gettext("errors")}</div>
-                </div>
-              <% end %>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4">
+              <.stat_card
+                variant="plain"
+                compact
+                title={gettext("Total Products")}
+                value={@migration_stats.total}
+                subtitle={gettext("with images")}
+              />
+              <.stat_card
+                variant="plain"
+                compact
+                color="success"
+                title={gettext("Migrated")}
+                value={@migration_stats.migrated}
+                subtitle={gettext("in Storage")}
+              />
+              <.stat_card
+                variant="plain"
+                compact
+                color="warning"
+                title={gettext("Pending")}
+                value={@migration_stats.pending}
+                subtitle={gettext("legacy URLs")}
+              />
+              <.stat_card
+                variant="plain"
+                compact
+                color="info"
+                title={gettext("In Progress")}
+                value={@migration_stats.in_progress}
+                subtitle={gettext("jobs")}
+              />
+              <.stat_card
+                :if={@migration_stats.failed > 0}
+                variant="plain"
+                compact
+                color="error"
+                title={gettext("Failed")}
+                value={@migration_stats.failed}
+                subtitle={gettext("errors")}
+              />
             </div>
 
             <%!-- Progress Bar (when migration in progress) --%>
@@ -1045,38 +1055,34 @@ defmodule PhoenixKitEcommerce.Web.Imports do
             </h2>
 
             <%= if Enum.empty?(@imports) do %>
-              <div class="text-center py-8 text-base-content/70">
-                <.icon name="hero-inbox" class="w-12 h-12 mx-auto mb-2 opacity-50" />
-                <p>{gettext("No imports yet")}</p>
-              </div>
+              <.empty_state icon="hero-inbox" title={gettext("No imports yet")} class="py-8" />
             <% else %>
-              <div class="overflow-x-auto">
-                <table class="table">
-                  <thead>
-                    <tr>
-                      <th>{gettext("File")}</th>
-                      <th>{gettext("Status")}</th>
-                      <th>{gettext("Progress")}</th>
-                      <th>{gettext("Results")}</th>
-                      <th>{gettext("Date")}</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <.table_default id="shop-imports-table" fit>
+                  <.table_default_header>
+                    <.table_default_row>
+                      <.table_default_header_cell lead>{gettext("File")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={1}>{gettext("Status")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={2}>{gettext("Progress")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={3}>{gettext("Results")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={4}>{gettext("Date")}</.table_default_header_cell>
+                      <.table_default_header_cell></.table_default_header_cell>
+                    </.table_default_row>
+                  </.table_default_header>
+                  <.table_default_body>
                     <%= for import <- @imports do %>
-                      <tr class="hover">
-                        <td class="font-medium max-w-[200px] truncate" title={import.filename}>
+                      <.table_default_row class="hover">
+                        <.table_default_cell lead class="font-medium max-w-[200px] truncate" title={import.filename}>
                           <.link
                             navigate={Routes.path("/admin/shop/imports/#{import.uuid}")}
                             class="link link-hover"
                           >
                             {import.filename}
                           </.link>
-                        </td>
-                        <td>
+                        </.table_default_cell>
+                        <.table_default_cell>
                           <.import_status_badge status={import.status} />
-                        </td>
-                        <td>
+                        </.table_default_cell>
+                        <.table_default_cell>
                           <%= if import.status == "processing" do %>
                             <progress
                               value={ImportLog.progress_percent(import)}
@@ -1086,18 +1092,18 @@ defmodule PhoenixKitEcommerce.Web.Imports do
                           <% else %>
                             {ImportLog.progress_percent(import)}%
                           <% end %>
-                        </td>
-                        <td class="text-sm">
+                        </.table_default_cell>
+                        <.table_default_cell class="text-sm">
                           <span class="text-success">{import.imported_count} new</span>
                           <span class="text-info ml-2">{import.updated_count} updated</span>
                           <%= if import.error_count > 0 do %>
                             <span class="text-error ml-2">{import.error_count} errors</span>
                           <% end %>
-                        </td>
-                        <td class="text-sm text-base-content/70">
+                        </.table_default_cell>
+                        <.table_default_cell class="text-sm text-base-content/70">
                           {format_datetime(import.inserted_at)}
-                        </td>
-                        <td>
+                        </.table_default_cell>
+                        <.table_default_cell>
                           <div class="flex gap-1">
                             <.link
                               navigate={Routes.path("/admin/shop/imports/#{import.uuid}")}
@@ -1135,12 +1141,11 @@ defmodule PhoenixKitEcommerce.Web.Imports do
                               </button>
                             <% end %>
                           </div>
-                        </td>
-                      </tr>
+                        </.table_default_cell>
+                      </.table_default_row>
                     <% end %>
-                  </tbody>
-                </table>
-              </div>
+                  </.table_default_body>
+                </.table_default>
             <% end %>
           </div>
         </div>
@@ -1216,18 +1221,16 @@ defmodule PhoenixKitEcommerce.Web.Imports do
             <.icon name="hero-funnel" class="w-4 h-4 inline mr-1" /> {gettext("Import Filter")}
           </span>
         </label>
-        <select
-          class="select w-full"
-          phx-change="select_config"
-          name="config_uuid"
-        >
-          <option value="">{gettext("No filter (import all products)")}</option>
-          <%= for config <- @import_configs do %>
-            <option value={config.uuid} selected={@selected_config_uuid == config.uuid}>
-              {config.name}{if config.is_default, do: " (default)"}
-            </option>
-          <% end %>
-        </select>
+        <label class="select w-full">
+          <select phx-change="select_config" name="config_uuid">
+            <option value="">{gettext("No filter (import all products)")}</option>
+            <%= for config <- @import_configs do %>
+              <option value={config.uuid} selected={@selected_config_uuid == config.uuid}>
+                {config.name}{if config.is_default, do: " (default)"}
+              </option>
+            <% end %>
+          </select>
+        </label>
         <%= if @selected_config do %>
           <div class="flex flex-wrap gap-1 mt-2">
             <%= unless @selected_config.skip_filter do %>
@@ -1361,18 +1364,16 @@ defmodule PhoenixKitEcommerce.Web.Imports do
             <.icon name="hero-funnel" class="w-4 h-4 inline mr-1" /> {gettext("Import Filter")}
           </span>
         </label>
-        <select
-          class="select w-full"
-          phx-change="select_config"
-          name="config_uuid"
-        >
-          <option value="">{gettext("No filter (import all products)")}</option>
-          <%= for config <- @import_configs do %>
-            <option value={config.uuid} selected={@selected_config_uuid == config.uuid}>
-              {config.name}{if config.is_default, do: " (default)"}
-            </option>
-          <% end %>
-        </select>
+        <label class="select w-full">
+          <select phx-change="select_config" name="config_uuid">
+            <option value="">{gettext("No filter (import all products)")}</option>
+            <%= for config <- @import_configs do %>
+              <option value={config.uuid} selected={@selected_config_uuid == config.uuid}>
+                {config.name}{if config.is_default, do: " (default)"}
+              </option>
+            <% end %>
+          </select>
+        </label>
         <%= if @selected_config do %>
           <div class="flex flex-wrap gap-1 mt-2">
             <%= unless @selected_config.skip_filter do %>
@@ -1468,19 +1469,20 @@ defmodule PhoenixKitEcommerce.Web.Imports do
               <div class="label py-1 whitespace-normal">
                 <span class="fieldset-legend text-xs">{gettext("Link to Global Option")}</span>
               </div>
-              <select
-                class="select select-sm w-full"
-                phx-change="update_mapping"
-                phx-value-index={@index}
-                name="source_key"
-              >
-                <option value="">{gettext("— Standalone (no mapping) —")}</option>
-                <%= for opt <- @global_options do %>
-                  <option value={opt["key"]} selected={@mapping.source_key == opt["key"]}>
-                    {opt["key"]} - {get_global_option_label(opt)}
-                  </option>
-                <% end %>
-              </select>
+              <label class="select select-sm w-full">
+                <select
+                  phx-change="update_mapping"
+                  phx-value-index={@index}
+                  name="source_key"
+                >
+                  <option value="">{gettext("— Standalone (no mapping) —")}</option>
+                  <%= for opt <- @global_options do %>
+                    <option value={opt["key"]} selected={@mapping.source_key == opt["key"]}>
+                      {opt["key"]} - {get_global_option_label(opt)}
+                    </option>
+                  <% end %>
+                </select>
+              </label>
             </label>
 
             <%= if @mapping.source_key do %>
@@ -1659,7 +1661,7 @@ defmodule PhoenixKitEcommerce.Web.Imports do
   defp format_datetime(nil), do: "-"
 
   defp format_datetime(datetime) do
-    Calendar.strftime(datetime, "%b %d, %Y %H:%M")
+    PhoenixKit.Utils.Date.strftime(datetime, "%b %d, %Y %H:%M")
   end
 
   defp error_to_string(:too_large), do: gettext("File is too large (max 50MB)")

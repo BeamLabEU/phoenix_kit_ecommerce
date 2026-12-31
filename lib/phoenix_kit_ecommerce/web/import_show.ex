@@ -60,7 +60,7 @@ defmodule PhoenixKitEcommerce.Web.ImportShow do
   defp format_datetime(nil), do: "-"
 
   defp format_datetime(datetime) do
-    Calendar.strftime(datetime, "%b %d, %Y %H:%M")
+    PhoenixKit.Utils.Date.strftime(datetime, "%b %d, %Y %H:%M")
   end
 
   defp get_localized(nil), do: "-"
@@ -120,42 +120,43 @@ defmodule PhoenixKitEcommerce.Web.ImportShow do
         </div>
 
         <%!-- Statistics --%>
-        <div class="stats shadow w-full mb-6">
-          <div class="stat">
-            <div class="stat-figure text-success">
-              <.icon name="hero-plus-circle" class="w-8 h-8" />
-            </div>
-            <div class="stat-title">{gettext("Imported")}</div>
-            <div class="stat-value text-success">{@import.imported_count}</div>
-            <div class="stat-desc">{gettext("new products")}</div>
-          </div>
-
-          <div class="stat">
-            <div class="stat-figure text-info">
-              <.icon name="hero-arrow-path" class="w-8 h-8" />
-            </div>
-            <div class="stat-title">{gettext("Updated")}</div>
-            <div class="stat-value text-info">{@import.updated_count}</div>
-            <div class="stat-desc">{gettext("existing products")}</div>
-          </div>
-
-          <div class="stat">
-            <div class="stat-figure text-warning">
-              <.icon name="hero-minus-circle" class="w-8 h-8" />
-            </div>
-            <div class="stat-title">{gettext("Skipped")}</div>
-            <div class="stat-value text-warning">{@import.skipped_count}</div>
-            <div class="stat-desc">{gettext("filtered out")}</div>
-          </div>
-
-          <div class="stat">
-            <div class="stat-figure text-error">
-              <.icon name="hero-exclamation-circle" class="w-8 h-8" />
-            </div>
-            <div class="stat-title">{gettext("Errors")}</div>
-            <div class="stat-value text-error">{@import.error_count}</div>
-            <div class="stat-desc">{gettext("failed rows")}</div>
-          </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <.stat_card
+            variant="plain"
+            color="success"
+            title={gettext("Imported")}
+            value={@import.imported_count}
+            subtitle={gettext("new products")}
+          >
+            <:icon><.icon name="hero-plus-circle" class="w-4 h-4" /></:icon>
+          </.stat_card>
+          <.stat_card
+            variant="plain"
+            color="info"
+            title={gettext("Updated")}
+            value={@import.updated_count}
+            subtitle={gettext("existing products")}
+          >
+            <:icon><.icon name="hero-arrow-path" class="w-4 h-4" /></:icon>
+          </.stat_card>
+          <.stat_card
+            variant="plain"
+            color="warning"
+            title={gettext("Skipped")}
+            value={@import.skipped_count}
+            subtitle={gettext("filtered out")}
+          >
+            <:icon><.icon name="hero-minus-circle" class="w-4 h-4" /></:icon>
+          </.stat_card>
+          <.stat_card
+            variant="plain"
+            color="error"
+            title={gettext("Errors")}
+            value={@import.error_count}
+            subtitle={gettext("failed rows")}
+          >
+            <:icon><.icon name="hero-exclamation-circle" class="w-4 h-4" /></:icon>
+          </.stat_card>
         </div>
 
         <%!-- Products list --%>
@@ -166,27 +167,26 @@ defmodule PhoenixKitEcommerce.Web.ImportShow do
                 <.icon name="hero-cube" class="w-5 h-5" /> {gettext("Imported Products")}
                 <span class="badge badge-ghost">{length(@products)}</span>
               </h2>
-              <div class="overflow-x-auto">
-                <table class="table table-zebra">
-                  <thead>
-                    <tr>
-                      <th>{gettext("Title")}</th>
-                      <th>{gettext("Slug")}</th>
-                      <th>{gettext("Price")}</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <.table_default id="import-products-table" variant="zebra" fit>
+                  <.table_default_header>
+                    <.table_default_row>
+                      <.table_default_header_cell lead>{gettext("Title")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={1}>{gettext("Slug")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={2}>{gettext("Price")}</.table_default_header_cell>
+                      <.table_default_header_cell></.table_default_header_cell>
+                    </.table_default_row>
+                  </.table_default_header>
+                  <.table_default_body>
                     <%= for product <- @products do %>
-                      <tr class="hover">
-                        <td class="font-medium max-w-[250px] truncate">
+                      <.table_default_row class="hover">
+                        <.table_default_cell lead class="font-medium max-w-[250px] truncate">
                           {get_localized(product.title)}
-                        </td>
-                        <td class="text-base-content/70 text-sm">
+                        </.table_default_cell>
+                        <.table_default_cell class="text-base-content/70 text-sm">
                           {get_localized(product.slug) || "-"}
-                        </td>
-                        <td>{format_price(product.price, Shop.get_default_currency_code())}</td>
-                        <td>
+                        </.table_default_cell>
+                        <.table_default_cell>{format_price(product.price, Shop.get_default_currency_code())}</.table_default_cell>
+                        <.table_default_cell>
                           <div class="flex gap-1">
                             <.link
                               navigate={Routes.path("/admin/shop/products/#{product.uuid}")}
@@ -205,12 +205,11 @@ defmodule PhoenixKitEcommerce.Web.ImportShow do
                               <span class="sm:hidden whitespace-nowrap">{gettext("Edit")}</span>
                             </.link>
                           </div>
-                        </td>
-                      </tr>
+                        </.table_default_cell>
+                      </.table_default_row>
                     <% end %>
-                  </tbody>
-                </table>
-              </div>
+                  </.table_default_body>
+                </.table_default>
             </div>
           </div>
         <% else %>
@@ -233,28 +232,28 @@ defmodule PhoenixKitEcommerce.Web.ImportShow do
                 <span class="badge badge-error">{@import.error_count}</span>
               </h2>
               <div class="overflow-x-auto">
-                <table class="table table-sm">
-                  <thead>
-                    <tr>
-                      <th>{gettext("Handle")}</th>
-                      <th>{gettext("Error")}</th>
-                      <th>{gettext("Time")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <.table_default id="import-errors-table" size="sm" fit>
+                  <.table_default_header>
+                    <.table_default_row>
+                      <.table_default_header_cell lead>{gettext("Handle")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={1}>{gettext("Error")}</.table_default_header_cell>
+                      <.table_default_header_cell priority={2}>{gettext("Time")}</.table_default_header_cell>
+                    </.table_default_row>
+                  </.table_default_header>
+                  <.table_default_body>
                     <%= for error <- Enum.take(@import.error_details, 50) do %>
-                      <tr>
-                        <td class="font-mono text-sm">{error["handle"]}</td>
-                        <td class="text-error text-sm max-w-[300px] truncate">
+                      <.table_default_row>
+                        <.table_default_cell lead class="font-mono text-sm">{error["handle"]}</.table_default_cell>
+                        <.table_default_cell class="text-error text-sm max-w-[300px] truncate">
                           {error["error"]}
-                        </td>
-                        <td class="text-xs text-base-content/60">
+                        </.table_default_cell>
+                        <.table_default_cell class="text-xs text-base-content/60">
                           {error["timestamp"]}
-                        </td>
-                      </tr>
+                        </.table_default_cell>
+                      </.table_default_row>
                     <% end %>
-                  </tbody>
-                </table>
+                  </.table_default_body>
+                </.table_default>
                 <%= if length(@import.error_details) > 50 do %>
                   <p class="text-sm text-base-content/60 mt-2">
                     Showing first 50 of {length(@import.error_details)} errors

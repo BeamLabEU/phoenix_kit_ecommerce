@@ -122,6 +122,7 @@ defmodule PhoenixKitEcommerce.Web.Translations do
 
   alias PhoenixKit.Settings
   alias PhoenixKit.Utils.Routes
+  alias PhoenixKit.Utils.Values
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Activity
   alias PhoenixKitEcommerce.AITranslatable
@@ -549,15 +550,15 @@ defmodule PhoenixKitEcommerce.Web.Translations do
   end
 
   def handle_event("filter_lang", %{"lang" => lang}, socket) do
-    {:noreply, push_url_state(socket, lang_filter: blank_to_nil(lang), page: 1)}
+    {:noreply, push_url_state(socket, lang_filter: Values.blank_to_nil(lang), page: 1)}
   end
 
   def handle_event("filter_state", %{"state" => state}, socket) do
-    {:noreply, push_url_state(socket, state_filter: blank_to_nil(state), page: 1)}
+    {:noreply, push_url_state(socket, state_filter: Values.blank_to_nil(state), page: 1)}
   end
 
   def handle_event("filter_field", %{"field" => field}, socket) do
-    {:noreply, push_url_state(socket, field_filter: blank_to_nil(field), page: 1)}
+    {:noreply, push_url_state(socket, field_filter: Values.blank_to_nil(field), page: 1)}
   end
 
   def handle_event("search", %{"search" => search}, socket) do
@@ -1338,10 +1339,6 @@ defmodule PhoenixKitEcommerce.Web.Translations do
 
   defp parse_page(_page), do: 1
 
-  defp blank_to_nil(nil), do: nil
-  defp blank_to_nil(""), do: nil
-  defp blank_to_nil(value), do: value
-
   defp ai_translations_available? do
     Code.ensure_loaded?(PhoenixKitAI.Translations) and
       function_exported?(PhoenixKitAI.Translations, :available?, 0) and
@@ -1851,61 +1848,71 @@ defmodule PhoenixKitEcommerce.Web.Translations do
           <div>
             <label class="label"><span class="fieldset-legend">{gettext("Type")}</span></label>
             <form id="filter-type-form" phx-change="filter_type">
-              <select class="select w-full" name="type">
-                <option value="product" selected={@type_filter == "product"}>{gettext("Products")}</option>
-                <option value="category" selected={@type_filter == "category"}>{gettext("Categories")}</option>
-              </select>
+              <label class="select w-full">
+                <select name="type">
+                  <option value="product" selected={@type_filter == "product"}>{gettext("Products")}</option>
+                  <option value="category" selected={@type_filter == "category"}>{gettext("Categories")}</option>
+                </select>
+              </label>
             </form>
           </div>
 
           <div>
             <label class="label"><span class="fieldset-legend">{gettext("Category")}</span></label>
             <form id="filter-category-form" phx-change="filter_category">
-              <select class="select w-full" name="category" disabled={@type_filter != "product"}>
-                <option value="" selected={is_nil(@category_filter)}>{gettext("All categories")}</option>
-                <%= for category <- @categories do %>
-                  <option value={category.uuid} selected={@category_filter == category.uuid}>
-                    {Translations.get(category, :name, @source_lang)}
-                  </option>
-                <% end %>
-              </select>
+              <label class="select w-full">
+                <select name="category" disabled={@type_filter != "product"}>
+                  <option value="" selected={is_nil(@category_filter)}>{gettext("All categories")}</option>
+                  <%= for category <- @categories do %>
+                    <option value={category.uuid} selected={@category_filter == category.uuid}>
+                      {Translations.get(category, :name, @source_lang)}
+                    </option>
+                  <% end %>
+                </select>
+              </label>
             </form>
           </div>
 
           <div>
             <label class="label"><span class="fieldset-legend">{gettext("Language")}</span></label>
             <form id="filter-lang-form" phx-change="filter_lang">
-              <select class="select w-full" name="lang">
-                <option value="" selected={is_nil(@lang_filter)}>{gettext("All target languages")}</option>
-                <%= for lang <- @target_langs do %>
-                  <option value={lang} selected={@lang_filter == lang}>{lang}</option>
-                <% end %>
-              </select>
+              <label class="select w-full">
+                <select name="lang">
+                  <option value="" selected={is_nil(@lang_filter)}>{gettext("All target languages")}</option>
+                  <%= for lang <- @target_langs do %>
+                    <option value={lang} selected={@lang_filter == lang}>{lang}</option>
+                  <% end %>
+                </select>
+              </label>
             </form>
           </div>
 
           <div>
             <label class="label"><span class="fieldset-legend">{gettext("State")}</span></label>
             <form id="filter-state-form" phx-change="filter_state">
-              <select class="select w-full" name="state">
-                <option value="" selected={is_nil(@state_filter)}>{gettext("Any state")}</option>
-                <option value="missing" selected={@state_filter == "missing"}>{gettext("Missing")}</option>
-                <option value="stale" selected={@state_filter == "stale"}>{gettext("Stale")}</option>
-                <option value="unknown" selected={@state_filter == "unknown"}>{gettext("Unknown")}</option>
-                <option value="fresh" selected={@state_filter == "fresh"}>{gettext("Fresh")}</option>
-              </select>
+              <label class="select w-full">
+                <select name="state">
+                  <option value="" selected={is_nil(@state_filter)}>{gettext("Any state")}</option>
+                  <option value="missing" selected={@state_filter == "missing"}>{gettext("Missing")}</option>
+                  <option value="stale" selected={@state_filter == "stale"}>{gettext("Stale")}</option>
+                  <option value="unknown" selected={@state_filter == "unknown"}>{gettext("Unknown")}</option>
+                  <option value="fresh" selected={@state_filter == "fresh"}>{gettext("Fresh")}</option>
+                </select>
+              </label>
             </form>
           </div>
 
           <div>
             <label class="label"><span class="fieldset-legend">{gettext("Field")}</span></label>
             <form id="filter-field-form" phx-change="filter_field">
-              <select class="select w-full" name="field">
-                <option value="" selected={is_nil(@field_filter)}>{gettext("Any field")}</option>
-                <%= for field <- @fields do %>
-                  <option value={field} selected={@field_filter == field}>{field_label(field)}</option>
-                <% end %>
-              </select>
+              <label class="select w-full">
+                <select name="field">
+                  <option value="" selected={is_nil(@field_filter)}>{gettext("Any field")}</option>
+                  <%= for field <- @fields do %>
+                    <option value={field} selected={@field_filter == field}>{field_label(field)}</option>
+                  <% end %>
+                </select>
+              </label>
             </form>
           </div>
 
@@ -1997,9 +2004,12 @@ defmodule PhoenixKitEcommerce.Web.Translations do
           <.table_default_body>
             <%= if Enum.empty?(@rows) do %>
               <.table_default_row hover={false}>
-                <.table_default_cell colspan={2 + length(@target_langs)} class="text-center py-12 text-base-content/50">
-                  <.icon name="hero-language" class="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p class="text-lg">{gettext("No resources match these filters")}</p>
+                <.table_default_cell colspan={2 + length(@target_langs)}>
+                  <.empty_state
+                    icon="hero-language"
+                    title={gettext("No resources match these filters")}
+                    class="py-12"
+                  />
                 </.table_default_cell>
               </.table_default_row>
             <% else %>
