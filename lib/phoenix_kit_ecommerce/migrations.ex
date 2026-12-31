@@ -142,7 +142,10 @@ defmodule PhoenixKitEcommerce.Migrations do
   @current_version 7
   @marker_prefix "pke_schema:"
   @version_table "phoenix_kit_shop_config"
+  # A namespaced marker; a table without one (or with a foreign comment) reads 0.
+  @marker [marker_prefix: @marker_prefix]
 
+  alias PhoenixKit.Migrations.ModuleChain
   alias PhoenixKit.Utils.Routes
 
   @spec current_version() :: pos_integer()
@@ -157,36 +160,20 @@ defmodule PhoenixKitEcommerce.Migrations do
   migration (via `repo()`, same as `up/1`/`down/1`).
   """
   @spec migrated_version(keyword() | map()) :: non_neg_integer()
-  def migrated_version(opts \\ []) do
-    prefix = validated_prefix(opts)
-
-    %{rows: rows} = repo().query!(marker_query(), [prefix])
-
-    rows |> List.first() |> marker_to_version()
-  end
+  def migrated_version(opts \\ []),
+    do: ModuleChain.migrated_version(@version_table, opts, @marker)
 
   @doc """
   The chain version currently applied in the database, read OUTSIDE a
   migration (the protocol shape core's update task calls — `opts` with
   `:prefix`): the `pke_schema:<N>` marker when present; a marker-less or
   foreign-comment table reads as `0` (core-baseline shape — V1 is purely
-  adoptive, there is no pre-chain content to defend).
+  adoptive, there is no pre-chain content to defend). Read through core's
+  `PhoenixKit.Migrations.ModuleChain`: a catalog that cannot be read raises,
+  never answers `0`.
   """
-  def migrated_version_runtime(opts \\ []) do
-    prefix = validated_prefix(opts)
-
-    case PhoenixKit.RepoHelper.repo().query(marker_query(), [prefix]) do
-      {:ok, %{rows: rows}} -> rows |> List.first() |> marker_to_version()
-      _ -> 0
-    end
-  rescue
-    # An invalid prefix must surface as the validation error, not be
-    # swallowed into 0 ("not installed") — that misleads the operator AND
-    # lets the unvalidated string reach interpolated SQL in callers'
-    # fallback paths.
-    e in ArgumentError -> reraise e, __STACKTRACE__
-    _ -> 0
-  end
+  def migrated_version_runtime(opts \\ []),
+    do: ModuleChain.migrated_version_runtime(@version_table, opts, @marker)
 
   @doc """
   Applies the chain up to `:version` in `opts` — `current_version/0` when
@@ -204,7 +191,7 @@ defmodule PhoenixKitEcommerce.Migrations do
   this chain's foreign key needs its `phoenix_kit_payment_options`.
   """
   def up(opts \\ []) do
-    prefix = validated_prefix(opts)
+    prefix = ModuleChain.prefix!(opts)
     target = validated_target(opts)
 
     if migrated_version(prefix: prefix) <= target do
@@ -226,7 +213,7 @@ defmodule PhoenixKitEcommerce.Migrations do
 
   @doc "Rolls back to `target` (`:version` in `opts`). Never drops any table — see the moduledoc."
   def down(opts \\ []) do
-    prefix = validated_prefix(opts)
+    prefix = ModuleChain.prefix!(opts)
     target = if is_list(opts), do: Keyword.get(opts, :version, 0), else: 0
 
     prefix
@@ -251,7 +238,7 @@ defmodule PhoenixKitEcommerce.Migrations do
   @spec up_statements(String.t(), pos_integer()) :: [String.t()]
   def up_statements(prefix \\ "public", target \\ @current_version)
       when is_integer(target) and target >= 1 and target <= @current_version do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
     p = "#{prefix}."
 
     Enum.flat_map(1..target, &version_statements(&1, prefix, p)) ++
@@ -295,7 +282,7 @@ defmodule PhoenixKitEcommerce.Migrations do
   @spec down_statements(String.t(), non_neg_integer()) :: [String.t()]
   def down_statements(prefix \\ "public", target \\ 0)
       when is_integer(target) and target >= 0 do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
     p = "#{prefix}."
 
     restore = if target < 2, do: v2_restore_currency_defaults(p), else: []
@@ -352,7 +339,7 @@ defmodule PhoenixKitEcommerce.Migrations do
   """
   @spec shopify_upgrade_statements(String.t()) :: [String.t()]
   def shopify_upgrade_statements(prefix \\ "public") do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
     p = "#{prefix}."
 
     [
@@ -406,7 +393,7 @@ defmodule PhoenixKitEcommerce.Migrations do
   """
   @spec search_index_statements(String.t()) :: [String.t()]
   def search_index_statements(prefix \\ "public") do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
     p = "#{prefix}."
     t = "#{p}phoenix_kit_shop_search_index"
 
@@ -473,7 +460,7 @@ defmodule PhoenixKitEcommerce.Migrations do
   """
   @spec claims_statements(String.t()) :: [String.t()]
   def claims_statements(prefix \\ "public") do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
     p = "#{prefix}."
 
     [
@@ -525,7 +512,7 @@ defmodule PhoenixKitEcommerce.Migrations do
   """
   @spec shipments_statements(String.t()) :: [String.t()]
   def shipments_statements(prefix \\ "public") do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
     p = "#{prefix}."
     live = Enum.map_join(@live_shipment_statuses, ", ", &"'#{&1}'")
 
@@ -603,7 +590,7 @@ defmodule PhoenixKitEcommerce.Migrations do
   """
   @spec claim_analytics_statements(String.t()) :: [String.t()]
   def claim_analytics_statements(prefix \\ "public") do
-    prefix = validated_prefix(prefix: prefix)
+    prefix = ModuleChain.prefix!(prefix: prefix)
     p = "#{prefix}."
     pattern = claim_exclusion_pattern()
     defaults = analytics_default_lines()
@@ -1083,6 +1070,9 @@ defmodule PhoenixKitEcommerce.Migrations do
     ]
   end
 
+  # Kept here rather than core's `ModuleChain.guarded_constraint/4`: the SQL of
+  # a shipped version is pinned byte for byte (`migrations_test.exs`), and
+  # core's block is dollar-quoted `$pk_guard$` rather than `$$`.
   defp guarded_constraint(prefix, p, table, name, definition) do
     """
     DO $$
@@ -1369,26 +1359,6 @@ defmodule PhoenixKitEcommerce.Migrations do
   defp build_index(p, unique, name, table, using),
     do: "CREATE #{unique}INDEX IF NOT EXISTS #{name} ON #{p}#{table} USING #{using}"
 
-  defp marker_query do
-    """
-    SELECT d.description
-    FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
-    LEFT JOIN pg_description d
-      ON d.objoid = c.oid AND d.objsubid = 0 AND d.classoid = 'pg_class'::regclass
-    WHERE n.nspname = $1 AND c.relname = '#{@version_table}' AND c.relkind = 'r'
-    """
-  end
-
-  defp marker_to_version([@marker_prefix <> n]) do
-    case Integer.parse(n) do
-      {v, ""} when v >= 0 -> v
-      _ -> 0
-    end
-  end
-
-  defp marker_to_version(_), do: 0
-
   # `:version` is the version to migrate up TO. Absent means the newest this
   # code knows; anything this code has no step for is refused.
   defp validated_target(opts) do
@@ -1406,20 +1376,5 @@ defmodule PhoenixKitEcommerce.Migrations do
     end
 
     target
-  end
-
-  defp validated_prefix(opts) do
-    prefix =
-      case opts do
-        opts when is_list(opts) -> Keyword.get(opts, :prefix) || "public"
-        %{prefix: prefix} when is_binary(prefix) -> prefix
-        _ -> "public"
-      end
-
-    unless prefix =~ ~r/^[a-zA-Z_][a-zA-Z0-9_]*$/ do
-      raise ArgumentError, "invalid schema prefix: #{inspect(prefix)}"
-    end
-
-    prefix
   end
 end
