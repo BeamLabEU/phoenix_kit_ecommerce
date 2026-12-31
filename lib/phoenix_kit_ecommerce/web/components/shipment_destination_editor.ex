@@ -27,6 +27,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
 
   import PhoenixKitEcommerce.Web.Helpers, only: [format_distance: 1]
 
+  alias PhoenixKit.Utils.Values
   alias PhoenixKitEcommerce.Shipping
   alias PhoenixKitEcommerce.Shipping.{Address, CartQuote, Destination, Locality, PickupPoint}
   alias PhoenixKitEcommerce.Web.Authz
@@ -300,10 +301,10 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
        done(socket, %Destination{
          locality: locality,
          address: %Address{
-           postcode: blank_to_nil(text(params, "postcode")),
+           postcode: Values.blank_to_nil(text(params, "postcode")),
            street: text(params, "street"),
            house: text(params, "house"),
-           apartment: blank_to_nil(text(params, "apartment"))
+           apartment: Values.blank_to_nil(text(params, "apartment"))
          }
        })}
     else
@@ -355,9 +356,6 @@ defmodule PhoenixKitEcommerce.Web.Components.ShipmentDestinationEditor do
     do: require_text(errors, key, value, message)
 
   defp require_if(errors, false, _key, _value, _message), do: errors
-
-  defp blank_to_nil(""), do: nil
-  defp blank_to_nil(value), do: value
 
   defp filled?(value), do: is_binary(value) and value != ""
 

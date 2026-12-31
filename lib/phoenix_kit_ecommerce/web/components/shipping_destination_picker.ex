@@ -92,6 +92,7 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
 
   import PhoenixKitEcommerce.Web.Helpers, only: [format_distance: 1, format_price: 2]
 
+  alias PhoenixKit.Utils.Values
   alias PhoenixKitEcommerce, as: Shop
   alias PhoenixKitEcommerce.Shipping
 
@@ -954,10 +955,10 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
       save_complete(socket, %Destination{
         locality: address_locality(socket.assigns.locality, params, manual?),
         address: %Address{
-          postcode: blank_to_nil(text(params, "postcode")),
+          postcode: Values.blank_to_nil(text(params, "postcode")),
           street: text(params, "street"),
           house: text(params, "house"),
-          apartment: blank_to_nil(text(params, "apartment"))
+          apartment: Values.blank_to_nil(text(params, "apartment"))
         }
       })
     else
@@ -1057,7 +1058,10 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
   defp address_locality(locality, _params, false), do: locality
 
   defp address_locality(_locality, params, true) do
-    %Locality{name: text(params, "locality"), postcode: blank_to_nil(text(params, "postcode"))}
+    %Locality{
+      name: text(params, "locality"),
+      postcode: Values.blank_to_nil(text(params, "postcode"))
+    }
   end
 
   defp query_param(%{"q" => text}) when is_binary(text), do: text
@@ -1083,9 +1087,6 @@ defmodule PhoenixKitEcommerce.Web.Components.ShippingDestinationPicker do
       {field, value}
     end)
   end
-
-  defp blank_to_nil(""), do: nil
-  defp blank_to_nil(value), do: value
 
   defp require_text(errors, key, "", message), do: Map.put(errors, key, message)
   defp require_text(errors, _key, _value, _message), do: errors

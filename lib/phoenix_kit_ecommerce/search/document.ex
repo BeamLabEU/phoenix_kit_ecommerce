@@ -24,6 +24,7 @@ defmodule PhoenixKitEcommerce.Search.Document do
   value labels C (`:text_c`); the description D (`:text_d`).
   """
 
+  alias PhoenixKit.Utils.Values
   alias PhoenixKitEcommerce.API.Money
   alias PhoenixKitEcommerce.API.PlainText
   alias PhoenixKitEcommerce.API.Record
@@ -49,7 +50,7 @@ defmodule PhoenixKitEcommerce.Search.Document do
     labels = OptionKeys.labels(options)
     category_names = Enum.map(chain, &category_name(&1, language))
     category = List.last(chain)
-    vendor = blank_to_nil(product.vendor)
+    vendor = Values.presence(product.vendor)
     tags = product.tags |> List.wrap() |> Enum.filter(&is_binary/1)
     # A product on "price on request" shows no price anywhere (the cards hide
     # it), so the index must not hold one either: otherwise `price_max`,
@@ -87,7 +88,7 @@ defmodule PhoenixKitEcommerce.Search.Document do
   end
 
   defp title(product, language) do
-    product |> localized(:title, language) |> blank_to_nil()
+    product |> localized(:title, language) |> Values.presence()
   end
 
   defp category_name(category, language) do
@@ -116,7 +117,7 @@ defmodule PhoenixKitEcommerce.Search.Document do
   end
 
   defp drop_blank(%{} = values) do
-    values |> Enum.reject(fn {_language, value} -> blank_to_nil(value) == nil end) |> Map.new()
+    values |> Enum.reject(fn {_language, value} -> Values.presence(value) == nil end) |> Map.new()
   end
 
   defp drop_blank(_other), do: %{}
@@ -141,15 +142,6 @@ defmodule PhoenixKitEcommerce.Search.Document do
 
   defp decimal(%Decimal{} = value), do: Money.to_decimal(value)
   defp decimal(_other), do: nil
-
-  defp blank_to_nil(value) when is_binary(value) do
-    case String.trim(value) do
-      "" -> nil
-      trimmed -> trimmed
-    end
-  end
-
-  defp blank_to_nil(_other), do: nil
 
   defp to_datetime(%DateTime{} = value), do: value
   defp to_datetime(%NaiveDateTime{} = value), do: DateTime.from_naive!(value, "Etc/UTC")

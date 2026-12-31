@@ -1,4 +1,6 @@
 defmodule PhoenixKitEcommerce.Shipping.Codec do
+  alias PhoenixKit.Utils.Values
+
   @moduledoc false
   # Shared (de)serialisation helpers for the shipping structs.
   #
@@ -122,7 +124,7 @@ defmodule PhoenixKitEcommerce.Shipping.Codec do
   def text(value) do
     case value |> string() |> storable() do
       nil -> nil
-      text -> blank_to_nil(String.trim(text))
+      text -> Values.blank_to_nil(String.trim(text))
     end
   end
 
@@ -142,9 +144,6 @@ defmodule PhoenixKitEcommerce.Shipping.Codec do
 
   def storable(value) when is_list(value), do: Enum.map(value, &storable/1)
   def storable(value), do: value
-
-  defp blank_to_nil(""), do: nil
-  defp blank_to_nil(text), do: text
 
   @doc "Normalises an ISO 3166-1 alpha-2 country code: two letters in upper case, else `nil`."
   @spec country(term()) :: String.t() | nil

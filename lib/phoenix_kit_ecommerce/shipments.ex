@@ -108,6 +108,7 @@ defmodule PhoenixKitEcommerce.Shipments do
 
   require Logger
 
+  alias PhoenixKit.Utils.Values
   alias PhoenixKitBilling.Order
   alias PhoenixKitEcommerce.{Notifications, OrderEmails, Shipment, ShippingMethod}
   alias PhoenixKitEcommerce.Shipments.Mask
@@ -972,7 +973,7 @@ defmodule PhoenixKitEcommerce.Shipments do
   @spec enter_tracking_number(Shipment.t(), String.t(), keyword()) ::
           {:ok, Shipment.t()} | {:error, error()}
   def enter_tracking_number(%Shipment{} = shipment, tracking_number, opts \\ []) do
-    url = opts |> Keyword.get(:tracking_url) |> Codec.string() |> blank_to_nil()
+    url = opts |> Keyword.get(:tracking_url) |> Codec.string() |> Values.presence()
     web_url = url && web_url(url)
     number = Codec.text(tracking_number)
 
@@ -2126,15 +2127,6 @@ defmodule PhoenixKitEcommerce.Shipments do
   end
 
   defp filled?(value), do: is_binary(value) and String.trim(value) != ""
-
-  defp blank_to_nil(nil), do: nil
-
-  defp blank_to_nil(text) do
-    case String.trim(text) do
-      "" -> nil
-      trimmed -> trimmed
-    end
-  end
 
   defp repo, do: PhoenixKit.RepoHelper.repo()
 end
