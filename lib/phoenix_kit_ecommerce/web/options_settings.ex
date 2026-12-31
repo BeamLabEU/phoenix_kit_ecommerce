@@ -8,6 +8,7 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
 
   use PhoenixKitEcommerce.Web, :live_view
 
+  import PhoenixKitWeb.Components.Core.EmptyState
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitEcommerce.Activity
   alias PhoenixKitEcommerce.Errors
@@ -270,21 +271,16 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
             </div>
 
             <%= if @options == [] do %>
-              <div class="text-center py-12">
-                <.icon
-                  name="hero-adjustments-horizontal"
-                  class="w-16 h-16 mx-auto text-base-content/30 mb-4"
-                />
-                <h3 class="text-lg font-medium text-base-content mb-2">
-                  {gettext("No options defined yet")}
-                </h3>
-                <p class="text-base-content/60 mb-4">
-                  {gettext("Add your first global option to get started")}
-                </p>
+              <.empty_state
+                icon="hero-adjustments-horizontal"
+                title={gettext("No options defined yet")}
+                description={gettext("Add your first global option to get started")}
+                class="py-12"
+              >
                 <button type="button" phx-click="show_add_modal" class="btn btn-primary">
                   <.icon name="hero-plus" class="w-4 h-4 mr-2" /> {gettext("Create First Option")}
                 </button>
-              </div>
+              </.empty_state>
             <% else %>
               <%!-- Table Header --%>
               <div class="hidden sm:flex items-center px-4 py-2 text-xs font-semibold text-base-content/50 uppercase tracking-wider">
@@ -423,265 +419,262 @@ defmodule PhoenixKitEcommerce.Web.OptionsSettings do
       </div>
 
       <%!-- Modal for Add/Edit Option --%>
-      <%= if @show_modal do %>
-        <div class="modal modal-open">
-          <div class="modal-box max-w-lg">
-            <button
-              type="button"
-              phx-click="close_modal"
-              class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-            >
-              <.icon name="hero-x-mark" class="w-4 h-4" />
-            </button>
-            <h3 class="font-bold text-lg mb-4">
-              {if @editing_option, do: gettext("Edit Option"), else: gettext("Add Option")}
-            </h3>
+      <.modal show={@show_modal} on_close="close_modal" max_width="lg">
+        <button
+          type="button"
+          phx-click="close_modal"
+          class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+        >
+          <.icon name="hero-x-mark" class="w-4 h-4" />
+        </button>
+        <h3 class="font-bold text-lg mb-4">
+          {if @editing_option, do: gettext("Edit Option"), else: gettext("Add Option")}
+        </h3>
 
-            <.form id="shop-option-form" for={%{}} phx-change="validate_form" phx-submit="save_option" class="space-y-4">
-              <%!-- Label --%>
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Label")} *</span></label>
-                <input
-                  type="text"
-                  name="option[label]"
-                  value={@form_data.label}
-                  class="input"
-                  placeholder={gettext("e.g., Material")}
-                  required
-                />
-              </div>
+        <.form id="shop-option-form" for={%{}} phx-change="validate_form" phx-submit="save_option" class="space-y-4">
+          <%!-- Label --%>
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Label")} *</span></label>
+            <input
+              type="text"
+              name="option[label]"
+              value={@form_data.label}
+              class="input"
+              placeholder={gettext("e.g., Material")}
+              required
+            />
+          </div>
 
-              <%!-- Key --%>
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Key")}</span></label>
-                <input
-                  type="text"
-                  name="option[key]"
-                  value={@form_data.key}
-                  class="input font-mono"
-                  placeholder={gettext("Auto-generated from label")}
-                  disabled={@editing_option != nil}
-                />
-                <label class="label whitespace-normal">
-                  <span class="fieldset-label text-base-content/60">
-                    {gettext("Lowercase with underscores, auto-generated from label")}
-                  </span>
-                </label>
-              </div>
+          <%!-- Key --%>
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Key")}</span></label>
+            <input
+              type="text"
+              name="option[key]"
+              value={@form_data.key}
+              class="input font-mono"
+              placeholder={gettext("Auto-generated from label")}
+              disabled={@editing_option != nil}
+            />
+            <label class="label whitespace-normal">
+              <span class="fieldset-label text-base-content/60">
+                {gettext("Lowercase with underscores, auto-generated from label")}
+              </span>
+            </label>
+          </div>
 
-              <%!-- Type --%>
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Type")} *</span></label>
-                <select name="option[type]" class="select">
-                  <%= for type <- @supported_types do %>
-                    <option value={type} selected={@form_data.type == type}>
-                      {type}
-                    </option>
-                  <% end %>
-                </select>
-              </div>
+          <%!-- Type --%>
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Type")} *</span></label>
+            <label class="select">
+              <select name="option[type]">
+                <%= for type <- @supported_types do %>
+                  <option value={type} selected={@form_data.type == type}>
+                    {type}
+                  </option>
+                <% end %>
+              </select>
+            </label>
+          </div>
 
-              <%!-- Options (for select/multiselect) --%>
-              <%= if @form_data.type in ["select", "multiselect"] do %>
-                <div class="fieldset">
-                  <label class="label">
-                    <span class="fieldset-legend">{gettext("Options")} *</span>
+          <%!-- Options (for select/multiselect) --%>
+          <%= if @form_data.type in ["select", "multiselect"] do %>
+            <div class="fieldset">
+              <label class="label">
+                <span class="fieldset-legend">{gettext("Options")} *</span>
+                <button
+                  type="button"
+                  phx-click="add_option"
+                  class="btn btn-ghost btn-xs"
+                >
+                  <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Add")}
+                </button>
+              </label>
+              <div class="space-y-2">
+                <%= for {opt, idx} <- Enum.with_index(@form_data.options) do %>
+                  <div class="flex gap-2">
+                    <input
+                      type="text"
+                      name={"option[options][#{idx}]"}
+                      value={opt}
+                      class="input input-sm flex-1"
+                      placeholder={gettext("Option value")}
+                    />
                     <button
                       type="button"
-                      phx-click="add_option"
-                      class="btn btn-ghost btn-xs"
+                      phx-click="remove_option"
+                      phx-value-index={idx}
+                      class="btn btn-ghost btn-sm text-error"
                     >
-                      <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Add")}
+                      <.icon name="hero-x-mark" class="w-4 h-4" />
                     </button>
-                  </label>
-                  <div class="space-y-2">
-                    <%= for {opt, idx} <- Enum.with_index(@form_data.options) do %>
-                      <div class="flex gap-2">
-                        <input
-                          type="text"
-                          name={"option[options][#{idx}]"}
-                          value={opt}
-                          class="input input-sm flex-1"
-                          placeholder={gettext("Option value")}
-                        />
-                        <button
-                          type="button"
-                          phx-click="remove_option"
-                          phx-value-index={idx}
-                          class="btn btn-ghost btn-sm text-error"
-                        >
-                          <.icon name="hero-x-mark" class="w-4 h-4" />
-                        </button>
-                      </div>
-                    <% end %>
-                    <%= if @form_data.options == [] do %>
-                      <p class="text-sm text-warning">{gettext("Add at least one option")}</p>
-                    <% end %>
-                  </div>
-                </div>
-
-                <%!-- Affects Price Toggle --%>
-                <div class="fieldset">
-                  <label class="label cursor-pointer justify-start gap-3">
-                    <input
-                      type="checkbox"
-                      name="option[affects_price]"
-                      value="true"
-                      checked={@form_data.affects_price}
-                      phx-click="toggle_affects_price"
-                      class="checkbox checkbox-primary"
-                    />
-                    <span class="fieldset-legend">{gettext("Affects Price")}</span>
-                  </label>
-                  <label class="label pt-0 whitespace-normal">
-                    <span class="fieldset-label text-base-content/60">
-                      {gettext("Enable to add price modifiers for each option")}
-                    </span>
-                  </label>
-                </div>
-
-                <%!-- Modifier Type and Price Modifiers (when affects_price is true) --%>
-                <%= if @form_data.affects_price and @form_data.options != [] do %>
-                  <%!-- Modifier Type Selector --%>
-                  <div class="fieldset">
-                    <label class="label">
-                      <span class="fieldset-legend">{gettext("Modifier Type")}</span>
-                    </label>
-                    <div class="flex flex-wrap gap-4">
-                      <label class="label cursor-pointer gap-2">
-                        <input
-                          type="radio"
-                          name="option[modifier_type]"
-                          value="fixed"
-                          checked={@form_data.modifier_type != "percent"}
-                          phx-click="set_modifier_type"
-                          phx-value-type="fixed"
-                          class="radio radio-primary"
-                        />
-                        <span class="fieldset-legend">{gettext("Fixed (+10)")}</span>
-                      </label>
-                      <label class="label cursor-pointer gap-2">
-                        <input
-                          type="radio"
-                          name="option[modifier_type]"
-                          value="percent"
-                          checked={@form_data.modifier_type == "percent"}
-                          phx-click="set_modifier_type"
-                          phx-value-type="percent"
-                          class="radio radio-primary"
-                        />
-                        <span class="fieldset-legend">{gettext("Percent (+20%)")}</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <%!-- Price Modifiers --%>
-                  <div class="fieldset">
-                    <label class="label whitespace-normal">
-                      <span class="fieldset-legend">{gettext("Price Modifiers (Default Values)")}</span>
-                    </label>
-                    <div class="p-4 bg-base-200 rounded-lg space-y-3">
-                      <p class="text-sm text-base-content/70 mb-3">
-                        <%= if @form_data.modifier_type == "percent" do %>
-                          {gettext("Set percentage adjustment for each option (use 0 for no change)")}
-                        <% else %>
-                          {gettext("Set price adjustment for each option (use 0 for no change)")}
-                        <% end %>
-                      </p>
-                      <%= for opt <- @form_data.options do %>
-                        <div class="flex items-center gap-3">
-                          <span class="w-32 font-medium truncate" title={opt}>{opt}</span>
-                          <span class="text-base-content/60">+</span>
-                          <div class="join">
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              name={"option[price_modifiers][#{opt}]"}
-                              value={Map.get(@form_data.price_modifiers, opt, "0")}
-                              class="input input-sm join-item w-24"
-                              placeholder="0"
-                            />
-                            <%= if @form_data.modifier_type == "percent" do %>
-                              <span class="join-item btn btn-sm btn-disabled">%</span>
-                            <% end %>
-                          </div>
-                        </div>
-                      <% end %>
-                    </div>
-                  </div>
-
-                  <%!-- Allow Override Toggle --%>
-                  <div class="fieldset mt-4">
-                    <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
-                      <input type="hidden" name="option[allow_override]" value="false" />
-                      <input
-                        type="checkbox"
-                        name="option[allow_override]"
-                        value="true"
-                        checked={@form_data.allow_override}
-                        phx-click="toggle_allow_override"
-                        class="checkbox checkbox-primary"
-                      />
-                      <div class="min-w-0">
-                        <span class="fieldset-legend font-medium">{gettext("Allow Override Per-Product")}</span>
-                        <p class="text-xs text-base-content/60">
-                          {gettext("Enable editing price modifiers for each individual product")}
-                        </p>
-                      </div>
-                    </label>
                   </div>
                 <% end %>
-              <% end %>
+                <%= if @form_data.options == [] do %>
+                  <p class="text-sm text-warning">{gettext("Add at least one option")}</p>
+                <% end %>
+              </div>
+            </div>
 
-              <%!-- Warning for non-select types with affects_price --%>
-              <%= if @form_data.affects_price && @form_data.type not in ["select", "multiselect"] do %>
-                <div class="alert alert-warning">
-                  <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
-                  <span>{gettext("Price modifiers only work with Select or Multiselect types")}</span>
-                </div>
-              <% end %>
-
-              <%!-- Unit --%>
-              <div class="fieldset">
-                <label class="label"><span class="fieldset-legend">{gettext("Unit (optional)")}</span></label>
+            <%!-- Affects Price Toggle --%>
+            <div class="fieldset">
+              <label class="label cursor-pointer justify-start gap-3">
                 <input
-                  type="text"
-                  name="option[unit]"
-                  value={@form_data.unit}
-                  class="input input-sm w-32"
-                  placeholder={gettext("e.g., cm, kg")}
+                  type="checkbox"
+                  name="option[affects_price]"
+                  value="true"
+                  checked={@form_data.affects_price}
+                  phx-click="toggle_affects_price"
+                  class="checkbox checkbox-primary"
                 />
+                <span class="fieldset-legend">{gettext("Affects Price")}</span>
+              </label>
+              <label class="label pt-0 whitespace-normal">
+                <span class="fieldset-label text-base-content/60">
+                  {gettext("Enable to add price modifiers for each option")}
+                </span>
+              </label>
+            </div>
+
+            <%!-- Modifier Type and Price Modifiers (when affects_price is true) --%>
+            <%= if @form_data.affects_price and @form_data.options != [] do %>
+              <%!-- Modifier Type Selector --%>
+              <div class="fieldset">
+                <label class="label">
+                  <span class="fieldset-legend">{gettext("Modifier Type")}</span>
+                </label>
+                <div class="flex flex-wrap gap-4">
+                  <label class="label cursor-pointer gap-2">
+                    <input
+                      type="radio"
+                      name="option[modifier_type]"
+                      value="fixed"
+                      checked={@form_data.modifier_type != "percent"}
+                      phx-click="set_modifier_type"
+                      phx-value-type="fixed"
+                      class="radio radio-primary"
+                    />
+                    <span class="fieldset-legend">{gettext("Fixed (+10)")}</span>
+                  </label>
+                  <label class="label cursor-pointer gap-2">
+                    <input
+                      type="radio"
+                      name="option[modifier_type]"
+                      value="percent"
+                      checked={@form_data.modifier_type == "percent"}
+                      phx-click="set_modifier_type"
+                      phx-value-type="percent"
+                      class="radio radio-primary"
+                    />
+                    <span class="fieldset-legend">{gettext("Percent (+20%)")}</span>
+                  </label>
+                </div>
               </div>
 
-              <%!-- Required --%>
+              <%!-- Price Modifiers --%>
               <div class="fieldset">
-                <label class="label cursor-pointer justify-start gap-3">
+                <label class="label whitespace-normal">
+                  <span class="fieldset-legend">{gettext("Price Modifiers (Default Values)")}</span>
+                </label>
+                <div class="p-4 bg-base-200 rounded-lg space-y-3">
+                  <p class="text-sm text-base-content/70 mb-3">
+                    <%= if @form_data.modifier_type == "percent" do %>
+                      {gettext("Set percentage adjustment for each option (use 0 for no change)")}
+                    <% else %>
+                      {gettext("Set price adjustment for each option (use 0 for no change)")}
+                    <% end %>
+                  </p>
+                  <%= for opt <- @form_data.options do %>
+                    <div class="flex items-center gap-3">
+                      <span class="w-32 font-medium truncate" title={opt}>{opt}</span>
+                      <span class="text-base-content/60">+</span>
+                      <div class="join">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          name={"option[price_modifiers][#{opt}]"}
+                          value={Map.get(@form_data.price_modifiers, opt, "0")}
+                          class="input input-sm join-item w-24"
+                          placeholder="0"
+                        />
+                        <%= if @form_data.modifier_type == "percent" do %>
+                          <span class="join-item btn btn-sm btn-disabled">%</span>
+                        <% end %>
+                      </div>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+
+              <%!-- Allow Override Toggle --%>
+              <div class="fieldset mt-4">
+                <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
+                  <input type="hidden" name="option[allow_override]" value="false" />
                   <input
                     type="checkbox"
-                    name="option[required]"
+                    name="option[allow_override]"
                     value="true"
-                    checked={@form_data.required}
+                    checked={@form_data.allow_override}
+                    phx-click="toggle_allow_override"
                     class="checkbox checkbox-primary"
                   />
-                  <span class="fieldset-legend">{gettext("Required field")}</span>
+                  <div class="min-w-0">
+                    <span class="fieldset-legend font-medium">{gettext("Allow Override Per-Product")}</span>
+                    <p class="text-xs text-base-content/60">
+                      {gettext("Enable editing price modifiers for each individual product")}
+                    </p>
+                  </div>
                 </label>
               </div>
+            <% end %>
+          <% end %>
 
-              <%!-- Actions --%>
-              <div class="modal-action">
-                <button type="button" phx-click="close_modal" class="btn btn-ghost">
-                  {gettext("Cancel")}
-                </button>
-                <button type="submit" phx-disable-with={gettext("Saving…")} class="btn btn-primary">
-                  {if @editing_option, do: gettext("Update"), else: gettext("Create")}
-                </button>
-              </div>
-            </.form>
+          <%!-- Warning for non-select types with affects_price --%>
+          <%= if @form_data.affects_price && @form_data.type not in ["select", "multiselect"] do %>
+            <div class="alert alert-warning">
+              <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
+              <span>{gettext("Price modifiers only work with Select or Multiselect types")}</span>
+            </div>
+          <% end %>
+
+          <%!-- Unit --%>
+          <div class="fieldset">
+            <label class="label"><span class="fieldset-legend">{gettext("Unit (optional)")}</span></label>
+            <input
+              type="text"
+              name="option[unit]"
+              value={@form_data.unit}
+              class="input input-sm w-32"
+              placeholder={gettext("e.g., cm, kg")}
+            />
           </div>
-          <div class="modal-backdrop" phx-click="close_modal"></div>
-        </div>
-      <% end %>
+
+          <%!-- Required --%>
+          <div class="fieldset">
+            <label class="label cursor-pointer justify-start gap-3">
+              <input
+                type="checkbox"
+                name="option[required]"
+                value="true"
+                checked={@form_data.required}
+                class="checkbox checkbox-primary"
+              />
+              <span class="fieldset-legend">{gettext("Required field")}</span>
+            </label>
+          </div>
+
+          <%!-- Actions --%>
+          <div class="modal-action">
+            <button type="button" phx-click="close_modal" class="btn btn-ghost">
+              {gettext("Cancel")}
+            </button>
+            <button type="submit" phx-disable-with={gettext("Saving…")} class="btn btn-primary">
+              {if @editing_option, do: gettext("Update"), else: gettext("Create")}
+            </button>
+          </div>
+        </.form>
+      </.modal>
     """
   end
 

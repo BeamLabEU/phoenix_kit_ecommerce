@@ -535,9 +535,7 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
               <div class="card-body">
                 <h2 class="card-title">{gettext("Status")}</h2>
                 <div class="flex items-center gap-2">
-                  <span class={status_badge_class(@product.status)}>
-                    {StatusLabels.product(@product.status)}
-                  </span>
+                  <.status_badge status={@product.status} label={StatusLabels.product(@product.status)} color={status_badge_class(@product.status)} size={:lg} />
                 </div>
               </div>
             </div>
@@ -618,32 +616,28 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
         </div>
       </div>
       <%!-- Delete Product Modal --%>
-      <%= if @show_delete_modal do %>
-        <div class="modal modal-open">
-          <div class="modal-box">
-            <h3 class="font-bold text-lg text-error mb-4">{gettext("Delete Product")}</h3>
-            <p class="mb-4">
-              {gettext("Are you sure you want to delete this product? This action cannot be undone.")}
-            </p>
-            <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
-              <input
-                type="checkbox"
-                class="checkbox checkbox-error"
-                phx-click="toggle_delete_media"
-                checked={@delete_media_checked}
-              />
-              <span class="fieldset-legend min-w-0">{gettext("Delete associated media files (orphaned only)")}</span>
-            </label>
-            <div class="modal-action">
-              <button phx-click="cancel_delete" class="btn">{gettext("Cancel")}</button>
-              <button phx-click="delete" phx-disable-with={gettext("Deleting…")} class="btn btn-error">
-                <.icon name="hero-trash" class="w-4 h-4 mr-2" /> {gettext("Delete")}
-              </button>
-            </div>
-          </div>
-          <div class="modal-backdrop" phx-click="cancel_delete"></div>
+      <.modal show={@show_delete_modal} on_close="cancel_delete">
+        <:title><span class="text-error">{gettext("Delete Product")}</span></:title>
+
+        <p class="mb-4">
+          {gettext("Are you sure you want to delete this product? This action cannot be undone.")}
+        </p>
+        <label class="label cursor-pointer justify-start gap-3 whitespace-normal">
+          <input
+            type="checkbox"
+            class="checkbox checkbox-error"
+            phx-click="toggle_delete_media"
+            checked={@delete_media_checked}
+          />
+          <span class="fieldset-legend min-w-0">{gettext("Delete associated media files (orphaned only)")}</span>
+        </label>
+        <div class="modal-action">
+          <button phx-click="cancel_delete" class="btn">{gettext("Cancel")}</button>
+          <button phx-click="delete" phx-disable-with={gettext("Deleting…")} class="btn btn-error">
+            <.icon name="hero-trash" class="w-4 h-4 mr-2" /> {gettext("Delete")}
+          </button>
         </div>
-      <% end %>
+      </.modal>
     """
   end
 
@@ -705,10 +699,10 @@ defmodule PhoenixKitEcommerce.Web.ProductDetail do
     end
   end
 
-  defp status_badge_class("active"), do: "badge badge-success badge-lg"
-  defp status_badge_class("draft"), do: "badge badge-warning badge-lg"
-  defp status_badge_class("archived"), do: "badge badge-neutral badge-lg"
-  defp status_badge_class(_), do: "badge badge-lg"
+  defp status_badge_class("active"), do: "badge-success"
+  defp status_badge_class("draft"), do: "badge-warning"
+  defp status_badge_class("archived"), do: "badge-neutral"
+  defp status_badge_class(_), do: "badge-ghost"
 
   # `currency` is now a CODE, not a struct (Э1-E4) — delegate to the one
   # place that resolves a code to its symbol (§12.1).
