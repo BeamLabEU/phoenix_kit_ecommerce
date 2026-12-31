@@ -22,6 +22,7 @@ defmodule PhoenixKitEcommerce.CheckoutSurvivesEmailFailureTest do
   alias PhoenixKit.Users.Permissions
   alias PhoenixKit.Users.Roles
   alias PhoenixKitEcommerce, as: Shop
+  alias PhoenixKitEcommerce.GuestAccountClaim
 
   defmodule ThrowingProvider do
     @moduledoc false
@@ -147,11 +148,25 @@ defmodule PhoenixKitEcommerce.CheckoutSurvivesEmailFailureTest do
         assert_activity_logged("shop.order_converted", resource_uuid: order.uuid)
       end)
 
-    # The thrown value AND where it came from: `inspect/1` on the value alone
-    # gives an operator `:mailer_gone` and no way to find the sender.
-    assert log =~ "(throw) :mailer_gone"
+    # Core's mailer answers a throw with an error (from 3.15) and logs where it
+    # came from; the shop's own line says which order it was.
     assert log =~ "PhoenixKit.Mailer"
-    assert log =~ "guest account link failed"
+    assert log =~ ~r/\[Shop\] order [^:]+: guest account link not delivered/
+  end
+
+  test "a failure outside the mailer is logged without what it was given" do
+    order = %{uuid: Ecto.UUID.generate(), order_number: "ORD-1", metadata: %{}}
+    # Not an address: the call that refuses it raises with it in the trace.
+    email = {:not_an_address, "buyer@example.com"}
+
+    log =
+      capture_log(fn ->
+        assert GuestAccountClaim.send_link(order, email, ip_address: "192.0.2.1") == "refused"
+      end)
+
+    assert log =~ "[Shop] order ORD-1: guest account link failed: FunctionClauseError"
+    assert log =~ "guest_account_claim.ex"
+    refute log =~ "buyer@example.com"
   end
 
   # A user holding "shop.manage_carts" through the "Admin" system role — the

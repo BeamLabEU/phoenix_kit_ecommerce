@@ -129,19 +129,11 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
     end
   rescue
     error ->
-      Logger.error(
-        "[Shop] order #{order.order_number}: guest account link failed: " <>
-          Exception.format(:error, error, __STACKTRACE__)
-      )
-
+      log_link_failed(order, inspect(error.__struct__), __STACKTRACE__)
       "refused"
   catch
-    kind, value ->
-      Logger.error(
-        "[Shop] order #{order.order_number}: guest account link failed: " <>
-          Exception.format(kind, value, __STACKTRACE__)
-      )
-
+    kind, _value ->
+      log_link_failed(order, to_string(kind), __STACKTRACE__)
       "refused"
   end
 
@@ -905,6 +897,27 @@ defmodule PhoenixKitEcommerce.GuestAccountClaim do
       _sent ->
         :ok
     end
+  end
+
+  # What failed and where. Not the message, the thrown value or the arguments in
+  # the trace: any of them can hold the buyer's address or the link's token.
+  defp log_link_failed(order, what, stacktrace) do
+    frames =
+      Enum.map(stacktrace, fn
+        {module, function, args, location} when is_list(args) ->
+          {module, function, length(args), location}
+
+        {fun, args, location} when is_list(args) ->
+          {fun, length(args), location}
+
+        frame ->
+          frame
+      end)
+
+    Logger.error(
+      "[Shop] order #{order.order_number}: guest account link failed: #{what}\n" <>
+        Exception.format_stacktrace(frames)
+    )
   end
 
   defp reason_kind(reason) when is_atom(reason), do: Atom.to_string(reason)
