@@ -60,6 +60,15 @@ defmodule PhoenixKitEcommerce.DependencyFloorTest do
     assert function_exported?(PhoenixKit.Migrations.Postgres, :migrated_version_runtime, 1)
   end
 
+  test "the phoenix_kit floor ships the module migration-version reader" do
+    # `Migrations` reads its own version through it (core 3.15). Below it
+    # `mix phoenix_kit.update` cannot read this chain at all.
+    assert Code.ensure_loaded?(PhoenixKit.Migrations.ModuleChain)
+    assert function_exported?(PhoenixKit.Migrations.ModuleChain, :migrated_version_runtime, 3)
+    assert function_exported?(PhoenixKit.Migrations.ModuleChain, :migrated_version, 3)
+    assert function_exported?(PhoenixKit.Migrations.ModuleChain, :prefix!, 1)
+  end
+
   test "the phoenix_kit floor ships Slug.put_slug/3" do
     # ShippingMethod.changeset/2 calls it. Against 2.0–2.3 this is an
     # UndefinedFunctionError on every shipping-method save, in the host.

@@ -5,26 +5,27 @@ defmodule PhoenixKitEcommerce.CorePinConformanceTest do
   Guards the `:phoenix_kit` requirement against being re-narrowed to a single
   core MINOR, and against a local path override reaching a commit.
 
-  The trap is the three-segment form: `~> 3.14.x` expands to
-  `>= 3.14.x and < 3.15.0`, so no 3.15 or later core satisfies it. The breakage
+  The trap is the three-segment form: `~> 3.15.x` expands to
+  `>= 3.15.x and < 3.16.0`, so no 3.16 or later core satisfies it. The breakage
   lands on CONSUMERS, never here — a host depending on both this module and a
   newer core minor gets an unsolvable dependency set and `mix deps.get` fails
   outright, with no degraded mode. Nothing else in this repo's own test run
   would notice, which is why the check is a test rather than a convention.
 
-  The requirement is `>= 3.14.1 and < 4.0.0`. The floor is the core this
+  The requirement is `>= 3.15.0 and < 4.0.0`. The floor is the core this
   module is locked and tested against; every API it calls is in it (the
-  newest are from 3.14: `Auth.email_proven?/2` and `PhoenixKit.SignInOptions`).
+  newest are from 3.15: `PhoenixKit.Migrations.ModuleChain`,
+  `PhoenixKit.Utils.Date.strftime/2` and the plain `stat_card`).
   Raising the floor is
   fine: raise it here alongside `mix.exs` whenever a newly-adopted core API
   needs it, keeping the compound form — patch-precise at the bottom, open
   through every core 3.x at the top.
   """
 
-  @must_admit ~w(3.14.1 3.14.2 3.15.0 3.99.9)
-  @must_reject ~w(1.7.236 2.0.0 2.65.0 2.99.4 3.0.0 3.5.0 3.11.0 3.12.0 3.12.9 3.13.0 3.13.9 3.14.0 4.0.0)
+  @must_admit ~w(3.15.0 3.15.1 3.16.0 3.99.9)
+  @must_reject ~w(1.7.236 2.0.0 2.65.0 2.99.4 3.0.0 3.5.0 3.11.0 3.12.0 3.12.9 3.13.0 3.13.9 3.14.0 3.14.1 3.14.9 4.0.0)
 
-  test "the :phoenix_kit requirement admits every core >= 3.14.1 minor and nothing else" do
+  test "the :phoenix_kit requirement admits every core >= 3.15.0 minor and nothing else" do
     requirement = core_requirement()
 
     assert match?({:ok, _parsed}, Version.parse_requirement(requirement)),
@@ -35,7 +36,7 @@ defmodule PhoenixKitEcommerce.CorePinConformanceTest do
              "`:phoenix_kit` requirement #{inspect(requirement)} rejects core #{version}. " <>
                "A pin that excludes a core minor at or above the floor breaks `mix deps.get` " <>
                "for every host running this module alongside that core. Keep the floor " <>
-               "patch-precise and the ceiling open (`>= 3.14.1 and < 4.0.0`), never a " <>
+               "patch-precise and the ceiling open (`>= 3.15.0 and < 4.0.0`), never a " <>
                "three-segment `~>`."
     end
 

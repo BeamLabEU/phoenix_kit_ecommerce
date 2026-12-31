@@ -11,7 +11,6 @@ defmodule PhoenixKitEcommerce.MigrationsVersionTest do
   alias PhoenixKitEcommerce.Test.Repo, as: VersionRepo
 
   @moduletag :integration
-  @moduletag :needs_unreleased_core
 
   @prefix "pk_mc_version_test"
   @table "phoenix_kit_shop_config"

@@ -17,8 +17,10 @@ and checkout hands off to `phoenix_kit_billing` for orders and payment. It
 ships admin LiveViews for the whole workflow plus the public storefront
 pages.
 
-- **Depends on:** `phoenix_kit` `>= 3.14.1 and < 4.0.0` (Hex — the core this
-  release is locked and tested against; the newest APIs called are from 3.14:
+- **Depends on:** `phoenix_kit` `>= 3.15.0 and < 4.0.0` (Hex — the core this
+  release is locked and tested against; the newest APIs called are from 3.15:
+  the migration version reader, `PhoenixKit.Migrations.ModuleChain`,
+  `PhoenixKit.Utils.Date.strftime/2`, and the plain `stat_card`. From 3.14 come
   the record of a proven email address, `Auth.email_proven?/2`, and the sign-in
   block of the checkout, `PhoenixKit.SignInOptions`).
   On single-language shops, the preview uses the primary locale for the name
@@ -390,7 +392,7 @@ Rules that must hold:
   `Scope.for_user(narrow: false)` before any write handler or dry run;
   missing actors, revoked access and permission-layer failures deny the call.
 - **The write tools rely on core's confirmation gate** (`danger` checks,
-  every core the 3.14.1 floor admits): without it a large price cut would run
+  every core the 3.15.0 floor admits): without it a large price cut would run
   on the first call. Before 0.19.0 they were withheld on a core without it.
 - **The batch reads and writes go through three adapters:** `API.Gate` (the
   product source is the catalogue and the catalogue is new enough, judged by
@@ -702,7 +704,7 @@ A guest order whose claim link was never used has no account.
 the address.
 
 - **Rests on core's proof record** (`Auth.email_proven?/2`, `Auth.email_proof/1`,
-  the `{:email_proven, …}` event, all in the 3.14.1 floor). `CoreEmailProof` is
+  the `{:email_proven, …}` event, all in the 3.15.0 floor). `CoreEmailProof` is
   the only place that asks core for it.
 - **Why `confirmed_at` is not enough.** `admin_confirm_user/1` and the admin
   toggle set it with no proof, and a confirmation link can confirm an account a
@@ -1450,7 +1452,7 @@ Postgres connection settings come from `PGUSER` (default `postgres`),
 machine whose Postgres has no `postgres` role, export `PGUSER` or integration
 tests fail as pool timeouts that look like flakiness.
 
-Core 3.14.1 supplies the email-proof, sign-in-options, i18n, transliteration, avatar-menu, single-language,
+Core 3.15.0 supplies the migration version reader, email-proof, sign-in-options, i18n, transliteration, avatar-menu, single-language,
 language-name, handoff, public API, MCP, confirmation and canonical URL APIs
 unconditionally. Their tests run on every supported core. The language-domain API
 link tests always exercise canonical URLs.

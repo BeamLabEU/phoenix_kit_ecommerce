@@ -102,17 +102,19 @@ defmodule PhoenixKitEcommerce.MixProject do
 
   defp deps do
     [
-      # PhoenixKit core. Floor 3.14.1, the core this release is locked and
-      # tested against. The newest APIs called are from 3.14: the record of a
-      # proven email address (`Auth.email_proven?/2`) and
-      # `PhoenixKit.SignInOptions`. The `handoff_snapshot/1` /
-      # `handoff_apply/2` callbacks are declared from 3.8. It carries everything else this module calls too
+      # PhoenixKit core. Floor 3.15.0, the core this release is locked and
+      # tested against. The newest APIs called are from 3.15:
+      # `PhoenixKit.Migrations.ModuleChain`, `PhoenixKit.Utils.Date.strftime/2`
+      # and the plain `stat_card`. The record of a proven email address
+      # (`Auth.email_proven?/2`) and `PhoenixKit.SignInOptions` are from 3.14,
+      # the `handoff_snapshot/1` / `handoff_apply/2` callbacks from 3.8. It
+      # carries everything else this module calls too
       # (the `file_references/0` and `expected_schema/0` callbacks, the public
       # API tool registry, the `ImageProcessor` limits, `PhoenixKitWeb.Actor`,
       # `Activity.log/3`). Patch-precise floor in the compound form, so the
       # ceiling stays open through every core 3.x (see
       # test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.14.1 and < 4.0.0"),
+      pk_dep(:phoenix_kit, ">= 3.15.0 and < 4.0.0"),
 
       # Gettext for per-module i18n of sidebar tab labels.
       {:gettext, "~> 1.0"},
