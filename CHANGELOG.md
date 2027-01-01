@@ -4,6 +4,49 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.22.0 - 2027-01-01
+
+Checkout asks for the country it needs to work out the tax, and stops offering payment methods whose
+provider is switched off. No migration.
+
+**Upgrading**
+
+- **Requires `phoenix_kit >= 3.15.0 and < 4.0.0`** (was `>= 3.14.1`). Update core together with this
+  release (`mix deps.update phoenix_kit`).
+- **With tax on, checkout may ask for a country where it did not before** (#147). An order that ships
+  nothing and reaches the shop without one takes `shop_default_tax_country`, then the company country.
+  With neither, `convert_cart_to_order/2` answers `{:error, {:billing_incomplete, ["country"]}}`.
+- **An online payment method whose provider is off or not set up is no longer offered** (#145). Orders
+  already placed keep "Pay now".
+
+### Added
+
+- **A pickup point can say how far it is** (#143). A shipping provider sets `distance_m`, and the
+  checkout and the shipment's destination editor show "~7 km".
+- **The shop dashboard warns when checkout cannot use a payment method**, and why (#146).
+
+### Changed
+
+- "Payment is not possible right now" shows on the cart and on every checkout step, not only on
+  review (#145).
+- Lists, dialogs, badges, import results and dates use core's components (#149).
+
+### Fixed
+
+- **A taxable order could be placed with no tax** (#147) when a signed-in buyer's billing profile had
+  no country.
+- **A country code that names nothing counts as missing.** With tax off, a delivered order was placed
+  without a country, and the delivery method's country limit was never checked.
+- **Checkout follows payment methods that change while it is open**: one switched off is dropped, one
+  that appeared is asked for.
+- **Shopify sync failures are sentences** (#142), and the log, the job and the sync record hold the
+  class of an error only. Its details could contain credentials. A crashed media sync no longer leaves
+  the previous run's result on the page.
+- A failed guest link no longer writes the address or the token to the log.
+- Explanations, settings rows and filter controls fit a phone screen (#144, #149).
+- **`mix phoenix_kit.update` no longer takes an unreadable database for a missing installation.** The migration version is read through core's `ModuleChain`, which raises when it cannot read it. A failed read used to count as "not installed", which could produce a migration whose rollback drops the module's tables. (#149)
+- **Order emails, CSV imports and shipment tracking are queued on a host whose Oban tables are older than Oban's schema version 14.** The insert named a job state such a schema does not have and was refused.
+
 ## 0.21.0 - 2026-12-28
 
 Checkout no longer takes an order that billing has no way to collect the money for (PR #141),
